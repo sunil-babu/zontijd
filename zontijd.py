@@ -106,7 +106,7 @@ def fetch_frank(start: datetime, end: datetime) -> dict[datetime, float]:
     return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
 
 
-def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]:
+def fetch_dynamic_prices(start: datetime, end: datetime) -> dict[datetime, float]:
     """Hourly market price in EUR/kWh, excl. VAT and energy tax, keyed by local hour start.
 
     Tries several free sources; they all publish the same Dutch day-ahead (EPEX) prices.
@@ -122,6 +122,55 @@ def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]
             return prices
         print(f"Price source {name} returned no prices", file=sys.stderr)
     return {}
+
+
+# ---------------------------------------------------------------- fixed tariff until the dynamic contract starts
+#
+# Until DYNAMIC_FROM (default 1 Feb 2027) Vandebron charges fixed time-of-use rates, so
+# ZonTijd uses those instead of the day-ahead market. The dynamic code above stays in
+# place and takes over automatically from that date. Rates are incl. 21% VAT.
+
+DEFAULT_FIXED_RATES = "1-6=0.199783,12-16=0.216481,*=0.270084"   # autumn/winter 1 Oct - 31 Mar
+
+
+def dynamic_from() -> date:
+    return date.fromisoformat(env_str("DYNAMIC_FROM", "2027-02-01"))
+
+
+def fixed_rate_table() -> tuple[dict[int, float], float]:
+    table: dict[int, float] = {}
+    default = 0.27
+    for part in env_str("FIXED_RATES", DEFAULT_FIXED_RATES).split(","):
+        hours, price = part.split("=")
+        if hours.strip() == "*":
+            default = float(price)
+            continue
+        a, b = (int(x) for x in hours.split("-"))
+        for h in range(a, b):
+            table[h] = float(price)
+    return table, default
+
+
+def fixed_prices(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Fixed all-in rates, expressed as an equivalent market price so the Tariff maths stays the same."""
+    t = tariff_from_env(date.today())
+    table, default = fixed_rate_table()
+    out: dict[datetime, float] = {}
+    h = start.astimezone(TZ).replace(minute=0, second=0, microsecond=0)
+    while h <= end:
+        all_in = table.get(h.hour, default)
+        out[h] = all_in / (1 + t.vat) - t.markup - t.energy_tax
+        h = (h + timedelta(hours=1)).astimezone(TZ)
+    return out
+
+
+def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Fixed rates before the dynamic contract starts, day-ahead market prices after."""
+    switch = dynamic_from()
+    prices = {h: p for h, p in fixed_prices(start, end).items() if h.date() < switch}
+    if end.astimezone(TZ).date() >= switch:
+        prices.update({h: p for h, p in fetch_dynamic_prices(start, end).items() if h.date() >= switch})
+    return dict(sorted(prices.items()))
 
 
 def to_hourly(rows: list[dict]) -> dict[datetime, float]:
@@ -270,8 +319,11 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
         tail = f" ({', '.join(extra)})" if extra else ""
         lines.append(f"{app.emoji} {app.name}: {fmt_range(slot.start, slot.hours)}{tail}")
 
+    if day < dynamic_from():
+        lines.insert(1, f"(Fixed day/night rates until {dynamic_from():%d %b}, dynamic prices after that)")
     peaks = expensive_hours(prices)
-    lines.append("🚫 Avoid: " + ", ".join(f"{h:%H}:00" for h in peaks))
+    if day >= dynamic_from():   # with fixed rates every peak hour costs the same, so this line adds nothing
+        lines.append("🚫 Avoid: " + ", ".join(f"{h:%H}:00" for h in peaks))
 
     cheapest = min(prices, key=prices.get)
     lines.append(f"Cheapest hour {cheapest:%H}:00 at €{t.import_price(prices[cheapest]):.2f}/kWh, "
