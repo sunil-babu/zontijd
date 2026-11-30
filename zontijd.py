@@ -294,11 +294,57 @@ def fmt_range(start: datetime, hours: int) -> str:
     return f"{start:%H:%M}–{end:%H:%M}"
 
 
+# ---------------------------------------------------------------- weather
+
+WEATHER = [  # WMO weather codes used by Open-Meteo
+    ((0,), "☀️", "sunny"), ((1,), "🌤️", "mostly sunny"), ((2,), "⛅", "partly cloudy"),
+    ((3,), "☁️", "cloudy"), ((45, 48), "🌫️", "foggy"), ((51, 53, 55, 56, 57), "🌦️", "drizzle"),
+    ((61, 63, 65, 66, 67, 80, 81, 82), "🌧️", "rain"), ((71, 73, 75, 77, 85, 86), "🌨️", "snow"),
+    ((95, 96, 99), "⛈️", "thunderstorms"),
+]
+
+
+def fetch_weather(lat: float, lon: float, day: date) -> dict | None:
+    """Tomorrow's weather from Open-Meteo (free, no key)."""
+    q = urllib.parse.urlencode({
+        "latitude": lat, "longitude": lon, "timezone": "Europe/Amsterdam", "forecast_days": 3,
+        "daily": "weather_code,temperature_2m_max,precipitation_sum,sunshine_duration",
+    })
+    d = http_json(f"https://api.open-meteo.com/v1/forecast?{q}")["daily"]
+    if day.isoformat() not in d["time"]:
+        return None
+    i = d["time"].index(day.isoformat())
+    return {"code": int(d["weather_code"][i]), "temp": d["temperature_2m_max"][i],
+            "rain": d["precipitation_sum"][i], "sun_h": (d["sunshine_duration"][i] or 0) / 3600}
+
+
+def weather_lines(w: dict | None, solar_kwh: float | None, ev_kwh: float, net_metering: bool) -> list[str]:
+    out = []
+    if w:
+        emoji, text = next(((e, t) for codes, e, t in WEATHER if w["code"] in codes), ("🌡️", "mixed"))
+        line = f"{emoji} Tomorrow: {text}, {w['temp']:.0f}°C, {w['sun_h']:.1f} h sun"
+        if w["rain"] >= 0.5:
+            line += f", {w['rain']:.0f} mm rain"
+        out.append(line)
+    if solar_kwh is not None:
+        out.append(f"🔆 Expected solar: about {solar_kwh:.0f} kWh")
+        # With net metering (until 31 Dec 2026) exported solar earns the full rate back,
+        # so the cheap night rate still beats charging on solar; the tip only applies after.
+        if not net_metering and solar_kwh >= max(6.0, ev_kwh * 0.3):
+            out.append("🚗☀️ Sunny enough to charge the car on your own solar at midday if it's home")
+        elif solar_kwh < 2:
+            out.append("🚗🌙 Little sun, so charge the car at night")
+    return out
+
+
 def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float],
-                  solar: dict[datetime, float], t: Tariff) -> str:
+                  solar: dict[datetime, float], t: Tariff, weather: dict | None = None) -> str:
     lines = [f"⚡ ZonTijd for {day:%A %d %b}"]
     if not prices:
         return lines[0] + "\nPrices for tomorrow aren't published yet. I'll try again later."
+    day_solar = sum(kw for h, kw in solar.items() if h.date() == day) if solar else None
+    ev_kwh = next((a.kwh for a in apps if a.name == "EV charging"), 30.0)
+    lines += weather_lines(weather, day_solar, ev_kwh, t.net_metering)
 
     chosen: dict[str, Slot] = {}
     by_name = {a.name: a for a in apps}
@@ -320,7 +366,7 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
         lines.append(f"{app.emoji} {app.name}: {fmt_range(slot.start, slot.hours)}{tail}")
 
     if day < dynamic_from():
-        lines.insert(1, f"(Fixed day/night rates until {dynamic_from():%d %b}, dynamic prices after that)")
+        lines.append(f"(Fixed day/night rates until {dynamic_from():%d %b}, dynamic prices after that)")
     peaks = expensive_hours(prices)
     if day >= dynamic_from():   # with fixed rates every peak hour costs the same, so this line adds nothing
         lines.append("🚫 Avoid: " + ", ".join(f"{h:%H}:00" for h in peaks))
@@ -374,7 +420,14 @@ def main() -> int:
         except Exception as exc:  # solar is a nice-to-have; prices still work without it
             print(f"Solar forecast unavailable: {exc}", file=sys.stderr)
 
-    msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(now.date()))
+    weather = None
+    if env_str("LAT") and env_str("LON"):
+        try:
+            weather = fetch_weather(env_float("LAT", 0), env_float("LON", 0), day)
+        except Exception as exc:
+            print(f"Weather unavailable: {exc}", file=sys.stderr)
+
+    msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(now.date()), weather)
     print(msg)
 
     sent = False
