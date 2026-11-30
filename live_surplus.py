@@ -166,6 +166,22 @@ def main() -> int:
     prices: dict = {}
     prices_loaded_at = 0.0
 
+    import zaptec
+    creds = zaptec.load_credentials()
+    zclient = zaptec.ZaptecClient(*creds) if creds else None
+    zwatch = zaptec.ZaptecWatcher(ev_hours, ev_kwh, min_saving, int(float(env("PLUG_REMINDER_HOUR", "21"))))
+    zpoll = float(env("ZAPTEC_POLL_SECONDS", "120"))
+    zlast = 0.0
+    if zclient:
+        print("Zaptec connected: using charger status for car alerts", flush=True)
+
+    def fresh_prices(now):
+        nonlocal prices, prices_loaded_at
+        if time.monotonic() - prices_loaded_at > 3600 or not prices:
+            prices = load_prices(now)
+            prices_loaded_at = time.monotonic()
+        return prices
+
     print(f"Watching P1 meter at {host} every {poll:.0f}s", flush=True)
     while True:
         try:
@@ -174,11 +190,18 @@ def main() -> int:
             if msg:
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)
                 send_ntfy(topic, "ZonTijd: free solar now", msg, server)
-            if charger.add(power):
+            if zclient and time.monotonic() - zlast >= zpoll:
+                zlast = time.monotonic()
                 now = datetime.now(z.TZ)
-                if time.monotonic() - prices_loaded_at > 3600 or not prices:
-                    prices = load_prices(now)
-                    prices_loaded_at = time.monotonic()
+                for ch in zclient.chargers()[:1]:      # first charger
+                    zmsg = zwatch.update(int(ch.get("OperatingMode", 0)), now, fresh_prices(now),
+                                         z.tariff_from_env(now.date()), z.TZ)
+                    if zmsg:
+                        print(f"{now:%H:%M} {zmsg}", flush=True)
+                        send_ntfy(topic, "ZonTijd: car", zmsg, server)
+            if not zclient and charger.add(power):
+                now = datetime.now(z.TZ)
+                fresh_prices(now)
                 advice = charging_advice(prices, now, ev_hours, ev_kwh, z.tariff_from_env(now.date()), min_saving)
                 print(f"{now:%H:%M} car charging detected; advice: {advice or 'now is fine'}", flush=True)
                 if advice:

@@ -60,6 +60,14 @@ It also spots the car charging (more than 6 kW from the grid for 5 minutes). If 
 cheaper 4-hour block is coming up that saves at least €1, it tells you once per
 charging session, so you can pause it in the Zaptec app.
 
+### Zaptec (optional, better car alerts)
+
+Run `sh ~/zontijd/setup_zaptec.sh` in Termux and type your Zaptec login. The
+password is typed on the phone only and stored in `~/.zontijd-zaptec`, readable only
+by Termux. ZonTijd then reads the charger status every 2 minutes (it never changes
+anything) and tells you when the car is plugged in, when charging starts at an
+expensive time, when it's finished, and at 21:00 if the car isn't plugged in yet.
+
 1. In the **HomeWizard Energy** app: Settings → Meters → your P1 meter → turn on
    **Local API**, and note its IP address (e.g. `192.168.1.50`). Giving it a fixed
    IP in your router helps.
