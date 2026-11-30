@@ -193,8 +193,8 @@ class Slot:
     worst_cost: float
 
 
-def best_slot(app: Appliance, prices: dict[datetime, float], solar: dict[datetime, float],
-              t: Tariff, not_before: datetime | None = None) -> Slot | None:
+def all_slots(app: Appliance, prices: dict[datetime, float], solar: dict[datetime, float],
+              t: Tariff, not_before: datetime | None = None) -> list[Slot]:
     hours = sorted(prices)
     options: list[Slot] = []
     for i in range(len(hours) - app.hours + 1):
@@ -210,11 +210,25 @@ def best_slot(app: Appliance, prices: dict[datetime, float], solar: dict[datetim
         cost = sum(hour_cost(app.kw, prices[h], solar.get(h, 0.0), t) for h in window)
         sol = sum(min(app.kw, solar.get(h, 0.0)) for h in window)
         options.append(Slot(start, app.hours, cost, sol / app.kwh if app.kwh else 0, 0))
-    if not options:
-        return None
-    best = min(options, key=lambda s: s.cost)
-    best.worst_cost = max(o.cost for o in options)
-    return best
+    worst = max((o.cost for o in options), default=0)
+    for o in options:
+        o.worst_cost = worst
+    return options
+
+
+def best_slot(app: Appliance, prices: dict[datetime, float], solar: dict[datetime, float],
+              t: Tariff, not_before: datetime | None = None) -> Slot | None:
+    options = all_slots(app, prices, solar, t, not_before)
+    return min(options, key=lambda s: s.cost) if options else None
+
+
+def best_pair(first: Appliance, second: Appliance, prices: dict[datetime, float],
+              solar: dict[datetime, float], t: Tariff) -> tuple[Slot, Slot] | None:
+    """Best washer + dryer combination, with the dryer starting after the washer finishes."""
+    a_opts = all_slots(first, prices, solar, t)
+    b_opts = all_slots(second, prices, solar, t)
+    pairs = [(a, b) for a in a_opts for b in b_opts if b.start >= a.start + timedelta(hours=a.hours)]
+    return min(pairs, key=lambda ab: ab[0].cost + ab[1].cost) if pairs else None
 
 
 def expensive_hours(prices: dict[datetime, float], n: int = 3) -> list[datetime]:
@@ -234,14 +248,16 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
     if not prices:
         return lines[0] + "\nPrices for tomorrow aren't published yet. I'll try again later."
 
-    washer_end = None
+    chosen: dict[str, Slot] = {}
+    by_name = {a.name: a for a in apps}
+    if "Washer" in by_name and "Dryer" in by_name:
+        pair = best_pair(by_name["Washer"], by_name["Dryer"], prices, solar, t)
+        if pair:
+            chosen["Washer"], chosen["Dryer"] = pair
     for app in apps:
-        nb = washer_end if app.name == "Dryer" else None
-        slot = best_slot(app, prices, solar, t, not_before=nb) or best_slot(app, prices, solar, t)
+        slot = chosen.get(app.name) or best_slot(app, prices, solar, t)
         if not slot:
             continue
-        if app.name == "Washer":
-            washer_end = slot.start + timedelta(hours=slot.hours)
         extra = []
         if slot.solar_share >= 0.25:
             extra.append(f"{slot.solar_share:.0%} solar")
