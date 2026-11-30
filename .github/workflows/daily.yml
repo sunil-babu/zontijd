@@ -24,11 +24,11 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           # Solar panels (variables)
-          LAT: ${{ vars.LAT }}
-          LON: ${{ vars.LON }}
-          KWP: ${{ vars.KWP }}
-          TILT: ${{ vars.TILT }}
-          AZIMUTH: ${{ vars.AZIMUTH }}
+          LAT: ${{ vars.LAT || secrets.LAT }}
+          LON: ${{ vars.LON || secrets.LON }}
+          KWP: ${{ vars.KWP || secrets.KWP }}
+          TILT: ${{ vars.TILT || secrets.TILT }}
+          AZIMUTH: ${{ vars.AZIMUTH || secrets.AZIMUTH }}
           # Optional tuning (variables)
           SUPPLIER_MARKUP: ${{ vars.SUPPLIER_MARKUP }}
           WASHER_KWH: ${{ vars.WASHER_KWH }}
