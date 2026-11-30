@@ -1,0 +1,39 @@
+name: ZonTijd daily
+
+on:
+  schedule:
+    # 13:30 UTC = 14:30 Dutch winter time / 15:30 summer time.
+    # Next-day prices are published around 13:00 Dutch time.
+    - cron: "30 13 * * *"
+  workflow_dispatch: {}   # lets you press "Run workflow" to test
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send tomorrow's plan
+        run: python zontijd.py
+        env:
+          # Notification channel (secrets)
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Solar panels (variables)
+          LAT: ${{ vars.LAT }}
+          LON: ${{ vars.LON }}
+          KWP: ${{ vars.KWP }}
+          TILT: ${{ vars.TILT }}
+          AZIMUTH: ${{ vars.AZIMUTH }}
+          # Optional tuning (variables)
+          SUPPLIER_MARKUP: ${{ vars.SUPPLIER_MARKUP }}
+          WASHER_KWH: ${{ vars.WASHER_KWH }}
+          DRYER_KWH: ${{ vars.DRYER_KWH }}
+          EV_KWH: ${{ vars.EV_KWH }}
+          EV_HOURS: ${{ vars.EV_HOURS }}
+          EV_FROM: ${{ vars.EV_FROM }}
+          EV_UNTIL: ${{ vars.EV_UNTIL }}

@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""ZonTijd: a daily message telling you when to run the washer, dryer and EV charger.
+
+Uses only the Python standard library. Settings come from environment variables
+(set them as GitHub Actions secrets/variables); see README.md.
+
+Data sources (free, no API key):
+  - Dutch day-ahead prices: EnergyZero API (same market prices Vandebron's dynamic contract follows)
+  - Solar forecast: Forecast.Solar public API
+Notifications: ntfy (phone app) and/or Telegram bot.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Europe/Amsterdam")
+UA = {"User-Agent": "zontijd/1.0"}
+
+
+# ---------------------------------------------------------------- settings
+
+def env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name, "").strip()
+    return float(raw) if raw else default
+
+
+def env_str(name: str, default: str = "") -> str:
+    return os.environ.get(name, "").strip() or default
+
+
+@dataclass
+class Appliance:
+    name: str
+    emoji: str
+    hours: int          # how long it runs
+    kwh: float          # energy per run
+    earliest: int       # earliest start hour (local)
+    latest_end: int     # must be finished by this hour (local, 24 = midnight)
+
+    @property
+    def kw(self) -> float:
+        return self.kwh / self.hours
+
+
+def appliances_from_env() -> list[Appliance]:
+    return [
+        Appliance("Washer", "👕", int(env_float("WASHER_HOURS", 2)), env_float("WASHER_KWH", 1.0),
+                  int(env_float("HANDS_ON_FROM", 7)), int(env_float("HANDS_ON_UNTIL", 23))),
+        Appliance("Dryer", "🌀", int(env_float("DRYER_HOURS", 2)), env_float("DRYER_KWH", 2.5),
+                  int(env_float("HANDS_ON_FROM", 7)), int(env_float("HANDS_ON_UNTIL", 23))),
+        Appliance("EV charging", "🚗", int(env_float("EV_HOURS", 4)), env_float("EV_KWH", 30.0),
+                  int(env_float("EV_FROM", 0)), int(env_float("EV_UNTIL", 24))),
+    ]
+
+
+# ---------------------------------------------------------------- data fetching
+
+def http_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.load(resp)
+
+
+def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Hourly market price in EUR/kWh, excl. VAT and energy tax, keyed by local hour start."""
+    q = urllib.parse.urlencode({
+        "fromDate": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "toDate": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "interval": 4,      # hourly
+        "usageType": 1,     # electricity
+        "inclBtw": "false",
+    })
+    data = http_json(f"https://api.energyzero.nl/v1/energyprices?{q}")
+    return to_hourly(data.get("Prices", []))
+
+
+def to_hourly(rows: list[dict]) -> dict[datetime, float]:
+    """Average any sub-hourly (e.g. 15-minute) prices into local clock hours."""
+    buckets: dict[datetime, list[float]] = {}
+    for row in rows:
+        ts = datetime.fromisoformat(row["readingDate"].replace("Z", "+00:00")).astimezone(TZ)
+        hour = ts.replace(minute=0, second=0, microsecond=0)
+        buckets.setdefault(hour, []).append(float(row["price"]))
+    return {h: sum(v) / len(v) for h, v in sorted(buckets.items())}
+
+
+def fetch_solar_kw(lat: float, lon: float, tilt: float, azimuth: float, kwp: float) -> dict[datetime, float]:
+    """Expected average solar output (kW) per local hour, from Forecast.Solar."""
+    url = f"https://api.forecast.solar/estimate/watthours/period/{lat}/{lon}/{tilt}/{azimuth}/{kwp}"
+    data = http_json(url)
+    return solar_from_period(data.get("result", {}))
+
+
+def solar_from_period(result: dict[str, float]) -> dict[datetime, float]:
+    """Forecast.Solar 'watthours/period' gives Wh produced in the period ending at each timestamp."""
+    out: dict[datetime, float] = {}
+    for stamp, wh in result.items():
+        end = datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ)
+        hour = (end - timedelta(seconds=1)).replace(minute=0, second=0, microsecond=0)
+        out[hour] = out.get(hour, 0.0) + float(wh) / 1000.0
+    return out
+
+
+# ---------------------------------------------------------------- pricing model
+
+@dataclass
+class Tariff:
+    markup: float          # supplier markup per kWh, excl. VAT
+    energy_tax: float      # energiebelasting per kWh, excl. VAT
+    vat: float             # 0.21
+    net_metering: bool     # salderingsregeling (ends 1 Jan 2027)
+
+    def import_price(self, market: float) -> float:
+        return (market + self.markup + self.energy_tax) * (1 + self.vat)
+
+    def solar_value(self, market: float) -> float:
+        """What a kWh of your own solar is 'worth' if you export it instead of using it."""
+        if self.net_metering:
+            return self.import_price(market)   # netted 1:1, so using it or exporting is the same
+        return market                          # after saldering: roughly the bare market price
+
+
+def tariff_from_env(today: date) -> Tariff:
+    nm_raw = env_str("NET_METERING", "auto").lower()
+    net_metering = today < date(2027, 1, 1) if nm_raw == "auto" else nm_raw in ("1", "true", "yes")
+    return Tariff(
+        markup=env_float("SUPPLIER_MARKUP", 0.02),
+        energy_tax=env_float("ENERGY_TAX", 0.0916),
+        vat=env_float("VAT", 0.21),
+        net_metering=net_metering,
+    )
+
+
+def hour_cost(kw: float, market: float, solar_kw: float, t: Tariff) -> float:
+    from_solar = min(kw, solar_kw)
+    from_grid = kw - from_solar
+    return from_grid * t.import_price(market) + from_solar * t.solar_value(market)
+
+
+@dataclass
+class Slot:
+    start: datetime
+    hours: int
+    cost: float
+    solar_share: float
+    worst_cost: float
+
+
+def best_slot(app: Appliance, prices: dict[datetime, float], solar: dict[datetime, float],
+              t: Tariff, not_before: datetime | None = None) -> Slot | None:
+    hours = sorted(prices)
+    options: list[Slot] = []
+    for i in range(len(hours) - app.hours + 1):
+        window = hours[i:i + app.hours]
+        if any(window[k + 1] - window[k] != timedelta(hours=1) for k in range(len(window) - 1)):
+            continue
+        start = window[0]
+        end_hour = start.hour + app.hours
+        if start.hour < app.earliest or end_hour > app.latest_end:
+            continue
+        if not_before and start < not_before:
+            continue
+        cost = sum(hour_cost(app.kw, prices[h], solar.get(h, 0.0), t) for h in window)
+        sol = sum(min(app.kw, solar.get(h, 0.0)) for h in window)
+        options.append(Slot(start, app.hours, cost, sol / app.kwh if app.kwh else 0, 0))
+    if not options:
+        return None
+    best = min(options, key=lambda s: s.cost)
+    best.worst_cost = max(o.cost for o in options)
+    return best
+
+
+def expensive_hours(prices: dict[datetime, float], n: int = 3) -> list[datetime]:
+    return sorted(sorted(prices, key=prices.get, reverse=True)[:n])
+
+
+# ---------------------------------------------------------------- message
+
+def fmt_range(start: datetime, hours: int) -> str:
+    end = start + timedelta(hours=hours)
+    return f"{start:%H:%M}–{end:%H:%M}"
+
+
+def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float],
+                  solar: dict[datetime, float], t: Tariff) -> str:
+    lines = [f"⚡ ZonTijd for {day:%A %d %b}"]
+    if not prices:
+        return lines[0] + "\nPrices for tomorrow aren't published yet. I'll try again later."
+
+    washer_end = None
+    for app in apps:
+        nb = washer_end if app.name == "Dryer" else None
+        slot = best_slot(app, prices, solar, t, not_before=nb) or best_slot(app, prices, solar, t)
+        if not slot:
+            continue
+        if app.name == "Washer":
+            washer_end = slot.start + timedelta(hours=slot.hours)
+        extra = []
+        if slot.solar_share >= 0.25:
+            extra.append(f"{slot.solar_share:.0%} solar")
+        saving = slot.worst_cost - slot.cost
+        if saving >= 0.05:
+            extra.append(f"saves ~€{saving:.2f} vs worst time")
+        tail = f" ({', '.join(extra)})" if extra else ""
+        lines.append(f"{app.emoji} {app.name}: {fmt_range(slot.start, slot.hours)}{tail}")
+
+    peaks = expensive_hours(prices)
+    lines.append("🚫 Avoid: " + ", ".join(f"{h:%H}:00" for h in peaks))
+
+    cheapest = min(prices, key=prices.get)
+    lines.append(f"Cheapest hour {cheapest:%H}:00 at €{t.import_price(prices[cheapest]):.2f}/kWh, "
+                 f"priciest €{t.import_price(prices[peaks[0]]) if peaks else 0:.2f}/kWh "
+                 f"(all-in estimate)")
+    if any(p < 0 for p in prices.values()):
+        neg = [h for h in sorted(prices) if prices[h] < 0]
+        lines.append(f"💸 Negative market prices {neg[0]:%H}:00–{neg[-1] + timedelta(hours=1):%H}:00. Use power then!")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- notify
+
+def send_ntfy(topic: str, text: str, server: str = "https://ntfy.sh") -> None:
+    req = urllib.request.Request(
+        f"{server.rstrip('/')}/{urllib.parse.quote(topic)}",
+        data=text.encode("utf-8"),
+        headers={**UA, "Title": "ZonTijd", "Tags": "zap"},
+        method="POST",
+    )
+    urllib.request.urlopen(req, timeout=30).read()
+
+
+def send_telegram(token: str, chat_id: str, text: str) -> None:
+    body = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode()
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body, headers=UA)
+    urllib.request.urlopen(req, timeout=30).read()
+
+
+# ---------------------------------------------------------------- main
+
+def main() -> int:
+    now = datetime.now(TZ)
+    day = now.date() + timedelta(days=1)
+    start = datetime.combine(day, datetime.min.time(), TZ)
+    end = start + timedelta(days=1) - timedelta(seconds=1)
+
+    prices = {h: p for h, p in fetch_market_prices(start, end).items() if h.date() == day}
+
+    solar: dict[datetime, float] = {}
+    if env_str("LAT") and env_str("LON") and env_str("KWP"):
+        try:
+            solar = fetch_solar_kw(env_float("LAT", 0), env_float("LON", 0), env_float("TILT", 35),
+                                   env_float("AZIMUTH", 0), env_float("KWP", 0))
+        except Exception as exc:  # solar is a nice-to-have; prices still work without it
+            print(f"Solar forecast unavailable: {exc}", file=sys.stderr)
+
+    msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(now.date()))
+    print(msg)
+
+    sent = False
+    if env_str("NTFY_TOPIC"):
+        send_ntfy(env_str("NTFY_TOPIC"), msg, env_str("NTFY_SERVER", "https://ntfy.sh"))
+        sent = True
+    if env_str("TELEGRAM_BOT_TOKEN") and env_str("TELEGRAM_CHAT_ID"):
+        send_telegram(env_str("TELEGRAM_BOT_TOKEN"), env_str("TELEGRAM_CHAT_ID"), msg)
+        sent = True
+    if not sent:
+        print("No notification channel set (NTFY_TOPIC or TELEGRAM_*); printed only.", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
