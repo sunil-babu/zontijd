@@ -49,3 +49,41 @@ Each slot's cost = grid kWh × all-in price + own-solar kWh × what that solar w
 have earned if exported. Until 31 Dec 2026 net metering (saldering) makes solar
 timing almost neutral; from 1 Jan 2027 using your own solar matters much more, and
 the script switches automatically (`NET_METERING=auto`).
+
+## Phase 2: live solar alerts (runs at home)
+
+`live_surplus.py` reads your HomeWizard P1 meter every 30 seconds and sends an
+ntfy alert when you've been exporting solar for 5 minutes: from 1 kW it suggests
+the washer, from 3 kW the car or dryer. It waits 90 minutes between alerts.
+
+1. In the **HomeWizard Energy** app: Settings → Meters → your P1 meter → turn on
+   **Local API**, and note its IP address (e.g. `192.168.1.50`). Giving it a fixed
+   IP in your router helps.
+2. On a Raspberry Pi (Raspberry Pi OS Lite is fine), or any always-on Linux box:
+
+```bash
+git clone https://github.com/sunil-babu/zontijd.git ~/zontijd
+sudo tee /etc/systemd/system/zontijd-live.service >/dev/null <<'UNIT'
+[Unit]
+Description=ZonTijd live solar alerts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+Environment=P1_HOST=192.168.1.50
+Environment=NTFY_TOPIC=your-ntfy-topic
+ExecStart=/usr/bin/python3 /home/pi/zontijd/live_surplus.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable --now zontijd-live
+journalctl -u zontijd-live -f   # watch it work
+```
+
+Replace `pi`, the IP and the topic with your own. To test on any computer first:
+`P1_HOST=192.168.1.50 NTFY_TOPIC=your-topic python3 live_surplus.py`
