@@ -64,29 +64,31 @@ def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_se
     start, end = month_bounds(year, month)
     hours = {h: u for h, u in usage.items() if start <= h <= end and h in prices}
     title = f"📊 ZonTijd {start:%B %Y}"
-    if not hours:
-        return title + "\nNo meter data for this month yet."
+    lines = [title]
+    if hours:
+        imp = sum(u[0] for u in hours.values())
+        exp = sum(u[1] for u in hours.values())
+        imp_cost = sum(u[0] * tariff.import_price(prices[h]) for h, u in hours.items())
+        exp_value = sum(u[1] * tariff.solar_value(prices[h]) for h, u in hours.items())
+        avg_paid = imp_cost / imp if imp else 0
+        flat_avg = sum(tariff.import_price(prices[h]) for h in hours) / len(hours)
+        saved = (flat_avg - avg_paid) * imp
 
-    imp = sum(u[0] for u in hours.values())
-    exp = sum(u[1] for u in hours.values())
-    imp_cost = sum(u[0] * tariff.import_price(prices[h]) for h, u in hours.items())
-    exp_value = sum(u[1] * tariff.solar_value(prices[h]) for h, u in hours.items())
-    avg_paid = imp_cost / imp if imp else 0
-    flat_avg = sum(tariff.import_price(prices[h]) for h in hours) / len(hours)
-    saved = (flat_avg - avg_paid) * imp
-
-    days = len({h.date() for h in hours})
-    lines = [title + (f" ({days} day{'s' if days != 1 else ''} of data)" if days < (end.date() - start.date()).days + 1 else "")]
-    lines.append(f"🔌 From the grid: {imp:.0f} kWh ≈ €{imp_cost:.2f}")
-    if exp >= 0.5:
-        label = "credited (net metering)" if tariff.net_metering else "worth roughly"
-        lines.append(f"☀️ Sent back: {exp:.0f} kWh, {label} ≈ €{exp_value:.2f}")
-        lines.append(f"💶 Net energy cost ≈ €{imp_cost - exp_value:.2f}")
-    lines.append(f"⚖️ You paid €{avg_paid:.3f}/kWh on average, vs €{flat_avg:.3f} if spread evenly over the day")
-    if saved >= 0.5:
-        lines.append(f"🎉 Timing saved you about €{saved:.2f} this month")
-    elif saved <= -0.5:
-        lines.append(f"💡 Shifting more use to cheap hours could save about €{-saved:.2f}")
+        days = len({h.date() for h in hours})
+        if days < (end.date() - start.date()).days + 1:
+            lines[0] += f" ({days} day{'s' if days != 1 else ''} of meter data)"
+        lines.append(f"🔌 From the grid: {imp:.0f} kWh ≈ €{imp_cost:.2f}")
+        if exp >= 0.5:
+            label = "credited (net metering)" if tariff.net_metering else "worth roughly"
+            lines.append(f"☀️ Sent back: {exp:.0f} kWh, {label} ≈ €{exp_value:.2f}")
+            lines.append(f"💶 Net energy cost ≈ €{imp_cost - exp_value:.2f}")
+        lines.append(f"⚖️ You paid €{avg_paid:.3f}/kWh on average, vs €{flat_avg:.3f} if spread evenly over the day")
+        if saved >= 0.5:
+            lines.append(f"🎉 Timing saved you about €{saved:.2f} this month")
+        elif saved <= -0.5:
+            lines.append(f"💡 Shifting more use to cheap hours could save about €{-saved:.2f}")
+    else:
+        lines.append("🔌 No home meter data for this month yet (the phone logs it from now on).")
 
     if ev_sessions:
         ev_kwh = sum(s["kwh"] for s in ev_sessions)
@@ -98,7 +100,9 @@ def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_se
                 ev_cost += s["kwh"] * sum(tariff.import_price(prices[h]) for h in hs) / len(hs)
         lines.append(f"🚗 Car: {len(ev_sessions)} charges, {ev_kwh:.0f} kWh ≈ €{ev_cost:.2f}"
                      + (f" (€{ev_cost / ev_kwh:.3f}/kWh)" if ev_kwh else ""))
-    lines.append("Estimates from your P1 meter, excluding fixed monthly costs.")
+    if not hours and not ev_sessions:
+        return "\n".join(lines)
+    lines.append("Estimates, excluding fixed monthly costs.")
     return "\n".join(lines)
 
 
