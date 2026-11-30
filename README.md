@@ -59,7 +59,31 @@ the washer, from 3 kW the car or dryer. It waits 90 minutes between alerts.
 1. In the **HomeWizard Energy** app: Settings → Meters → your P1 meter → turn on
    **Local API**, and note its IP address (e.g. `192.168.1.50`). Giving it a fixed
    IP in your router helps.
-2. On a Raspberry Pi (Raspberry Pi OS Lite is fine), or any always-on Linux box:
+2. **On an old Android phone** (free, recommended if you have one):
+   - Install **Termux** and **Termux:Boot** from F-Droid (the Play Store version of Termux is outdated).
+   - Android settings → Apps → Termux → Battery → **Unrestricted**. Do the same for Termux:Boot, and open Termux:Boot once.
+   - Keep the phone on the charger on Wi-Fi. On Samsung, turn on Battery → **Protect battery** (stops at 85%) so the battery stays healthy.
+   - In Termux:
+
+```bash
+pkg install -y python git
+git clone https://github.com/sunil-babu/zontijd.git ~/zontijd
+mkdir -p ~/.termux/boot
+cat > ~/.termux/boot/zontijd.sh <<'SH'
+#!/data/data/com.termux/files/usr/bin/sh
+termux-wake-lock
+export P1_HOST=192.168.1.50
+export NTFY_TOPIC=your-ntfy-topic
+cd ~/zontijd && git pull -q
+python live_surplus.py >> ~/zontijd-live.log 2>&1
+SH
+chmod +x ~/.termux/boot/zontijd.sh
+~/.termux/boot/zontijd.sh &   # start now; it also starts by itself after a reboot
+```
+
+   Check it with `tail -f ~/zontijd-live.log`.
+
+3. Or on a Raspberry Pi (Raspberry Pi OS Lite is fine), or any always-on Linux box:
 
 ```bash
 git clone https://github.com/sunil-babu/zontijd.git ~/zontijd
