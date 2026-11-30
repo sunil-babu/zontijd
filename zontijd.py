@@ -82,6 +82,7 @@ def fetch_energyzero(start: datetime, end: datetime) -> dict[datetime, float]:
     q = urllib.parse.urlencode({
         "fromDate": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
         "toDate": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.999Z"),
+        "tillDate": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.999Z"),
         "interval": 4,      # hourly
         "usageType": 1,     # electricity
         "inclBtw": "false",
@@ -93,10 +94,9 @@ def fetch_energyzero(start: datetime, end: datetime) -> dict[datetime, float]:
 def fetch_frank(start: datetime, end: datetime) -> dict[datetime, float]:
     """Frank Energie's public GraphQL API (no key). marketPrice is EUR/kWh excl. VAT and tax."""
     day_after = (end + timedelta(seconds=1)).date()
-    query = ("query MarketPrices($s: Date!, $e: Date!) { marketPrices(startDate: $s, endDate: $e) "
+    query = (f'query {{ marketPrices(startDate: "{start.date().isoformat()}", endDate: "{day_after.isoformat()}") '
              "{ electricityPrices { from till marketPrice } } }")
-    data = http_json("https://graphql.frankenergie.nl/",
-                     {"query": query, "variables": {"s": start.date().isoformat(), "e": day_after.isoformat()}})
+    data = http_json("https://graphql.frankenergie.nl/", {"query": query})
     if data.get("errors"):
         raise RuntimeError(f"Frank Energie API error: {data['errors']}")
     rows = data["data"]["marketPrices"]["electricityPrices"]
