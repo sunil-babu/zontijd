@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
@@ -63,23 +64,61 @@ def appliances_from_env() -> list[Appliance]:
 
 # ---------------------------------------------------------------- data fetching
 
-def http_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.load(resp)
+def http_json(url: str, body: dict | None = None) -> dict:
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {**UA, "Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read()[:300].decode("utf-8", "replace")
+        raise RuntimeError(f"HTTP {exc.code} from {url.split('?')[0]}: {detail}") from exc
 
 
-def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]:
-    """Hourly market price in EUR/kWh, excl. VAT and energy tax, keyed by local hour start."""
+def fetch_energyzero(start: datetime, end: datetime) -> dict[datetime, float]:
     q = urllib.parse.urlencode({
         "fromDate": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "toDate": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "toDate": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.999Z"),
         "interval": 4,      # hourly
         "usageType": 1,     # electricity
         "inclBtw": "false",
     })
     data = http_json(f"https://api.energyzero.nl/v1/energyprices?{q}")
     return to_hourly(data.get("Prices", []))
+
+
+def fetch_frank(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Frank Energie's public GraphQL API (no key). marketPrice is EUR/kWh excl. VAT and tax."""
+    day_after = (end + timedelta(seconds=1)).date()
+    query = ("query MarketPrices($s: Date!, $e: Date!) { marketPrices(startDate: $s, endDate: $e) "
+             "{ electricityPrices { from till marketPrice } } }")
+    data = http_json("https://graphql.frankenergie.nl/",
+                     {"query": query, "variables": {"s": start.date().isoformat(), "e": day_after.isoformat()}})
+    if data.get("errors"):
+        raise RuntimeError(f"Frank Energie API error: {data['errors']}")
+    rows = data["data"]["marketPrices"]["electricityPrices"]
+    return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
+
+
+def fetch_market_prices(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Hourly market price in EUR/kWh, excl. VAT and energy tax, keyed by local hour start.
+
+    Tries several free sources; they all publish the same Dutch day-ahead (EPEX) prices.
+    """
+    for name, fn in (("EnergyZero", fetch_energyzero), ("Frank Energie", fetch_frank)):
+        try:
+            prices = fn(start, end)
+        except Exception as exc:
+            print(f"Price source {name} failed: {exc}", file=sys.stderr)
+            continue
+        if prices:
+            print(f"Prices from {name}: {len(prices)} hours", file=sys.stderr)
+            return prices
+        print(f"Price source {name} returned no prices", file=sys.stderr)
+    return {}
 
 
 def to_hourly(rows: list[dict]) -> dict[datetime, float]:
@@ -252,6 +291,9 @@ def main() -> int:
     end = start + timedelta(days=1) - timedelta(seconds=1)
 
     prices = {h: p for h, p in fetch_market_prices(start, end).items() if h.date() == day}
+    if not prices:
+        print("No prices for tomorrow yet (or all price sources failed). Not sending a message.", file=sys.stderr)
+        return 1
 
     solar: dict[datetime, float] = {}
     if env_str("LAT") and env_str("LON") and env_str("KWP"):
