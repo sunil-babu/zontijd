@@ -56,6 +56,10 @@ the script switches automatically (`NET_METERING=auto`).
 ntfy alert when you've been exporting solar for 5 minutes: from 1 kW it suggests
 the washer, from 3 kW the car or dryer. It waits 90 minutes between alerts.
 
+It also spots the car charging (more than 6 kW from the grid for 5 minutes). If a
+cheaper 4-hour block is coming up that saves at least €1, it tells you once per
+charging session, so you can pause it in the Zaptec app.
+
 1. In the **HomeWizard Energy** app: Settings → Meters → your P1 meter → turn on
    **Local API**, and note its IP address (e.g. `192.168.1.50`). Giving it a fixed
    IP in your router helps.

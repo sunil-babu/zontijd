@@ -16,6 +16,9 @@ Settings (environment variables):
   AVERAGE_MINUTES    how long the export must last, default 5
   COOLDOWN_MINUTES   minimum time between alerts, default 90
   POLL_SECONDS       how often to read the meter, default 30
+  EV_W               grid draw that means "the car is charging", default 6000 W
+  EV_HOURS, EV_KWH   typical charge (as in the daily message), default 4 h / 30 kWh
+  EV_MIN_SAVING      only alert if waiting saves at least this much, default 1.00 (EUR)
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ import time
 import urllib.parse
 import urllib.request
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 
 UA = {"User-Agent": "zontijd-live/1.0"}
 
@@ -84,6 +87,67 @@ class SurplusWatcher:
         return f"You're sending {kw:.1f} kW back to the grid. Good time to start the washer 👕 or dishwasher."
 
 
+class ChargeWatcher:
+    """Spots a long, heavy grid draw (the car charging) and says once per session."""
+
+    def __init__(self, ev_w: float, window: int, end_after: int):
+        self.ev_w = ev_w
+        self.readings: deque[float] = deque(maxlen=window)
+        self.end_after = end_after     # readings below threshold before a session counts as ended
+        self.low_count = 0
+        self.alerted = False
+
+    def add(self, power_w: float) -> bool:
+        """True exactly once when a new charging session is detected."""
+        self.readings.append(power_w)
+        if power_w < self.ev_w:
+            self.low_count += 1
+            if self.low_count >= self.end_after:
+                self.alerted = False
+        else:
+            self.low_count = 0
+        if self.alerted or len(self.readings) < self.readings.maxlen:
+            return False
+        if sum(self.readings) / len(self.readings) >= self.ev_w:
+            self.alerted = True
+            return True
+        return False
+
+
+def charging_advice(prices: dict, now: datetime, hours: int, kwh: float, tariff, min_saving: float) -> str | None:
+    """Compare charging now with the cheapest block of `hours` in the prices we know about."""
+    import zontijd as z
+    now_hour = now.astimezone(z.TZ).replace(minute=0, second=0, microsecond=0)
+    if now_hour not in prices:
+        return None
+    future = sorted(h for h in prices if h >= now_hour)
+    blocks = []
+    for i in range(len(future) - hours + 1):
+        win = future[i:i + hours]
+        if win[-1] - win[0] == timedelta(hours=hours - 1):
+            blocks.append((sum(tariff.import_price(prices[h]) for h in win) / hours, win[0]))
+    if not blocks:
+        return None
+    now_win = [h for h in future[:hours]]
+    now_avg = sum(tariff.import_price(prices[h]) for h in now_win) / len(now_win)
+    best_avg, best_start = min(blocks)
+    saving = (now_avg - best_avg) * kwh
+    if saving < min_saving or best_start == now_hour:
+        return None
+    day = "tomorrow " if best_start.date() > now_hour.date() else ""
+    end = best_start + timedelta(hours=hours)
+    return (f"🚗 The car seems to be charging now at about €{now_avg:.2f}/kWh. "
+            f"Cheapest {hours} hours: {day}{best_start:%H:%M}–{end:%H:%M} at about €{best_avg:.2f}/kWh. "
+            f"Pausing in the Zaptec app and charging then saves about €{saving:.2f}.")
+
+
+def load_prices(now: datetime) -> dict:
+    """Today's and (after ~13:00) tomorrow's hourly market prices."""
+    import zontijd as z
+    start = now.astimezone(z.TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    return z.fetch_market_prices(start, start + timedelta(days=2) - timedelta(seconds=1))
+
+
 def main() -> int:
     host, topic = env("P1_HOST"), env("NTFY_TOPIC")
     if not host or not topic:
@@ -95,6 +159,13 @@ def main() -> int:
     watcher = SurplusWatcher(float(env("SMALL_W", "1000")), float(env("BIG_W", "3000")),
                              window, float(env("COOLDOWN_MINUTES", "90")) * 60)
 
+    import zontijd as z
+    charger = ChargeWatcher(float(env("EV_W", "6000")), window, end_after=max(1, int(900 / poll)))
+    ev_hours, ev_kwh = int(float(env("EV_HOURS", "4"))), float(env("EV_KWH", "30"))
+    min_saving = float(env("EV_MIN_SAVING", "1.00"))
+    prices: dict = {}
+    prices_loaded_at = 0.0
+
     print(f"Watching P1 meter at {host} every {poll:.0f}s", flush=True)
     while True:
         try:
@@ -103,6 +174,15 @@ def main() -> int:
             if msg:
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)
                 send_ntfy(topic, "ZonTijd: free solar now", msg, server)
+            if charger.add(power):
+                now = datetime.now(z.TZ)
+                if time.monotonic() - prices_loaded_at > 3600 or not prices:
+                    prices = load_prices(now)
+                    prices_loaded_at = time.monotonic()
+                advice = charging_advice(prices, now, ev_hours, ev_kwh, z.tariff_from_env(now.date()), min_saving)
+                print(f"{now:%H:%M} car charging detected; advice: {advice or 'now is fine'}", flush=True)
+                if advice:
+                    send_ntfy(topic, "ZonTijd: car charging", advice, server)
         except Exception as exc:  # keep running through Wi-Fi hiccups
             print(f"{datetime.now():%H:%M} reading failed: {exc}", file=sys.stderr, flush=True)
         time.sleep(poll)

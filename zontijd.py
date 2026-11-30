@@ -22,7 +22,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-TZ = ZoneInfo("Europe/Amsterdam")
+try:
+    TZ = ZoneInfo("Europe/Amsterdam")
+except Exception:  # e.g. Android/Termux without tzdata: use the device's local time zone
+    TZ = datetime.now().astimezone().tzinfo
 UA = {"User-Agent": "zontijd/1.0"}
 
 
