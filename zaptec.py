@@ -54,6 +54,35 @@ class ZaptecClient:
             data = json.load(resp)
         return data.get("Data", data if isinstance(data, list) else [])
 
+    def sessions(self, start: datetime, end: datetime, tz) -> list[dict]:
+        """Charging sessions between start and end: [{start, end, kwh}]."""
+        from datetime import timezone
+        out = []
+        for ch in self.chargers()[:1]:
+            q = urllib.parse.urlencode({
+                "ChargerId": ch["Id"], "PageSize": 500,
+                "From": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "To": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            })
+            req = urllib.request.Request(f"{API}/api/chargehistory?{q}",
+                                         headers={**UA, "Authorization": f"Bearer {self.token}"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.load(resp)
+            for s in data.get("Data", []):
+                if s.get("Energy") and s.get("StartDateTime"):
+                    st = _parse_time(s["StartDateTime"], tz)
+                    en = _parse_time(s.get("EndDateTime") or s["StartDateTime"], tz)
+                    out.append({"start": st, "end": en, "kwh": float(s["Energy"])})
+        return out
+
+
+def _parse_time(value: str, tz) -> datetime:
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.tzinfo is None:                 # Zaptec returns UTC times
+        from datetime import timezone
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(tz)
+
 
 def cheapest_block(prices: dict, now: datetime, hours: int, tariff, tz) -> tuple[float, float, datetime] | None:
     """(average all-in price for the next `hours`, cheapest block average, cheapest block start)."""

@@ -39,11 +39,30 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, "").strip() or default
 
 
+def read_meter(host: str) -> dict:
+    with urllib.request.urlopen(f"http://{host}/api/v1/data", timeout=10) as resp:
+        return json.load(resp)
+
+
 def read_power_w(host: str) -> float:
     """Net power in watts: positive = importing from the grid, negative = exporting."""
-    with urllib.request.urlopen(f"http://{host}/api/v1/data", timeout=10) as resp:
-        data = json.load(resp)
-    return float(data["active_power_w"])
+    return float(read_meter(host)["active_power_w"])
+
+
+STATE_FILE = os.path.expanduser("~/.zontijd-state.json")
+
+
+def load_state() -> dict:
+    try:
+        with open(STATE_FILE, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return {}
+
+
+def save_state(state: dict) -> None:
+    with open(STATE_FILE, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
 
 
 def send_ntfy(topic: str, title: str, text: str, server: str) -> None:
@@ -182,10 +201,28 @@ def main() -> int:
             prices_loaded_at = time.monotonic()
         return prices
 
+    import monthly
+    state = load_state()
+    last_logged_hour = None
+
     print(f"Watching P1 meter at {host} every {poll:.0f}s", flush=True)
     while True:
         try:
-            power = read_power_w(host)
+            meter = read_meter(host)
+            power = float(meter["active_power_w"])
+            local = datetime.now(z.TZ)
+            if local.hour != last_logged_hour and "total_power_import_kwh" in meter:
+                last_logged_hour = local.hour
+                monthly.log_meter(local, float(meter["total_power_import_kwh"]),
+                                  float(meter.get("total_power_export_kwh", 0)))
+            prev_month = (local.replace(day=1) - timedelta(days=1))
+            month_key = f"{prev_month:%Y-%m}"
+            if local.day == 1 and local.hour >= 9 and state.get("report_sent") != month_key:
+                report = monthly.make_report(prev_month.year, prev_month.month)
+                send_ntfy(topic, f"ZonTijd {prev_month:%B}", report, server)
+                state["report_sent"] = month_key
+                save_state(state)
+                print(f"{local:%H:%M} monthly report sent for {month_key}", flush=True)
             msg = watcher.add(power, time.monotonic())
             if msg:
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)

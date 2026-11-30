@@ -123,3 +123,12 @@ journalctl -u zontijd-live -f   # watch it work
 
 Replace `pi`, the IP and the topic with your own. To test on any computer first:
 `P1_HOST=192.168.1.50 NTFY_TOPIC=your-topic python3 live_surplus.py`
+
+## Monthly overview
+
+The phone logs your P1 meter's import and export totals every hour
+(`~/zontijd-meter.csv`). On the 1st of each month at 09:00 it sends last month's
+overview: grid kWh and cost, solar sent back, car charging (with Zaptec), and how
+much your timing saved compared with using power evenly over the day.
+
+See the month so far at any time in Termux: `cd ~/zontijd && python monthly.py`
