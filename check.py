@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""ZonTijd check: one OK / FAIL line for every part. Read-only; changes nothing.
+
+On the phone:  sh ~/zontijd/check.sh
+It reads P1_HOST and NTFY_TOPIC from the Termux boot script, like the live script does.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+
+BOOT = os.path.expanduser("~/.termux/boot/zontijd.sh")
+LOG = os.path.expanduser("~/zontijd-live.log")
+OK, FAIL, WARN, SKIP = "✅", "❌", "⚠️", "➖"
+
+
+def load_boot_env(path: str = BOOT) -> None:
+    """Copy `export NAME=value` lines from the boot script into our environment."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                m = re.match(r"\s*export\s+([A-Z_][A-Z0-9_]*)=(.*)$", line.strip())
+                if m and not os.environ.get(m.group(1)):
+                    os.environ[m.group(1)] = m.group(2).strip().strip("'\"")
+    except OSError:
+        pass
+
+
+def ago(seconds: float) -> str:
+    m = int(seconds // 60)
+    return f"{m} min ago" if m < 120 else f"{m // 60} h ago"
+
+
+# ---------------------------------------------------------------- checks: each returns (mark, text)
+
+def check_running() -> tuple[str, str]:
+    pids = []
+    for pid in os.listdir("/proc"):
+        if pid.isdigit() and pid != str(os.getpid()):
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                    argv = fh.read().split(b"\0")
+            except OSError:
+                continue
+            if os.path.basename(argv[0]).startswith(b"python") and any(a.endswith(b"live_surplus.py") for a in argv):
+                pids.append(pid)
+    if not pids:
+        return FAIL, "Live script is not running. Fix: sh ~/zontijd/setup_termux.sh <P1-IP> <topic>"
+    if len(pids) > 1:
+        return WARN, f"Live script runs {len(pids)} times (expect 1). Re-run setup_termux.sh to tidy up"
+    return OK, "Live script is running"
+
+
+def check_log(path: str = LOG) -> tuple[str, str]:
+    if not os.path.exists(path):
+        return FAIL, "No live log yet (~/zontijd-live.log)"
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        tail = fh.readlines()[-200:]
+    last = next((ln.strip() for ln in reversed(tail) if ln.strip()), "")
+    errors = [ln for ln in tail[-40:] if "failed" in ln.lower() or "traceback" in ln.lower()]
+    age = ago(time.time() - os.path.getmtime(path))
+    if any("Traceback" in ln for ln in tail[-15:]):
+        return FAIL, f"Live log ends in a crash ({age}): {last[:120]}"
+    if len(errors) >= 5:
+        return WARN, f"{len(errors)} recent errors in the log, last: {errors[-1].strip()[:120]}"
+    return OK, f"Live log updated {age}: {last[:100]}"
+
+
+def check_p1() -> tuple[str, str]:
+    host = os.environ.get("P1_HOST", "")
+    if not host:
+        return FAIL, "P1_HOST not set in the boot script"
+    import live_surplus
+    w = float(live_surplus.read_meter(host)["active_power_w"])
+    word = "exporting" if w < 0 else "using"
+    return OK, f"P1 meter at {host}: {word} {abs(w):.0f} W"
+
+
+def check_enphase() -> tuple[str, str]:
+    import enphase
+    s = enphase.load_settings()
+    if not s or not s.get("host"):
+        return SKIP, "Enphase not set up (optional: sh ~/zontijd/setup_enphase.sh)"
+    watts, lifetime = enphase.Envoy(s).production()
+    return OK, f"Enphase at {s['host']}: {watts:.0f} W now, {lifetime:,.0f} kWh lifetime"
+
+
+def check_zaptec() -> tuple[str, str]:
+    import zaptec
+    creds = zaptec.load_credentials()
+    if not creds:
+        return SKIP, "Zaptec not set up (optional: sh ~/zontijd/setup_zaptec.sh)"
+    chargers = zaptec.ZaptecClient(*creds).chargers()
+    if not chargers:
+        return FAIL, "Zaptec login works but no charger found"
+    ch = chargers[0]
+    mode = int(ch.get("OperatingMode", 0))
+    names = {1: "no car", 2: "car waiting", 3: "charging", 5: "finished"}
+    return OK, f"Zaptec charger {ch.get('Name') or ch.get('Id')}: {names.get(mode, f'status {mode}')}"
+
+
+def check_smart() -> tuple[str, str]:
+    import smart_charge
+    import zaptec
+    if not zaptec.load_credentials():
+        return SKIP, "Smart charging needs Zaptec"
+    mode = smart_charge.read_mode()
+    text = {"on": "on (ZonTijd starts and pauses charging)", "dry": "dry run (only says what it would do)",
+            "off": "off (alerts only)"}[mode]
+    return OK, f"Smart charging: {text}. Change: sh ~/zontijd/ev.sh on|dry|off"
+
+
+def check_prices() -> tuple[str, str]:
+    import zontijd as z
+    now = datetime.now(z.TZ)
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    prices = z.fetch_market_prices(start, start + timedelta(days=2) - timedelta(seconds=1))
+    today = [h for h in prices if h.date() == now.date()]
+    tomorrow = [h for h in prices if h.date() > now.date()]
+    if len(today) < 23:
+        return FAIL, f"Only {len(today)} prices for today"
+    kind = "fixed rates" if now.date() < z.dynamic_from() else "dynamic prices"
+    t = z.tariff_from_env(now.date())
+    h = now.replace(minute=0, second=0, microsecond=0)
+    price_now = f", now €{t.import_price(prices[h]):.2f}/kWh" if h in prices else ""
+    more = "tomorrow's too" if tomorrow else "tomorrow's come after 13:00"
+    return OK, f"Prices: today's {kind}{price_now}; {more}"
+
+
+def check_ntfy() -> tuple[str, str]:
+    import zontijd as z
+    topic = z.sys_topic()
+    if not topic:
+        return FAIL, "NTFY_TOPIC not set in the boot script"
+    msgs = z.poll_ntfy(topic, z.env_str("NTFY_SERVER", "https://ntfy.sh"), "12h")
+    hb = [m for m in msgs if m["message"].startswith("hb")]
+    if not hb:
+        return WARN, "ntfy reachable, but no heartbeat from this phone in 12 h (live script just started?)"
+    age = time.time() - hb[-1]["time"]
+    mark = OK if age < 40 * 60 else WARN
+    return mark, f"ntfy reachable; last heartbeat {ago(age)} ({hb[-1]['message']})"
+
+
+def check_dashboard() -> tuple[str, str]:
+    port = os.environ.get("DASHBOARD_PORT", "8765")
+    if port == "off":
+        return SKIP, "Dashboard turned off"
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=40) as r:
+        size = len(r.read())
+    import dashboard
+    return OK, f"Dashboard: http://{dashboard.lan_ip()}:{port} ({size // 1024} KB page)"
+
+
+def repo_slug() -> str:
+    try:
+        url = subprocess.run(["git", "config", "--get", "remote.origin.url"], capture_output=True, text=True,
+                             timeout=10, cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
+    except Exception:
+        url = ""
+    m = re.search(r"github\.com[:/](.+?/.+?)(\.git)?$", url)
+    return m.group(1) if m else "sunil-babu/zontijd"
+
+
+def check_github() -> tuple[str, str]:
+    url = f"https://api.github.com/repos/{repo_slug()}/actions/workflows/daily.yml/runs?per_page=5"
+    req = urllib.request.Request(url, headers={"User-Agent": "zontijd-check", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        runs = json.load(r).get("workflow_runs", [])
+    runs = [x for x in runs if x.get("head_branch") == "main"] or runs
+    if not runs:
+        return WARN, "No daily runs found on GitHub"
+    run = runs[0]
+    when = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+    age = (datetime.now(when.tzinfo) - when).total_seconds()
+    if run.get("status") != "completed":
+        return OK, f"Daily run on GitHub is running now (started {ago(age)})"
+    if run.get("conclusion") != "success":
+        return FAIL, f"Last daily run on GitHub {run.get('conclusion')} ({ago(age)}): {run.get('html_url')}"
+    mark = OK if age < 26 * 3600 else WARN
+    return mark, f"Last daily run on GitHub succeeded {ago(age)}"
+
+
+def check_code() -> tuple[str, str]:
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=here, timeout=30, capture_output=True)
+        behind = subprocess.run(["git", "rev-list", "--count", "HEAD..origin/main"], cwd=here, timeout=10,
+                                capture_output=True, text=True).stdout.strip()
+    except Exception as exc:
+        return WARN, f"Couldn't compare with GitHub: {exc}"
+    if behind and behind != "0":
+        return WARN, f"Phone code is {behind} update(s) behind. Fix: run the update line"
+    return OK, "Phone code is up to date"
+
+
+CHECKS = [
+    ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
+    ("zaptec", check_zaptec), ("smart", check_smart), ("prices", check_prices), ("ntfy", check_ntfy),
+    ("dashboard", check_dashboard), ("github", check_github), ("code", check_code),
+]
+
+
+def run_one(fn) -> tuple[str, str]:
+    try:
+        return fn()
+    except Exception as exc:
+        label = fn.__name__.replace("check_", "").replace("_", " ")
+        return FAIL, f"{label}: {str(exc)[:150]}"
+
+
+def main() -> int:
+    load_boot_env()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    print("ZonTijd check (read-only) ...")
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(lambda c: run_one(c[1]), CHECKS))
+    for mark, text in results:
+        print(f"{mark} {text}")
+    fails = sum(m == FAIL for m, _ in results)
+    warns = sum(m == WARN for m, _ in results)
+    print()
+    print("All good 👍" if not fails and not warns else
+          f"{fails} problem(s), {warns} warning(s). Send this screen to Claude if unsure.")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
