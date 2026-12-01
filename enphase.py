@@ -18,7 +18,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -42,7 +44,57 @@ def load_settings(path: str = CRED_FILE) -> dict | None:
     for k, name in (("host", "ENVOY_HOST"), ("email", "ENPHASE_EMAIL"), ("password", "ENPHASE_PASSWORD"),
                     ("token", "ENVOY_TOKEN")):
         s[k] = os.environ.get(name, "").strip() or s[k]
-    return s if s["host"] else None
+    s["host"] = clean_host(s["host"])
+    return s if s["host"] or os.path.exists(path) else None
+
+
+def clean_host(text: str) -> str:
+    """'https://envoy.local/home#auth ' -> 'envoy.local'. Keeps only the address part."""
+    h = re.sub(r"^[a-z]+:/*", "", text.strip(), flags=re.I)
+    return re.split(r"[/?#\s]", h, maxsplit=1)[0]
+
+
+def resolves(host: str) -> bool:
+    try:
+        socket.getaddrinfo(host.split(":")[0], 443)
+        return True
+    except (OSError, UnicodeError):
+        return False
+
+
+def find_gateway(timeout: float = 1.5) -> str | None:
+    """Look for the Enphase gateway on the home network (e.g. when envoy.local doesn't resolve on Android)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.168.1.1", 9))   # no traffic is sent; this just picks the Wi-Fi address
+        me = s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+    prefix = me.rsplit(".", 1)[0]
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+
+    def probe(ip: str) -> str | None:
+        for scheme in ("https", "http"):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"{scheme}://{ip}/info", headers=UA),
+                                            timeout=timeout, context=ctx if scheme == "https" else None) as r:
+                    text = r.read(4000).decode("utf-8", "replace")
+                if "<sn>" in text and "envoy" in text.lower():
+                    return ip
+            except Exception:
+                continue
+        return None
+
+    ips = [f"{prefix}.{i}" for i in range(1, 255) if f"{prefix}.{i}" != me]
+    with ThreadPoolExecutor(max_workers=64) as pool:
+        for found in pool.map(probe, ips):
+            if found:
+                return found
+    return None
 
 
 def save_settings(s: dict, path: str = CRED_FILE) -> None:
@@ -121,7 +173,7 @@ class Envoy:
                 self.fetch_token()   # missing or expired token: get a new one and try once more
                 continue
             break
-        raise RuntimeError(f"Enphase gateway: {last_exc}")
+        raise RuntimeError(f"Enphase gateway at '{self.s['host']}': {last_exc}")
 
     def production(self) -> tuple[float, float]:
         """(watts now, lifetime kWh produced)."""
@@ -149,6 +201,15 @@ def main() -> int:
     if not s:
         print("Enphase not set up: run sh ~/zontijd/setup_enphase.sh")
         return 1
+    if not s["host"] or not resolves(s["host"]):
+        print(f"Can't find '{s['host'] or '(empty)'}', searching your Wi-Fi for the gateway ...")
+        found = find_gateway()
+        if not found:
+            print("Gateway not found. Look up its IP in your router (device 'envoy' or 'Enphase') and run setup again.")
+            return 1
+        print(f"Found the gateway at {found}")
+        s["host"] = found
+        save_settings(s)
     w, kwh = Envoy(s).production()
     print(f"OK: producing {w:.0f} W now, {kwh:,.0f} kWh since installation")
     return 0
