@@ -24,6 +24,8 @@ Settings (environment variables):
   DASHBOARD_PORT     port for the trends page on home Wi-Fi, default 8765 ("off" = no page)
 
 Every Monday after 09:00 it sends last week's summary (weekly.py) with a link to the page.
+With Enphase set up (setup_enphase.sh) it also logs your solar production every hour, for the
+self-consumption numbers and battery estimate (selfuse.py).
 
 It also posts a heartbeat every 30 minutes to the hidden "<topic>-sys" ntfy topic, so the
 hourly health check on GitHub can tell you when this phone goes quiet.
@@ -172,6 +174,23 @@ def charging_advice(prices: dict, now: datetime, hours: int, kwh: float, tariff,
             f"Pausing in the Zaptec app and charging then saves about €{saving:.2f}.")
 
 
+def surplus_value_note(get_prices, now: datetime) -> str:
+    """After net metering: what using the surplus now is worth, and a warning at negative prices."""
+    import zontijd as z
+    tariff = z.tariff_from_env(now.date())
+    if tariff.net_metering:
+        return ""
+    try:
+        market = get_prices(now).get(now.astimezone(z.TZ).replace(minute=0, second=0, microsecond=0))
+    except Exception:
+        market = None
+    if market is None:
+        return ""
+    if tariff.dynamic and market < 0:
+        return " Prices are negative right now, so sending power back costs you money: use it!"
+    return f" Each kWh you use now instead of sending it back saves about €{tariff.self_use_value(market):.2f}."
+
+
 def load_prices(now: datetime) -> dict:
     """Today's and (after ~13:00) tomorrow's hourly market prices."""
     import zontijd as z
@@ -218,6 +237,13 @@ def main() -> int:
 
         smart = smart_charge.SmartCharger(smart_charge.Settings.from_env(), zsend, znotify, time.time)
         print(f"Smart charging mode: {smart_charge.read_mode()}", flush=True)
+
+    import enphase
+    import selfuse
+    esettings = enphase.load_settings()
+    envoy = enphase.Envoy(esettings) if esettings else None
+    if envoy:
+        print(f"Enphase connected at {esettings['host']}: logging solar production", flush=True)
 
     def fresh_prices(now):
         nonlocal prices, prices_loaded_at
@@ -295,6 +321,22 @@ def main() -> int:
                 last_logged_hour = local.hour
                 monthly.log_meter(local, float(meter["total_power_import_kwh"]),
                                   float(meter.get("total_power_export_kwh", 0)))
+                if envoy:
+                    try:
+                        selfuse.log_solar(local, envoy.production()[1])
+                    except Exception as exc:
+                        print(f"{local:%H:%M} Enphase read failed: {exc}", file=sys.stderr, flush=True)
+            nm = selfuse.headsup_due(local.date(), state)
+            if nm:
+                state["nm_" + nm] = True      # set first: one failed try shouldn't repeat every 30 s
+                save_state(state)
+                if nm == "headsup":
+                    text = selfuse.headsup_message(monthly.hourly_usage(monthly.read_log()),
+                                                   selfuse.load_solar()[0], local.date())
+                else:
+                    text = selfuse.ended_message()
+                send_ntfy(topic, "ZonTijd: end of net metering", text, server, click=dash_url)
+                print(f"{local:%H:%M} net-metering message sent ({nm})", flush=True)
             prev_month = (local.replace(day=1) - timedelta(days=1))
             month_key = f"{prev_month:%Y-%m}"
             if local.day == 1 and local.hour >= 9 and state.get("report_sent") != month_key:
@@ -312,6 +354,7 @@ def main() -> int:
                 print(f"{local:%H:%M} weekly summary sent", flush=True)
             msg = watcher.add(power, time.monotonic())
             if msg:
+                msg += surplus_value_note(fresh_prices, datetime.now(z.TZ))
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)
                 send_ntfy(topic, "ZonTijd: free solar now", msg, server)
             if zclient and time.monotonic() - zlast >= zpoll:

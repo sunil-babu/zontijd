@@ -36,7 +36,7 @@ Variables:
 | `KWP` | `4.5` | Total panel power in kWp |
 | `TILT` | `35` | Panel angle, 0 = flat |
 | `AZIMUTH` | `0` | 0 = south, -90 = east, 90 = west |
-| `SUPPLIER_MARKUP` | `0.02` | Vandebron markup per kWh, excl. VAT |
+| `SUPPLIER_MARKUP` | `0.0124` | Supplier fee per kWh bought, excl. VAT (Vandebron dynamic inkoopvergoeding) |
 | `WASHER_KWH`, `DRYER_KWH` | `1.0`, `2.5` | Energy per run |
 | `EV_KWH`, `EV_HOURS` | `30`, `4` | Typical charge and how long it takes |
 | `EV_FROM`, `EV_UNTIL` | `0`, `24` | Hours the car is usually home |
@@ -48,7 +48,7 @@ Then go to **Actions → ZonTijd daily → Run workflow** to test.
 Each slot's cost = grid kWh × all-in price + own-solar kWh × what that solar would
 have earned if exported. Until 31 Dec 2026 net metering (saldering) makes solar
 timing almost neutral; from 1 Jan 2027 using your own solar matters much more, and
-the script switches automatically (`NET_METERING=auto`).
+the script switches automatically (`NET_METERING=auto`). See "After net metering" below.
 
 ## Phase 2: live solar alerts (runs at home)
 
@@ -189,6 +189,78 @@ public, and your usage data stays at home. Turn it off with `DASHBOARD_PORT=off`
 
 By hand in Termux: `python weekly.py --dry` (last week, not sent) or
 `python dashboard.py` (writes `~/zontijd-dashboard.html`).
+
+## After net metering (from 1 Jan 2027)
+
+The salderingsregeling ends on 1 January 2027, in one step. After that a kWh you send
+back no longer cancels out a kWh you buy:
+
+- **Buying** still costs the full rate with energy tax and VAT (about €0.25–0.30).
+- **Sending back** earns only a feed-in price. On a dynamic contract that is the market
+  price at that hour minus the supplier's fee (Vandebron: €0.02133 incl. VAT), often a few
+  cents on sunny afternoons and sometimes below zero. On a
+  fixed or variable contract suppliers must pay at least 50% of the bare supply rate
+  (excluding taxes) until 2030. Many suppliers also charge terugleverkosten per kWh.
+
+So a kWh of your own solar used at home is worth several times more than one exported.
+ZonTijd adapts by itself:
+
+- **Daily plan:** values sent-back solar at the feed-in price, so washer, dryer and car move
+  towards sunny hours, and adds a line such as
+  `☀️ Own solar 11:00–16:00: every kWh you use then instead of sending it back saves ~€0.24`.
+  At negative prices it warns that exporting costs money.
+- **Live alerts:** "sending 2.1 kW back" now also says what using it saves right now.
+- **Smart charging:** also resumes the car on surplus solar (already in `smart_charge.py`).
+- **Weekly and monthly summary:** `♻️ Own solar used at home: 38% of 96 kWh, 22% of what the
+  house used` and `💡 Using the 60 kWh you sent back yourself would have saved ≈ €13.80`.
+  In December 2026 the second line already shows what it would be worth from 1 January.
+- **Trends page:** a "Your solar at home" section (used at home vs sent back per week) and
+  "Would a home battery pay off?" with savings and payback for 5 and 10 kWh.
+- **Heads-up:** one message in the second half of December with your yearly export and a
+  battery estimate, and one on 1 January when the new rules start.
+
+Feed-in settings (GitHub variables, and on the phone if you want the same there):
+
+| Name | Default | What |
+|---|---|---|
+| `FEED_IN` | market price (dynamic), 50% of the bare rate (fixed) | Your supplier's feed-in payment per kWh, if it states one |
+| `FEED_IN_FEE` | `0.01763` | Dynamic contract fee off the hourly sell price, excl. VAT (Vandebron verkoopvergoeding) |
+| `FEED_IN_COST` | `0` | Terugleverkosten per kWh you send back. Check your supplier's 2027 rates. |
+
+### Connect Enphase (to see how much solar you use yourself)
+
+The P1 meter only sees what goes in and out, not what the panels make. In Termux:
+
+```bash
+sh ~/zontijd/setup_enphase.sh
+```
+
+It asks for the gateway's IP address (in the Enphase app or your router), your Enlighten
+login (the Enphase app login, kept only on the phone in `~/.zontijd-enphase`) and your yearly
+solar in kWh. The phone then reads the gateway on your home Wi-Fi every hour. Newer gateways
+need a token; ZonTijd gets it from Enphase with your login and renews it when it expires.
+
+Without Enphase, ZonTijd estimates production from Open-Meteo sunshine data if `LAT`, `LON`
+and `KWP` are set on the phone, and still shows what your exported kWh would have saved.
+
+### Home battery estimate
+
+`python selfuse.py` in Termux prints the last 4 weeks and the battery estimate. It replays
+your real hourly meter data through a simulated battery for every month the phone has logged,
+and uses a typical Dutch solar year (your yearly kWh spread over the months) for the rest, so
+it gets more accurate through 2027. It counts solar moved to the evening plus some cheap-night
+to pricey-evening trading, after net metering. Tune it with these settings:
+
+| Name | Default | What |
+|---|---|---|
+| `BATTERY_SIZES` | `5,10` | Usable kWh to compare |
+| `BATTERY_KW`, `BATTERY_EFF` | `2.5`, `0.90` | Charge power, round-trip efficiency |
+| `BATTERY_FIXED_EUR`, `BATTERY_EUR_PER_KWH` | `1500`, `500` | Price: fixed part + per kWh |
+| `EVENING_MARKET`, `NIGHT_MARKET`, `MIDDAY_MARKET` | `0.13`, `0.08`, `0.04` | Typical market prices (€/kWh excl. tax) for months without data |
+| `SOLAR_KWH_YEAR` | from setup, else `KWP` × 900 | Yearly solar production |
+
+It's a rough guide, not a quote: battery prices, energy tax and your supplier's feed-in terms
+all change the answer.
 
 ## Health alerts
 

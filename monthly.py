@@ -63,7 +63,7 @@ def month_bounds(year: int, month: int) -> tuple[datetime, datetime]:
 
 
 def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_sessions: list[dict],
-                 store: dict | None = None) -> str:
+                 store: dict | None = None, solar: dict | None = None, solar_source: str | None = None) -> str:
     start, end = month_bounds(year, month)
     hours = {h: u for h, u in usage.items() if start <= h <= end and h in prices}
     title = f"📊 ZonTijd {start:%B %Y}"
@@ -85,6 +85,8 @@ def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_se
             label = "credited (net metering)" if tariff.net_metering else "worth roughly"
             lines.append(f"☀️ Sent back: {exp:.0f} kWh, {label} ≈ €{exp_value:.2f}")
             lines.append(f"💶 Net energy cost ≈ €{imp_cost - exp_value:.2f}")
+        import selfuse
+        lines += selfuse.weekly_lines(usage, solar or {}, solar_source, prices, tariff, start, end)
         lines.append(f"⚖️ You paid €{avg_paid:.3f}/kWh on average, vs €{flat_avg:.3f} if spread evenly over the day")
         if saved >= 0.5:
             lines.append(f"🎉 Timing saved you about €{saved:.2f} this month")
@@ -119,8 +121,10 @@ def make_report(year: int, month: int) -> str:
     start, end = month_bounds(year, month)
     prices = z.fetch_market_prices(start, end)
     usage = hourly_usage(read_log())
+    import selfuse
+    solar, source = selfuse.load_solar()
     return build_report(year, month, usage, prices, z.tariff_from_env(start.date()), ev_sessions_for(year, month),
-                        feedback.load())
+                        feedback.load(), solar, source)
 
 
 def main() -> int:
