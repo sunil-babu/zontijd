@@ -21,6 +21,9 @@ Settings (environment variables):
   EV_MIN_SAVING      only alert if waiting saves at least this much, default 1.00 (EUR)
   FEEDBACK_AT        time for the evening "did you do laundry?" question, default 21:30 ("off" = never)
   P1_DOWN_MINUTES    alert if the meter can't be read for this long, default 30
+  DASHBOARD_PORT     port for the trends page on home Wi-Fi, default 8765 ("off" = no page)
+
+Every Monday after 09:00 it sends last week's summary (weekly.py) with a link to the page.
 
 It also posts a heartbeat every 30 minutes to the hidden "<topic>-sys" ntfy topic, so the
 hourly health check on GitHub can tell you when this phone goes quiet.
@@ -70,11 +73,15 @@ def save_state(state: dict) -> None:
         json.dump(state, fh)
 
 
-def send_ntfy(topic: str, title: str, text: str, server: str) -> None:
+def send_ntfy(topic: str, title: str, text: str, server: str, click: str | None = None) -> None:
+    headers = {**UA, "Title": title, "Tags": "sunny"}
+    if click:   # tapping the notification opens this page
+        headers["Click"] = click
+        text += f"\n📈 Trends: {click} (home Wi-Fi)"
     req = urllib.request.Request(
         f"{server.rstrip('/')}/{urllib.parse.quote(topic)}",
         data=text.encode("utf-8"),
-        headers={**UA, "Title": title, "Tags": "sunny"},
+        headers=headers,
         method="POST",
     )
     urllib.request.urlopen(req, timeout=30).read()
@@ -221,6 +228,17 @@ def main() -> int:
 
     import feedback
     import monthly
+    import weekly
+    dash_url = None
+    dash_port = env("DASHBOARD_PORT", "8765")
+    if dash_port != "off":
+        try:
+            import dashboard
+            dashboard.serve(int(dash_port))
+            dash_url = f"http://{dashboard.lan_ip()}:{dash_port}"
+            print(f"Dashboard on {dash_url} (home Wi-Fi only)", flush=True)
+        except Exception as exc:
+            print(f"Dashboard not started: {exc}", file=sys.stderr, flush=True)
     state = load_state()
     last_logged_hour = None
     sys_topic = z.sys_topic()
@@ -285,6 +303,13 @@ def main() -> int:
                 state["report_sent"] = month_key
                 save_state(state)
                 print(f"{local:%H:%M} monthly report sent for {month_key}", flush=True)
+            week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
+            if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
+                state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s
+                save_state(state)
+                report = weekly.make_weekly(weekly.week_start(local.date()) - timedelta(days=7))
+                send_ntfy(topic, "ZonTijd week", report, server, click=dash_url)
+                print(f"{local:%H:%M} weekly summary sent", flush=True)
             msg = watcher.add(power, time.monotonic())
             if msg:
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)

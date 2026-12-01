@@ -162,6 +162,34 @@ is enough. Car charging is checked automatically from Zaptec's charging times. O
 laundry done at the tip time and the car's actual charging hours count towards
 "Saved by following tips". Change the time with `FEEDBACK_AT=22:00`, or `off` to stop asking.
 
+## Weekly summary and trends page
+
+Every Monday after 09:00 the phone sends last week's summary, compared with the week
+before:
+
+```
+📅 ZonTijd week 2 (11–17 Jan)
+🔌 From the grid: 79 kWh ≈ €21.14 (↓ 8% vs last week 👍)
+☀️ Sent back: 24 kWh ≈ €2.83
+💶 Net energy cost ≈ €18.32
+🌙 28% of grid power in the cheapest hours, 27% in the priciest
+📈 Biggest day: Saturday (12 kWh, €3.16)
+🚗 Car: 1 charge, 25 kWh ≈ €6.02 (€0.241/kWh)
+✅ Saved by following tips ≈ €0.75
+📈 Trends: http://192.168.1.x:8765 (home Wi-Fi)
+```
+
+Tapping it opens a trends page that the phone serves on your home Wi-Fi: last week at a
+glance, grid cost and energy per week (8 weeks), the last 14 days, the hours of the day
+you use most grid power (with the usual priciest hours shaded), and a table. It works on
+any phone or laptop on the same Wi-Fi, and fills in as the meter log grows.
+
+The page lives on the phone rather than GitHub Pages on purpose: the repository is
+public, and your usage data stays at home. Turn it off with `DASHBOARD_PORT=off`.
+
+By hand in Termux: `python weekly.py --dry` (last week, not sent) or
+`python dashboard.py` (writes `~/zontijd-dashboard.html`).
+
 ## Health alerts
 
 You get a ping when something stops, instead of silence:
