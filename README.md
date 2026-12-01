@@ -64,9 +64,32 @@ charging session, so you can pause it in the Zaptec app.
 
 Run `sh ~/zontijd/setup_zaptec.sh` in Termux and type your Zaptec login. The
 password is typed on the phone only and stored in `~/.zontijd-zaptec`, readable only
-by Termux. ZonTijd then reads the charger status every 2 minutes (it never changes
-anything) and tells you when the car is plugged in, when charging starts at an
+by Termux. ZonTijd then reads the charger status every 2 minutes and tells you when the car is plugged in, when charging starts at an
 expensive time, when it's finished, and at 21:00 if the car isn't plugged in yet.
+
+### Smart EV charging (pause at expensive times)
+
+With Zaptec connected, `smart_charge.py` can pause charging when the car is plugged
+in at an expensive time and resume it at the cheapest block that still finishes
+before the morning (`READY_BY`, default 07:00). From 2027 (no more net metering) it
+also resumes when you're sending lots of solar to the grid.
+
+It starts in **dry run**: it tells you what it *would* do but never touches the
+charger. Switch modes in Termux at any time (no restart needed):
+
+```bash
+sh ~/zontijd/ev.sh dry     # tell me, don't touch (default)
+sh ~/zontijd/ev.sh on      # really pause and resume
+sh ~/zontijd/ev.sh off     # leave the charger alone
+sh ~/zontijd/ev.sh status
+```
+
+Safety: it only pauses while the car is actually charging; it always resumes by
+`READY_BY − EV_HOURS − 1 h`; it resumes at once if prices can't be loaded or you
+switch to off; if you tap Resume in the Zaptec app it leaves that charge alone; and
+it sends at most one command per 15 minutes. If the phone stops while the car is
+paused, the car stays paused, so tap Resume in the Zaptec app if you don't get a
+"Charging resumed" message. Settings are listed at the top of `smart_charge.py`.
 
 1. In the **HomeWizard Energy** app: Settings → Meters → your P1 meter → turn on
    **Local API**, and note its IP address (e.g. `192.168.1.50`). Giving it a fixed
