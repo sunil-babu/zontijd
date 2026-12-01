@@ -5,7 +5,8 @@ Uses only the Python standard library. Settings come from environment variables
 (set them as GitHub Actions secrets/variables); see README.md.
 
 Data sources (free, no API key):
-  - Dutch day-ahead prices: EnergyZero API (same market prices Vandebron's dynamic contract follows)
+  - Dutch day-ahead prices: EnergyZero API, with Fraunhofer Energy-Charts as backup
+    (same market prices Vandebron's dynamic contract follows)
   - Solar forecast: Forecast.Solar public API
 Notifications: ntfy (phone app) and/or Telegram bot.
 """
@@ -106,29 +107,6 @@ def fetch_frank(start: datetime, end: datetime) -> dict[datetime, float]:
     return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
 
 
-def fetch_frank_old(start: datetime, end: datetime) -> dict[datetime, float]:
-    """Older Frank Energie query shape, kept as a fallback in case the API changes back."""
-    day_after = (end + timedelta(seconds=1)).date()
-    query = (f'query {{ marketPricesElectricity(startDate: "{start.date().isoformat()}", '
-             f'endDate: "{day_after.isoformat()}") {{ from till marketPrice }} }}')
-    data = http_json("https://graphql.frankenergie.nl/", {"query": query})
-    if data.get("errors"):
-        raise RuntimeError(f"Frank Energie API error: {data['errors']}")
-    rows = data["data"]["marketPricesElectricity"]
-    return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
-
-
-def fetch_easyenergy(start: datetime, end: datetime) -> dict[datetime, float]:
-    """EasyEnergy's public tariff API (no key). TariffUsage is EUR/kWh; asked without VAT."""
-    q = urllib.parse.urlencode({
-        "startTimestamp": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "endTimestamp": (end + timedelta(seconds=1)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "grouping": "", "includeVat": "false",
-    })
-    rows = http_json(f"https://mijn.easyenergy.com/nl/api/tariff/getapxtariffs?{q}")
-    return to_hourly([{"readingDate": r["Timestamp"], "price": r["TariffUsage"]} for r in rows])
-
-
 def fetch_energycharts(start: datetime, end: datetime) -> dict[datetime, float]:
     """Fraunhofer ISE Energy-Charts (no key): Dutch day-ahead prices in EUR/MWh."""
     q = urllib.parse.urlencode({"bzn": "NL", "start": int(start.timestamp()), "end": int(end.timestamp())})
@@ -138,9 +116,9 @@ def fetch_energycharts(start: datetime, end: datetime) -> dict[datetime, float]:
     return to_hourly(rows)
 
 
-PRICE_SOURCES = (("EnergyZero", fetch_energyzero), ("Frank Energie", fetch_frank),
-                 ("Energy-Charts", fetch_energycharts), ("Frank Energie (old query)", fetch_frank_old),
-                 ("EasyEnergy", fetch_easyenergy))
+# Frank Energie answered "Graphql validation error" in Dec 2026; kept last in case it comes back.
+PRICE_SOURCES = (("EnergyZero", fetch_energyzero), ("Energy-Charts", fetch_energycharts),
+                 ("Frank Energie", fetch_frank))
 
 
 def fetch_dynamic_prices(start: datetime, end: datetime) -> dict[datetime, float]:
