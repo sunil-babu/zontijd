@@ -7,7 +7,8 @@ Three modes, set on the phone with `sh ~/zontijd/ev.sh off|dry|on` (read every c
   on   really pauses and resumes charging
 
 Safety rules (on):
-  - Only pauses while the car is actually charging, and only if waiting saves at least
+  - Only pauses in the first 15 minutes after charging starts (never a charge that's under way),
+    only while the car is actually charging, and only if waiting saves at least
     EV_MIN_SAVING and the cheap block still finishes before READY_BY.
   - Always resumes by READY_BY - EV_HOURS - EV_BUFFER_HOURS, even if that's not cheap.
   - Resumes straight away if prices can't be loaded, or when you switch to off or dry.
@@ -20,6 +21,8 @@ Settings (environment variables):
   EV_HOURS, EV_KWH  how long a typical charge takes / how much, default 4 h / 30 kWh
   EV_BUFFER_HOURS   extra margin before READY_BY, default 1
   EV_MIN_SAVING     only pause if it saves at least this much, default 1.00 (EUR)
+  EV_MIN_PRICE_GAP  only pause if the price now is this much above the cheap block, default 0.03 (EUR/kWh)
+                    (on the fixed rates: evenings and mornings yes, the 12-16 afternoon rate no)
   SOLAR_RESUME_W    resume while paused if exporting this much solar for 10 min, default 3500
                     (only from 2027: with net metering, exported solar is already worth the full price)
   SOLAR_STOP_W      after a solar start, pause again if importing this much for 10 min, default 2500
@@ -60,6 +63,7 @@ class Settings:
     kwh: float = 30.0
     buffer_h: float = 1.0
     min_saving: float = 1.0
+    min_gap: float = 0.03
     solar_resume_w: float = 3500.0
     solar_stop_w: float = 2500.0
     max_commands: int = 6
@@ -69,7 +73,8 @@ class Settings:
         return cls(int(float(env("READY_BY", "7"))), int(float(env("EV_HOURS", "4"))),
                    float(env("EV_KWH", "30")), float(env("EV_BUFFER_HOURS", "1")),
                    float(env("EV_MIN_SAVING", "1.00")), float(env("SOLAR_RESUME_W", "3500")),
-                   float(env("SOLAR_STOP_W", "2500")), int(float(env("EV_MAX_COMMANDS", "6"))))
+                   float(env("SOLAR_STOP_W", "2500")), int(float(env("EV_MAX_COMMANDS", "6"))),
+                   min_gap=float(env("EV_MIN_PRICE_GAP", "0.03")))
 
 
 @dataclass
@@ -80,6 +85,7 @@ class Session:
     commands: int = 0
     last_cmd: float = 0.0         # unix time
     resumed_at: float = 0.0
+    charging_since: float = 0.0   # when this charge started (unix time)
     dry: bool = False
     extra: dict = field(default_factory=dict)
 
@@ -90,7 +96,7 @@ def deadline(now: datetime, ready_by: int) -> datetime:
 
 
 def plan(prices: dict, now: datetime, s: Settings, tariff) -> tuple[datetime, float, float] | None:
-    """Cheapest block of s.hours that ends by the deadline: (start, block avg, avg if charging now)."""
+    """Cheap block of s.hours that ends by the deadline: (start, block avg, avg if charging now)."""
     now_hour = now.replace(minute=0, second=0, microsecond=0)
     end = deadline(now, s.ready_by)
     hours = sorted(h for h in prices if now_hour <= h < end)
@@ -100,12 +106,16 @@ def plan(prices: dict, now: datetime, s: Settings, tariff) -> tuple[datetime, fl
     for i in range(len(hours) - s.hours + 1):
         win = hours[i:i + s.hours]
         if win[-1] - win[0] == timedelta(hours=s.hours - 1) and win[-1] + timedelta(hours=1) <= end:
-            blocks.append((sum(tariff.import_price(prices[h]) for h in win) / s.hours, win[0]))
+            hp = [tariff.import_price(prices[h]) for h in win]
+            blocks.append((sum(hp) / s.hours, win[0], max(hp)))
     if not blocks:
         return None
     first = hours[:s.hours]
     now_avg = sum(tariff.import_price(prices[h]) for h in first) / len(first)
-    best_avg, best_start = min(blocks, key=lambda b: (round(b[0], 4), b[1]))
+    # Earliest block whose every hour is within min_gap of the cheapest block's average
+    # (no point waiting all day to save 2 cents).
+    cheapest = min(b[0] for b in blocks)
+    best_avg, best_start, _ = min((b for b in blocks if b[0] == cheapest or b[2] <= cheapest + s.min_gap + 1e-9), key=lambda b: b[1])
     return best_start, best_avg, now_avg
 
 
@@ -226,6 +236,9 @@ class SmartCharger:
 
         if not charging:
             return
+        if not sess.charging_since:
+            sess.charging_since = now_ts
+            self._save()
         if sess.commands >= s.max_commands or not gap_ok or p is None:
             return
         if sess.reason in ("plan", "safety", "user"):
@@ -243,8 +256,13 @@ class SmartCharger:
             sess.reason = "plan"    # already charging in the cheapest block: let it finish
             self._save()
             return
+        if sess.reason != "solar" and now_ts - sess.charging_since > MIN_GAP_S:
+            sess.hands_off = True   # charge has been running a while at an OK price: never pause it midway
+            self._save()
+            return
         saving = (now_avg - best_avg) * s.kwh
-        if saving < s.min_saving:
+        price_now = tariff.import_price(prices[now_hour])
+        if saving < s.min_saving or price_now - best_avg < s.min_gap:
             return
         if self._command(zaptec.CMD_PAUSE, dry):
             sess.paused, sess.reason, sess.dry = True, "", dry
@@ -254,6 +272,6 @@ class SmartCharger:
             end = start + timedelta(hours=s.hours)
             day = "tomorrow " if start.date() > now.date() else ""
             head = "🧪 Dry run: I would pause charging now." if dry else "⏸️ Charging paused."
-            self.notify(f"{head} Now about €{now_avg:.2f}/kWh; I'll resume {day}{start:%H:%M}–{end:%H:%M} at "
+            self.notify(f"{head} Now €{price_now:.2f}/kWh; I'll resume {day}{start:%H:%M}–{end:%H:%M} at "
                         f"€{best_avg:.2f} (saves ~€{saving:.2f}), and by {latest_start:%H:%M} at the latest so "
                         f"it's charged by {ready}." + ("" if dry else " Need it now? Tap Resume in the Zaptec app."))
