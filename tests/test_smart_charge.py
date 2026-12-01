@@ -75,5 +75,26 @@ class SmartChargeTest(unittest.TestCase):
         self.assertEqual(len(msgs), 1)
 
 
+class StartupTest(unittest.TestCase):
+    def test_settings_from_env_defaults(self):
+        st = sc.Settings.from_env()
+        self.assertEqual((st.ready_by, st.hours, st.min_gap, st.solar_resume_w, st.max_commands),
+                         (7, 4, 0.03, 3500.0, 6))
+
+    def test_live_script_starts_with_zaptec(self):
+        """Run live_surplus.main() up to its first loop with the network faked out."""
+        import live_surplus
+        from unittest import mock
+        env = {"P1_HOST": "1.2.3.4", "NTFY_TOPIC": "t", "ZAPTEC_USERNAME": "u", "ZAPTEC_PASSWORD": "p"}
+
+        class Stop(Exception):
+            pass
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(live_surplus, "read_meter", side_effect=OSError("offline")), \
+                mock.patch.object(live_surplus.time, "sleep", side_effect=Stop):
+            with self.assertRaises(Stop):
+                live_surplus.main()
+
+
 if __name__ == "__main__":
     unittest.main()

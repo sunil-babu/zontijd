@@ -70,11 +70,12 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        return cls(int(float(env("READY_BY", "7"))), int(float(env("EV_HOURS", "4"))),
-                   float(env("EV_KWH", "30")), float(env("EV_BUFFER_HOURS", "1")),
-                   float(env("EV_MIN_SAVING", "1.00")), float(env("SOLAR_RESUME_W", "3500")),
-                   float(env("SOLAR_STOP_W", "2500")), int(float(env("EV_MAX_COMMANDS", "6"))),
-                   min_gap=float(env("EV_MIN_PRICE_GAP", "0.03")))
+        return cls(ready_by=int(float(env("READY_BY", "7"))), hours=int(float(env("EV_HOURS", "4"))),
+                   kwh=float(env("EV_KWH", "30")), buffer_h=float(env("EV_BUFFER_HOURS", "1")),
+                   min_saving=float(env("EV_MIN_SAVING", "1.00")), min_gap=float(env("EV_MIN_PRICE_GAP", "0.03")),
+                   solar_resume_w=float(env("SOLAR_RESUME_W", "3500")),
+                   solar_stop_w=float(env("SOLAR_STOP_W", "2500")),
+                   max_commands=int(float(env("EV_MAX_COMMANDS", "6"))))
 
 
 @dataclass
