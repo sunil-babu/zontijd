@@ -1,0 +1,37 @@
+name: ZonTijd health
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour
+  workflow_dispatch: {}
+
+permissions:
+  actions: write           # only to keep the scheduled workflows switched on (see below)
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Is the phone alive, and was today's plan sent?
+        run: python health.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      # GitHub switches off scheduled workflows in a public repo after 60 days without
+      # commits. Once a week, switch them on again so ZonTijd keeps running untouched.
+      - name: Keep the schedules switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Mondays 03:17 UTC, or when you press "Run workflow"
+          [ "$(date -u +%u%H)" = "103" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ] || exit 0
+          for wf in daily.yml health.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable" && echo "kept $wf on"
+          done

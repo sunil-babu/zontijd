@@ -243,6 +243,7 @@ class Slot:
     cost: float
     solar_share: float
     worst_cost: float
+    avg_cost: float = 0.0   # average over all allowed start times: "what a random time costs"
 
 
 def all_slots(app: Appliance, prices: dict[datetime, float], solar: dict[datetime, float],
@@ -263,8 +264,10 @@ def all_slots(app: Appliance, prices: dict[datetime, float], solar: dict[datetim
         sol = sum(min(app.kw, solar.get(h, 0.0)) for h in window)
         options.append(Slot(start, app.hours, cost, sol / app.kwh if app.kwh else 0, 0))
     worst = max((o.cost for o in options), default=0)
+    avg = sum(o.cost for o in options) / len(options) if options else 0
     for o in options:
         o.worst_cost = worst
+        o.avg_cost = avg
     return options
 
 
@@ -281,6 +284,30 @@ def best_pair(first: Appliance, second: Appliance, prices: dict[datetime, float]
     b_opts = all_slots(second, prices, solar, t)
     pairs = [(a, b) for a in a_opts for b in b_opts if b.start >= a.start + timedelta(hours=a.hours)]
     return min(pairs, key=lambda ab: ab[0].cost + ab[1].cost) if pairs else None
+
+
+def choose_slots(apps: list[Appliance], prices: dict[datetime, float], solar: dict[datetime, float],
+                 t: Tariff) -> dict[str, Slot]:
+    chosen: dict[str, Slot] = {}
+    by_name = {a.name: a for a in apps}
+    if "Washer" in by_name and "Dryer" in by_name:
+        pair = best_pair(by_name["Washer"], by_name["Dryer"], prices, solar, t)
+        if pair:
+            chosen["Washer"], chosen["Dryer"] = pair
+    for app in apps:
+        if app.name not in chosen:
+            slot = best_slot(app, prices, solar, t)
+            if slot:
+                chosen[app.name] = slot
+    return chosen
+
+
+def plan_payload(day: date, chosen: dict[str, Slot]) -> dict:
+    """Machine-readable plan for the phone, so it can check later whether you followed it."""
+    return {"day": day.isoformat(), "apps": {
+        name: {"start": s.start.strftime("%H:%M"), "hours": s.hours,
+               "cost": round(s.cost, 4), "avg": round(s.avg_cost, 4)}
+        for name, s in chosen.items()}}
 
 
 def expensive_hours(prices: dict[datetime, float], n: int = 3) -> list[datetime]:
@@ -346,14 +373,9 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
     ev_kwh = next((a.kwh for a in apps if a.name == "EV charging"), 30.0)
     lines += weather_lines(weather, day_solar, ev_kwh, t.net_metering)
 
-    chosen: dict[str, Slot] = {}
-    by_name = {a.name: a for a in apps}
-    if "Washer" in by_name and "Dryer" in by_name:
-        pair = best_pair(by_name["Washer"], by_name["Dryer"], prices, solar, t)
-        if pair:
-            chosen["Washer"], chosen["Dryer"] = pair
+    chosen = choose_slots(apps, prices, solar, t)
     for app in apps:
-        slot = chosen.get(app.name) or best_slot(app, prices, solar, t)
+        slot = chosen.get(app.name)
         if not slot:
             continue
         extra = []
@@ -383,12 +405,14 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
 
 # ---------------------------------------------------------------- notify
 
-def send_ntfy(topic: str, text: str, server: str = "https://ntfy.sh") -> None:
+def send_ntfy(topic: str, text: str, server: str = "https://ntfy.sh", title: str = "ZonTijd",
+              tags: str = "zap", actions: str = "") -> None:
+    headers = {**UA, "Title": title, "Tags": tags}
+    if actions:
+        headers["Actions"] = actions
     req = urllib.request.Request(
         f"{server.rstrip('/')}/{urllib.parse.quote(topic)}",
-        data=text.encode("utf-8"),
-        headers={**UA, "Title": "ZonTijd", "Tags": "zap"},
-        method="POST",
+        data=text.encode("utf-8"), headers=headers, method="POST",
     )
     urllib.request.urlopen(req, timeout=30).read()
 
@@ -399,18 +423,59 @@ def send_telegram(token: str, chat_id: str, text: str) -> None:
     urllib.request.urlopen(req, timeout=30).read()
 
 
-# ---------------------------------------------------------------- main
+def notify(text: str, title: str = "ZonTijd", tags: str = "zap") -> bool:
+    """Send to every configured channel. Returns False if none is set."""
+    sent = False
+    if env_str("NTFY_TOPIC"):
+        send_ntfy(env_str("NTFY_TOPIC"), text, env_str("NTFY_SERVER", "https://ntfy.sh"), title, tags)
+        sent = True
+    if env_str("TELEGRAM_BOT_TOKEN") and env_str("TELEGRAM_CHAT_ID"):
+        send_telegram(env_str("TELEGRAM_BOT_TOKEN"), env_str("TELEGRAM_CHAT_ID"), f"{title}\n{text}")
+        sent = True
+    return sent
 
-def main() -> int:
-    now = datetime.now(TZ)
-    day = now.date() + timedelta(days=1)
+
+# A second, hidden ntfy topic that nobody subscribes to. ZonTijd uses it as a tiny shared
+# notice board between GitHub Actions and the phone: the daily plan, phone heartbeats and
+# your feedback answers. ntfy keeps messages for 12 hours, which is all we need.
+
+def sys_topic() -> str:
+    return env_str("SYS_TOPIC") or (env_str("NTFY_TOPIC") + "-sys" if env_str("NTFY_TOPIC") else "")
+
+
+def poll_ntfy(topic: str, server: str = "https://ntfy.sh", since: str = "12h") -> list[dict]:
+    """Messages still cached on a topic: [{"time": unix seconds, "message": text}], oldest first."""
+    url = f"{server.rstrip('/')}/{urllib.parse.quote(topic)}/json?poll=1&since={since}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as resp:
+        rows = [json.loads(line) for line in resp.read().decode("utf-8").splitlines() if line.strip()]
+    return sorted(({"time": r["time"], "message": r.get("message", "")} for r in rows
+                   if r.get("event") == "message"), key=lambda r: r["time"])
+
+
+def post_sys(text: str) -> None:
+    topic = sys_topic()
+    if topic:
+        send_ntfy(topic, text, env_str("NTFY_SERVER", "https://ntfy.sh"), "zontijd-sys", "gear")
+
+
+# ---------------------------------------------------------------- dynamic-price checks
+
+def check_dynamic_prices(prices: dict[datetime, float], day: date) -> list[str]:
+    """Problems with a day of dynamic prices, or [] if they look usable."""
+    hours = [h for h in prices if h.date() == day]
+    problems = []
+    if len(hours) < 23:   # 23 or 25 on clock-change days
+        problems.append(f"only {len(hours)} hourly prices for {day:%d %b}")
+    odd = [h for h in hours if not -1.0 <= prices[h] <= 3.0]
+    if odd:
+        problems.append(f"{len(odd)} prices outside -1..3 EUR/kWh, e.g. {prices[odd[0]]:.3f} at {odd[0]:%H}:00")
+    return problems
+
+
+def gather(day: date) -> tuple[dict[datetime, float], dict[datetime, float], dict | None]:
     start = datetime.combine(day, datetime.min.time(), TZ)
     end = start + timedelta(days=1) - timedelta(seconds=1)
-
     prices = {h: p for h, p in fetch_market_prices(start, end).items() if h.date() == day}
-    if not prices:
-        print("No prices for tomorrow yet (or all price sources failed). Not sending a message.", file=sys.stderr)
-        return 1
 
     solar: dict[datetime, float] = {}
     if env_str("LAT") and env_str("LON") and env_str("KWP"):
@@ -426,19 +491,79 @@ def main() -> int:
             weather = fetch_weather(env_float("LAT", 0), env_float("LON", 0), day)
         except Exception as exc:
             print(f"Weather unavailable: {exc}", file=sys.stderr)
+    return prices, solar, weather
 
-    msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(now.date()), weather)
+
+def run_dynamic_check(now: datetime, test_message: bool) -> int:
+    """Rehearse the switch to dynamic prices without touching the real daily plan.
+
+    --check-dynamic  quiet weekly check: only pings you if dynamic prices would fail
+                     (and once in the last two weeks before the switch, to say all is well).
+    --test-dynamic   sends you tomorrow's plan as it would look on dynamic prices.
+    """
+    day = now.date() + timedelta(days=1)
+    switch = dynamic_from()
+    if not test_message and day > switch:
+        print("Already on dynamic prices; the daily run itself is the check now.")
+        return 0
+    os.environ["DYNAMIC_FROM"] = day.isoformat()     # pretend the switch is tomorrow
+    msg = ""
+    try:
+        prices, solar, weather = gather(day)
+        problems = check_dynamic_prices(prices, day) if prices else ["no price source answered"]
+        if not problems:
+            msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(max(day, switch)), weather)
+    except Exception as exc:
+        problems = [f"crashed: {exc}"]
+    finally:
+        os.environ["DYNAMIC_FROM"] = switch.isoformat()
+
+    if problems:
+        text = (f"⚠️ Dynamic-price check failed: {'; '.join(problems)}.\n"
+                f"Your fixed-rate plan is not affected, but the switch on {switch:%d %b %Y} would not work "
+                f"like this. The 'ZonTijd daily' run log on GitHub has the details.")
+        print(text, file=sys.stderr)
+        notify(text, "ZonTijd: check failed", "warning")
+        return 1
+
     print(msg)
+    if test_message:
+        notify(f"🧪 Test of the {switch:%d %b} switch: tomorrow on dynamic prices. "
+               f"Your real plan is unchanged.\n\n{msg}", "ZonTijd test", "test_tube")
+    elif 0 < (switch - now.date()).days <= 14:
+        notify(f"✅ Checked: dynamic prices work. ZonTijd switches by itself on {switch:%d %b}.",
+               "ZonTijd", "white_check_mark")
+    return 0
 
-    sent = False
-    if env_str("NTFY_TOPIC"):
-        send_ntfy(env_str("NTFY_TOPIC"), msg, env_str("NTFY_SERVER", "https://ntfy.sh"))
-        sent = True
-    if env_str("TELEGRAM_BOT_TOKEN") and env_str("TELEGRAM_CHAT_ID"):
-        send_telegram(env_str("TELEGRAM_BOT_TOKEN"), env_str("TELEGRAM_CHAT_ID"), msg)
-        sent = True
-    if not sent:
+
+# ---------------------------------------------------------------- main
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    now = datetime.now(TZ)
+    if "--check-dynamic" in argv or "--test-dynamic" in argv:
+        return run_dynamic_check(now, test_message="--test-dynamic" in argv)
+
+    day = now.date() + timedelta(days=1)
+    prices, solar, weather = gather(day)
+    if not prices:
+        print("No prices for tomorrow yet (or all price sources failed). Not sending a message.", file=sys.stderr)
+        return 1
+    if day >= dynamic_from():
+        problems = check_dynamic_prices(prices, day)
+        if problems:
+            print("Warning: " + "; ".join(problems), file=sys.stderr)
+
+    apps = appliances_from_env()
+    t = tariff_from_env(now.date())
+    msg = build_message(day, apps, prices, solar, t, weather)
+    print(msg)
+    if not notify(msg):
         print("No notification channel set (NTFY_TOPIC or TELEGRAM_*); printed only.", file=sys.stderr)
+    try:
+        post_sys("plan " + json.dumps(plan_payload(day, choose_slots(apps, prices, solar, t))))
+    except Exception as exc:   # the phone's feedback check is optional; never fail the daily message for it
+        print(f"Could not post the plan for the phone: {exc}", file=sys.stderr)
     return 0
 
 

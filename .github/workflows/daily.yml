@@ -5,7 +5,15 @@ on:
     # 13:30 UTC = 14:30 Dutch winter time / 15:30 summer time.
     # Next-day prices are published around 13:00 Dutch time.
     - cron: "30 13 * * *"
-  workflow_dispatch: {}   # lets you press "Run workflow" to test
+    # Mondays: quiet rehearsal of the 1 Feb 2027 switch to dynamic prices.
+    # Only pings you if it would fail (and once in the last two weeks to say all is well).
+    - cron: "50 13 * * 1"
+  workflow_dispatch:      # lets you press "Run workflow" to test
+    inputs:
+      test_dynamic:
+        description: "Send a test plan on dynamic prices (your real plan is unchanged)"
+        type: boolean
+        default: false
 
 jobs:
   notify:
@@ -17,7 +25,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Send tomorrow's plan
-        run: python zontijd.py
+        run: |
+          if [ "${{ inputs.test_dynamic }}" = "true" ]; then
+            python zontijd.py --test-dynamic
+          elif [ "${{ github.event.schedule }}" = "50 13 * * 1" ]; then
+            python zontijd.py --check-dynamic
+          else
+            python zontijd.py
+          fi
         env:
           # Notification channel (secrets)
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -37,3 +52,14 @@ jobs:
           EV_HOURS: ${{ vars.EV_HOURS }}
           EV_FROM: ${{ vars.EV_FROM }}
           EV_UNTIL: ${{ vars.EV_UNTIL }}
+      - name: Tell me if this run failed
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          curl -s -H "Title: ZonTijd: daily run failed" -H "Tags: warning" -H "Click: $RUN_URL" \
+            -d "The daily plan could not be made today. Tap to see the log, or press Run workflow to retry." \
+            "https://ntfy.sh/$NTFY_TOPIC"
+          curl -s -d "daily-failed" "https://ntfy.sh/$NTFY_TOPIC-sys"

@@ -19,6 +19,11 @@ Settings (environment variables):
   EV_W               grid draw that means "the car is charging", default 6000 W
   EV_HOURS, EV_KWH   typical charge (as in the daily message), default 4 h / 30 kWh
   EV_MIN_SAVING      only alert if waiting saves at least this much, default 1.00 (EUR)
+  FEEDBACK_AT        time for the evening "did you do laundry?" question, default 21:30 ("off" = never)
+  P1_DOWN_MINUTES    alert if the meter can't be read for this long, default 30
+
+It also posts a heartbeat every 30 minutes to the hidden "<topic>-sys" ntfy topic, so the
+hourly health check on GitHub can tell you when this phone goes quiet.
 """
 
 from __future__ import annotations
@@ -201,14 +206,57 @@ def main() -> int:
             prices_loaded_at = time.monotonic()
         return prices
 
+    import feedback
     import monthly
     state = load_state()
     last_logged_hour = None
+    sys_topic = z.sys_topic()
+    ask_at = env("FEEDBACK_AT", "21:30")
+    p1_down_s = float(env("P1_DOWN_MINUTES", "30")) * 60
+    last_ok = time.monotonic()
+    p1_alerted = False
+    last_hb = last_sys_poll = -1e9
+
+    def housekeeping():
+        """Heartbeat, plan/answer sync and the evening question. Never lets an error stop the watcher."""
+        nonlocal last_hb, last_sys_poll
+        now_m = time.monotonic()
+        if now_m - last_hb >= 1800:
+            last_hb = now_m
+            z.post_sys("hb ok" if now_m - last_ok < p1_down_s else "hb p1-error")
+        if now_m - last_sys_poll >= 600:
+            last_sys_poll = now_m
+            store = feedback.load()
+            local = datetime.now(z.TZ)
+            changed = feedback.ingest(store, z.poll_ntfy(sys_topic, server, "12h"), local.date())
+            if ask_at != "off" and feedback.question_due(store, local, ask_at):
+                feedback.send_question(store, local, topic, sys_topic, server)
+                print(f"{local:%H:%M} asked about today's laundry", flush=True)
+                changed = True
+            if changed:
+                feedback.save(store)
 
     print(f"Watching P1 meter at {host} every {poll:.0f}s", flush=True)
     while True:
         try:
-            meter = read_meter(host)
+            try:
+                housekeeping()
+            except Exception as exc:
+                print(f"{datetime.now():%H:%M} housekeeping failed: {exc}", file=sys.stderr, flush=True)
+            try:
+                meter = read_meter(host)
+            except Exception:
+                if not p1_alerted and time.monotonic() - last_ok >= p1_down_s:
+                    send_ntfy(topic, "ZonTijd: meter offline",
+                              f"🔌 I can't reach the P1 meter at {host} for {p1_down_s / 60:.0f} minutes. "
+                              "Is the phone on home Wi-Fi, and is Local API still on in the HomeWizard app?",
+                              server)
+                    p1_alerted = True
+                raise
+            last_ok = time.monotonic()
+            if p1_alerted:
+                p1_alerted = False
+                send_ntfy(topic, "ZonTijd: meter back", "✅ The P1 meter is readable again.", server)
             power = float(meter["active_power_w"])
             local = datetime.now(z.TZ)
             if local.hour != last_logged_hour and "total_power_import_kwh" in meter:

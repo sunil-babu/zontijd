@@ -19,12 +19,13 @@ termux-wake-lock
 export P1_HOST=$P1
 export NTFY_TOPIC=$TOPIC
 cd ~/zontijd && git pull -q
-python live_surplus.py >> ~/zontijd-live.log 2>&1
+# restart after a crash; the GitHub health check tells you if the phone itself goes quiet
+while true; do python live_surplus.py >> ~/zontijd-live.log 2>&1; sleep 60; done
 SH
 chmod +x ~/.termux/boot/zontijd.sh
 
 echo "3/3 Starting ZonTijd live ..."
-pkill -f live_surplus.py 2>/dev/null
+pkill -f boot/zontijd.sh 2>/dev/null; pkill -f live_surplus.py 2>/dev/null
 nohup ~/.termux/boot/zontijd.sh > /dev/null 2>&1 &
 sleep 5
 tail -n 3 ~/zontijd-live.log

@@ -4,7 +4,8 @@
 Data comes from the hourly meter log that live_surplus.py writes on the phone
 (~/zontijd-meter.csv: time, total import kWh, total export kWh), prices from zontijd.py
 (fixed rates before the dynamic contract starts, day-ahead prices after), and car
-charging sessions from Zaptec if it is connected.
+charging sessions from Zaptec if it is connected. Whether you followed the tips comes from
+feedback.py (your answers to the evening question, and Zaptec's charging times).
 
 Run by hand for the month so far:   python monthly.py
 For a given month:                  python monthly.py 2026-12
@@ -17,6 +18,7 @@ import os
 import sys
 from datetime import date, datetime, timedelta
 
+import feedback
 import zontijd as z
 
 METER_LOG = os.path.expanduser("~/zontijd-meter.csv")
@@ -60,7 +62,8 @@ def month_bounds(year: int, month: int) -> tuple[datetime, datetime]:
     return start, nxt - timedelta(seconds=1)
 
 
-def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_sessions: list[dict]) -> str:
+def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_sessions: list[dict],
+                 store: dict | None = None) -> str:
     start, end = month_bounds(year, month)
     hours = {h: u for h, u in usage.items() if start <= h <= end and h in prices}
     title = f"📊 ZonTijd {start:%B %Y}"
@@ -90,17 +93,10 @@ def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_se
     else:
         lines.append("🔌 No home meter data for this month yet (the phone logs it from now on).")
 
-    if ev_sessions:
-        ev_kwh = sum(s["kwh"] for s in ev_sessions)
-        ev_cost = 0.0
-        for s in ev_sessions:
-            hs = [h for h in prices if s["start"] - timedelta(hours=1) < h < s["end"]] or [s["start"].replace(minute=0, second=0, microsecond=0)]
-            hs = [h for h in hs if h in prices]
-            if hs:
-                ev_cost += s["kwh"] * sum(tariff.import_price(prices[h]) for h in hs) / len(hs)
-        lines.append(f"🚗 Car: {len(ev_sessions)} charges, {ev_kwh:.0f} kWh ≈ €{ev_cost:.2f}"
-                     + (f" (€{ev_cost / ev_kwh:.3f}/kWh)" if ev_kwh else ""))
-    if not hours and not ev_sessions:
+    tips = feedback.report_lines(store or {"plans": {}, "answers": {}}, year, month,
+                                 feedback.ev_summary(ev_sessions, prices, tariff, (store or {}).get("plans", {})))
+    lines += tips
+    if not hours and not tips:
         return "\n".join(lines)
     lines.append("Estimates, excluding fixed monthly costs.")
     return "\n".join(lines)
@@ -123,7 +119,8 @@ def make_report(year: int, month: int) -> str:
     start, end = month_bounds(year, month)
     prices = z.fetch_market_prices(start, end)
     usage = hourly_usage(read_log())
-    return build_report(year, month, usage, prices, z.tariff_from_env(start.date()), ev_sessions_for(year, month))
+    return build_report(year, month, usage, prices, z.tariff_from_env(start.date()), ev_sessions_for(year, month),
+                        feedback.load())
 
 
 def main() -> int:
