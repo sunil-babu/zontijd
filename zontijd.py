@@ -223,25 +223,49 @@ class Tariff:
     energy_tax: float      # energiebelasting per kWh, excl. VAT
     vat: float             # 0.21
     net_metering: bool     # salderingsregeling (ends 1 Jan 2027)
+    dynamic: bool = True   # dynamic contract (hourly prices) or fixed rates
+    feed_in: float | None = None   # FEED_IN: fixed feed-in payment per kWh, if your supplier states one
+    feed_in_cost: float = 0.0      # FEED_IN_COST: terugleverkosten per exported kWh
 
     def import_price(self, market: float) -> float:
         return (market + self.markup + self.energy_tax) * (1 + self.vat)
 
     def solar_value(self, market: float) -> float:
-        """What a kWh of your own solar is 'worth' if you export it instead of using it."""
+        """What a kWh of your own solar earns if you export it instead of using it.
+
+        Until 31 Dec 2026 it is netted 1:1 against what you use (saldering). From 1 Jan 2027:
+        - dynamic contract: the hourly market price at that moment (negative prices cost you),
+        - fixed contract: at least 50% of the bare supply rate (excl. taxes), the legal minimum
+          for 2027-2029, unless FEED_IN gives your supplier's actual rate,
+        minus any terugleverkosten (FEED_IN_COST).
+        """
         if self.net_metering:
-            return self.import_price(market)   # netted 1:1, so using it or exporting is the same
-        return market                          # after saldering: roughly the bare market price
+            return self.import_price(market)
+        if self.feed_in is not None:
+            base = self.feed_in
+        elif self.dynamic:
+            base = market
+        else:
+            base = 0.5 * (market + self.markup)
+        return base - self.feed_in_cost
+
+    def self_use_value(self, market: float) -> float:
+        """What each kWh of solar used at home (instead of exported) saves."""
+        return self.import_price(market) - self.solar_value(market)
 
 
 def tariff_from_env(today: date) -> Tariff:
     nm_raw = env_str("NET_METERING", "auto").lower()
     net_metering = today < date(2027, 1, 1) if nm_raw == "auto" else nm_raw in ("1", "true", "yes")
+    feed_in = env_str("FEED_IN")
     return Tariff(
         markup=env_float("SUPPLIER_MARKUP", 0.02),
         energy_tax=env_float("ENERGY_TAX", 0.0916),
         vat=env_float("VAT", 0.21),
         net_metering=net_metering,
+        dynamic=today >= dynamic_from(),
+        feed_in=float(feed_in) if feed_in else None,
+        feed_in_cost=env_float("FEED_IN_COST", 0.0),
     )
 
 
@@ -414,8 +438,38 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
                  f"(all-in estimate)")
     if any(p < 0 for p in prices.values()):
         neg = [h for h in sorted(prices) if prices[h] < 0]
-        lines.append(f"💸 Negative market prices {neg[0]:%H}:00–{neg[-1] + timedelta(hours=1):%H}:00. Use power then!")
+        lines.append(f"💸 Negative market prices {neg[0]:%H}:00–{neg[-1] + timedelta(hours=1):%H}:00. Use power then!"
+                     + (" Sending solar back then costs you money." if not t.net_metering and t.dynamic else ""))
+    tip = solar_window_line(day, prices, solar, t)
+    if tip:
+        lines.append(tip)
     return "\n".join(lines)
+
+
+def solar_window(day: date, solar: dict[datetime, float], min_kw: float) -> list[datetime]:
+    """The longest run of hours on `day` with at least min_kw of expected solar."""
+    best: list[datetime] = []
+    run: list[datetime] = []
+    for h in sorted(x for x in solar if x.date() == day):
+        if solar[h] >= min_kw:
+            run.append(h)
+            if len(run) > len(best):
+                best = list(run)
+        else:
+            run = []
+    return best
+
+
+def solar_window_line(day: date, prices: dict[datetime, float], solar: dict[datetime, float], t: Tariff) -> str | None:
+    """From 2027 (no more saldering): when to use your own solar, and what each kWh used then saves."""
+    if t.net_metering or not solar:
+        return None
+    hours = [h for h in solar_window(day, solar, env_float("SELF_USE_KW", 1.0)) if h in prices]
+    if len(hours) < 2:
+        return None
+    value = sum(t.self_use_value(prices[h]) for h in hours) / len(hours)
+    return (f"☀️ Own solar {hours[0]:%H}:00–{hours[-1] + timedelta(hours=1):%H}:00: every kWh you use then "
+            f"instead of sending it back saves ~€{value:.2f} (dishwasher, laundry, car, heating water)")
 
 
 # ---------------------------------------------------------------- notify
@@ -592,7 +646,7 @@ def main(argv: list[str] | None = None) -> int:
             print("Warning: " + "; ".join(problems), file=sys.stderr)
 
     apps = appliances_from_env()
-    t = tariff_from_env(now.date())
+    t = tariff_from_env(day)   # the plan is for tomorrow: 1 Jan / 1 Feb rules apply from that day
     msg = build_message(day, apps, prices, solar, t, weather)
     print(msg)
     if not notify(msg):

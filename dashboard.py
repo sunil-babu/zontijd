@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import feedback
 import monthly
+import selfuse
 import weekly
 import zontijd as z
 
@@ -35,19 +36,24 @@ OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 
 # ---------------------------------------------------------------- numbers
 
-def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict], store: dict) -> dict:
+def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict], store: dict,
+            solar: dict | None = None, solar_source: str | None = None) -> dict:
     """Everything the page shows, as plain numbers (kept separate so it can be tested)."""
     this_monday = weekly.week_start(today)
+    future = selfuse.after_tariff(today)
+    solar = solar or {}
     weeks = []
     for k in range(WEEKS - 1, -1, -1):
         first = this_monday - timedelta(days=7 * k)
         start, end = weekly.bounds(first, 7)
         st = weekly.period_stats(usage, prices, tariff, start, end)
+        su = selfuse.self_use_stats(usage, solar, prices, tariff, start, end, future) if solar else None
+        lost = selfuse.export_lost(usage, prices, future, start, end)
         ev = feedback.ev_summary([s for s in ev_sessions if start <= s["start"] <= end], prices, tariff,
                                  store.get("plans", {}))
         l_days, _, l_saving = weekly.laundry_between(store, first, first + timedelta(days=6))
         weeks.append({
-            "first": first, "current": k == 0, "stats": st,
+            "first": first, "current": k == 0, "stats": st, "selfuse": su, "export_lost": lost[1],
             "ev_kwh": ev["kwh"] if ev else 0.0, "ev_cost": ev["cost"] if ev else 0.0,
             "saved": (l_saving if l_days else 0.0) + (ev["saving"] if ev else 0.0),
         })
@@ -73,7 +79,13 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
         pricey[h.hour] += b == "expensive"
     profile = [sum(v) / len(v) if v else None for v in (per_hour[h] for h in range(24))]
     expensive_hours = {h for h in range(24) if seen[h] and pricey[h] / seen[h] >= 0.5}
+    try:
+        battery = selfuse.battery_estimate(usage, solar, today)
+    except Exception as exc:
+        print(f"Battery estimate failed: {exc}", file=sys.stderr)
+        battery = None
     return {"today": today, "weeks": weeks, "days": days, "profile": profile,
+            "solar_source": solar_source, "battery": battery, "net_metering": tariff.net_metering,
             "expensive_hours": expensive_hours, "profile_days": len({h.date() for h in usage if since <= h <= until})}
 
 
@@ -246,6 +258,8 @@ def render(data: dict, generated: datetime) -> str:
                                         ("Car", "--s3", [w["ev_kwh"] or None for w in weeks])],
                                "kWh", ".0f", "Energy per week (kWh)", tips=wtips))
 
+        parts.append(solar_section(data, labels, wtips))
+
         parts.append("<h2>Last 14 days</h2>")
         parts.append(bar_chart([f"{d['day']:%a}"[:2] for d in days],
                                [("From the grid", "--s1", [d["import"] for d in days]),
@@ -287,6 +301,55 @@ def render(data: dict, generated: datetime) -> str:
             f"<div id='tip'></div><script>{JS}</script></body></html>")
 
 
+def payback_text(years: float | None) -> str:
+    return f"~{years:.0f} years" if years else "–"
+
+
+def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
+    """Own solar used at home vs sent back, and the home battery estimate."""
+    weeks = data["weeks"]
+    out = ["<h2>Your solar at home</h2>"]
+    su = [w["selfuse"] for w in weeks]
+    last = next((w for w in reversed(weeks) if not w["current"]), None)
+    ls = last["selfuse"] if last else None
+    if any(su):
+        est = " (estimated)" if data.get("solar_source") == "estimate" else ""
+        if ls:
+            out.append("<div class='tiles'>")
+            out.append(tile("Solar used at home", f"{ls['self_share']:.0%}", None, None))
+            out.append(tile("House on own solar", f"{ls['self_sufficiency']:.0%}", None, None))
+            out.append(tile("Solar produced", f"{ls['produced']:.0f} kWh", None, None))
+            out.append("</div>")
+        out.append(bar_chart(labels, [("Used at home", "--s3", [x["self_used"] if x else None for x in su]),
+                                      ("Sent back", "--s2", [x["exported"] if x else None for x in su])],
+                             "kWh", ".0f", f"Solar per week{est} (kWh)", tips=wtips))
+    else:
+        out.append("<p class='note'>Connect your Enphase solar (<code>sh ~/zontijd/setup_enphase.sh</code>) to see "
+                   "how much of your solar you use yourself.</p>")
+    lost = last["export_lost"] if last else 0
+    if lost >= 0.1:
+        when = "From 1 Jan, using" if data.get("net_metering") else "Using"
+        out.append(f"<p class='note'>{when} last week's sent-back solar yourself instead of exporting it would "
+                   f"save about {eur(lost)} a week. Run the dishwasher, laundry and car in the sunny hours.</p>")
+    b = data.get("battery")
+    if b:
+        rows = "".join(
+            f"<tr><td>{x['kwh']:g} kWh</td><td>€{x['price']:,.0f}</td><td>{x['shifted']:,.0f} kWh</td>"
+            f"<td>€{x['saving']:,.0f}</td><td>{payback_text(x['payback'])}</td></tr>"
+            for x in b["sizes"])
+        real = len(b["real_months"])
+        out.append("<h2>Would a home battery pay off?</h2><div class='scroll'><table><thead><tr><th>Battery</th>"
+                   "<th>Price</th><th>To evening</th><th>Saves/year</th><th>Payback</th>"
+                   f"</tr></thead><tbody>{rows}</tbody></table></div>"
+                   f"<p class='note'>Usable capacity, rough installed price. \"To evening\" is solar kWh per year the "
+                   f"battery moves from daytime to evening. After net metering, at ≈ €{b['p_eve']:.2f}/kWh bought vs ≈ €{b['v_exp']:.2f} "
+                   f"for sent-back solar, plus some night-to-evening price trading. Based on {real} month"
+                   f"{'s' if real != 1 else ''} of your own meter data and a typical solar year of "
+                   f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. Prices and "
+                   "settings: BATTERY_* in selfuse.py.</p>")
+    return "".join(out)
+
+
 # ---------------------------------------------------------------- live data and serving
 
 def make_html(now: datetime | None = None) -> str:
@@ -296,8 +359,9 @@ def make_html(now: datetime | None = None) -> str:
     start, end = weekly.bounds(first, (today - first).days + 1)
     prices = z.fetch_market_prices(start, end)
     ev = weekly.ev_sessions_between(start, end)
+    solar, source = selfuse.load_solar()
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
-                   feedback.load())
+                   feedback.load(), solar, source)
     return render(data, now)
 
 

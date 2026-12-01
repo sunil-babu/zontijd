@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 
 import feedback
 import monthly
+import selfuse
 import zontijd as z
 
 
@@ -110,7 +111,7 @@ def trend(now: float, before: float | None, good_down: bool = True) -> str:
 
 
 def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict],
-                 store: dict | None = None) -> str:
+                 store: dict | None = None, solar: dict | None = None, solar_source: str | None = None) -> str:
     store = store or {"plans": {}, "answers": {}}
     last = first + timedelta(days=6)
     start, end = bounds(first, 7)
@@ -133,6 +134,7 @@ def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: li
             lines.append(f"☀️ Sent back: {cur['export']:.0f} kWh ≈ €{cur['export_value']:.2f}"
                          + trend(cur["export"], prev and prev["export"], good_down=False))
             lines.append(f"💶 Net energy cost ≈ €{cur['net']:.2f}")
+        lines += selfuse.weekly_lines(usage, solar or {}, solar_source, prices, tariff, start, end)
         lines.append(f"🌙 {cur['cheap_share']:.0%} of grid power in the cheapest hours, "
                      f"{cur['expensive_share']:.0%} in the priciest")
         if cur["daily"]:
@@ -175,8 +177,9 @@ def make_weekly(first: date) -> str:
     start, _ = bounds(first - timedelta(days=7), 14)
     _, end = bounds(first, 7)
     prices = z.fetch_market_prices(start, end)
+    solar, source = selfuse.load_solar()
     return build_weekly(first, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(first),
-                        ev_sessions_between(*bounds(first, 7)), feedback.load())
+                        ev_sessions_between(*bounds(first, 7)), feedback.load(), solar, source)
 
 
 def main(argv: list[str]) -> int:

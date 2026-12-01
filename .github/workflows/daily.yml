@@ -52,6 +52,9 @@ jobs:
           EV_HOURS: ${{ vars.EV_HOURS }}
           EV_FROM: ${{ vars.EV_FROM }}
           EV_UNTIL: ${{ vars.EV_UNTIL }}
+          # After net metering (from 1 Jan 2027, optional)
+          FEED_IN: ${{ vars.FEED_IN }}
+          FEED_IN_COST: ${{ vars.FEED_IN_COST }}
       - name: Tell me if this run failed
         # the dynamic-price check and test send their own message
         if: failure() && inputs.test_dynamic != true && github.event.schedule != '50 13 * * 1'
