@@ -106,12 +106,39 @@ def fetch_frank(start: datetime, end: datetime) -> dict[datetime, float]:
     return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
 
 
+def fetch_frank_old(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Older Frank Energie query shape, kept as a fallback in case the API changes back."""
+    day_after = (end + timedelta(seconds=1)).date()
+    query = (f'query {{ marketPricesElectricity(startDate: "{start.date().isoformat()}", '
+             f'endDate: "{day_after.isoformat()}") {{ from till marketPrice }} }}')
+    data = http_json("https://graphql.frankenergie.nl/", {"query": query})
+    if data.get("errors"):
+        raise RuntimeError(f"Frank Energie API error: {data['errors']}")
+    rows = data["data"]["marketPricesElectricity"]
+    return to_hourly([{"readingDate": r["from"], "price": r["marketPrice"]} for r in rows])
+
+
+def fetch_easyenergy(start: datetime, end: datetime) -> dict[datetime, float]:
+    """EasyEnergy's public tariff API (no key). TariffUsage is EUR/kWh; asked without VAT."""
+    q = urllib.parse.urlencode({
+        "startTimestamp": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "endTimestamp": (end + timedelta(seconds=1)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "grouping": "", "includeVat": "false",
+    })
+    rows = http_json(f"https://mijn.easyenergy.com/nl/api/tariff/getapxtariffs?{q}")
+    return to_hourly([{"readingDate": r["Timestamp"], "price": r["TariffUsage"]} for r in rows])
+
+
+PRICE_SOURCES = (("EnergyZero", fetch_energyzero), ("Frank Energie", fetch_frank),
+                 ("Frank Energie (old query)", fetch_frank_old), ("EasyEnergy", fetch_easyenergy))
+
+
 def fetch_dynamic_prices(start: datetime, end: datetime) -> dict[datetime, float]:
     """Hourly market price in EUR/kWh, excl. VAT and energy tax, keyed by local hour start.
 
     Tries several free sources; they all publish the same Dutch day-ahead (EPEX) prices.
     """
-    for name, fn in (("EnergyZero", fetch_energyzero), ("Frank Energie", fetch_frank)):
+    for name, fn in PRICE_SOURCES:
         try:
             prices = fn(start, end)
         except Exception as exc:
@@ -494,6 +521,21 @@ def gather(day: date) -> tuple[dict[datetime, float], dict[datetime, float], dic
     return prices, solar, weather
 
 
+def source_report(day: date) -> list[str]:
+    """One line per price source for `day`, so a failing source shows up in the log early."""
+    start = datetime.combine(day, datetime.min.time(), TZ)
+    end = start + timedelta(days=1) - timedelta(seconds=1)
+    out = []
+    for name, fn in PRICE_SOURCES:
+        try:
+            p = {h: v for h, v in fn(start, end).items() if h.date() == day}
+            sample = ", ".join(f"{h:%H}:00 {p[h]:.3f}" for h in sorted(p)[::8])
+            out.append(f"{name}: {len(p)} hours ({sample})" if p else f"{name}: no prices")
+        except Exception as exc:
+            out.append(f"{name}: failed ({str(exc)[:120]})")
+    return out
+
+
 def run_dynamic_check(now: datetime, test_message: bool) -> int:
     """Rehearse the switch to dynamic prices without touching the real daily plan.
 
@@ -506,11 +548,17 @@ def run_dynamic_check(now: datetime, test_message: bool) -> int:
     if not test_message and day > switch:
         print("Already on dynamic prices; the daily run itself is the check now.")
         return 0
-    os.environ["DYNAMIC_FROM"] = day.isoformat()     # pretend the switch is tomorrow
+    for line in source_report(now.date()):            # today's prices are always published
+        print("Source check (today) " + line, file=sys.stderr)
+    if now.hour < 14 and test_message:
+        day = now.date()     # tomorrow's prices come out around 13:00, so rehearse with today's
+    os.environ["DYNAMIC_FROM"] = day.isoformat()     # pretend the switch is on `day`
     msg = ""
     try:
         prices, solar, weather = gather(day)
-        problems = check_dynamic_prices(prices, day) if prices else ["no price source answered"]
+        problems = check_dynamic_prices(prices, day) if prices else [
+            f"no price source had prices for {day:%d %b}"
+            + (" (they're published around 13:00)" if day > now.date() and now.hour < 14 else "")]
         if not problems:
             msg = build_message(day, appliances_from_env(), prices, solar, tariff_from_env(max(day, switch)), weather)
     except Exception as exc:
@@ -528,7 +576,8 @@ def run_dynamic_check(now: datetime, test_message: bool) -> int:
 
     print(msg)
     if test_message:
-        notify(f"🧪 Test of the {switch:%d %b} switch: tomorrow on dynamic prices. "
+        when = "tomorrow" if day > now.date() else "today"
+        notify(f"🧪 Test of the {switch:%d %b} switch: {when} on dynamic prices. "
                f"Your real plan is unchanged.\n\n{msg}", "ZonTijd test", "test_tube")
     elif 0 < (switch - now.date()).days <= 14:
         notify(f"✅ Checked: dynamic prices work. ZonTijd switches by itself on {switch:%d %b}.",

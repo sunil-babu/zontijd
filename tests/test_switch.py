@@ -26,6 +26,9 @@ def day_range(d):
 
 class SwitchTest(unittest.TestCase):
     def setUp(self):
+        patcher = mock.patch.object(z, "source_report", return_value=[])   # stay offline
+        patcher.start()
+        self.addCleanup(patcher.stop)
         os.environ.pop("DYNAMIC_FROM", None)
         os.environ.pop("NTFY_TOPIC", None)
         os.environ.pop("SYS_TOPIC", None)
@@ -111,6 +114,14 @@ class SwitchTest(unittest.TestCase):
              mock.patch.object(z, "notify", return_value=True) as notify:
             z.run_dynamic_check(now, test_message=False)
         self.assertIn("switches by itself", notify.call_args[0][0])
+
+    def test_morning_test_uses_todays_prices(self):
+        now = datetime(2026, 12, 1, 9, 0, tzinfo=z.TZ)
+        with mock.patch.object(z, "fetch_dynamic_prices", side_effect=fake_dynamic), \
+             mock.patch.object(z, "notify", return_value=True) as notify:
+            self.assertEqual(z.run_dynamic_check(now, test_message=True), 0)
+        self.assertIn("today on dynamic prices", notify.call_args[0][0])
+        self.assertIn("Tuesday 01 Dec", notify.call_args[0][0])
 
     def test_plan_payload_has_costs(self):
         d = date(2027, 2, 1)

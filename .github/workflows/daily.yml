@@ -53,7 +53,8 @@ jobs:
           EV_FROM: ${{ vars.EV_FROM }}
           EV_UNTIL: ${{ vars.EV_UNTIL }}
       - name: Tell me if this run failed
-        if: failure()
+        # the dynamic-price check and test send their own message
+        if: failure() && inputs.test_dynamic != true && github.event.schedule != '50 13 * * 1'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
