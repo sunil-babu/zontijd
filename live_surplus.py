@@ -197,14 +197,27 @@ def main() -> int:
     prices: dict = {}
     prices_loaded_at = 0.0
 
+    import smart_charge
     import zaptec
     creds = zaptec.load_credentials()
     zclient = zaptec.ZaptecClient(*creds) if creds else None
     zwatch = zaptec.ZaptecWatcher(ev_hours, ev_kwh, min_saving, int(float(env("PLUG_REMINDER_HOUR", "21"))))
     zpoll = float(env("ZAPTEC_POLL_SECONDS", "120"))
     zlast = 0.0
+    p1_10min: deque[float] = deque(maxlen=max(1, int(600 / poll)))
+    smart = None
     if zclient:
         print("Zaptec connected: using charger status for car alerts", flush=True)
+
+        def zsend(cmd: int) -> None:
+            zclient.command(zclient.charger_id(), cmd)
+
+        def znotify(text: str) -> None:
+            print(f"{datetime.now():%H:%M} {text}", flush=True)
+            send_ntfy(topic, "ZonTijd: car", text, server)
+
+        smart = smart_charge.SmartCharger(smart_charge.Settings.from_env(), zsend, znotify, time.time)
+        print(f"Smart charging mode: {smart_charge.read_mode()}", flush=True)
 
     def fresh_prices(now):
         nonlocal prices, prices_loaded_at
@@ -276,6 +289,7 @@ def main() -> int:
                 p1_alerted = False
                 send_ntfy(topic, "ZonTijd: meter back", "✅ The P1 meter is readable again.", server)
             power = float(meter["active_power_w"])
+            p1_10min.append(power)
             local = datetime.now(z.TZ)
             if local.hour != last_logged_hour and "total_power_import_kwh" in meter:
                 last_logged_hour = local.hour
@@ -303,12 +317,24 @@ def main() -> int:
             if zclient and time.monotonic() - zlast >= zpoll:
                 zlast = time.monotonic()
                 now = datetime.now(z.TZ)
-                for ch in zclient.chargers()[:1]:      # first charger
-                    zmsg = zwatch.update(int(ch.get("OperatingMode", 0)), now, fresh_prices(now),
-                                         z.tariff_from_env(now.date()), z.TZ)
+                cid = zclient.charger_id()
+                st = zclient.state(cid) if cid else None
+                tariff = z.tariff_from_env(now.date())
+                try:
+                    zprices = fresh_prices(now)
+                except Exception as exc:
+                    print(f"{now:%H:%M} prices failed: {exc}", file=sys.stderr, flush=True)
+                    zprices = None
+                zwatch.advise_pause = smart_charge.read_mode() == "off"
+                if st:
+                    zmsg = zwatch.update(st["mode"], now, zprices or {}, tariff, z.TZ)
                     if zmsg:
                         print(f"{now:%H:%M} {zmsg}", flush=True)
                         send_ntfy(topic, "ZonTijd: car", zmsg, server)
+                avg = sum(p1_10min) / len(p1_10min) if len(p1_10min) == p1_10min.maxlen else None
+                smart.update(smart_charge.read_mode(), st, now, zprices, tariff,
+                             -avg if avg is not None and avg < 0 else (0.0 if avg is not None else None),
+                             avg if avg is not None and avg > 0 else (0.0 if avg is not None else None))
             if not zclient and charger.add(power):
                 now = datetime.now(z.TZ)
                 fresh_prices(now)

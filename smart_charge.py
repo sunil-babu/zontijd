@@ -1,0 +1,259 @@
+"""ZonTijd smart charging: pause the Zaptec at expensive times and resume it at the cheapest
+block (or on solar surplus), always leaving enough time to charge before the morning.
+
+Three modes, set on the phone with `sh ~/zontijd/ev.sh off|dry|on` (read every check, no restart):
+  off  never touches the charger
+  dry  (default) works out what it would do and tells you, but never touches the charger
+  on   really pauses and resumes charging
+
+Safety rules (on):
+  - Only pauses while the car is actually charging, and only if waiting saves at least
+    EV_MIN_SAVING and the cheap block still finishes before READY_BY.
+  - Always resumes by READY_BY - EV_HOURS - EV_BUFFER_HOURS, even if that's not cheap.
+  - Resumes straight away if prices can't be loaded, or when you switch to off or dry.
+  - If you resume charging yourself in the Zaptec app, it leaves that charge alone.
+  - At most one command every 15 minutes and EV_MAX_COMMANDS per plug-in.
+  - Its memory is saved in ~/.zontijd-ev.json, so a phone restart doesn't lose a paused car.
+
+Settings (environment variables):
+  READY_BY          hour the car must be charged by, default 7
+  EV_HOURS, EV_KWH  how long a typical charge takes / how much, default 4 h / 30 kWh
+  EV_BUFFER_HOURS   extra margin before READY_BY, default 1
+  EV_MIN_SAVING     only pause if it saves at least this much, default 1.00 (EUR)
+  SOLAR_RESUME_W    resume while paused if exporting this much solar for 10 min, default 3500
+                    (only from 2027: with net metering, exported solar is already worth the full price)
+  SOLAR_STOP_W      after a solar start, pause again if importing this much for 10 min, default 2500
+  EV_MAX_COMMANDS   per plug-in, default 6
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta
+
+import zaptec
+
+MODE_FILE = os.path.expanduser("~/.zontijd-ev-mode")
+STATE_FILE = os.path.expanduser("~/.zontijd-ev.json")
+MIN_GAP_S = 15 * 60
+
+
+def env(name: str, default: str) -> str:
+    return os.environ.get(name, "").strip() or default
+
+
+def read_mode() -> str:
+    try:
+        with open(MODE_FILE, encoding="utf-8") as fh:
+            mode = fh.read().strip().lower()
+    except OSError:
+        mode = ""
+    return mode if mode in ("off", "dry", "on") else "dry"
+
+
+@dataclass
+class Settings:
+    ready_by: int = 7
+    hours: int = 4
+    kwh: float = 30.0
+    buffer_h: float = 1.0
+    min_saving: float = 1.0
+    solar_resume_w: float = 3500.0
+    solar_stop_w: float = 2500.0
+    max_commands: int = 6
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        return cls(int(float(env("READY_BY", "7"))), int(float(env("EV_HOURS", "4"))),
+                   float(env("EV_KWH", "30")), float(env("EV_BUFFER_HOURS", "1")),
+                   float(env("EV_MIN_SAVING", "1.00")), float(env("SOLAR_RESUME_W", "3500")),
+                   float(env("SOLAR_STOP_W", "2500")), int(float(env("EV_MAX_COMMANDS", "6"))))
+
+
+@dataclass
+class Session:
+    paused: bool = False          # paused by ZonTijd (in dry mode: would have paused)
+    reason: str = ""              # why charging is running: "", "plan", "safety", "solar", "user"
+    hands_off: bool = False       # don't touch this charge any more
+    commands: int = 0
+    last_cmd: float = 0.0         # unix time
+    resumed_at: float = 0.0
+    dry: bool = False
+    extra: dict = field(default_factory=dict)
+
+
+def deadline(now: datetime, ready_by: int) -> datetime:
+    d = now.replace(hour=ready_by, minute=0, second=0, microsecond=0)
+    return d if d > now else d + timedelta(days=1)
+
+
+def plan(prices: dict, now: datetime, s: Settings, tariff) -> tuple[datetime, float, float] | None:
+    """Cheapest block of s.hours that ends by the deadline: (start, block avg, avg if charging now)."""
+    now_hour = now.replace(minute=0, second=0, microsecond=0)
+    end = deadline(now, s.ready_by)
+    hours = sorted(h for h in prices if now_hour <= h < end)
+    if not hours or hours[0] != now_hour:
+        return None
+    blocks = []
+    for i in range(len(hours) - s.hours + 1):
+        win = hours[i:i + s.hours]
+        if win[-1] - win[0] == timedelta(hours=s.hours - 1) and win[-1] + timedelta(hours=1) <= end:
+            blocks.append((sum(tariff.import_price(prices[h]) for h in win) / s.hours, win[0]))
+    if not blocks:
+        return None
+    first = hours[:s.hours]
+    now_avg = sum(tariff.import_price(prices[h]) for h in first) / len(first)
+    best_avg, best_start = min(blocks, key=lambda b: (round(b[0], 4), b[1]))
+    return best_start, best_avg, now_avg
+
+
+class SmartCharger:
+    """Decides pause/resume from charger state, prices and the P1 meter. send() does the commands."""
+
+    def __init__(self, settings: Settings, send, notify, now_ts, state_file: str | None = STATE_FILE):
+        self.s, self.send, self.notify, self.now_ts = settings, send, notify, now_ts
+        self.state_file = state_file
+        self.sess = self._load()
+        self.disabled = False      # set after a 403: the account may not control the charger
+
+    # ---- memory
+    def _load(self) -> Session:
+        if self.state_file:
+            try:
+                with open(self.state_file, encoding="utf-8") as fh:
+                    return Session(**json.load(fh))
+            except Exception:
+                pass
+        return Session()
+
+    def _save(self) -> None:
+        if self.state_file:
+            with open(self.state_file, "w", encoding="utf-8") as fh:
+                json.dump(asdict(self.sess), fh)
+
+    # ---- actions
+    def _command(self, cmd: int, dry: bool) -> bool:
+        if dry:
+            return True
+        try:
+            self.send(cmd)
+        except zaptec.ZaptecError as exc:
+            if exc.status in (401, 403):
+                self.disabled = True
+                self.notify("⚠️ Zaptec says this account can't pause or resume the charger, so smart charging "
+                            "is off. Alerts still work. Ask your installer to make you the installation owner.")
+            else:
+                self.notify(f"⚠️ Zaptec didn't accept the {'pause' if cmd == zaptec.CMD_PAUSE else 'resume'} "
+                            f"command ({exc.status}). Check the Zaptec app.")
+            return False
+        return True
+
+    def _resume(self, why: str, text: str, dry: bool) -> None:
+        if self._command(zaptec.CMD_RESUME, dry):
+            self.sess.paused, self.sess.reason = False, why
+            self.sess.commands += 1
+            self.sess.last_cmd = self.sess.resumed_at = self.now_ts()
+            if why == "safety":
+                self.sess.hands_off = True
+            self.notify(("🧪 Dry run: I would now resume charging. " if dry else "⚡ Charging resumed. ") + text)
+        elif not dry:
+            # Couldn't resume: never keep trying to manage this charge.
+            self.sess.paused, self.sess.hands_off = False, True
+            self.notify("⚠️ Please tap Resume in the Zaptec app so the car charges tonight.")
+        self._save()
+
+    # ---- main entry, called every Zaptec check
+    def update(self, mode: str, st: dict | None, now: datetime, prices: dict | None, tariff,
+               export_w: float | None, import_w: float | None) -> None:
+        """st = charger state from zaptec.state(); export_w/import_w = 10-minute P1 averages."""
+        sess, s = self.sess, self.s
+        dry = mode == "dry"
+        if st is None:
+            return
+        charging = st["mode"] == zaptec.CHARGING
+        paused_on_charger = st["mode"] == zaptec.FINISHED and st["final_stop"]
+
+        if st["mode"] == zaptec.DISCONNECTED:
+            if sess != Session():
+                self.sess = Session()
+                self._save()
+            return
+
+        # Switched off (or to dry) while we had the car paused for real: give it back.
+        if sess.paused and not sess.dry and mode != "on":
+            if paused_on_charger:
+                self._resume("user", "Smart charging is off.", dry=False)
+            else:
+                sess.paused, sess.hands_off = False, True
+                self._save()
+            return
+        # Switched from dry to on during a pretend pause: forget the pretend pause.
+        if sess.paused and sess.dry and not dry:
+            sess.paused = False
+            self._save()
+        if mode == "off" or self.disabled or sess.hands_off:
+            return
+        if not sess.paused:
+            sess.dry = dry
+
+        # Someone pressed Resume in the Zaptec app (or the car restarted itself): leave it be.
+        if sess.paused and not dry and charging:
+            sess.paused, sess.hands_off, sess.reason = False, True, "user"
+            self._save()
+            self.notify("👍 Charging was resumed outside ZonTijd, so I'll leave this charge alone.")
+            return
+
+        now_ts = self.now_ts()
+        gap_ok = now_ts - sess.last_cmd >= MIN_GAP_S
+        latest_start = deadline(now, s.ready_by) - timedelta(hours=s.hours + s.buffer_h)
+        p = plan(prices, now, s, tariff) if prices else None
+        now_hour = now.replace(minute=0, second=0, microsecond=0)
+        ready = f"{deadline(now, s.ready_by):%H:%M}"
+
+        if sess.paused:
+            if p is None:
+                self._resume("safety", "I couldn't load prices, so I'm not taking any chances.", dry)
+            elif now >= latest_start:
+                self._resume("safety", f"Last safe moment to be charged by {ready}.", dry)
+            elif p[0] <= now_hour:
+                self._resume("plan", f"Cheapest block now, about €{p[1]:.2f}/kWh.", dry)
+            elif (not tariff.net_metering and export_w is not None and export_w >= s.solar_resume_w and gap_ok):
+                self._resume("solar", f"Sending {export_w / 1000:.1f} kW of solar to the grid, using it for the car.",
+                             dry)
+            return
+
+        if not charging:
+            return
+        if sess.commands >= s.max_commands or not gap_ok or p is None:
+            return
+        if sess.reason in ("plan", "safety", "user"):
+            return          # resumed for the cheap block or to be safe: let it finish
+        if sess.reason == "solar":
+            # Started on sunshine: pause again only if the sun has gone and we're drawing a lot from the grid.
+            if import_w is None or import_w < s.solar_stop_w or now_ts - sess.resumed_at < 30 * 60:
+                return
+        start, best_avg, now_avg = p
+        if now >= latest_start:
+            sess.hands_off = True   # charging into the morning: never pause it now
+            self._save()
+            return
+        if start <= now_hour and not sess.reason:
+            sess.reason = "plan"    # already charging in the cheapest block: let it finish
+            self._save()
+            return
+        saving = (now_avg - best_avg) * s.kwh
+        if saving < s.min_saving:
+            return
+        if self._command(zaptec.CMD_PAUSE, dry):
+            sess.paused, sess.reason, sess.dry = True, "", dry
+            sess.commands += 1
+            sess.last_cmd = now_ts
+            self._save()
+            end = start + timedelta(hours=s.hours)
+            day = "tomorrow " if start.date() > now.date() else ""
+            head = "🧪 Dry run: I would pause charging now." if dry else "⏸️ Charging paused."
+            self.notify(f"{head} Now about €{now_avg:.2f}/kWh; I'll resume {day}{start:%H:%M}–{end:%H:%M} at "
+                        f"€{best_avg:.2f} (saves ~€{saving:.2f}), and by {latest_start:%H:%M} at the latest so "
+                        f"it's charged by {ready}." + ("" if dry else " Need it now? Tap Resume in the Zaptec app."))
