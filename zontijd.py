@@ -129,8 +129,18 @@ def fetch_easyenergy(start: datetime, end: datetime) -> dict[datetime, float]:
     return to_hourly([{"readingDate": r["Timestamp"], "price": r["TariffUsage"]} for r in rows])
 
 
+def fetch_energycharts(start: datetime, end: datetime) -> dict[datetime, float]:
+    """Fraunhofer ISE Energy-Charts (no key): Dutch day-ahead prices in EUR/MWh."""
+    q = urllib.parse.urlencode({"bzn": "NL", "start": int(start.timestamp()), "end": int(end.timestamp())})
+    data = http_json(f"https://api.energy-charts.info/price?{q}")
+    rows = [{"readingDate": datetime.fromtimestamp(t, timezone.utc).isoformat(), "price": p / 1000}
+            for t, p in zip(data.get("unix_seconds", []), data.get("price", [])) if p is not None]
+    return to_hourly(rows)
+
+
 PRICE_SOURCES = (("EnergyZero", fetch_energyzero), ("Frank Energie", fetch_frank),
-                 ("Frank Energie (old query)", fetch_frank_old), ("EasyEnergy", fetch_easyenergy))
+                 ("Energy-Charts", fetch_energycharts), ("Frank Energie (old query)", fetch_frank_old),
+                 ("EasyEnergy", fetch_easyenergy))
 
 
 def fetch_dynamic_prices(start: datetime, end: datetime) -> dict[datetime, float]:
