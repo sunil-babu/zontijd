@@ -55,6 +55,7 @@ jobs:
           # After net metering (from 1 Jan 2027, optional)
           FEED_IN: ${{ vars.FEED_IN }}
           FEED_IN_COST: ${{ vars.FEED_IN_COST }}
+          FEED_IN_FEE: ${{ vars.FEED_IN_FEE }}
       - name: Tell me if this run failed
         # the dynamic-price check and test send their own message
         if: failure() && inputs.test_dynamic != true && github.event.schedule != '50 13 * * 1'

@@ -36,7 +36,7 @@ Variables:
 | `KWP` | `4.5` | Total panel power in kWp |
 | `TILT` | `35` | Panel angle, 0 = flat |
 | `AZIMUTH` | `0` | 0 = south, -90 = east, 90 = west |
-| `SUPPLIER_MARKUP` | `0.02` | Vandebron markup per kWh, excl. VAT |
+| `SUPPLIER_MARKUP` | `0.0124` | Supplier fee per kWh bought, excl. VAT (Vandebron dynamic inkoopvergoeding) |
 | `WASHER_KWH`, `DRYER_KWH` | `1.0`, `2.5` | Energy per run |
 | `EV_KWH`, `EV_HOURS` | `30`, `4` | Typical charge and how long it takes |
 | `EV_FROM`, `EV_UNTIL` | `0`, `24` | Hours the car is usually home |
@@ -197,7 +197,8 @@ back no longer cancels out a kWh you buy:
 
 - **Buying** still costs the full rate with energy tax and VAT (about €0.25–0.30).
 - **Sending back** earns only a feed-in price. On a dynamic contract that is the market
-  price at that hour, often a few cents on sunny afternoons and sometimes below zero. On a
+  price at that hour minus the supplier's fee (Vandebron: €0.02133 incl. VAT), often a few
+  cents on sunny afternoons and sometimes below zero. On a
   fixed or variable contract suppliers must pay at least 50% of the bare supply rate
   (excluding taxes) until 2030. Many suppliers also charge terugleverkosten per kWh.
 
@@ -223,6 +224,7 @@ Feed-in settings (GitHub variables, and on the phone if you want the same there)
 | Name | Default | What |
 |---|---|---|
 | `FEED_IN` | market price (dynamic), 50% of the bare rate (fixed) | Your supplier's feed-in payment per kWh, if it states one |
+| `FEED_IN_FEE` | `0.01763` | Dynamic contract fee off the hourly sell price, excl. VAT (Vandebron verkoopvergoeding) |
 | `FEED_IN_COST` | `0` | Terugleverkosten per kWh you send back. Check your supplier's 2027 rates. |
 
 ### Connect Enphase (to see how much solar you use yourself)

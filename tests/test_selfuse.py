@@ -48,9 +48,16 @@ class TariffTest(unittest.TestCase):
         self.assertAlmostEqual(SAL.self_use_value(0.10), 0.0)
 
     def test_dynamic_feed_in_is_the_market_price(self):
-        self.assertAlmostEqual(DYN.solar_value(0.05), 0.05)
+        self.assertAlmostEqual(DYN.solar_value(0.05), 0.05 * 1.21)
         self.assertLess(DYN.solar_value(-0.02), 0)          # negative prices cost money
-        self.assertAlmostEqual(DYN.self_use_value(0.05), (0.05 + 0.11) * 1.21 - 0.05)
+        self.assertAlmostEqual(DYN.self_use_value(0.05), (0.05 + 0.11) * 1.21 - 0.05 * 1.21)
+
+    def test_vandebron_rate_card(self):
+        """Vandebron dynamic: buy = (hourly + 0.0124 + 0.09161) + VAT, sell = (hourly - 0.01763) + VAT."""
+        with mock.patch.dict(os.environ, {}, clear=True):
+            t = z.tariff_from_env(date(2027, 3, 1))
+        self.assertAlmostEqual(t.import_price(0.10), 0.10 * 1.21 + 0.01500 + 0.11085, places=4)
+        self.assertAlmostEqual(t.solar_value(0.10), 0.10 * 1.21 - 0.02133, places=4)
 
     def test_fixed_contract_uses_the_legal_minimum(self):
         self.assertAlmostEqual(FIX.solar_value(0.10), 0.5 * (0.10 + 0.02))

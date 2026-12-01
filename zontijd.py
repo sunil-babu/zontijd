@@ -225,7 +225,8 @@ class Tariff:
     net_metering: bool     # salderingsregeling (ends 1 Jan 2027)
     dynamic: bool = True   # dynamic contract (hourly prices) or fixed rates
     feed_in: float | None = None   # FEED_IN: fixed feed-in payment per kWh, if your supplier states one
-    feed_in_cost: float = 0.0      # FEED_IN_COST: terugleverkosten per exported kWh
+    feed_in_cost: float = 0.0      # FEED_IN_COST: terugleverkosten per exported kWh (incl. VAT)
+    feed_in_fee: float = 0.0       # FEED_IN_FEE: dynamic contract's fee off the hourly sell price, excl. VAT
 
     def import_price(self, market: float) -> float:
         return (market + self.markup + self.energy_tax) * (1 + self.vat)
@@ -234,7 +235,8 @@ class Tariff:
         """What a kWh of your own solar earns if you export it instead of using it.
 
         Until 31 Dec 2026 it is netted 1:1 against what you use (saldering). From 1 Jan 2027:
-        - dynamic contract: the hourly market price at that moment (negative prices cost you),
+        - dynamic contract: the hourly market price minus the supplier's fee, plus VAT (Vandebron's
+          verkoopvergoeding is €0.01763 excl. / €0.02133 incl. VAT); negative prices cost you,
         - fixed contract: at least 50% of the bare supply rate (excl. taxes), the legal minimum
           for 2027-2029, unless FEED_IN gives your supplier's actual rate,
         minus any terugleverkosten (FEED_IN_COST).
@@ -244,7 +246,7 @@ class Tariff:
         if self.feed_in is not None:
             base = self.feed_in
         elif self.dynamic:
-            base = market
+            base = (market - self.feed_in_fee) * (1 + self.vat)
         else:
             base = 0.5 * (market + self.markup)
         return base - self.feed_in_cost
@@ -259,13 +261,14 @@ def tariff_from_env(today: date) -> Tariff:
     net_metering = today < date(2027, 1, 1) if nm_raw == "auto" else nm_raw in ("1", "true", "yes")
     feed_in = env_str("FEED_IN")
     return Tariff(
-        markup=env_float("SUPPLIER_MARKUP", 0.02),
+        markup=env_float("SUPPLIER_MARKUP", 0.0124),   # Vandebron dynamic inkoopvergoeding, excl. VAT
         energy_tax=env_float("ENERGY_TAX", 0.0916),
         vat=env_float("VAT", 0.21),
         net_metering=net_metering,
         dynamic=today >= dynamic_from(),
         feed_in=float(feed_in) if feed_in else None,
         feed_in_cost=env_float("FEED_IN_COST", 0.0),
+        feed_in_fee=env_float("FEED_IN_FEE", 0.01763),   # Vandebron dynamic verkoopvergoeding, excl. VAT
     )
 
 
