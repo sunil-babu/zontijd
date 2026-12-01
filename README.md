@@ -84,6 +84,12 @@ sh ~/zontijd/ev.sh off     # leave the charger alone
 sh ~/zontijd/ev.sh status
 ```
 
+It only pauses a charge in its first 15 minutes, and only when the price then is at
+least 3 cents/kWh above a cheaper block coming up (`EV_MIN_PRICE_GAP`). On the fixed
+rates that means plug-ins from 06:00 to 12:00 and 16:00 to 01:00 get paused, while
+charges started from 12:00 to 16:00 or 01:00 to 06:00 run untouched, also past 16:00.
+A morning plug-in resumes at 12:00 rather than waiting for the night.
+
 Safety: it only pauses while the car is actually charging; it always resumes by
 `READY_BY − EV_HOURS − 1 h`; it resumes at once if prices can't be loaded or you
 switch to off; if you tap Resume in the Zaptec app it leaves that charge alone; and
