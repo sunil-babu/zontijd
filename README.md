@@ -268,6 +268,14 @@ to pricey-evening trading, after net metering. Tune it with these settings:
 It's a rough guide, not a quote: battery prices, energy tax and your supplier's feed-in terms
 all change the answer.
 
+## Check that everything works
+
+On the phone, in Termux: `sh ~/zontijd/check.sh`
+
+It prints ✅ / ❌ for the live script, its log, the P1 meter, Enphase, Zaptec, smart charging,
+prices, ntfy and the phone's heartbeat, the dashboard, the last GitHub daily run, and whether
+the phone's code is up to date. It only reads; it changes nothing.
+
 ## Health alerts
 
 You get a ping when something stops, instead of silence:
