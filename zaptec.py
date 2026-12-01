@@ -109,7 +109,7 @@ class ZaptecClient:
         out = []
         for ch in self.chargers()[:1]:
             q = urllib.parse.urlencode({
-                "ChargerId": ch["Id"], "PageSize": 500,
+                "ChargerId": ch["Id"], "PageSize": 500, "DetailLevel": 1,   # 1 = include energy per interval
                 "From": start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "To": end.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             })
@@ -120,8 +120,37 @@ class ZaptecClient:
                 if s.get("Energy") and s.get("StartDateTime"):
                     st = _parse_time(s["StartDateTime"], tz)
                     en = _parse_time(s.get("EndDateTime") or s["StartDateTime"], tz)
-                    out.append({"start": st, "end": en, "kwh": float(s["Energy"])})
+                    kwh = float(s["Energy"])
+                    out.append({"start": st, "end": en, "kwh": kwh,
+                                "hourly": hourly_energy(s.get("EnergyDetails") or [], kwh, tz)})
         return out
+
+
+def hourly_energy(details: list[dict], total: float, tz) -> dict | None:
+    """kWh per local clock hour from Zaptec's EnergyDetails, or None if they don't add up.
+
+    Handles both per-interval values and a running total, since the API docs don't say which.
+    """
+    rows = []
+    for d in details:
+        try:
+            rows.append((_parse_time(d["Timestamp"], tz), float(d["Energy"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+    if not rows or total <= 0:
+        return None
+    rows.sort()
+    values = [e for _, e in rows]
+    if abs(sum(values) - total) > 0.2 * total:
+        if all(b >= a for a, b in zip(values, values[1:])) and abs(values[-1] - total) <= 0.2 * total:
+            values = [values[0]] + [b - a for a, b in zip(values, values[1:])]   # running total
+        else:
+            return None
+    out: dict = {}
+    for (ts, _), e in zip(rows, values):
+        h = ts.replace(minute=0, second=0, microsecond=0)
+        out[h] = out.get(h, 0.0) + e
+    return out
 
 
 def _parse_time(value: str, tz) -> datetime:

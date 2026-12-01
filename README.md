@@ -155,3 +155,34 @@ overview: grid kWh and cost, solar sent back, car charging (with Zaptec), and ho
 much your timing saved compared with using power evenly over the day.
 
 See the month so far at any time in Termux: `cd ~/zontijd && python monthly.py`
+
+The overview also counts what you really did with the tips. At 21:30 the phone asks
+"Did you do laundry today?" with three buttons (at tip time / other time / none); one tap
+is enough. Car charging is checked automatically from Zaptec's charging times. Only
+laundry done at the tip time and the car's actual charging hours count towards
+"Saved by following tips". Change the time with `FEEDBACK_AT=22:00`, or `off` to stop asking.
+
+## Health alerts
+
+You get a ping when something stops, instead of silence:
+
+- **Daily run failed:** straight away, with a link to the log.
+- **No plan sent today:** checked around 16:00 (for when GitHub skips a run).
+- **Phone offline:** the S22 checks in every 30 minutes; if it goes quiet for over an
+  hour you get one alert, and one when it's back. A crash of the script restarts it by itself.
+- **P1 meter unreachable** for 30 minutes (sent by the phone).
+
+This uses a hidden ntfy topic, `<your topic>-sys`, that you don't need to subscribe to.
+The hourly check also keeps GitHub from switching off the schedules after 60 days without commits.
+
+## The 1 Feb 2027 switch to dynamic prices
+
+ZonTijd uses the fixed Vandebron rates until `DYNAMIC_FROM` (default 2027-02-01), then
+day-ahead prices. To be sure it works on the day:
+
+- **Every Monday** a quiet check fetches real dynamic prices and pings you only if that
+  fails. In the last two weeks before the switch it sends one "all good".
+- **Test it now:** Actions → ZonTijd daily → Run workflow → tick
+  "Send a test plan on dynamic prices". Your real plan is unchanged.
+- Tests (`python -m unittest discover -s tests`) cover 31 Jan, 1 Feb and the two-day
+  window that spans both, and run on every push.

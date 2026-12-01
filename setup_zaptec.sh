@@ -21,7 +21,7 @@ for ch in c.chargers():
 fi
 
 echo "Restarting ZonTijd live ..."
-pkill -f live_surplus.py 2>/dev/null
+pkill -f boot/zontijd.sh 2>/dev/null; pkill -f live_surplus.py 2>/dev/null
 nohup ~/.termux/boot/zontijd.sh > /dev/null 2>&1 &
 sleep 8
 tail -n 3 ~/zontijd-live.log
