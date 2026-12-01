@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/sh
-# Connect ZonTijd live alerts to your Zaptec account (read-only use: status only).
+# Connect ZonTijd live alerts to your Zaptec account (status alerts; smart charging is switched with ev.sh).
 # Usage: sh ~/zontijd/setup_zaptec.sh
 cd ~/zontijd || exit 1
 printf "Zaptec email: "; read -r ZUSER
