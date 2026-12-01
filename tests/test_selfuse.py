@@ -214,6 +214,20 @@ class EnphaseTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {}, clear=True):
                 self.assertIsNone(enphase.load_settings(os.path.join(d, "missing")))
 
+    def test_clean_host(self):
+        for raw in ("envoy.local", " https://envoy.local/home#auth ", "http://envoy.local/", "envoy.local?x"):
+            self.assertEqual(enphase.clean_host(raw), "envoy.local", raw)
+        self.assertEqual(enphase.clean_host("192.168.1.40"), "192.168.1.40")
+        self.assertEqual(enphase.clean_host(""), "")
+
+    def test_empty_host_still_counts_as_set_up(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cfg")
+            with open(p, "w") as fh:
+                fh.write("host=\nemail=a@b.c\n")
+            with mock.patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(enphase.load_settings(p)["host"], "")
+
     def test_production_json_prefers_meter(self):
         d = {"production": [{"type": "inverters", "wNow": 1000, "whLifetime": 5_000_000},
                             {"type": "eim", "activeCount": 1, "wNow": 1100, "whLifetime": 5_100_000}]}

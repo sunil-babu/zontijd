@@ -241,7 +241,7 @@ def main() -> int:
     import enphase
     import selfuse
     esettings = enphase.load_settings()
-    envoy = enphase.Envoy(esettings) if esettings else None
+    envoy = enphase.Envoy(esettings) if esettings and esettings["host"] else None
     if envoy:
         print(f"Enphase connected at {esettings['host']}: logging solar production", flush=True)
 

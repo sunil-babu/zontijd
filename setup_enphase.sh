@@ -2,7 +2,7 @@
 # Connect ZonTijd to your Enphase solar, to see how much of your solar you use yourself.
 # Usage: sh ~/zontijd/setup_enphase.sh
 cd ~/zontijd || exit 1
-printf "Enphase gateway IP (Enphase app or router, e.g. 192.168.1.40): "; read -r EHOST
+printf "Gateway IP (just press Enter to search): "; read -r EHOST
 printf "Enlighten email (Enphase app login): "; read -r EUSER
 printf "Enlighten password (hidden): "; stty -echo; read -r EPASS; stty echo; echo
 printf "Solar per year in kWh (Enphase app, e.g. 3900): "; read -r EYEAR
