@@ -334,19 +334,20 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
     b = data.get("battery")
     if b:
         rows = "".join(
-            f"<tr><td>{x['kwh']:g} kWh</td><td>€{x['price']:,.0f}</td><td>{x['shifted']:,.0f} kWh</td>"
-            f"<td>€{x['saving']:,.0f}</td><td>{payback_text(x['payback'])}</td></tr>"
+            f"<tr><td>{html.escape(x['name'])}{' ⭐' if x['name'] == b.get('best') else ''}</td><td>{x['kwh']:g} kWh</td>"
+            f"<td>€{x['price']:,.0f}</td><td>€{x['saving']:,.0f}</td><td>{payback_text(x['payback'])}</td></tr>"
             for x in b["sizes"])
         real = len(b["real_months"])
         out.append("<h2>Would a home battery pay off?</h2><div class='scroll'><table><thead><tr><th>Battery</th>"
-                   "<th>Price</th><th>To evening</th><th>Saves/year</th><th>Payback</th>"
+                   "<th>Usable</th><th>Price</th><th>Saves/year</th><th>Payback</th>"
                    f"</tr></thead><tbody>{rows}</tbody></table></div>"
-                   f"<p class='note'>Usable capacity, rough installed price. \"To evening\" is solar kWh per year the "
-                   f"battery moves from daytime to evening. After net metering, at ≈ €{b['p_eve']:.2f}/kWh bought vs ≈ €{b['v_exp']:.2f} "
-                   f"for sent-back solar, plus some night-to-evening price trading. Based on {real} month"
-                   f"{'s' if real != 1 else ''} of your own meter data and a typical solar year of "
-                   f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. Prices and "
-                   "settings: BATTERY_* in selfuse.py.</p>")
+                   "<p class='note'>Plug-in batteries go in a wall socket; installed prices include standard "
+                   "installation (incl. VAT, checked Dec 2026). Each battery is replayed hour by hour on your meter "
+                   f"data after net metering: storing solar you'd send back (worth ≈ €{b['v_exp']:.2f}) for when "
+                   f"you buy (≈ €{b['p_eve']:.2f}), plus charging in cheap hours. Based on {real} month"
+                   f"{'s' if real != 1 else ''} of your own data and a typical solar year of "
+                   f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. ⭐ = best fit. "
+                   "From 1 Jan the phone also sends a battery check on the 1st of each month.</p>")
     return "".join(out)
 
 

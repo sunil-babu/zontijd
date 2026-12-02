@@ -146,34 +146,6 @@ class SelfUseTest(unittest.TestCase):
         self.assertAlmostEqual(out[datetime(2027, 6, 7, 12, tzinfo=z.TZ)], 0.8 * 4 * 0.85)
 
 
-class BatteryTest(unittest.TestCase):
-    def test_simulation_moves_surplus_to_evening(self):
-        day = [(0.0, 3.0)] * 3 + [(1.0, 0.0)] * 10
-        charged, delivered = selfuse.simulate_hours(day, cap=5.0, kw=2.5, eff=0.9)
-        self.assertAlmostEqual(charged, 5 / 0.9 ** 0.5)
-        self.assertAlmostEqual(delivered, 5 * 0.9 ** 0.5)
-
-    def test_power_limit(self):
-        charged, _ = selfuse.simulate_hours([(0.0, 10.0)], cap=10.0, kw=2.5, eff=1.0)
-        self.assertAlmostEqual(charged, 2.5)
-
-    def test_estimate_is_sane_and_bigger_saves_more(self):
-        usage, solar, _ = summer(MON, 28)
-        with mock.patch.dict(os.environ, {"SOLAR_KWH_YEAR": "3900", "DYNAMIC_FROM": "2027-02-01"}), \
-                mock.patch.object(selfuse, "year_kwh", return_value=3900.0):
-            est = selfuse.battery_estimate(usage, solar, MON + timedelta(days=28))
-        small, big = est["sizes"]
-        self.assertGreater(big["saving"], small["saving"])
-        self.assertTrue(50 < small["saving"] < 800, small)
-        self.assertTrue(3 < small["payback"] < 40, small)
-        self.assertEqual(est["real_months"], [6])
-        self.assertTrue(selfuse.battery_lines(est)[0].startswith("🔋 5 kWh"))
-
-    def test_no_estimate_without_data(self):
-        with mock.patch.object(selfuse, "year_kwh", return_value=3900.0):
-            self.assertIsNone(selfuse.battery_estimate({}, {}, MON))
-
-
 class MessagesTest(unittest.TestCase):
     def test_headsup_due_once(self):
         self.assertIsNone(selfuse.headsup_due(date(2026, 12, 10), {}))

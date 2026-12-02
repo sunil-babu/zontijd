@@ -252,6 +252,7 @@ def main() -> int:
             prices_loaded_at = time.monotonic()
         return prices
 
+    import battery
     import feedback
     import monthly
     import weekly
@@ -345,6 +346,13 @@ def main() -> int:
                 state["report_sent"] = month_key
                 save_state(state)
                 print(f"{local:%H:%M} monthly report sent for {month_key}", flush=True)
+            bkey = battery.check_due(local.date(), local.hour, state)
+            if bkey:
+                state["battery_sent"] = bkey       # set first: one failed try shouldn't repeat every 30 s
+                save_state(state)
+                y, m = (int(x) for x in bkey.split("-"))
+                send_ntfy(topic, "ZonTijd battery check", battery.make_check(y, m), server, click=dash_url)
+                print(f"{local:%H:%M} battery check sent for {bkey}", flush=True)
             week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
             if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s

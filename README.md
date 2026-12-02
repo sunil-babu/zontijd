@@ -249,24 +249,44 @@ need a token; ZonTijd gets it from Enphase with your login and renews it when it
 Without Enphase, ZonTijd estimates production from Open-Meteo sunshine data if `LAT`, `LON`
 and `KWP` are set on the phone, and still shows what your exported kWh would have saved.
 
-### Home battery estimate
+### Battery check: would a home battery pay off, and which one?
 
-`python selfuse.py` in Termux prints the last 4 weeks and the battery estimate. It replays
-your real hourly meter data through a simulated battery for every month the phone has logged,
-and uses a typical Dutch solar year (your yearly kWh spread over the months) for the rest, so
-it gets more accurate through 2027. It counts solar moved to the evening plus some cheap-night
-to pricey-evening trading, after net metering. Tune it with these settings:
+On the 1st of every month from 1 January 2027, the phone sends a battery check for the month
+before (the first one, on 1 Jan, uses December as if net metering had already ended):
+
+```
+🔋 Battery check for January 2027
+Based on 31 days of your meter data (14 kWh sent back), with net metering gone.
+Saved last month with a battery (fixed rates / dynamic prices):
+• HomeWizard Plug-In Battery (€1,095): €1.70 / €4.40 → ≈ €155/yr, pays back in ~7 yr
+• Marstek Venus E 3.0 (€1,150): €1.60 / €9.30 → ≈ €220/yr, pays back in ~5 yr
+• Enphase IQ Battery 5P (installed) (€5,426): €2.20 / €14.30 → ≈ €250/yr, pays back in ~21 yr
+...
+👉 Best fit: ...
+```
+
+Each battery is replayed hour by hour on your real P1 data: it stores solar you would send
+back and uses it when the house draws from the grid, and (like the smart modes of these
+batteries) charges from the grid in the day's cheapest hours when the price gap covers the
+losses. "Fixed rates" uses your current Vandebron day/night rates without net metering;
+"dynamic prices" uses that month's real hourly prices with Vandebron's dynamic fees. The yearly
+figure uses your own months plus a typical Dutch solar year for the rest, so it gets better
+every month; winter months say little, spring and summer are the real test.
+
+Compared: HomeWizard Plug-In Battery (1 and 2 units), Marstek Venus E 3.0 (plug-in), Sessy
+5 and 10 kWh and Enphase IQ Battery 5P (installed). Prices were checked in December 2026, incl. VAT,
+installed ones incl. standard installation; change one with e.g. `BATTERY_PRICE_HOMEWIZARD=995`
+(keys: `homewizard`, `homewizard2`, `marstek`, `sessy`, `enphase`, `sessy10`). The same table
+is on the trends page, and `python battery.py 2026-12` prints a check by hand.
+`BATTERY_CHECK=off` stops the monthly message.
 
 | Name | Default | What |
 |---|---|---|
-| `BATTERY_SIZES` | `5,10` | Usable kWh to compare |
-| `BATTERY_KW`, `BATTERY_EFF` | `2.5`, `0.90` | Charge power, round-trip efficiency |
-| `BATTERY_FIXED_EUR`, `BATTERY_EUR_PER_KWH` | `1500`, `500` | Price: fixed part + per kWh |
 | `EVENING_MARKET`, `NIGHT_MARKET`, `MIDDAY_MARKET` | `0.13`, `0.08`, `0.04` | Typical market prices (€/kWh excl. tax) for months without data |
 | `SOLAR_KWH_YEAR` | from setup, else `KWP` × 900 | Yearly solar production |
 
-It's a rough guide, not a quote: battery prices, energy tax and your supplier's feed-in terms
-all change the answer.
+It's a guide, not a quote: battery prices, energy tax and your supplier's feed-in terms all
+change the answer.
 
 ## Check that everything works
 
