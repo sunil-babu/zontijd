@@ -3,7 +3,8 @@
 
 Runs on the phone as part of live_surplus.py (Monday morning, after 09:00), from the same
 data as the monthly report: the hourly meter log (~/zontijd-meter.csv), prices from
-zontijd.py, car charging from Zaptec, and your laundry answers from feedback.py.
+zontijd.py, car charging from Zaptec, your laundry answers from feedback.py, and Home Connect
+appliance runs (homeconnect.py). It ends with which things used the most.
 
 Run by hand for last week:           python weekly.py
 For the week starting on a Monday:   python weekly.py 2026-11-30
@@ -16,6 +17,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 import feedback
+import homeconnect
 import monthly
 import selfuse
 import zontijd as z
@@ -100,6 +102,24 @@ def laundry_between(store: dict, first: date, last: date) -> tuple[int, int, flo
     return days, tip, saving
 
 
+def always_on_w(usage: dict, start: datetime, end: datetime) -> float | None:
+    """Always-on power (fridge, router, standby) in W: the quietest night hour (01-06), median over the days."""
+    nights: dict[date, list[float]] = {}
+    for h, u in usage.items():
+        if start <= h <= end and 1 <= h.hour < 6:
+            nights.setdefault(h.date(), []).append(u[0])
+    lows = sorted(min(v) for v in nights.values() if len(v) >= 3)
+    return round(lows[len(lows) // 2] * 1000) if lows else None
+
+
+def biggest_users(parts: list[tuple[str, float]]) -> str | None:
+    """'🏆 Biggest users: 🚗 car 60 kWh · 🔌 always-on 25 kWh · ...' from (label, kWh) pairs."""
+    parts = sorted((p for p in parts if p[1] >= 0.5), key=lambda p: -p[1])
+    if len(parts) < 2:
+        return None
+    return "🏆 Biggest users: " + " · ".join(f"{label} {kwh:.0f} kWh" for label, kwh in parts)
+
+
 def trend(now: float, before: float | None, good_down: bool = True) -> str:
     """' (↓ 12% vs last week)' style suffix, or '' when there is nothing sensible to compare."""
     if before is None or before <= 0 or abs(now - before) < 0.05 * before:
@@ -111,7 +131,8 @@ def trend(now: float, before: float | None, good_down: bool = True) -> str:
 
 
 def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict],
-                 store: dict | None = None, solar: dict | None = None, solar_source: str | None = None) -> str:
+                 store: dict | None = None, solar: dict | None = None, solar_source: str | None = None,
+                 runs: list[dict] | None = None, laundry_kwh: float = 3.5) -> str:
     store = store or {"plans": {}, "answers": {}}
     last = first + timedelta(days=6)
     start, end = bounds(first, 7)
@@ -156,6 +177,24 @@ def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: li
                      f"{ev['kwh']:.0f} kWh ≈ €{ev['cost']:.2f}"
                      + (f" (€{ev['cost'] / ev['kwh']:.3f}/kWh)" if ev["kwh"] else ""))
         real += ev["saving"]
+    runs = runs or []
+    lines += homeconnect.week_lines(runs, start, end, price_bands({h: p for h, p in prices.items() if start <= h <= end}))
+    users = [(f"{homeconnect.EMOJI.get(t, '🔌')} {name.lower()}", kwh)
+             for t, (name, kwh) in homeconnect.runs_kwh(runs, start, end).items()]
+    if ev:
+        users.append(("🚗 car", ev["kwh"]))
+    if l_days:
+        users.append(("👕 laundry", l_days * laundry_kwh))
+    base = always_on_w(usage, start, end)
+    if base is not None and cur:
+        users.append((f"🔌 always-on (~{base:.0f} W)", base / 1000 * 24 * cur["days"]))
+    top = biggest_users(users)
+    if top:
+        lines.append(top)
+    if base is not None and base >= 150 and cur and first.day <= 7:   # once a month is enough
+        year = base / 1000 * 8760 * cur["avg_paid"] if cur["avg_paid"] else 0
+        lines.append(f"💡 Always-on use (fridge, router, standby) of ~{base:.0f} W costs about €{year:.0f} a year. "
+                     "Switching off standby devices at night lowers it.")
     if l_days or ev:
         lines.append(f"✅ Saved by following tips ≈ €{real:.2f}")
     if cur or l_days or ev:
@@ -179,7 +218,8 @@ def make_weekly(first: date) -> str:
     prices = z.fetch_market_prices(start, end)
     solar, source = selfuse.load_solar()
     return build_weekly(first, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(first),
-                        ev_sessions_between(*bounds(first, 7)), feedback.load(), solar, source)
+                        ev_sessions_between(*bounds(first, 7)), feedback.load(), solar, source,
+                        homeconnect.read_runs(), z.env_float("WASHER_KWH", 1.0) + z.env_float("DRYER_KWH", 2.5))
 
 
 def main(argv: list[str]) -> int:

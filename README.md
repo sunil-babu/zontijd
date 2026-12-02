@@ -153,6 +153,38 @@ journalctl -u zontijd-live -f   # watch it work
 Replace `pi`, the IP and the topic with your own. To test on any computer first:
 `P1_HOST=192.168.1.50 NTFY_TOPIC=your-topic python3 live_surplus.py`
 
+### Home Connect appliances (Bosch, Siemens, Neff, Gaggenau)
+
+ZonTijd can watch Wi-Fi appliances that use the Home Connect app. It only reads; it never
+starts or changes anything.
+
+- **Dishwasher:** load it and press Remote Start. ZonTijd then sends the cheapest start time
+  in the next 16 hours (also counting tomorrow's solar from the daily plan) and the delay to
+  set, or says that starting now is fine.
+- **Run log:** every program (dishwasher, oven, ...) goes to `~/zontijd-appliances.csv` with
+  an energy estimate from the P1 meter: the jump in your home's power while it ran. Runs
+  while the car charges get no estimate. After 3 runs the dishwasher advice uses your own
+  measured kWh.
+- **Alarms:** fridge/freezer door open, freezer too warm, salt or rinse aid nearly empty.
+- **Weekly summary:** runs per appliance, and a "Biggest users" line (car, laundry,
+  dishwasher, always-on use such as the fridge and standby, from the quietest night hour).
+
+The daily message also gets a 🍽️ Dishwasher line (repository variables `DISH_KWH`,
+`DISH_HOURS`; `DISHWASHER=off` to leave it out).
+
+Setup (once):
+1. In the Home Connect app, check every appliance shows a status, not "Offline". Turn on
+   Remote Start on the dishwasher.
+2. Make a free account at developer.home-connect.com with the **same email** as your
+   Home Connect app (or set that email as "Home Connect User Account for Testing").
+3. Applications, Register Application: any name, OAuth Flow **Device Flow**. Copy the Client ID
+   (and Client Secret if shown).
+4. On the phone: `sh ~/zontijd/setup_homeconnect.sh`, paste the ID, open the link it shows,
+   log in and approve.
+
+Home Connect allows 1000 requests a day; ZonTijd uses one live connection, so a handful.
+Fridges don't report their power, so they count in "always-on".
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour
@@ -272,7 +304,7 @@ all change the answer.
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`
 
-It prints ✅ / ❌ for the live script, its log, the P1 meter, Enphase, Zaptec, smart charging,
+It prints ✅ / ❌ for the live script, its log, the P1 meter, Enphase, Zaptec, smart charging, Home Connect,
 prices, ntfy and the phone's heartbeat, the dashboard, the last GitHub daily run, and whether
 the phone's code is up to date. It only reads; it changes nothing.
 

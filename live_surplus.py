@@ -24,6 +24,11 @@ Settings (environment variables):
   DASHBOARD_PORT     port for the trends page on home Wi-Fi, default 8765 ("off" = no page)
 
 Every Monday after 09:00 it sends last week's summary (weekly.py) with a link to the page.
+With Home Connect set up (setup_homeconnect.sh) it watches your Bosch/Siemens appliances
+(homeconnect.py): best dishwasher start time when you press Remote Start, run log, alarms.
+  DISH_HOURS, DISH_KWH  typical dishwasher run, default 3 h / 0.9 kWh (learned from the meter after 3 runs)
+  DISH_WITHIN           look this many hours ahead for the best start, default 16
+  APPLIANCE_DONE        "off" = no "finished" messages
 With Enphase set up (setup_enphase.sh) it also logs your solar production every hour, for the
 self-consumption numbers and battery estimate (selfuse.py).
 
@@ -252,6 +257,57 @@ def main() -> int:
             prices_loaded_at = time.monotonic()
         return prices
 
+    import queue
+    import threading
+    import homeconnect
+    hc_queue: queue.Queue = queue.Queue()
+    tracker = None
+    solar_w, solar_at = None, -1e9
+    hc_tokens = homeconnect.load_tokens()
+    if hc_tokens:
+        def dish_advice(app, now):
+            kwh = homeconnect.typical_kwh(homeconnect.read_runs(), "Dishwasher", float(env("DISH_KWH", "0.9")))
+            import feedback as fb
+            return homeconnect.advice_text(app.name, now, fresh_prices(now),
+                                           z.tariff_from_env(now.date()).import_price,
+                                           int(float(env("DISH_HOURS", "3"))), kwh,
+                                           int(float(env("DISH_WITHIN", "16"))),
+                                           homeconnect.plan_starts(fb.load(), now))
+
+        def price_at(now):
+            try:
+                market = fresh_prices(now).get(now.replace(minute=0, second=0, microsecond=0))
+            except Exception:
+                return None
+            return None if market is None else z.tariff_from_env(now.date()).import_price(market)
+
+        tracker = homeconnect.Tracker(dish_advice, price_at, done_messages=env("APPLIANCE_DONE", "on") != "off")
+        threading.Thread(target=homeconnect.stream, daemon=True,
+                         args=(homeconnect.HomeConnect(hc_tokens), hc_queue.put,
+                               lambda m: print(m, file=sys.stderr, flush=True))).start()
+        print("Home Connect connected: watching your appliances", flush=True)
+
+    def appliances(net_w: float) -> None:
+        """Handle queued Home Connect events, then feed the power reading to the run tracker."""
+        nonlocal solar_w, solar_at
+        now = datetime.now(z.TZ)
+        while True:
+            try:
+                kind, ha, payload = hc_queue.get_nowait()
+            except queue.Empty:
+                break
+            msgs = tracker.load(payload, now) if kind == "snapshot" else tracker.event(kind, ha, payload, now)
+            for m in msgs:
+                print(f"{now:%H:%M} {m}", flush=True)
+                send_ntfy(topic, "ZonTijd: appliances", m, server)
+        if envoy and time.monotonic() - solar_at > 120:
+            solar_at = time.monotonic()
+            try:
+                solar_w = envoy.production()[0]
+            except Exception:
+                pass
+        tracker.power(net_w + (solar_w or 0.0), now)
+
     import feedback
     import monthly
     import weekly
@@ -352,6 +408,11 @@ def main() -> int:
                 report = weekly.make_weekly(weekly.week_start(local.date()) - timedelta(days=7))
                 send_ntfy(topic, "ZonTijd week", report, server, click=dash_url)
                 print(f"{local:%H:%M} weekly summary sent", flush=True)
+            if tracker:
+                try:
+                    appliances(power)
+                except Exception as exc:
+                    print(f"{local:%H:%M} appliances failed: {exc}", file=sys.stderr, flush=True)
             msg = watcher.add(power, time.monotonic())
             if msg:
                 msg += surplus_value_note(fresh_prices, datetime.now(z.TZ))

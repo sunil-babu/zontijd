@@ -52,6 +52,9 @@ jobs:
           EV_HOURS: ${{ vars.EV_HOURS }}
           EV_FROM: ${{ vars.EV_FROM }}
           EV_UNTIL: ${{ vars.EV_UNTIL }}
+          DISHWASHER: ${{ vars.DISHWASHER }}
+          DISH_KWH: ${{ vars.DISH_KWH }}
+          DISH_HOURS: ${{ vars.DISH_HOURS }}
           # After net metering (from 1 Jan 2027, optional)
           FEED_IN: ${{ vars.FEED_IN }}
           FEED_IN_COST: ${{ vars.FEED_IN_COST }}
