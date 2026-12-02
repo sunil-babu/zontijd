@@ -322,6 +322,14 @@ def main() -> int:
             print(f"Dashboard on {dash_url} (home Wi-Fi only)", flush=True)
         except Exception as exc:
             print(f"Dashboard not started: {exc}", file=sys.stderr, flush=True)
+    try:
+        import cloud
+        online = cloud.start_uploader(log=lambda m: print(m, file=sys.stderr, flush=True))
+        if online:
+            dash_url = online
+            print(f"Dashboard online at {online} (password protected)", flush=True)
+    except Exception as exc:
+        print(f"Online dashboard not started: {exc}", file=sys.stderr, flush=True)
     state = load_state()
     last_logged_hour = None
     sys_topic = z.sys_topic()

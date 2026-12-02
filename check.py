@@ -174,6 +174,18 @@ def check_dashboard() -> tuple[str, str]:
     return OK, f"Dashboard: http://{dashboard.lan_ip()}:{port} ({size // 1024} KB page)"
 
 
+def check_cloud() -> tuple[str, str]:
+    import cloud
+    cfg = cloud.load_config()
+    if not cfg:
+        return SKIP, "Online dashboard not set up (optional: sh setup_cloud.sh)"
+    age = cloud.last_push_age()
+    if age is None:
+        return WARN, f"Online dashboard {cfg.get('url')}: no upload yet"
+    mark = OK if age < 3600 else WARN
+    return mark, f"Online dashboard {cfg.get('url')}: last upload {ago(age)}"
+
+
 def repo_slug() -> str:
     try:
         url = subprocess.run(["git", "config", "--get", "remote.origin.url"], capture_output=True, text=True,
@@ -219,7 +231,7 @@ def check_code() -> tuple[str, str]:
 CHECKS = [
     ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
     ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect), ("prices", check_prices), ("ntfy", check_ntfy),
-    ("dashboard", check_dashboard), ("github", check_github), ("code", check_code),
+    ("dashboard", check_dashboard), ("cloud", check_cloud), ("github", check_github), ("code", check_code),
 ]
 
 
