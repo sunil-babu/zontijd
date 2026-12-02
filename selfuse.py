@@ -209,109 +209,24 @@ def weekly_lines(usage: dict, solar: dict, source: str | None, prices: dict, tar
     return lines
 
 
-# ---------------------------------------------------------------- home battery estimate
+# ---------------------------------------------------------------- home battery estimate (battery.py)
 
-def battery_settings() -> dict:
-    return {
-        "sizes": [float(x) for x in z.env_str("BATTERY_SIZES", "5,10").split(",") if x.strip()],   # usable kWh
-        "kw": z.env_float("BATTERY_KW", 2.5),            # charge/discharge power
-        "eff": z.env_float("BATTERY_EFF", 0.90),         # round trip
-        "fixed_eur": z.env_float("BATTERY_FIXED_EUR", 1500),   # installation, inverter
-        "eur_per_kwh": z.env_float("BATTERY_EUR_PER_KWH", 500),
-        # Typical day-ahead market prices (EUR/kWh, excl. tax) for the modelled months
-        "evening_market": z.env_float("EVENING_MARKET", 0.13),
-        "night_market": z.env_float("NIGHT_MARKET", 0.08),
-        "midday_market": z.env_float("MIDDAY_MARKET", 0.04),
-    }
-
-
-def daily_profile(usage: dict, solar: dict, until: datetime, days: int = 28) -> dict | None:
-    """Average day/night home use from the last `days` days of meter data."""
-    since = until - timedelta(days=days)
-    hrs = [h for h in usage if since <= h <= until]
-    n = len({h.date() for h in hrs})
-    if n < 3:
-        return None
-    day = night = 0.0
-    for h in hrs:
-        imp, exp = usage[h]
-        own = max(0.0, solar.get(h, 0.0) - exp)
-        if 9 <= h.hour < 17:
-            day += imp + own
-        else:
-            night += imp
-    return {"day_use": day / n, "night_use": night / n, "days": n}
-
-
-def simulate_hours(hours: list[tuple[float, float]], cap: float, kw: float, eff: float) -> tuple[float, float]:
-    """Replay hourly (import, export) through a battery. Returns (kWh charged from solar, kWh delivered)."""
-    e_in = e_out = eff ** 0.5
-    soc = charged = delivered = 0.0
-    for imp, exp in hours:
-        c = min(exp, kw, (cap - soc) / e_in)
-        soc += c * e_in
-        charged += c
-        d = min(imp, kw, soc * e_out)
-        soc -= d / e_out
-        delivered += d
-    return charged, delivered
-
-
-def battery_estimate(usage: dict, solar: dict, today: date, settings: dict | None = None) -> dict | None:
-    """Yearly saving and payback per battery size, after net metering. None without enough data."""
-    bs = settings or battery_settings()
-    ykwh = year_kwh()
-    prof = daily_profile(usage, solar, datetime.combine(today, datetime.min.time(), z.TZ))
-    if not ykwh or not prof:
-        return None
+def battery_estimate(usage: dict, solar: dict, today: date) -> dict | None:
+    """Yearly saving and payback per battery in battery.CATALOGUE, after net metering."""
+    import battery
     t = after_tariff(today)
-    p_eve = t.import_price(bs["evening_market"])
-    p_night = t.import_price(bs["night_market"])
-    v_exp = t.solar_value(bs["midday_market"])
-    eff = bs["eff"]
-
-    # Real hourly data per calendar month (any year), for months with at least 20 logged days.
-    by_month: dict[int, dict[date, list]] = {}
-    for h in sorted(usage):
-        by_month.setdefault(h.month, {}).setdefault(h.date(), []).append(usage[h])
-    real_months = {m: d for m, d in by_month.items() if len(d) >= 20}
-
-    out = {"sizes": [], "real_months": sorted(real_months), "days": len({h.date() for h in usage}),
-           "p_eve": p_eve, "v_exp": v_exp, "year_kwh": ykwh}
-    export_year = 0.0
-    for cap in bs["sizes"]:
-        saving = shifted = 0.0
-        export_year = 0.0
-        for m in range(1, 13):
-            ndays = calendar.monthrange(2027, m)[1]
-            if m in real_months:
-                days = real_months[m]
-                hours = [u for d in sorted(days) for u in days[d]]
-                charged, delivered = simulate_hours(hours, cap, bs["kw"], eff)
-                scale = ndays / len(days)
-                exp_m = sum(u[1] for u in hours) * scale
-                night_left = max(0.0, prof["night_use"] - delivered / len(days))
-            else:
-                s_day = ykwh * MONTH_SHARE[m - 1] / ndays
-                export_d = s_day - 0.8 * min(s_day, prof["day_use"])
-                delivered_d = min(export_d * eff, prof["night_use"], cap * eff ** 0.5)
-                charged, delivered, scale = delivered_d / eff, delivered_d, ndays
-                exp_m = export_d * ndays
-                night_left = max(0.0, prof["night_use"] - delivered_d)
-            solar_saving = (delivered * p_eve - charged * v_exp) * scale
-            # Capacity the sun didn't fill: charge at night, use in the evening, if the price gap pays.
-            free = max(0.0, cap - (charged * scale / ndays) * eff ** 0.5)
-            x = min(free, night_left / eff, bs["kw"] * 4)
-            trade = max(0.0, x * (eff * p_eve - p_night)) * ndays
-            saving += solar_saving + trade
-            shifted += delivered * scale
-            export_year += exp_m
-        price = bs["fixed_eur"] + bs["eur_per_kwh"] * cap
-        out["sizes"].append({"kwh": cap, "saving": saving, "shifted": shifted, "price": price,
-                             "payback": price / saving if saving > 0 else None})
-    out["export_year"] = export_year
-    out["export_loss"] = export_year * (t.import_price(0.10) - v_exp)   # vs. netting it 1:1 under saldering
-    return out
+    yr = battery.yearly(usage, solar, year_kwh(), t, battery.catalogue())
+    if not yr:
+        return None
+    sizes = [{"name": r["battery"].name, "kwh": r["battery"].kwh, "price": r["battery"].price,
+              "shifted": r["delivered"], "saving": r["saving"], "payback": r["payback"],
+              "pays_off": r["pays_off"], "plug_in": r["battery"].plug_in} for r in yr["results"]]
+    eve = z.env_float("EVENING_MARKET", 0.13)
+    mid = z.env_float("MIDDAY_MARKET", 0.04)
+    top = battery.best(yr)
+    return {"sizes": sizes, "real_months": yr["real_months"], "year_kwh": year_kwh(),
+            "p_eve": t.import_price(eve), "v_exp": t.solar_value(mid), "best": top["battery"].name if top else None,
+            "export_year": yr["export_year"], "export_loss": yr["export_year"] * (t.import_price(0.10) - t.solar_value(mid))}
 
 
 def battery_lines(est: dict | None) -> list[str]:
@@ -319,11 +234,13 @@ def battery_lines(est: dict | None) -> list[str]:
         return []
     lines = []
     for s in est["sizes"]:
-        pb = f"pays back in ~{s['payback']:.0f} years" if s["payback"] else "doesn't pay back"
-        lines.append(f"🔋 {s['kwh']:g} kWh usable battery (≈ €{s['price']:,.0f}): saves ≈ €{s['saving']:.0f}/year, {pb}")
+        pb = f"back in ~{s['payback']:.0f} yr" if s["payback"] else "doesn't pay back"
+        lines.append(f"🔋 {s['name']} (€{s['price']:,.0f}): ≈ €{s['saving']:.0f}/year, {pb}")
+    if est.get("best"):
+        lines.append(f"👉 Best fit so far: {est['best']}")
     real = len(est["real_months"])
     lines.append(f"Rough estimate: {real} month{'s' if real != 1 else ''} of your own meter data, a typical "
-                 "solar year for the rest. Most batteries last 10–15 years.")
+                 "solar year for the rest. From 1 Jan you get a battery check every month.")
     return lines
 
 
