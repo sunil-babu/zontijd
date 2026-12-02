@@ -228,6 +228,26 @@ public, and your usage data stays at home. Turn it off with `DASHBOARD_PORT=off`
 By hand in Termux: `python weekly.py --dry` (last week, not sent) or
 `python dashboard.py` (writes `~/zontijd-dashboard.html`).
 
+### Open the trends page from anywhere (Cloudflare, free)
+
+Out of the house, the page can be online too, behind a password. It uses Cloudflare's
+free plan: no domain to buy and no payment card. The phone uploads the finished page every
+15 minutes to a small Cloudflare Worker at `https://zontijd.<name>.workers.dev`, which
+shows it only after your password (and then remembers that browser for 180 days). Anyone
+else sees a login form, nothing more. The password never leaves the phone; Cloudflare
+only gets a salted hash.
+
+1. Sign up free at dash.cloudflare.com (email + password is enough).
+2. Make an API token: profile icon > **My Profile** > **API Tokens** > **Create Token** >
+   **Edit Cloudflare Workers** > Use template. Pick your account under Account Resources and
+   **All zones** under Zone Resources, then **Continue to summary** > **Create Token**. Copy it.
+3. In Termux: `sh ~/zontijd/setup_cloud.sh`, paste the token, choose a password.
+
+It prints your address; the weekly notification then links there instead of the home
+Wi-Fi address. `python cloud.py status` shows the address and last upload, and
+`python cloud.py push` uploads right now. Run the setup again to change the password
+(that logs out every browser). The token is stored only on the phone, in `~/.zontijd-cloud`.
+
 ## After net metering (from 1 Jan 2027)
 
 The salderingsregeling ends on 1 January 2027, in one step. After that a kWh you send
