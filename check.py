@@ -107,6 +107,21 @@ def check_zaptec() -> tuple[str, str]:
     return OK, f"Zaptec charger {ch.get('Name') or ch.get('Id')}: {names.get(mode, f'status {mode}')}"
 
 
+def check_homeconnect() -> tuple[str, str]:
+    import homeconnect
+    tokens = homeconnect.load_tokens()
+    if not tokens:
+        return SKIP, "Home Connect not set up (optional: sh ~/zontijd/setup_homeconnect.sh)"
+    apps = homeconnect.HomeConnect(tokens).appliances()
+    if not apps:
+        return WARN, "Home Connect login works but no appliances. Add them in the Home Connect app"
+    off = [a.get("name") or a.get("type") for a in apps if not a.get("connected")]
+    names = ", ".join(a.get("name") or a.get("type") for a in apps)
+    if off:
+        return WARN, f"Home Connect: {', '.join(off)} offline. Reconnect to Wi-Fi in the Home Connect app"
+    return OK, f"Home Connect: {names}"
+
+
 def check_smart() -> tuple[str, str]:
     import smart_charge
     import zaptec
@@ -203,7 +218,7 @@ def check_code() -> tuple[str, str]:
 
 CHECKS = [
     ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
-    ("zaptec", check_zaptec), ("smart", check_smart), ("prices", check_prices), ("ntfy", check_ntfy),
+    ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect), ("prices", check_prices), ("ntfy", check_ntfy),
     ("dashboard", check_dashboard), ("github", check_github), ("code", check_code),
 ]
 

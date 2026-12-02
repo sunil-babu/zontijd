@@ -63,7 +63,10 @@ def appliances_from_env() -> list[Appliance]:
                   int(env_float("HANDS_ON_FROM", 7)), int(env_float("HANDS_ON_UNTIL", 23))),
         Appliance("EV charging", "🚗", int(env_float("EV_HOURS", 4)), env_float("EV_KWH", 30.0),
                   int(env_float("EV_FROM", 0)), int(env_float("EV_UNTIL", 24))),
-    ]
+    ] + ([] if env_str("DISHWASHER", "on").lower() == "off" else [
+        # runs by itself on the delay timer, so any hour is fine
+        Appliance("Dishwasher", "🍽️", int(env_float("DISH_HOURS", 3)), env_float("DISH_KWH", 0.9), 0, 24),
+    ])
 
 
 # ---------------------------------------------------------------- data fetching
