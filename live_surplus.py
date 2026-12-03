@@ -308,6 +308,20 @@ def main() -> int:
                 pass
         tracker.power(net_w + (solar_w or 0.0), now)
 
+    import heating
+
+    def heat_notify(text: str) -> None:
+        print(f"{datetime.now():%H:%M} {text}", flush=True)
+        send_ntfy(topic, "ZonTijd: heating", text, server)
+
+    try:
+        heat = heating.start(heat_notify, lambda m: print(f"{datetime.now():%H:%M} {m}", file=sys.stderr, flush=True),
+                             z.TZ, float(env("HEAT_POLL_SECONDS", "300")))
+        if heat:
+            print(f"Heating connected: watching the {heat}", flush=True)
+    except Exception as exc:
+        print(f"Heating not started: {exc}", file=sys.stderr, flush=True)
+
     import battery
     import feedback
     import monthly
@@ -386,6 +400,8 @@ def main() -> int:
                 last_logged_hour = local.hour
                 monthly.log_meter(local, float(meter["total_power_import_kwh"]),
                                   float(meter.get("total_power_export_kwh", 0)))
+                if meter.get("total_gas_m3") is not None:
+                    heating.log_gas(local, float(meter["total_gas_m3"]))
                 if envoy:
                     try:
                         selfuse.log_solar(local, envoy.production()[1])

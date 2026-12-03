@@ -17,6 +17,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 import feedback
+import heating
 import homeconnect
 import monthly
 import selfuse
@@ -132,7 +133,7 @@ def trend(now: float, before: float | None, good_down: bool = True) -> str:
 
 def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict],
                  store: dict | None = None, solar: dict | None = None, solar_source: str | None = None,
-                 runs: list[dict] | None = None, laundry_kwh: float = 3.5) -> str:
+                 runs: list[dict] | None = None, laundry_kwh: float = 3.5, heat: dict | None = None) -> str:
     store = store or {"plans": {}, "answers": {}}
     last = first + timedelta(days=6)
     start, end = bounds(first, 7)
@@ -185,6 +186,13 @@ def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: li
         users.append(("🚗 car", ev["kwh"]))
     if l_days:
         users.append(("👕 laundry", l_days * laundry_kwh))
+    if heat:
+        hlines, husers = heating.week_lines(first, start, end, heat.get("gas", {}), heat.get("rows", []),
+                                            heat.get("boiler", []), prices, tariff,
+                                            price_bands({h: p for h, p in prices.items() if start <= h <= end}),
+                                            heat.get("price_m3"), heat.get("floor_w", 0.0))
+        lines += hlines
+        users += husers
     base = always_on_w(usage, start, end)
     if base is not None and cur:
         users.append((f"🔌 always-on (~{base:.0f} W)", base / 1000 * 24 * cur["days"]))
@@ -197,7 +205,7 @@ def build_weekly(first: date, usage: dict, prices: dict, tariff, ev_sessions: li
                      "Switching off standby devices at night lowers it.")
     if l_days or ev:
         lines.append(f"✅ Saved by following tips ≈ €{real:.2f}")
-    if cur or l_days or ev:
+    if cur or l_days or ev or (heat and heat.get("gas")):
         lines.append("Estimates, excluding fixed costs.")
     return "\n".join(lines)
 
@@ -219,7 +227,16 @@ def make_weekly(first: date) -> str:
     solar, source = selfuse.load_solar()
     return build_weekly(first, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(first),
                         ev_sessions_between(*bounds(first, 7)), feedback.load(), solar, source,
-                        homeconnect.read_runs(), z.env_float("WASHER_KWH", 1.0) + z.env_float("DRYER_KWH", 2.5))
+                        homeconnect.read_runs(), z.env_float("WASHER_KWH", 1.0) + z.env_float("DRYER_KWH", 2.5),
+                        heat_data())
+
+
+def heat_data() -> dict:
+    """Gas, boiler and floor heating logs from the phone (empty when not set up)."""
+    fs = heating.load_floor() or {}
+    return {"gas": heating.hourly_gas(heating.read_gas()), "rows": heating.read_heat(),
+            "boiler": heating.read_boiler(), "price_m3": heating.gas_price(),
+            "floor_w": z.env_float("FLOOR_W", heating._num(fs.get("watts")) or 0.0)}
 
 
 def main(argv: list[str]) -> int:

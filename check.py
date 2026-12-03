@@ -122,6 +122,42 @@ def check_homeconnect() -> tuple[str, str]:
     return OK, f"Home Connect: {names}"
 
 
+def check_gas() -> tuple[str, str]:
+    host = os.environ.get("P1_HOST", "")
+    if not host:
+        return SKIP, "Gas: P1_HOST not set"
+    import live_surplus
+    m3 = live_surplus.read_meter(host).get("total_gas_m3")
+    if m3 is None:
+        return SKIP, "Gas: the P1 doesn't report a gas meter (no gas meter linked to the smart meter)"
+    return OK, f"Gas meter via P1: {float(m3):,.3f} m³"
+
+
+def check_boiler() -> tuple[str, str]:
+    import heating
+    rs = heating.load_json(heating.REMEHA_FILE)
+    if not rs or not rs.get("email"):
+        return SKIP, "Boiler not set up (optional: sh ~/zontijd/setup_heating.sh)"
+    b = heating.boiler_summary(heating.Remeha(rs).dashboard())
+    if not b:
+        return WARN, "Remeha login works but no boiler on this account"
+    if not b["online"]:
+        return WARN, "Boiler is offline in the Remeha app (Wi-Fi?)"
+    fault = heating.fault_text(b["fault"])
+    if fault:
+        return WARN, f"Boiler reports a fault: {fault}"
+    return OK, f"Boiler: room {b['room']} °C (set {b['setpoint']}), {b['pressure']} bar"
+
+
+def check_floor() -> tuple[str, str]:
+    import heating
+    fs = heating.load_floor()
+    if not fs:
+        return SKIP, "Floor heating not set up (optional: sh ~/zontijd/setup_floor.sh)"
+    f = heating.Floor(fs).read()
+    return OK, f"Floor heating: floor {f['floor']} °C, set {f['floor_set']} °C, {'heating' if f['floor_heating'] else 'idle'}"
+
+
 def check_smart() -> tuple[str, str]:
     import smart_charge
     import zaptec
@@ -230,7 +266,8 @@ def check_code() -> tuple[str, str]:
 
 CHECKS = [
     ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
-    ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect), ("prices", check_prices), ("ntfy", check_ntfy),
+    ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect),
+    ("gas", check_gas), ("boiler", check_boiler), ("floor", check_floor), ("prices", check_prices), ("ntfy", check_ntfy),
     ("dashboard", check_dashboard), ("cloud", check_cloud), ("github", check_github), ("code", check_code),
 ]
 

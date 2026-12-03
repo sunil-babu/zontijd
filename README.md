@@ -185,6 +185,37 @@ Setup (once):
 Home Connect allows 1000 requests a day; ZonTijd uses one live connection, so a handful.
 Fridges don't report their power, so they count in "always-on".
 
+### Gas, boiler and floor heating
+
+ZonTijd only reads these; it never changes a temperature or setting.
+
+- **Gas (no setup):** the HomeWizard P1 already passes on your gas meter. The phone logs it every
+  hour (`~/zontijd-gas.csv`). The weekly summary gets a 🔥 Gas line (m³, cost, and the change vs
+  last week, also corrected for the weather), and the dashboard a "Gas and heating" section.
+  Set your gas price with `export GAS_PRICE=1.40` (€/m³ incl. tax) in the boot script.
+- **Remeha boiler (Remeha Home app):** `sh ~/zontijd/setup_heating.sh` and type the app's email
+  and password (kept only on the phone in `~/.zontijd-remeha`). Every 5 minutes it logs room
+  temperature, setpoint, outside temperature, water pressure and hot water; once a day the
+  boiler's own split of gas into heating and hot water. Alerts: water pressure below 1.0 bar
+  (`BOILER_MIN_BAR`), a boiler fault, boiler offline for an hour. Baxi and De Dietrich apps use
+  the same login system: answer `baxi` or `dedietrich` when it asks for the brand. This is the
+  app's own (unofficial) cloud API, the same one the Home Assistant integration uses.
+- **Magnum MRC floor heating (electric, Tuya inside):** read locally on home Wi-Fi: floor
+  temperature, setpoint, mode and whether it heats. With its power in watts, ZonTijd counts its
+  kWh and cost and whether it heats in the priciest hours. It needs the thermostat's Tuya
+  Device ID and local key once:
+  1. Move the thermostat from the MAGNUM Heat app to the **Smart Life** app (remove it in the
+     Magnum app, add it in Smart Life). Magnum's app is a Tuya app, so it works the same.
+  2. Make a free account at iot.tuya.com, create a Cloud project (data center Central Europe),
+     and under Devices, Link App Account, scan the QR code with Smart Life.
+  3. In Termux: `pip install tinytuya`, then `python -m tinytuya wizard` and paste the project's
+     Access ID and Secret. It prints the Device ID and local key.
+  4. `sh ~/zontijd/setup_floor.sh` and paste the Device ID, the thermostat's IP (in your router or
+     Smart Life, device info) and the local key. Give it a fixed IP in the router.
+
+Test by hand: `cd ~/zontijd && python heating.py` (and `python heating.py floor` for the raw
+thermostat data). `sh ~/zontijd/check.sh` shows a line for gas, boiler and floor heating.
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour
