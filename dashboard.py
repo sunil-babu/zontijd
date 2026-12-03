@@ -102,6 +102,10 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
 
 
 # ---------------------------------------------------------------- drawing
+#
+# Everything is plain HTML, CSS and inline SVG, so the page works offline on the phone and
+# needs no fonts or scripts from the internet. Charts are drawn with a fixed height and
+# stretch to the card's width; their axis labels are HTML so text stays sharp on a phone.
 
 def nice_max(v: float) -> tuple[float, float]:
     """A round axis top and step (1, 2, 2.5 or 5 x 10^n) for values up to v, about 4 gridlines."""
@@ -112,113 +116,308 @@ def nice_max(v: float) -> tuple[float, float]:
     return step * math.ceil(v / step - 1e-9), step
 
 
-def bar_chart(labels: list[str], series: list[tuple[str, str, list]], unit: str, fmt: str,
-              title: str, shade: set[int] | None = None, tips: list[str] | None = None) -> str:
-    """Inline SVG bar chart. series = [(name, css colour var, values)]; None values draw nothing."""
-    w, h, left, bottom, top_pad = 360, 170, 34, 22, 8
-    plot_w, plot_h = w - left - 8, h - bottom - top_pad
+_ids = [0]
+
+
+def _uid(prefix: str) -> str:
+    _ids[0] += 1
+    return f"{prefix}{_ids[0]}"
+
+
+def smooth(pts: list[tuple[float, float]]) -> list[tuple[float, ...]]:
+    """Monotone cubic curve through the points (no overshoot below zero), as Bezier segments."""
+    n = len(pts)
+    if n < 2:
+        return []
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    d = [(ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]) for i in range(n - 1)]
+    m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, n - 1)] + [d[-1]]
+    for i in range(n - 1):
+        if d[i] == 0:
+            m[i] = m[i + 1] = 0.0
+            continue
+        a, b = m[i] / d[i], m[i + 1] / d[i]
+        if a * a + b * b > 9:
+            t = 3 / math.sqrt(a * a + b * b)
+            m[i], m[i + 1] = t * a * d[i], t * b * d[i]
+    segs = []
+    for i in range(n - 1):
+        h = (xs[i + 1] - xs[i]) / 3
+        segs.append((xs[i], ys[i], xs[i] + h, ys[i] + m[i] * h, xs[i + 1] - h, ys[i + 1] - m[i + 1] * h,
+                     xs[i + 1], ys[i + 1]))
+    return segs
+
+
+def _curve(segs) -> str:
+    return "".join(f"C{a:.1f},{b:.2f} {c:.1f},{e:.2f} {f:.1f},{g:.2f}" for _, _, a, b, c, e, f, g in segs)
+
+
+def chart(labels: list[str], series: list[tuple[str, str, list]], unit: str, fmt: str, title: str,
+          sub: str = "", kind: str = "area", shade: set[int] | None = None, tips: list[str] | None = None,
+          partial_last: bool = False, height: int = 200, cls: str = "") -> str:
+    """A chart card. series = [(name, colour name, values)]; None values draw nothing.
+
+    kind "area": smooth lines with a soft fill (the last point dashed when partial_last).
+    kind "bar":  rounded bars, grouped when there is more than one series.
+    """
     vals = [v for _, _, vs in series for v in vs if v is not None]
     top, step = nice_max(max(vals) if vals else 0)
-    n, k = len(labels), len(series)
-    slot = plot_w / n
-    gap = 2
-    bar_w = max(2.0, min(18.0, (slot * 0.7 - gap * (k - 1)) / k))
-    group_w = bar_w * k + gap * (k - 1)
+    n = len(labels)
+    tick_fmt = ".0f" if step >= 1 else (".1f" if step >= 0.1 else ".2f")
 
-    def y(v):
-        return top_pad + plot_h - v / top * plot_h
+    def pct(v: float) -> float:
+        return max(0.0, min(100.0, v / top * 100))
 
-    out = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(title)}">']
-    for i in sorted(shade or ()):
-        out.append(f'<rect class="shade" x="{left + i * slot:.1f}" y="{top_pad}" width="{slot:.1f}" height="{plot_h}"/>')
+    ticks, grid = [], []
     t = 0.0
     while t <= top + 1e-9:
-        out.append(f'<line class="grid" x1="{left}" x2="{w - 8}" y1="{y(t):.1f}" y2="{y(t):.1f}"/>'
-                   f'<text class="tick" x="{left - 6}" y="{y(t) + 4:.1f}" text-anchor="end">{t:{".0f" if step >= 1 else ".1f"}}</text>')
+        ticks.append(f'<span style="bottom:{pct(t):.2f}%">{t:{tick_fmt}}</span>')
+        grid.append(f'<i style="bottom:{pct(t):.2f}%"></i>')
         t += step
-    out.append(f'<line class="axis" x1="{left}" x2="{w - 8}" y1="{y(0):.1f}" y2="{y(0):.1f}"/>')
-    every = 1 if n <= 14 else 3
+
+    layers = [f'<div class="gl">{"".join(grid)}</div>']
+    if shade:
+        layers.append('<div class="cols">' + "".join(
+            f'<b class="{"sh" if i in shade else ""}"></b>' for i in range(n)) + "</div>")
+
+    if kind == "area":
+        defs, fills, lines = [], [], []
+        for _, colour, vs in series:
+            gid = _uid("g")
+            defs.append(f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
+                        f'<stop offset="0" style="stop-color:var(--{colour});stop-opacity:.34"/>'
+                        f'<stop offset="1" style="stop-color:var(--{colour});stop-opacity:.03"/></linearGradient>')
+            runs, run = [], []
+            for i, v in enumerate(vs):
+                if v is None:
+                    if run:
+                        runs.append(run)
+                    run = []
+                else:
+                    run.append(i)
+            if run:
+                runs.append(run)
+            for run in runs:
+                pts = [((i + 0.5) / n * 1000, 100 - pct(vs[i])) for i in run]
+                if len(pts) == 1:   # a lone point: a short flat stroke
+                    x, y = pts[0]
+                    pts = [(x - 300 / n, y), (x + 300 / n, y)]
+                segs = smooth(pts)
+                start = f"M{pts[0][0]:.1f},{pts[0][1]:.2f}"
+                fills.append(f'<path fill="url(#{gid})" d="M{pts[0][0]:.1f},100L{pts[0][0]:.1f},{pts[0][1]:.2f}'
+                             f'{_curve(segs)}L{pts[-1][0]:.1f},100Z"/>')
+                dashed = partial_last and run[-1] == n - 1 and len(run) >= 2
+                solid = segs[:-1] if dashed else segs
+                if solid:
+                    lines.append(f'<path class="ln" style="stroke:var(--{colour})" d="{start}{_curve(solid)}"/>')
+                if dashed:
+                    a = segs[-1]
+                    lines.append(f'<path class="ln dash" style="stroke:var(--{colour})" '
+                                 f'd="M{a[0]:.1f},{a[1]:.2f}{_curve(segs[-1:])}"/>')
+        layers.append('<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">'
+                      f'<defs>{"".join(defs)}</defs>{"".join(fills)}{"".join(lines)}</svg>')
+    else:
+        k = len(series)
+        cols = []
+        for i in range(n):
+            bars = "".join(f'<b style="height:{pct(vs[i]):.2f}%;background:var(--{colour})"></b>'
+                           if vs[i] is not None and vs[i] > 0 else "<b></b>" for _, colour, vs in series)
+            cols.append(f'<div class="grp" style="--k:{k}">{bars}</div>')
+        layers.append(f'<div class="bars">{"".join(cols)}</div>')
+
+    hits = []
     for i, lab in enumerate(labels):
-        x0 = left + i * slot + (slot - group_w) / 2
-        tip_parts = []
-        for j, (name, colour, vs) in enumerate(series):
-            v = vs[i]
-            if v is None:
-                continue
-            tip_parts.append(f"{name}: {v:{fmt}} {unit}")
-            if v <= 0:
-                continue
-            x, yt, hh = x0 + j * (bar_w + gap), y(v), y(0) - y(v)
-            r = min(4.0, bar_w / 2, hh)
-            out.append(f'<path fill="var({colour})" d="M{x:.1f},{y(0):.1f}V{yt + r:.1f}'
-                       f'Q{x:.1f},{yt:.1f} {x + r:.1f},{yt:.1f}H{x + bar_w - r:.1f}'
-                       f'Q{x + bar_w:.1f},{yt:.1f} {x + bar_w:.1f},{yt + r:.1f}V{y(0):.1f}Z"/>')
-        tip = (tips[i] if tips else lab) + ("<br>" + "<br>".join(tip_parts) if tip_parts else "<br>no data")
-        out.append(f'<rect class="hit" x="{left + i * slot:.1f}" y="{top_pad}" width="{slot:.1f}" '
-                   f'height="{plot_h}" data-tip="{html.escape(tip)}"/>')
-        if i % every == 0:
-            out.append(f'<text class="tick" x="{left + (i + 0.5) * slot:.1f}" y="{h - 6}" '
-                       f'text-anchor="middle">{html.escape(lab)}</text>')
-    out.append("</svg>")
+        parts = [f"{name}: {vs[i]:{fmt}} {unit}" for name, _, vs in series if vs[i] is not None]
+        tip = (tips[i] if tips else lab) + ("<br>" + "<br>".join(parts) if parts else "<br>no data")
+        hits.append(f'<b class="hit" data-tip="{html.escape(tip)}"></b>')
+    layers.append(f'<div class="cols hits">{"".join(hits)}</div>')
+
+    every = 3 if n > 16 else 1
+    xl = "".join(f'<span class="{"odd" if i % 2 else ""}">{html.escape(lab) if i % every == 0 else ""}</span>'
+                 for i, lab in enumerate(labels))
+    thin = " thin" if 12 <= n <= 16 else ""
+
     legend = ""
-    if k > 1 or shade:
-        items = [f'<span><i style="background:var({c})"></i>{html.escape(nm)}</span>' for nm, c, _ in series]
+    if len(series) > 1 or shade or partial_last:
+        items = [f'<span><i style="background:var(--{c})"></i>{html.escape(nm)}</span>' for nm, c, _ in series]
         if shade:
             items.append('<span><i class="shade-key"></i>Usually the priciest hours</span>')
+        if partial_last:
+            items.append('<span class="muted">- - - this week so far</span>')
         legend = f'<div class="legend">{"".join(items)}</div>'
-    return f'<figure><figcaption>{html.escape(title)}</figcaption>{legend}{"".join(out)}</figure>'
+
+    return (f'<figure class="card chart {cls}" role="img" aria-label="{html.escape(title)}">'
+            f'<figcaption>{html.escape(title)}</figcaption>'
+            + (f'<p class="csub">{html.escape(sub)}</p>' if sub else "")
+            + f'<div class="plot" style="--h:{height}px"><div class="yax">{"".join(ticks)}</div>'
+              f'<div class="pa">{"".join(layers)}</div></div>'
+              f'<div class="xax{thin}">{xl}</div>{legend}</figure>')
+
+
+def donut(items: list[tuple[str, str, float]], title: str, sub: str, centre: str, centre_label: str,
+          cls: str = "") -> str:
+    """A donut card with a legend of shares. items = [(name, colour name, value)]."""
+    items = [(nm, c, v) for nm, c, v in items if v and v > 0]
+    total = sum(v for _, _, v in items)
+    if total <= 0:
+        return ""
+    r = 64
+    circ = 2 * math.pi * r
+    gap = 3.0 if len(items) > 1 else 0.0
+    arcs, off = [], 0.0
+    for _, c, v in items:
+        length = v / total * circ
+        arcs.append(f'<circle cx="90" cy="90" r="{r}" style="stroke:var(--{c})" '
+                    f'stroke-dasharray="{max(length - gap, 0.5):.2f} {circ:.2f}" stroke-dashoffset="{-off:.2f}"/>')
+        off += length
+    rows = "".join(f'<li><span><i style="background:var(--{c})"></i>{html.escape(nm)}</span>'
+                   f'<b>{v / total:.0%}</b></li>' for nm, c, v in items)
+    return (f'<figure class="card donut {cls}"><figcaption>{html.escape(title)}</figcaption>'
+            f'<p class="csub">{html.escape(sub)}</p>'
+            f'<svg viewBox="0 0 180 180" role="img" aria-label="{html.escape(title)}">'
+            f'<g transform="rotate(-90 90 90)">{"".join(arcs)}</g>'
+            f'<text x="90" y="88" class="dc">{html.escape(centre)}</text>'
+            f'<text x="90" y="108" class="dl">{html.escape(centre_label)}</text></svg>'
+            f'<ul class="shares">{rows}</ul></figure>')
+
+
+ICONS = {
+    "bolt": '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+    "car": '<path d="M5 16.5h14v-4l-2-5H7l-2 5z"/><path d="M5 12.5h14"/><circle cx="8" cy="16.5" r="1.6"/>'
+           '<circle cx="16" cy="16.5" r="1.6"/>',
+    "flame": '<path d="M12 3c.6 3.4 5 5.6 5 10.2A5 5 0 0 1 7 13.2c0-2.4 1.4-3.6 2-5.4 1.2.9 1.7 2.2 1.7 3.4'
+             'C12 10 12.6 6.6 12 3z"/>',
+    "euro": '<path d="M17.5 6.6A7 7 0 1 0 17.5 17.4"/><path d="M4.5 10h8M4.5 14h8"/>',
+    "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4'
+           'M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    "home": '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/>',
+    "send": '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    "leaf": '<path d="M5 19c.5-8 5.5-13 15-14-.5 9.5-6 14.5-14 15"/><path d="M5 19l7-7"/>',
+    "therm": '<path d="M14 14.6V5a2 2 0 0 0-4 0v9.6a4 4 0 1 0 4 0z"/>',
+    "gauge": '<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 3.5-4"/>',
+    "drop": '<path d="M12 3.5c3 4 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.5 6-10.5z"/>',
+}
+
+
+def icon(name: str) -> str:
+    return (f'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" '
+            f'stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
 
 
 def eur(v: float) -> str:
     return f"€{v:,.2f}"
 
 
-def tile(label: str, value: str, now: float | None, before: float | None, good_down: bool = True) -> str:
-    delta = ""
+def tile(label: str, value: str, now: float | None, before: float | None, good_down: bool = True,
+         ico: str = "bolt", tone: str = "elec", note: str = "") -> str:
+    delta = f'<div class="delta">{html.escape(note)}</div>' if note else ""
     if now is not None and before:
         pct = (now - before) / before
         if abs(pct) >= 0.05:
             good = (pct < 0) == good_down
-            delta = (f'<div class="delta {"good" if good else ""}">{"↓" if pct < 0 else "↑"} {abs(pct):.0%} '
+            delta = (f'<div class="delta {"good" if good else "bad"}">{"↓" if pct < 0 else "↑"} {abs(pct):.0%} '
                      f'vs week before</div>')
         else:
             delta = '<div class="delta">about the same as the week before</div>'
-    return f'<div class="tile"><div class="label">{label}</div><div class="value">{value}</div>{delta}</div>'
+    return (f'<div class="card tile"><div class="th"><span class="label">{label}</span>'
+            f'<span class="ic {tone}">{icon(ico)}</span></div><div class="value">{value}</div>{delta}</div>')
 
 
+def row(*cards: str) -> str:
+    cards = tuple(c for c in cards if c)
+    if not cards:
+        return ""
+    return f'<div class="row{" two" if len(cards) > 1 else ""}">{"".join(cards)}</div>'
+
+
+def note(text: str) -> str:
+    return f"<p class='note'>{text}</p>"
+
+
+# Palette: warm off-white page, white cards, navy ink. Amber = electricity, teal = car,
+# coral = gas and heating, slate blue = solar sent back to the grid.
 CSS = """
-:root{color-scheme:light;--page:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;
---axis:#c2c2c2;--ring:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#d9480f;--shade:rgba(236,70,71,.08);
---good:#006c10}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#0b0b0b;
---surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
---s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#f0703a;--shade:rgba(235,98,99,.12);--good:#53c556}}
-:root[data-theme="dark"]{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;
---grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#f0703a;
---shade:rgba(235,98,99,.12);--good:#53c556}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
-font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:0 0 2px}
-.sub{color:var(--ink2);margin:0 0 18px}h2{font-size:16px;margin:28px 0 10px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.tile,figure,.note,table{background:var(--surface);border:1px solid var(--ring);border-radius:12px}
-.tile{padding:12px 14px}.label{color:var(--ink2);font-size:13px}.value{font-size:22px;font-weight:600}
-.delta{color:var(--ink2);font-size:12px}.delta.good{color:var(--good)}
-figure{margin:0 0 12px;padding:12px 12px 6px}figcaption{font-weight:600;margin-bottom:4px}
-svg{width:100%;height:auto;display:block}.grid{stroke:var(--grid);stroke-width:1}
-.axis{stroke:var(--axis);stroke-width:1}.tick{fill:var(--ink2);font-size:11.5px;font-variant-numeric:tabular-nums}
-.shade{fill:var(--shade)}.hit{fill:transparent}.hit:hover{fill:var(--grid);fill-opacity:.35}
-.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--ink2);font-size:13px;margin-bottom:4px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.legend i.shade-key{background:var(--shade);outline:1px solid var(--ring)}
-.note{padding:12px 14px;color:var(--ink2)}
-.scroll{overflow-x:auto}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;
-font-variant-numeric:tabular-nums}th,td{padding:7px 10px;text-align:right;white-space:nowrap;
-border-bottom:1px solid var(--grid)}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}
-th{color:var(--ink2);font-weight:500}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 9px;
-border-radius:8px;font-size:12px;display:none;z-index:9;max-width:220px}
-footer{color:var(--ink2);font-size:12px;margin-top:24px}
+:root{color-scheme:light;--page:#f7f4ee;--surface:#ffffff;--ink:#13213a;--ink2:#5d6574;--grid:#ece7de;
+--ring:rgba(19,33,58,.07);--shadow:0 1px 2px rgba(19,33,58,.04),0 6px 20px rgba(19,33,58,.05);
+--pill:#13213a;--pill-ink:#ffffff;--tint:#fbf8f2;
+--elec:#e6a51f;--car:#0f9a90;--gas:#e0573a;--sent:#5a7fb8;--floor:#ef8a6a;
+--elec-soft:#fbf0d4;--car-soft:#d8f0ed;--gas-soft:#fbe2da;--sent-soft:#e2e9f5;
+--shade:rgba(224,87,58,.08);--good:#18865a;--bad:#c2452b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#171511;
+--surface:#221f1a;--ink:#f2ede4;--ink2:#a7a092;--grid:#35302a;--ring:rgba(255,255,255,.07);
+--shadow:0 1px 2px rgba(0,0,0,.3);--pill:#e9e3d7;--pill-ink:#13213a;--tint:#1d1b17;
+--elec:#f0b437;--car:#26b2a6;--gas:#f06a4c;--sent:#7d9fd3;--floor:#f59c80;
+--elec-soft:#3d3220;--car-soft:#1d3835;--gas-soft:#41261f;--sent-soft:#25303f;
+--shade:rgba(240,106,76,.07);--good:#4cc28c;--bad:#f0805f}}
+:root[data-theme="dark"]{color-scheme:dark;--page:#171511;--surface:#221f1a;--ink:#f2ede4;--ink2:#a7a092;
+--grid:#35302a;--ring:rgba(255,255,255,.07);--shadow:0 1px 2px rgba(0,0,0,.3);--pill:#e9e3d7;--pill-ink:#13213a;
+--tint:#1d1b17;--elec:#f0b437;--car:#26b2a6;--gas:#f06a4c;--sent:#7d9fd3;--floor:#f59c80;--elec-soft:#3d3220;
+--car-soft:#1d3835;--gas-soft:#41261f;--sent-soft:#25303f;--shade:rgba(240,106,76,.07);--good:#4cc28c;--bad:#f0805f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);
+font:15px/1.45 Poppins,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:22px}
+.eyebrow{color:var(--ink2);font-size:14px;margin:0}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:2px 0 0;font-weight:700}
+.pill{background:var(--pill);color:var(--pill-ink);border-radius:999px;padding:9px 18px;font-size:14px;
+font-weight:500;white-space:nowrap}
+h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:34px 0 12px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:20px;box-shadow:var(--shadow)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:16px}
+.tile{padding:18px 20px 16px}.th{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.label{color:var(--ink2);font-size:14px}
+.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ic svg{width:19px;height:19px}.ic.elec{background:var(--elec-soft);color:var(--elec)}
+.ic.car{background:var(--car-soft);color:var(--car)}.ic.gas{background:var(--gas-soft);color:var(--gas)}
+.ic.sent{background:var(--sent-soft);color:var(--sent)}
+.value{font-size:28px;font-weight:700;letter-spacing:-.01em;margin-top:8px;font-variant-numeric:tabular-nums}
+.delta{color:var(--ink2);font-size:13px;margin-top:2px}.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}
+.row{display:grid;gap:16px;margin-bottom:16px}.row.two{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+figure{margin:0}.chart,.donut{padding:22px 22px 16px}
+figcaption{font-weight:600;font-size:17px}.csub{color:var(--ink2);margin:2px 0 14px;font-size:14px}
+.plot{display:grid;grid-template-columns:38px minmax(0,1fr);height:var(--h)}
+.yax{position:relative;margin-right:8px}.yax span{position:absolute;right:0;transform:translateY(50%);
+color:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums;line-height:1}
+.pa{position:relative;height:100%}.pa>*{position:absolute;inset:0}
+.gl i{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+.pa svg{width:100%;height:100%;overflow:visible}
+.ln{fill:none;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.ln.dash{stroke-dasharray:5 5}
+.cols{display:flex}.cols>b{flex:1}.cols>b.sh{background:var(--shade)}
+.bars{display:flex}.grp{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 3px;min-width:0}
+.grp b{flex:1;max-width:22px;min-width:0;border-radius:5px 5px 2px 2px;min-height:0}
+.hit{cursor:default}.hit:hover{background:var(--ink);opacity:.05}
+.xax{display:flex;margin-left:38px;margin-top:6px}.xax span{flex:1;text-align:center;color:var(--ink2);
+font-size:12px;white-space:nowrap;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;color:var(--ink2);font-size:13.5px;
+margin-top:12px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.shade-key{background:var(--shade);border-radius:3px;outline:1px solid var(--ring)}
+.muted{color:var(--ink2)}
+.donut svg{display:block;width:100%;max-width:210px;margin:6px auto 14px}
+.donut circle{fill:none;stroke-width:24}
+.dc{text-anchor:middle;font-size:21px;font-weight:700;fill:var(--ink)}
+.dl{text-anchor:middle;font-size:11.5px;fill:var(--ink2)}
+.shares{list-style:none;margin:0;padding:0}.shares li{display:flex;justify-content:space-between;padding:6px 0;
+font-size:15px}.shares b{font-weight:600;font-variant-numeric:tabular-nums}
+.shares i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:10px}
+.note{background:var(--tint);border:1px dashed var(--grid);border-radius:16px;padding:14px 18px;color:var(--ink2);
+margin:0 0 16px}
+code{font-size:13px;background:var(--grid);padding:1px 5px;border-radius:5px}
+.scroll{overflow-x:auto;padding:6px 8px;margin-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}th{color:var(--ink2);font-weight:500}
+#tip{position:fixed;pointer-events:none;background:var(--pill);color:var(--pill-ink);padding:7px 11px;
+border-radius:10px;font-size:12.5px;display:none;z-index:9;max-width:230px;box-shadow:var(--shadow)}
+footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
+@media (max-width:820px){.row.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){main{padding:20px 16px 40px}h1{font-size:28px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{padding:14px 14px 12px}
+.value{font-size:22px}.ic{width:30px;height:30px}.ic svg{width:16px;height:16px}.label{font-size:13px}
+.chart,.donut{padding:18px 14px 14px}.xax.thin span.odd{visibility:hidden}.plot{grid-template-columns:32px minmax(0,1fr)}
+.xax{margin-left:32px}.xax span{font-size:11px}.grp{padding:0 1.5px}}
 """
 
 JS = """
@@ -226,7 +425,8 @@ const tip=document.getElementById('tip');
 document.querySelectorAll('.hit').forEach(r=>{
  const show=e=>{tip.innerHTML=r.dataset.tip;tip.style.display='block';
   const x=(e.touches?e.touches[0]:e).clientX,y=(e.touches?e.touches[0]:e).clientY;
-  tip.style.left=Math.min(x+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(y-tip.offsetHeight-12)+'px';};
+  tip.style.left=Math.max(8,Math.min(x+12,innerWidth-tip.offsetWidth-8))+'px';
+  tip.style.top=Math.max(8,y-tip.offsetHeight-12)+'px';};
  r.addEventListener('mousemove',show);r.addEventListener('touchstart',show,{passive:true});
  r.addEventListener('mouseleave',()=>tip.style.display='none');});
 document.addEventListener('touchstart',e=>{if(!e.target.classList.contains('hit'))tip.style.display='none'},{passive:true});
@@ -245,50 +445,67 @@ def render(data: dict, generated: datetime) -> str:
     def g(st, key):
         return st[key] if st else None
 
-    parts = [f"<h1>ZonTijd</h1><p class='sub'>Your electricity trends · updated {generated:%a %-d %b, %H:%M}</p>"]
+    cost8 = sum(w["stats"]["cost"] for w in weeks if w["stats"])
+    pill = f"<span class='pill'>{eur(cost8)} grid cost · {len(weeks)} weeks</span>" if has_meter else ""
+    parts = [f"<header><div><p class='eyebrow'>ZonTijd · updated {generated:%a %-d %b, %H:%M}</p>"
+             f"<h1>Energy insights</h1></div>{pill}</header>"]
     if not has_meter and not any(w["ev_kwh"] or w.get("gas_m3") or w.get("floor_kwh") for w in weeks):
-        parts.append("<p class='note'>No data yet. The phone logs your meter every hour, so the first "
-                     "bars appear after a day and the weekly trends fill in over the coming weeks.</p>")
+        parts.append(note("No data yet. The phone logs your meter every hour, so the first "
+                          "charts appear after a day and the weekly trends fill in over the coming weeks."))
     else:
         wk = f"week {last['first'].isocalendar()[1]} ({last['first']:%-d %b}–{last['first'] + timedelta(days=6):%-d %b})"
         parts.append(f"<h2>Last week, {wk}</h2><div class='tiles'>")
-        parts.append(tile("Grid cost", eur(ls["cost"]) if ls else "–", g(ls, "cost"), g(bs, "cost")))
-        parts.append(tile("From the grid", f"{ls['import']:.0f} kWh" if ls else "–", g(ls, "import"), g(bs, "import")))
-        parts.append(tile("Sent back", f"{ls['export']:.0f} kWh" if ls else "–", g(ls, "export"), g(bs, "export"),
-                          good_down=False))
-        parts.append(tile("Car", f"{last['ev_kwh']:.0f} kWh", last["ev_kwh"] or None, before["ev_kwh"] or None))
-        parts.append(tile("Saved by tips", eur(last["saved"]), None, None))
+        parts.append(tile("Electricity", f"{ls['import']:.0f} kWh" if ls else "–", g(ls, "import"), g(bs, "import"),
+                          ico="bolt", tone="elec", note="from the grid"))
+        parts.append(tile("Car charging", f"{last['ev_kwh']:.0f} kWh", last["ev_kwh"] or None,
+                          before["ev_kwh"] or None, ico="car", tone="car",
+                          note=eur(last["ev_cost"]) + " to charge" if last["ev_kwh"] else "no charging"))
+        if last.get("gas_m3") is not None:
+            pg = before.get("gas_m3") if before.get("gas_days", 0) >= last.get("gas_days", 0) else None
+            parts.append(tile("Gas", f"{last['gas_m3']:.0f} m³", last["gas_m3"], pg, ico="flame", tone="gas"))
+        else:
+            parts.append(tile("Sent back", f"{ls['export']:.0f} kWh" if ls else "–", g(ls, "export"),
+                              g(bs, "export"), good_down=False, ico="send", tone="sent"))
+        parts.append(tile("Grid cost", eur(ls["cost"]) if ls else "–", g(ls, "cost"), g(bs, "cost"),
+                          ico="euro", tone="elec"))
+        parts.append(tile("Saved by tips", eur(last["saved"]), None, None, ico="leaf", tone="car",
+                          note="laundry and car at the right time"))
         parts.append("</div>")
 
         labels = [("Now" if w["current"] else f"{w['first']:%-d/%-m}") for w in weeks]
         wtips = [f"Week of {w['first']:%-d %b}" + (" (so far)" if w["current"] else "") for w in weeks]
-        parts.append("<h2>Week by week</h2>")
-        parts.append(bar_chart(labels, [("Grid cost", "--s1", [g(w["stats"], "cost") for w in weeks])],
-                               "€", ".2f", "Grid cost per week (€)", tips=wtips))
-        parts.append(bar_chart(labels, [("From the grid", "--s1", [g(w["stats"], "import") for w in weeks]),
-                                        ("Sent back", "--s2", [g(w["stats"], "export") for w in weeks]),
-                                        ("Car", "--s3", [w["ev_kwh"] or None for w in weeks])],
-                               "kWh", ".0f", "Energy per week (kWh)", tips=wtips))
+        parts.append(row(
+            chart(labels, [("From the grid", "elec", [g(w["stats"], "import") for w in weeks]),
+                           ("Sent back", "sent", [g(w["stats"], "export") for w in weeks]),
+                           ("Car", "car", [w["ev_kwh"] or None for w in weeks])],
+                  "kWh", ".0f", "Week by week", "kWh per week by source", tips=wtips, partial_last=True,
+                  height=230),
+            where_it_goes(last)))
+
+        cost_chart = chart(labels, [("Grid cost", "elec", [g(w["stats"], "cost") for w in weeks])],
+                           "€", ".2f", "Grid cost per week", "Euros, excluding fixed costs", tips=wtips,
+                           partial_last=True)
+        if any(v is not None for v in data["profile"]):
+            n = data["profile_days"]
+            parts.append(row(
+                chart([f"{h:02d}" for h in range(24)], [("Average", "elec", data["profile"])], "kWh", ".2f",
+                      "When you use grid power",
+                      f"Average kWh per hour of the day, last {n} day{'s' if n != 1 else ''}", kind="bar",
+                      shade=data["expensive_hours"], tips=[f"{h:02d}:00–{(h + 1) % 24:02d}:00" for h in range(24)]),
+                cost_chart))
+        else:
+            parts.append(row(cost_chart))
 
         parts.append(solar_section(data, labels, wtips))
         parts.append(heating_section(data, labels, wtips))
 
         parts.append("<h2>Last 14 days</h2>")
-        parts.append(bar_chart([f"{d['day']:%a}"[:2] for d in days],
-                               [("From the grid", "--s1", [d["import"] for d in days]),
-                                ("Sent back", "--s2", [d["export"] for d in days])],
-                               "kWh", ".0f", "Energy per day (kWh)",
-                               tips=[f"{d['day']:%a %-d %b}" + (f" · {eur(d['cost'])}" if d["cost"] is not None else "")
-                                     for d in days]))
-
-        if any(v is not None for v in data["profile"]):
-            n = data["profile_days"]
-            parts.append("<h2>When you use grid power</h2>")
-            parts.append(bar_chart([f"{h:02d}" for h in range(24)],
-                                   [("Average", "--s1", data["profile"])], "kWh", ".2f",
-                                   f"Average grid use per hour of the day, last {n} day{'s' if n != 1 else ''} (kWh)",
-                                   shade=data["expensive_hours"],
-                                   tips=[f"{h:02d}:00–{(h + 1) % 24:02d}:00" for h in range(24)]))
+        parts.append(row(chart([f"{d['day']:%a}"[:2] for d in days],
+                               [("From the grid", "elec", [d["import"] for d in days]),
+                                ("Sent back", "sent", [d["export"] for d in days])],
+                               "kWh", ".0f", "Energy per day", "kWh from and to the grid", kind="bar",
+                               tips=[f"{d['day']:%a %-d %b}" + (f" · {eur(d['cost'])}" if d["cost"] is not None
+                                                                else "") for d in days])))
 
         rows = []
         for w in reversed(weeks):
@@ -302,16 +519,29 @@ def render(data: dict, generated: datetime) -> str:
                 f"€{st['avg_paid']:.3f}" if st and st["import"] else "–",
                 f"{st['cheap_share']:.0%}" if st else "–",
                 eur(w["saved"]) if w["saved"] else "–")) + "</tr>")
-        parts.append("<h2>The numbers</h2><div class='scroll'><table><thead><tr><th>Week of</th><th>Grid kWh</th>"
+        parts.append("<h2>The numbers</h2><div class='card scroll'><table><thead><tr><th>Week of</th><th>Grid kWh</th>"
                      "<th>Grid €</th><th>Sent back kWh</th><th>Car kWh</th><th>Avg €/kWh</th>"
                      "<th>In cheap hours</th><th>Saved by tips</th></tr></thead><tbody>"
                      + "".join(rows) + "</tbody></table></div>")
-    parts.append("<footer>Estimates from your P1 meter, Zaptec and day-ahead prices, excluding fixed costs. "
-                 "This page is only reachable on your home Wi-Fi.</footer>")
+    parts.append("<footer>Estimates from your P1 meter, Enphase, Zaptec, boiler and day-ahead prices, excluding "
+                 "fixed costs. Only reachable on your home Wi-Fi, or online behind your password.</footer>")
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta name='theme-color' content='#f7f4ee'>"
             f"<title>ZonTijd trends</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")
+
+
+def where_it_goes(week: dict) -> str:
+    """Donut of last week's energy: house electricity, car, and gas (as kWh)."""
+    st, su = week["stats"], week.get("selfuse")
+    car = week["ev_kwh"] or 0.0
+    house = max((st["import"] if st else 0.0) - car, 0.0) + (su["self_used"] if su else 0.0)
+    gas = (week.get("gas_m3") or 0.0) * heating.KWH_PER_M3
+    total = house + car + gas
+    return donut([("Home electricity", "elec", house), ("Car", "car", car), ("Gas (heating)", "gas", gas)],
+                 "Where it goes", "Share of last week's energy" + (", gas as kWh" if gas else ""),
+                 f"{total:,.0f}", "kWh last week")
 
 
 def heating_section(data: dict, labels: list[str], wtips: list[str]) -> str:
@@ -327,30 +557,39 @@ def heating_section(data: dict, labels: list[str], wtips: list[str]) -> str:
     out.append("<div class='tiles'>")
     if last and last.get("gas_m3") is not None:
         pg = prev.get("gas_m3") if prev and prev.get("gas_days", 0) >= last.get("gas_days", 0) else None
-        out.append(tile("Gas last week", f"{last['gas_m3']:.0f} m³", last["gas_m3"], pg))
-        out.append(tile("Gas cost", eur(last["gas_m3"] * price), None, None))
-    if last and last["boiler_heat"] + last["boiler_dhw"] > 0:
-        share = last["boiler_heat"] / (last["boiler_heat"] + last["boiler_dhw"])
-        out.append(tile("Heating / hot water", f"{share:.0%} / {1 - share:.0%}", None, None))
+        out.append(tile("Gas last week", f"{last['gas_m3']:.0f} m³", last["gas_m3"], pg, ico="flame", tone="gas"))
+        out.append(tile("Gas cost", eur(last["gas_m3"] * price), None, None, ico="euro", tone="gas",
+                        note=f"at €{price:.2f} per m³"))
     if last and last.get("floor_kwh") is not None:
-        out.append(tile("Floor heating", f"{last['floor_kwh']:.0f} kWh", None, None))
+        out.append(tile("Floor heating", f"{last['floor_kwh']:.0f} kWh", None, None, ico="bolt", tone="gas",
+                        note=eur(last["floor_cost"]) if last.get("floor_cost") is not None else ""))
     if now.get("room") is not None:
-        out.append(tile("Room now", f"{now['room']:.1f} °C", None, None))
+        out.append(tile("Room now", f"{now['room']:.1f} °C", None, None, ico="home", tone="gas"))
     if now.get("floor") is not None:
-        out.append(tile("Floor now", f"{now['floor']:.1f} °C", None, None))
+        out.append(tile("Floor now", f"{now['floor']:.1f} °C", None, None, ico="therm", tone="gas"))
     if now.get("pressure") is not None:
-        out.append(tile("Boiler pressure", f"{now['pressure']:.1f} bar", None, None))
+        out.append(tile("Boiler pressure", f"{now['pressure']:.1f} bar", None, None, ico="gauge", tone="gas"))
     out.append("</div>")
+    gas_chart = floor_chart = split = ""
     if any(w.get("gas_m3") for w in weeks):
-        out.append(bar_chart(labels, [("Gas", "--s4", [w.get("gas_m3") for w in weeks])], "m³", ".0f",
-                             "Gas per week (m³)",
-                             tips=[t + (f" · {w['outdoor']:.1f} °C outside" if w.get("outdoor") is not None else "")
-                                   for t, w in zip(wtips, weeks)]))
+        gas_chart = chart(labels, [("Gas", "gas", [w.get("gas_m3") for w in weeks])], "m³", ".0f",
+                          "Gas per week", "m³ from your gas meter; colder weeks use more", partial_last=True,
+                          tips=[t + (f" · {w['outdoor']:.1f} °C outside" if w.get("outdoor") is not None else "")
+                                for t, w in zip(wtips, weeks)])
     if any(w.get("floor_kwh") for w in weeks):
-        out.append(bar_chart(labels, [("Floor heating", "--s3", [w.get("floor_kwh") for w in weeks])], "kWh", ".0f",
-                             "Electric floor heating per week (kWh)", tips=wtips))
-    out.append(f"<p class='note'>Gas from your gas meter through the P1, at €{price:.2f}/m³ (GAS_PRICE). "
-               "Colder weeks use more gas; the weekly message also compares after the weather.</p>")
+        floor_chart = chart(labels, [("Floor heating", "floor", [w.get("floor_kwh") for w in weeks])], "kWh",
+                            ".0f", "Electric floor heating per week", "kWh", tips=wtips, partial_last=True)
+    if last and last["boiler_heat"] + last["boiler_dhw"] > 0:
+        split = donut([("Heating", "gas", last["boiler_heat"]), ("Hot water", "elec", last["boiler_dhw"])],
+                      "Heating / hot water", "What the boiler did last week",
+                      f"{last['boiler_heat'] + last['boiler_dhw']:,.0f}", "kWh of heat")
+    if gas_chart and split:
+        out.append(row(gas_chart, split))
+        out.append(row(floor_chart))
+    else:
+        out.append(row(gas_chart, floor_chart))
+    out.append(note(f"Gas from your gas meter through the P1, at €{price:.2f}/m³ (GAS_PRICE). "
+                    "Colder weeks use more gas; the weekly message also compares after the weather."))
     return "".join(out)
 
 
@@ -369,21 +608,29 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
         est = " (estimated)" if data.get("solar_source") == "estimate" else ""
         if ls:
             out.append("<div class='tiles'>")
-            out.append(tile("Solar used at home", f"{ls['self_share']:.0%}", None, None))
-            out.append(tile("House on own solar", f"{ls['self_sufficiency']:.0%}", None, None))
-            out.append(tile("Solar produced", f"{ls['produced']:.0f} kWh", None, None))
+            out.append(tile("Solar produced", f"{ls['produced']:.0f} kWh", None, None, ico="sun", tone="elec",
+                            note="last week"))
+            out.append(tile("Solar used at home", f"{ls['self_share']:.0%}", None, None, ico="home", tone="elec",
+                            note=f"{ls['self_used']:.0f} kWh"))
+            out.append(tile("Sent back", f"{ls['exported']:.0f} kWh", None, None, ico="send", tone="sent"))
+            out.append(tile("House on own solar", f"{ls['self_sufficiency']:.0%}", None, None, ico="leaf",
+                            tone="car"))
             out.append("</div>")
-        out.append(bar_chart(labels, [("Used at home", "--s3", [x["self_used"] if x else None for x in su]),
-                                      ("Sent back", "--s2", [x["exported"] if x else None for x in su])],
-                             "kWh", ".0f", f"Solar per week{est} (kWh)", tips=wtips))
+        out.append(row(
+            chart(labels, [("Used at home", "elec", [x["self_used"] if x else None for x in su]),
+                           ("Sent back", "sent", [x["exported"] if x else None for x in su])],
+                  "kWh", ".0f", f"Solar per week{est}", "kWh used at home and sent back", tips=wtips,
+                  partial_last=True),
+            donut([("Used at home", "elec", ls["self_used"]), ("Sent back", "sent", ls["exported"])],
+                  "Where your solar goes", "Last week", f"{ls['produced']:,.0f}", "kWh produced") if ls else ""))
     else:
-        out.append("<p class='note'>Connect your Enphase solar (<code>sh ~/zontijd/setup_enphase.sh</code>) to see "
-                   "how much of your solar you use yourself.</p>")
+        out.append(note("Connect your Enphase solar (<code>sh ~/zontijd/setup_enphase.sh</code>) to see "
+                        "how much of your solar you use yourself."))
     lost = last["export_lost"] if last else 0
     if lost >= 0.1:
         when = "From 1 Jan, using" if data.get("net_metering") else "Using"
-        out.append(f"<p class='note'>{when} last week's sent-back solar yourself instead of exporting it would "
-                   f"save about {eur(lost)} a week. Run the dishwasher, laundry and car in the sunny hours.</p>")
+        out.append(note(f"{when} last week's sent-back solar yourself instead of exporting it would "
+                        f"save about {eur(lost)} a week. Run the dishwasher, laundry and car in the sunny hours."))
     b = data.get("battery")
     if b:
         rows = "".join(
@@ -391,16 +638,16 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
             f"<td>€{x['price']:,.0f}</td><td>€{x['saving']:,.0f}</td><td>{payback_text(x['payback'])}</td></tr>"
             for x in b["sizes"])
         real = len(b["real_months"])
-        out.append("<h2>Would a home battery pay off?</h2><div class='scroll'><table><thead><tr><th>Battery</th>"
+        out.append("<h2>Would a home battery pay off?</h2><div class='card scroll'><table><thead><tr><th>Battery</th>"
                    "<th>Usable</th><th>Price</th><th>Saves/year</th><th>Payback</th>"
-                   f"</tr></thead><tbody>{rows}</tbody></table></div>"
-                   "<p class='note'>Plug-in batteries go in a wall socket; installed prices include standard "
-                   "installation (incl. VAT, checked Dec 2026). Each battery is replayed hour by hour on your meter "
-                   f"data after net metering: storing solar you'd send back (worth ≈ €{b['v_exp']:.2f}) for when "
-                   f"you buy (≈ €{b['p_eve']:.2f}), plus charging in cheap hours. Based on {real} month"
-                   f"{'s' if real != 1 else ''} of your own data and a typical solar year of "
-                   f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. ⭐ = best fit. "
-                   "From 1 Jan the phone also sends a battery check on the 1st of each month.</p>")
+                   f"</tr></thead><tbody>{rows}</tbody></table></div>")
+        out.append(note("Plug-in batteries go in a wall socket; installed prices include standard "
+                        "installation (incl. VAT, checked Dec 2026). Each battery is replayed hour by hour on your meter "
+                        f"data after net metering: storing solar you'd send back (worth ≈ €{b['v_exp']:.2f}) for when "
+                        f"you buy (≈ €{b['p_eve']:.2f}), plus charging in cheap hours. Based on {real} month"
+                        f"{'s' if real != 1 else ''} of your own data and a typical solar year of "
+                        f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. ⭐ = best fit. "
+                        "From 1 Jan the phone also sends a battery check on the 1st of each month."))
     return "".join(out)
 
 

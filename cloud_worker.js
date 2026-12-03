@@ -48,12 +48,16 @@ function page(body, status = 200, extra = {}) {
 function loginForm(wrong) {
   return page(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>ZonTijd</title>
-<style>body{font-family:system-ui,sans-serif;background:#f6f7f4;color:#1d2a1f;display:grid;place-items:center;
-min-height:100vh;margin:0}form{background:#fff;padding:28px;border-radius:14px;box-shadow:0 2px 12px #0001;
-width:min(320px,86vw)}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin-top:10px;
-border-radius:8px;border:1px solid #ccd}button{background:#2f7d4f;color:#fff;border:0}p{color:#b33;margin:8px 0 0}
-@media(prefers-color-scheme:dark){body{background:#151a16;color:#e6ede7}form{background:#222a24}}</style></head>
-<body><form method="post" action="/login"><b>☀️ ZonTijd</b>
+<style>:root{--page:#f7f4ee;--card:#fff;--ink:#13213a;--ink2:#5d6574;--line:#e3ddd2;--btn:#13213a;--btn-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--page:#171511;--card:#221f1a;--ink:#f2ede4;--ink2:#a7a092;--line:#3a352e;
+--btn:#e9e3d7;--btn-ink:#13213a}}
+body{font:15px/1.45 Poppins,"Segoe UI",system-ui,sans-serif;background:var(--page);color:var(--ink);display:grid;
+place-items:center;min-height:100vh;margin:0}form{background:var(--card);padding:30px 28px;border-radius:20px;
+box-shadow:0 6px 20px rgba(19,33,58,.06);border:1px solid rgba(19,33,58,.07);width:min(340px,88vw)}
+small{color:var(--ink2)}h1{font-size:24px;margin:2px 0 12px}input,button{font:inherit;width:100%;box-sizing:border-box;
+padding:12px 14px;margin-top:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--btn);color:var(--btn-ink);border:0;border-radius:999px;font-weight:600}p{color:#d0492f;margin:10px 0 0}</style></head>
+<body><form method="post" action="/login"><small>ZonTijd</small><h1>Energy insights</h1>
 <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required>
 <button>Open dashboard</button>${wrong ? "<p>Wrong password.</p>" : ""}</form></body></html>`, wrong ? 401 : 200);
 }
