@@ -42,10 +42,21 @@ class HealthTest(unittest.TestCase):
 
     def test_missing_daily_plan(self):
         ok = [m(10, "hb ok")]
-        self.assertEqual(titles(ok, hour=15), ["ZonTijd: no plan today"])
-        self.assertEqual(titles(ok + [m(90, 'plan {"day": "x"}')], hour=15), [])
-        self.assertEqual(titles(ok + [m(90, "daily-failed")], hour=15), [])   # already told you
-        self.assertEqual(titles(ok, hour=14), [])                               # only checked once a day
+        self.assertEqual(titles(ok, hour=17), ["ZonTijd: no plan today"])
+        self.assertEqual(titles(ok + [m(90, 'plan {"day": "x"}')], hour=17), [])
+        self.assertEqual(titles(ok + [m(90, "daily-failed")], hour=17), [])   # already told you
+        self.assertEqual(titles(ok, hour=16), [])                               # only checked once a day
+
+
+class PlanOnceTest(unittest.TestCase):
+    def test_plan_sent_in(self):
+        from datetime import date
+        import zontijd as z
+        msgs = [{"time": NOW, "message": 'plan {"day": "2026-12-04", "apps": {}}'},
+                {"time": NOW, "message": "plan not-json"}]
+        self.assertTrue(z.plan_sent_in(msgs, date(2026, 12, 4)))
+        self.assertFalse(z.plan_sent_in(msgs, date(2026, 12, 5)))
+        self.assertFalse(z.plan_sent_in([], date(2026, 12, 4)))
 
 
 if __name__ == "__main__":

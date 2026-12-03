@@ -3,7 +3,7 @@
 
 - The phone (live_surplus.py) posts a heartbeat to the hidden "-sys" ntfy topic every
   30 minutes. If none arrives for 75 minutes, you get one alert, and one more when it's back.
-- Around 16:00 Dutch time it checks that today's daily plan was actually sent.
+- Around 18:00 Dutch time it checks that today's daily plan was actually sent (by GitHub or the phone).
 
 No state is stored anywhere: the alerts it sends are also posted to the hidden topic, so the
 next run can see it already told you. ntfy keeps messages for 12 hours, so a phone that
@@ -19,8 +19,8 @@ from datetime import datetime, timezone
 import zontijd as z
 
 PHONE_QUIET_S = 75 * 60
-PLAN_CHECK_UTC_HOUR = 15      # 16:00 in winter, 17:00 in summer; the daily run starts 13:30 UTC
-PLAN_WINDOW_S = 3 * 3600
+PLAN_CHECK_UTC_HOUR = 17      # 18:00 in winter, 19:00 in summer: after GitHub's tries (13:30-15:20 UTC)
+PLAN_WINDOW_S = 6 * 3600      # and after the phone's back-up send at 18:00 local
 
 
 def latest(msgs: list[dict], prefix: str) -> dict | None:
@@ -54,7 +54,7 @@ def decide(msgs: list[dict], now: float, utc_hour: int) -> list[tuple[str, str, 
         recent = [m for m in msgs if now - m["time"] <= PLAN_WINDOW_S]
         if not any(m["message"].startswith(("plan ", "daily-failed", "alert no-plan")) for m in recent):
             out.append(("ZonTijd: no plan today",
-                        "⚠️ Tomorrow's plan wasn't sent today. GitHub may have skipped the run. "
+                        "⚠️ Tomorrow's plan wasn't sent today, not by GitHub and not by the phone. "
                         "Open the repo's Actions tab and press 'Run workflow' on 'ZonTijd daily'.",
                         "alert no-plan"))
     return out

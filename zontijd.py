@@ -635,6 +635,31 @@ def run_dynamic_check(now: datetime, test_message: bool) -> int:
 
 # ---------------------------------------------------------------- main
 
+def plan_sent_in(msgs: list[dict], day: date) -> bool:
+    """True if the hidden topic holds a plan for `day` (posted by GitHub or by the phone)."""
+    for m in msgs:
+        if m["message"].startswith("plan "):
+            try:
+                if json.loads(m["message"][5:]).get("day") == day.isoformat():
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
+def plan_already_sent(day: date) -> bool:
+    """GitHub sometimes skips or delays a scheduled run, so the plan has several chances a day
+    (extra GitHub schedules, and the phone as a last resort). This keeps it to one message."""
+    topic = sys_topic()
+    if not topic:
+        return False
+    try:
+        return plan_sent_in(poll_ntfy(topic, env_str("NTFY_SERVER", "https://ntfy.sh"), "12h"), day)
+    except Exception as exc:     # can't tell: better a rare double message than none
+        print(f"Couldn't check for an earlier plan: {exc}", file=sys.stderr)
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     now = datetime.now(TZ)
@@ -642,6 +667,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_dynamic_check(now, test_message="--test-dynamic" in argv)
 
     day = now.date() + timedelta(days=1)
+    if "--once" in argv and plan_already_sent(day):
+        print(f"The plan for {day} was already sent today. Nothing to do.")
+        return 0
     prices, solar, weather = gather(day)
     if not prices:
         print("No prices for tomorrow yet (or all price sources failed). Not sending a message.", file=sys.stderr)
