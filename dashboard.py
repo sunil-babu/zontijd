@@ -95,10 +95,45 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
         battery = None
     rows = (heat or {}).get("rows", [])
     latest = rows[-1] if rows else None
-    return {"today": today, "weeks": weeks, "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
+    return {"today": today, "weeks": weeks, "contract": contract_info(today, prices, tariff), "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
             "heat_now": latest, "days": days, "profile": profile,
             "solar_source": solar_source, "battery": battery, "net_metering": tariff.net_metering,
             "expensive_hours": expensive_hours, "profile_days": len({h.date() for h in usage if since <= h <= until})}
+
+
+def contract_info(today: date, prices: dict, tariff) -> dict:
+    """The contract as ZonTijd already prices it: fixed time-of-use rates until DYNAMIC_FROM,
+    then hourly prices. All rates per kWh incl. VAT, so they match the bill."""
+    switch = z.dynamic_from()
+    table, default = z.fixed_rate_table()
+    by_price: dict[float, list[int]] = {}
+    for h in range(24):
+        by_price.setdefault(table.get(h, default), []).append(h)
+    vat = 1 + tariff.vat
+    return {
+        "supplier": z.env_str("SUPPLIER", "Vandebron"),
+        "dynamic": tariff.dynamic, "switch": switch, "days_left": (switch - today).days,
+        "bands": sorted(by_price.items()),
+        "today": {h.hour: tariff.import_price(p) for h, p in prices.items() if h.date() == today},
+        "purchase_fee": tariff.markup * vat, "energy_tax": tariff.energy_tax * vat,
+        "feed_in_fee": tariff.feed_in_fee * vat, "net_metering": tariff.net_metering,
+        "feed_in": tariff.feed_in, "feed_in_cost": tariff.feed_in_cost,
+        "gas_price": heating.gas_price(), "gas_fixed": heating.gas_fixed_year(), "gas_until": heating.gas_until(),
+    }
+
+
+def hour_ranges(hours: list[int]) -> str:
+    """[0, 1, 2, 16, 17, ..., 23] -> '16–03' style ranges, joining across midnight."""
+    runs: list[list[int]] = []
+    for h in sorted(hours):
+        if runs and h == runs[-1][1]:
+            runs[-1][1] = h + 1
+        else:
+            runs.append([h, h + 1])
+    if len(runs) > 1 and runs[0][0] == 0 and runs[-1][1] == 24:
+        runs[0][0] = runs.pop()[0]
+        runs.sort()
+    return " and ".join(f"{a:02d}–{b % 24:02d}" for a, b in runs)
 
 
 # ---------------------------------------------------------------- drawing
@@ -154,7 +189,8 @@ def _curve(segs) -> str:
 
 def chart(labels: list[str], series: list[tuple[str, str, list]], unit: str, fmt: str, title: str,
           sub: str = "", kind: str = "area", shade: set[int] | None = None, tips: list[str] | None = None,
-          partial_last: bool = False, height: int = 200, cls: str = "") -> str:
+          partial_last: bool = False, height: int = 200, cls: str = "", highlight: int | None = None,
+          extra: str = "") -> str:
     """A chart card. series = [(name, colour name, values)]; None values draw nothing.
 
     kind "area": smooth lines with a soft fill (the last point dashed when partial_last).
@@ -222,7 +258,8 @@ def chart(labels: list[str], series: list[tuple[str, str, list]], unit: str, fmt
         for i in range(n):
             bars = "".join(f'<b style="height:{pct(vs[i]):.2f}%;background:var(--{colour})"></b>'
                            if vs[i] is not None and vs[i] > 0 else "<b></b>" for _, colour, vs in series)
-            cols.append(f'<div class="grp" style="--k:{k}">{bars}</div>')
+            dim = " dim" if highlight is not None and i != highlight else ""
+            cols.append(f'<div class="grp{dim}" style="--k:{k}">{bars}</div>')
         layers.append(f'<div class="bars">{"".join(cols)}</div>')
 
     hits = []
@@ -251,7 +288,7 @@ def chart(labels: list[str], series: list[tuple[str, str, list]], unit: str, fmt
             + (f'<p class="csub">{html.escape(sub)}</p>' if sub else "")
             + f'<div class="plot" style="--h:{height}px"><div class="yax">{"".join(ticks)}</div>'
               f'<div class="pa">{"".join(layers)}</div></div>'
-              f'<div class="xax{thin}">{xl}</div>{legend}</figure>')
+              f'<div class="xax{thin}">{xl}</div>{legend}{extra}</figure>')
 
 
 def donut(items: list[tuple[str, str, float]], title: str, sub: str, centre: str, centre_label: str,
@@ -362,6 +399,7 @@ header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-be
 h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:2px 0 0;font-weight:700}
 .pill{background:var(--pill);color:var(--pill-ink);border-radius:999px;padding:9px 18px;font-size:14px;
 font-weight:500;white-space:nowrap}
+.h2r{float:right;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600}
 h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:34px 0 12px}
 .card{background:var(--surface);border:1px solid var(--ring);border-radius:20px;box-shadow:var(--shadow)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:16px}
@@ -375,7 +413,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
 .delta{color:var(--ink2);font-size:13px;margin-top:2px}.delta.good{color:var(--good)}.delta.bad{color:var(--bad)}
 .row{display:grid;gap:16px;margin-bottom:16px}.row.two{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
 figure{margin:0}.chart,.donut{padding:22px 22px 16px}
-figcaption{font-weight:600;font-size:17px}.csub{color:var(--ink2);margin:2px 0 14px;font-size:14px}
+figcaption,.ctitle{font-weight:600;font-size:17px}.csub{color:var(--ink2);margin:2px 0 14px;font-size:14px}
 .plot{display:grid;grid-template-columns:38px minmax(0,1fr);height:var(--h)}
 .yax{position:relative;margin-right:8px}.yax span{position:absolute;right:0;transform:translateY(50%);
 color:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums;line-height:1}
@@ -387,7 +425,14 @@ color:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums;line-height:1
 .cols{display:flex}.cols>b{flex:1}.cols>b.sh{background:var(--shade)}
 .bars{display:flex}.grp{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:0 3px;min-width:0}
 .grp b{flex:1;max-width:22px;min-width:0;border-radius:5px 5px 2px 2px;min-height:0}
-.hit{cursor:default}.hit:hover{background:var(--ink);opacity:.05}
+.grp.dim b{opacity:.32}.hit{cursor:default}
+.rates{list-style:none;margin:14px 0 0;padding:0}.rates li{display:flex;justify-content:space-between;gap:12px;
+align-items:baseline;padding:9px 12px;border-radius:12px;font-size:14.5px}.rates li+li{margin-top:2px}
+.rates li.on{background:var(--elec-soft)}.rates b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rates small{color:var(--ink2);font-size:12.5px;display:block}.rates li.gas.on{background:var(--gas-soft)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;color:var(--pill-ink);background:var(--pill);
+border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.cnote{color:var(--ink2);font-size:13px;margin:12px 0 0}.hit:hover{background:var(--ink);opacity:.05}
 .xax{display:flex;margin-left:38px;margin-top:6px}.xax span{flex:1;text-align:center;color:var(--ink2);
 font-size:12px;white-space:nowrap;overflow:visible}
 .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;color:var(--ink2);font-size:13.5px;
@@ -449,6 +494,8 @@ def render(data: dict, generated: datetime) -> str:
     pill = f"<span class='pill'>{eur(cost8)} grid cost · {len(weeks)} weeks</span>" if has_meter else ""
     parts = [f"<header><div><p class='eyebrow'>ZonTijd · updated {generated:%a %-d %b, %H:%M}</p>"
              f"<h1>Energy insights</h1></div>{pill}</header>"]
+    if data.get("contract"):
+        parts.append(contract_section(data["contract"], generated))
     if not has_meter and not any(w["ev_kwh"] or w.get("gas_m3") or w.get("floor_kwh") for w in weeks):
         parts.append(note("No data yet. The phone logs your meter every hour, so the first "
                           "charts appear after a day and the weekly trends fill in over the coming weeks."))
@@ -530,6 +577,83 @@ def render(data: dict, generated: datetime) -> str:
             "<meta name='theme-color' content='#f7f4ee'>"
             f"<title>ZonTijd trends</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")
+
+
+def rate(v: float) -> str:
+    return f"€{v:.4f}".rstrip("0").rstrip(".") if round(v, 2) != round(v, 4) else f"€{v:.2f}"
+
+
+def contract_section(c: dict, now: datetime) -> str:
+    """'Your contract': today's price per hour with the current hour lit, the rates, and gas."""
+    hour = now.hour
+    today = c["today"]
+    price_now = today.get(hour)
+    if not c["dynamic"]:
+        table = {h: p for p, hs in c["bands"] for h in hs}
+        price_now = table.get(hour, price_now)
+    pill = f" · now {rate(price_now)}/kWh" if price_now is not None else ""
+    head = "<h2>Your contract</h2>"
+    vals = [today.get(h) for h in range(24)]
+    if c["dynamic"]:
+        title, sub = f"{c['supplier']} dynamic", "Today's price per kWh incl. taxes, by hour"
+        known = {h: p for h, p in today.items()}
+        rows = []
+        if price_now is not None:
+            rows.append(f"<li class='on'><span>Now, {hour:02d}:00<span class='tag'>now</span></span>"
+                        f"<b>{rate(price_now)}</b></li>")
+        if known:
+            lo, hi = min(known, key=known.get), max(known, key=known.get)
+            rows.append(f"<li><span>Cheapest today, {lo:02d}:00</span><b>{rate(known[lo])}</b></li>")
+            rows.append(f"<li><span>Priciest today, {hi:02d}:00</span><b>{rate(known[hi])}</b></li>")
+        rows.append(f"<li><span>Purchase fee<small>on top of the hourly price</small></span>"
+                    f"<b>{rate(c['purchase_fee'])}</b></li>")
+        rows.append(f"<li><span>Energy tax</span><b>{rate(c['energy_tax'])}</b></li>")
+        foot = "Hourly prices change every day; all rates are per kWh incl. VAT."
+    else:
+        title = f"{c['supplier']} fixed time-of-use"
+        sub = f"Price per kWh incl. taxes, by hour · until {c['switch'] - timedelta(days=1):%-d %b %Y}"
+        vals = [table.get(h) for h in range(24)]
+        names = ["Cheapest", "Middle", "Peak"] if len(c["bands"]) == 3 else [""] * len(c["bands"])
+        if len(c["bands"]) == 2:
+            names = ["Cheaper", "Peak"]
+        rows = []
+        for name, (p, hs) in zip(names, c["bands"]):
+            on = hour in hs
+            rows.append(f"<li class='{'on' if on else ''}'><span>{name + ' · ' if name else ''}"
+                        f"{hour_ranges(hs)}{'<span class=tag>now</span>' if on else ''}</span><b>{rate(p)}</b></li>")
+        d = c["days_left"]
+        foot = (f"Your dynamic contract starts {c['switch']:%-d %b %Y}"
+                + (f" (in {d} day{'s' if d != 1 else ''})" if 0 < d <= 120 else "")
+                + ". This card switches to the hourly prices by itself.")
+    if c["net_metering"]:
+        back = "netted 1:1 against what you use (saldering) until 31 Dec 2026"
+    elif c["feed_in"] is not None:
+        back = f"{rate(c['feed_in'])} per kWh"
+    elif c["dynamic"]:
+        back = f"the hourly price minus a {rate(c['feed_in_fee'])} fee"
+    else:
+        back = "at least half the bare supply rate (legal minimum)"
+    if c["feed_in_cost"]:
+        back += f", minus {rate(c['feed_in_cost'])} feed-in cost"
+    rows.append(f"<li><span>Solar you send back<small>{back}</small></span><b></b></li>")
+    elec = chart([f"{h:02d}" for h in range(24)], [("Price", "elec", vals)], "€/kWh", ".3f", title, sub,
+                 kind="bar", tips=[f"{h:02d}:00–{(h + 1) % 24:02d}:00" for h in range(24)], height=150,
+                 highlight=hour, extra=f"<ul class='rates'>{''.join(rows)}</ul><p class='cnote'>{foot}</p>")
+
+    gp, gf, until = c["gas_price"], c["gas_fixed"], c["gas_until"]
+    ended = until is not None and now.date() > until
+    gas_rows = [f"<li class='gas on'><span>Gas price<small>per m³ incl. taxes</small></span><b>{rate(gp)}</b></li>",
+                f"<li><span>Fixed costs<small>{eur(gf / 12)} a month</small></span><b>{eur(gf)}/yr</b></li>"]
+    if until:
+        gas_rows.append(f"<li><span>{'Ended' if ended else 'Fixed until'}</span><b>{until:%-d %b %Y}</b></li>")
+    gnote = ("Your fixed gas price has ended. Put the new rates in <code>~/.zontijd-env</code> as GAS_PRICE, "
+             "GAS_FIXED and GAS_UNTIL." if ended else
+             "A m³ of gas gives about 9.8 kWh of heat, so heating with gas costs about "
+             f"{rate(gp / heating.KWH_PER_M3)} per kWh.")
+    gas = (f"<section class='card chart'><div class='th'><span class='ctitle'>Gas</span>"
+           f"<span class='ic gas'>{icon('flame')}</span></div><p class='csub'>{html.escape(c['supplier'])} "
+           f"VastePrijsGas</p><ul class='rates'>{''.join(gas_rows)}</ul><p class='cnote'>{gnote}</p></section>")
+    return head.replace("</h2>", f"<span class='h2r'>{html.escape(pill.lstrip(' ·'))}</span></h2>") + row(elec, gas)
 
 
 def where_it_goes(week: dict) -> str:
