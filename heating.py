@@ -5,7 +5,7 @@ Three sources, each optional:
 
 1. Gas meter, through the HomeWizard P1 (no setup). The P1 already passes on the gas meter
    reading (total_gas_m3). The phone logs it every hour in ~/zontijd-gas.csv, so the weekly
-   summary and the dashboard show gas m³ and cost. GAS_PRICE (€/m³ incl. tax, default 1.40).
+   summary and the dashboard show gas m³ and cost. GAS_PRICE (€/m³ incl. tax, default 1.26).
 
 2. Remeha boiler (Remeha Home app; Baxi / De Dietrich apps use the same BDR Thermea login).
    `sh ~/zontijd/setup_heating.sh` logs in once; the login is kept only on the phone in
@@ -61,7 +61,7 @@ def env_float(name: str, default: float) -> float:
 
 
 def gas_price() -> float:
-    return env_float("GAS_PRICE", 1.40)
+    return env_float("GAS_PRICE", 1.26)
 
 
 def _num(v) -> float | None:
