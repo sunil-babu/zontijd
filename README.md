@@ -192,7 +192,7 @@ ZonTijd only reads these; it never changes a temperature or setting.
 - **Gas (no setup):** the HomeWizard P1 already passes on your gas meter. The phone logs it every
   hour (`~/zontijd-gas.csv`). The weekly summary gets a 🔥 Gas line (m³, cost, and the change vs
   last week, also corrected for the weather), and the dashboard a "Gas and heating" section.
-  Set your gas price with `GAS_PRICE=1.26` (€/m³ incl. tax) in `~/.zontijd-env` on the phone.
+  Your gas contract shows on the dashboard. Change it in `~/.zontijd-env` on the phone: `GAS_PRICE=1.264886` (€/m³ incl. tax), `GAS_FIXED=362.45` (€ a year) and `GAS_UNTIL=2027-01-31`.
 - **Remeha boiler (Remeha Home app):** `sh ~/zontijd/setup_heating.sh` and type the app's email
   and password (kept only on the phone in `~/.zontijd-remeha`). Every 5 minutes it logs room
   temperature, setpoint, outside temperature, water pressure and hot water; once a day the
