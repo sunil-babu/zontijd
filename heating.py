@@ -5,7 +5,8 @@ Three sources, each optional:
 
 1. Gas meter, through the HomeWizard P1 (no setup). The P1 already passes on the gas meter
    reading (total_gas_m3). The phone logs it every hour in ~/zontijd-gas.csv, so the weekly
-   summary and the dashboard show gas m³ and cost. GAS_PRICE (€/m³ incl. tax, default 1.26).
+   summary and the dashboard show gas m³ and cost. GAS_PRICE (€/m³ incl. tax, default 1.264886),
+   GAS_FIXED (€/year, default 362.45) and GAS_UNTIL (end of the fixed price, default 2027-01-31).
 
 2. Remeha boiler (Remeha Home app; Baxi / De Dietrich apps use the same BDR Thermea login).
    `sh ~/zontijd/setup_heating.sh` logs in once; the login is kept only on the phone in
@@ -61,7 +62,21 @@ def env_float(name: str, default: float) -> float:
 
 
 def gas_price() -> float:
-    return env_float("GAS_PRICE", 1.26)
+    return env_float("GAS_PRICE", 1.264886)     # Vandebron VastePrijsGas, incl. tax, until 31 Jan 2027
+
+
+def gas_fixed_year() -> float:
+    """Fixed gas costs per year (vastrecht and network), incl. VAT. GAS_FIXED."""
+    return env_float("GAS_FIXED", 362.45)
+
+
+def gas_until() -> date | None:
+    """Last day of the fixed gas price (GAS_UNTIL, YYYY-MM-DD; empty for no end date)."""
+    raw = os.environ.get("GAS_UNTIL", "2027-01-31").strip()
+    try:
+        return date.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
 
 
 def _num(v) -> float | None:

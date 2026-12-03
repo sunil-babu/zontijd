@@ -192,7 +192,7 @@ ZonTijd only reads these; it never changes a temperature or setting.
 - **Gas (no setup):** the HomeWizard P1 already passes on your gas meter. The phone logs it every
   hour (`~/zontijd-gas.csv`). The weekly summary gets a 🔥 Gas line (m³, cost, and the change vs
   last week, also corrected for the weather), and the dashboard a "Gas and heating" section.
-  Set your gas price with `GAS_PRICE=1.26` (€/m³ incl. tax) in `~/.zontijd-env` on the phone.
+  Your gas contract shows on the dashboard. Change it in `~/.zontijd-env` on the phone: `GAS_PRICE=1.264886` (€/m³ incl. tax), `GAS_FIXED=362.45` (€ a year) and `GAS_UNTIL=2027-01-31`.
 - **Remeha boiler (Remeha Home app):** `sh ~/zontijd/setup_heating.sh` and type the app's email
   and password (kept only on the phone in `~/.zontijd-remeha`). Every 5 minutes it logs room
   temperature, setpoint, outside temperature, water pressure and hot water; once a day the
@@ -278,6 +278,24 @@ It prints your address; the weekly notification then links there instead of the 
 Wi-Fi address. `python cloud.py status` shows the address and last upload, and
 `python cloud.py push` uploads right now. Run the setup again to change the password
 (that logs out every browser). The token is stored only on the phone, in `~/.zontijd-cloud`.
+
+### Easiest way to open your own page from anywhere: Tailscale (free)
+
+Tailscale links your own devices in a private network, so the phone's page works on your
+other phone or laptop anywhere, and nobody else can reach it. No code, no domain.
+
+1. Install the **Tailscale** app from the Play Store on the S22 and on the phone or laptop
+   you want to look from. Sign in on both with the same account (Google is fine).
+2. On the S22: Android Settings > Apps > Tailscale > Battery > **Unrestricted**, so it stays on.
+3. Open `http://<S22 name>:8765` from your other device. The S22's name (or its 100.x
+   address) is shown in the Tailscale app.
+
+### Show friends a demo (GitHub Pages, made-up numbers)
+
+`demo.py` draws the same dashboard for an imaginary home: solar, an electric car, gas
+heating, all invented. GitHub builds it on every change and each Monday and publishes it at
+**https://sunil-babu.github.io/zontijd/**. Nothing from your meter is in it, so it's safe
+to share. `python demo.py` writes it to `site/index.html` to look at locally.
 
 ## After net metering (from 1 Jan 2027)
 

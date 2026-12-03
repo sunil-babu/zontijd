@@ -160,7 +160,31 @@ class DashboardTest(unittest.TestCase):
     def test_empty_page(self):
         page = dashboard.render(self.data({}), datetime(2026, 12, 16, 9, 0, tzinfo=z.TZ))
         self.assertIn("No data yet", page)
-        self.assertNotIn("<svg", page)
+        self.assertNotIn("Week by week", page)
+        self.assertIn("Your contract", page)            # the rates show even before any data
+
+    def test_contract_card(self):
+        today = date(2026, 12, 16)
+        with mock.patch.dict(os.environ, {"DYNAMIC_FROM": "2027-02-01"}):
+            c = dashboard.contract_info(today, {}, z.tariff_from_env(today))
+            page = dashboard.contract_section(c, datetime(2026, 12, 16, 13, 0, tzinfo=z.TZ))
+        self.assertIn("fixed time-of-use", page)
+        self.assertIn("€0.1998", page)
+        self.assertIn("06–12 and 16–01", page)
+        self.assertIn("now €0.2165/kWh", page)          # 13:00 is in the 12–16 band
+        self.assertIn("saldering", page)
+        self.assertIn("€362.45/yr", page)
+        self.assertIn("dynamic contract starts 1 Feb 2027", page)
+        feb = date(2027, 2, 3)
+        prices = {datetime(2027, 2, 3, h, tzinfo=z.TZ): 0.05 + h / 100 for h in range(24)}
+        with mock.patch.dict(os.environ, {"DYNAMIC_FROM": "2027-02-01"}):
+            c = dashboard.contract_info(feb, prices, z.tariff_from_env(feb))
+            page = dashboard.contract_section(c, datetime(2027, 2, 3, 8, 0, tzinfo=z.TZ))
+        self.assertIn("dynamic", page)
+        self.assertIn("Cheapest today, 00:00", page)
+        self.assertIn("Purchase fee", page)
+        self.assertNotIn("saldering", page)
+        self.assertIn("Ended", page)                      # fixed gas price ran out on 31 Jan
 
     def test_server_serves_cached_page(self):
         with mock.patch.object(dashboard, "make_html", return_value="<p>hi</p>") as make:
