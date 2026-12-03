@@ -25,6 +25,7 @@ from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import feedback
+import heating
 import monthly
 import selfuse
 import weekly
@@ -37,7 +38,7 @@ OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 # ---------------------------------------------------------------- numbers
 
 def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict], store: dict,
-            solar: dict | None = None, solar_source: str | None = None) -> dict:
+            solar: dict | None = None, solar_source: str | None = None, heat: dict | None = None) -> dict:
     """Everything the page shows, as plain numbers (kept separate so it can be tested)."""
     this_monday = weekly.week_start(today)
     future = selfuse.after_tariff(today)
@@ -52,10 +53,18 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
         ev = feedback.ev_summary([s for s in ev_sessions if start <= s["start"] <= end], prices, tariff,
                                  store.get("plans", {}))
         l_days, _, l_saving = weekly.laundry_between(store, first, first + timedelta(days=6))
+        gas_m3, gas_days = heating.gas_between((heat or {}).get("gas", {}), start, end)
+        fl = heating.floor_stats((heat or {}).get("rows", []), start, end, (heat or {}).get("floor_w", 0.0),
+                                 prices, tariff) if heat else None
+        bh, bw = heating.boiler_split((heat or {}).get("boiler", []), first, first + timedelta(days=6))
         weeks.append({
             "first": first, "current": k == 0, "stats": st, "selfuse": su, "export_lost": lost[1],
             "ev_kwh": ev["kwh"] if ev else 0.0, "ev_cost": ev["cost"] if ev else 0.0,
             "saved": (l_saving if l_days else 0.0) + (ev["saving"] if ev else 0.0),
+            "gas_m3": gas_m3 if gas_days else None, "gas_days": gas_days,
+            "outdoor": heating.avg_outdoor((heat or {}).get("rows", []), start, end),
+            "floor_kwh": fl["kwh"] if fl else None, "floor_cost": fl["cost"] if fl else None,
+            "boiler_heat": bh, "boiler_dhw": bw,
         })
 
     days = []
@@ -84,7 +93,10 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
     except Exception as exc:
         print(f"Battery estimate failed: {exc}", file=sys.stderr)
         battery = None
-    return {"today": today, "weeks": weeks, "days": days, "profile": profile,
+    rows = (heat or {}).get("rows", [])
+    latest = rows[-1] if rows else None
+    return {"today": today, "weeks": weeks, "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
+            "heat_now": latest, "days": days, "profile": profile,
             "solar_source": solar_source, "battery": battery, "net_metering": tariff.net_metering,
             "expensive_hours": expensive_hours, "profile_days": len({h.date() for h in usage if since <= h <= until})}
 
@@ -176,13 +188,13 @@ def tile(label: str, value: str, now: float | None, before: float | None, good_d
 
 CSS = """
 :root{color-scheme:light;--page:#f9f9f9;--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;
---axis:#c2c2c2;--ring:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#00b894;--shade:rgba(236,70,71,.08);
+--axis:#c2c2c2;--ring:rgba(11,11,11,.10);--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#d9480f;--shade:rgba(236,70,71,.08);
 --good:#006c10}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#0b0b0b;
 --surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
---s1:#338ced;--s2:#e76624;--s3:#00a888;--shade:rgba(235,98,99,.12);--good:#53c556}}
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#f0703a;--shade:rgba(235,98,99,.12);--good:#53c556}}
 :root[data-theme="dark"]{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;
---grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;
+--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#f0703a;
 --shade:rgba(235,98,99,.12);--good:#53c556}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);
 font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -234,7 +246,7 @@ def render(data: dict, generated: datetime) -> str:
         return st[key] if st else None
 
     parts = [f"<h1>ZonTijd</h1><p class='sub'>Your electricity trends · updated {generated:%a %-d %b, %H:%M}</p>"]
-    if not has_meter and not any(w["ev_kwh"] for w in weeks):
+    if not has_meter and not any(w["ev_kwh"] or w.get("gas_m3") or w.get("floor_kwh") for w in weeks):
         parts.append("<p class='note'>No data yet. The phone logs your meter every hour, so the first "
                      "bars appear after a day and the weekly trends fill in over the coming weeks.</p>")
     else:
@@ -259,6 +271,7 @@ def render(data: dict, generated: datetime) -> str:
                                "kWh", ".0f", "Energy per week (kWh)", tips=wtips))
 
         parts.append(solar_section(data, labels, wtips))
+        parts.append(heating_section(data, labels, wtips))
 
         parts.append("<h2>Last 14 days</h2>")
         parts.append(bar_chart([f"{d['day']:%a}"[:2] for d in days],
@@ -299,6 +312,46 @@ def render(data: dict, generated: datetime) -> str:
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>ZonTijd trends</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")
+
+
+def heating_section(data: dict, labels: list[str], wtips: list[str]) -> str:
+    """Gas per week (P1 gas meter), boiler split, floor heating, and the latest temperatures."""
+    weeks = data["weeks"]
+    if not any(w.get("gas_m3") or w.get("floor_kwh") for w in weeks) and not data.get("heat_now"):
+        return ""
+    out = ["<h2>Gas and heating</h2>"]
+    last = next((w for w in reversed(weeks) if not w["current"]), None)
+    prev = weeks[-3] if len(weeks) >= 3 else None
+    price = data.get("gas_price") or 0
+    now = data.get("heat_now") or {}
+    out.append("<div class='tiles'>")
+    if last and last.get("gas_m3") is not None:
+        pg = prev.get("gas_m3") if prev and prev.get("gas_days", 0) >= last.get("gas_days", 0) else None
+        out.append(tile("Gas last week", f"{last['gas_m3']:.0f} m³", last["gas_m3"], pg))
+        out.append(tile("Gas cost", eur(last["gas_m3"] * price), None, None))
+    if last and last["boiler_heat"] + last["boiler_dhw"] > 0:
+        share = last["boiler_heat"] / (last["boiler_heat"] + last["boiler_dhw"])
+        out.append(tile("Heating / hot water", f"{share:.0%} / {1 - share:.0%}", None, None))
+    if last and last.get("floor_kwh") is not None:
+        out.append(tile("Floor heating", f"{last['floor_kwh']:.0f} kWh", None, None))
+    if now.get("room") is not None:
+        out.append(tile("Room now", f"{now['room']:.1f} °C", None, None))
+    if now.get("floor") is not None:
+        out.append(tile("Floor now", f"{now['floor']:.1f} °C", None, None))
+    if now.get("pressure") is not None:
+        out.append(tile("Boiler pressure", f"{now['pressure']:.1f} bar", None, None))
+    out.append("</div>")
+    if any(w.get("gas_m3") for w in weeks):
+        out.append(bar_chart(labels, [("Gas", "--s4", [w.get("gas_m3") for w in weeks])], "m³", ".0f",
+                             "Gas per week (m³)",
+                             tips=[t + (f" · {w['outdoor']:.1f} °C outside" if w.get("outdoor") is not None else "")
+                                   for t, w in zip(wtips, weeks)]))
+    if any(w.get("floor_kwh") for w in weeks):
+        out.append(bar_chart(labels, [("Floor heating", "--s3", [w.get("floor_kwh") for w in weeks])], "kWh", ".0f",
+                             "Electric floor heating per week (kWh)", tips=wtips))
+    out.append(f"<p class='note'>Gas from your gas meter through the P1, at €{price:.2f}/m³ (GAS_PRICE). "
+               "Colder weeks use more gas; the weekly message also compares after the weather.</p>")
+    return "".join(out)
 
 
 def payback_text(years: float | None) -> str:
@@ -362,7 +415,7 @@ def make_html(now: datetime | None = None) -> str:
     ev = weekly.ev_sessions_between(start, end)
     solar, source = selfuse.load_solar()
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
-                   feedback.load(), solar, source)
+                   feedback.load(), solar, source, weekly.heat_data())
     return render(data, now)
 
 
