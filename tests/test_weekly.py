@@ -143,6 +143,20 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("about the same as the week before", page)
         self.assertNotIn("No data yet", page)
 
+    def test_new_style_charts(self):
+        area = dashboard.chart(["a", "b", "c"], [("Gas", "gas", [1.0, None, 3.0]), ("Car", "car", [1, 2, 3])],
+                               "kWh", ".0f", "T", partial_last=True)
+        self.assertIn('class="ln dash"', area)          # last (partial) week is dashed
+        self.assertIn("var(--gas)", area)
+        bars = dashboard.chart(["a", "b"], [("X", "elec", [0.0, 2.0])], "kWh", ".0f", "T", kind="bar")
+        self.assertIn("height:100.00%", bars)
+        self.assertEqual(dashboard.donut([("A", "elec", 0)], "T", "", "0", ""), "")
+        d = dashboard.donut([("A", "elec", 1), ("B", "car", 3)], "T", "", "4", "kWh")
+        self.assertIn("25%", d)
+        self.assertIn("75%", d)
+        for seg in dashboard.smooth([(0, 50), (10, 0), (20, 0), (30, 80)]):
+            self.assertTrue(all(-1e-9 <= y <= 100 for y in seg[1::2]))   # no overshoot
+
     def test_empty_page(self):
         page = dashboard.render(self.data({}), datetime(2026, 12, 16, 9, 0, tzinfo=z.TZ))
         self.assertIn("No data yet", page)
