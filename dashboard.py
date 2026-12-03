@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import feedback
 import heating
+import loonhet
 import monthly
 import selfuse
 import weekly
@@ -93,11 +94,17 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
     except Exception as exc:
         print(f"Battery estimate failed: {exc}", file=sys.stderr)
         battery = None
+    try:
+        inp = loonhet.gather((heat or {}).get("gas") or None, (heat or {}).get("price_m3"))
+        upgrades = loonhet.check(today, inp, with_battery=False) if inp else None
+    except Exception as exc:
+        print(f"Upgrade check failed: {exc}", file=sys.stderr)
+        upgrades = None
     rows = (heat or {}).get("rows", [])
     latest = rows[-1] if rows else None
     return {"today": today, "weeks": weeks, "contract": contract_info(today, prices, tariff), "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
             "heat_now": latest, "days": days, "profile": profile,
-            "solar_source": solar_source, "battery": battery, "net_metering": tariff.net_metering,
+            "solar_source": solar_source, "battery": battery, "upgrades": upgrades, "net_metering": tariff.net_metering,
             "expensive_hours": expensive_hours, "profile_days": len({h.date() for h in usage if since <= h <= until})}
 
 
@@ -451,6 +458,15 @@ font-size:15px}.shares b{font-weight:600;font-variant-numeric:tabular-nums}
 margin:0 0 16px}
 code{font-size:13px;background:var(--grid);padding:1px 5px;border-radius:5px}
 .scroll{overflow-x:auto;padding:6px 8px;margin-bottom:16px}
+.upg td:first-child{white-space:normal;min-width:150px}.upg small{color:var(--ink2);font-size:12px}
+.upg tr.ugrp td{color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+padding-top:16px}
+.pb{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
+.pb.good{background:color-mix(in srgb,var(--car) 16%,transparent);color:var(--car)}
+.pb.ok{background:color-mix(in srgb,var(--elec) 18%,transparent);color:var(--ink)}
+.pb.bad{background:color-mix(in srgb,var(--gas) 14%,transparent);color:var(--gas)}
+@media (max-width:560px){.upg .pay{display:none}.upg th,.upg td{padding:10px 8px}.upg td:first-child{min-width:0}}
+.alert{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;margin-bottom:16px;line-height:1.45}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
 th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}th{color:var(--ink2);font-weight:500}
@@ -545,6 +561,7 @@ def render(data: dict, generated: datetime) -> str:
 
         parts.append(solar_section(data, labels, wtips))
         parts.append(heating_section(data, labels, wtips))
+        parts.append(upgrades_section(data))
 
         parts.append("<h2>Last 14 days</h2>")
         parts.append(row(chart([f"{d['day']:%a}"[:2] for d in days],
@@ -772,6 +789,52 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
                         f"{'s' if real != 1 else ''} of your own data and a typical solar year of "
                         f"{b['year_kwh']:,.0f} kWh for the rest, so it gets better as the year fills in. ⭐ = best fit. "
                         "From 1 Jan the phone also sends a battery check on the 1st of each month."))
+    return "".join(out)
+
+
+def upgrades_section(data: dict) -> str:
+    """'Loont het?': each upgrade's price after subsidy, yearly saving and payback."""
+    c = data.get("upgrades")
+    out = ["<h2>Loont het? Upgrades after subsidy</h2>"]
+    if not c:
+        out.append(note("Once the phone has a week of gas readings (or you set <code>YEAR_GAS_M3</code>), this shows "
+                        "whether a heat pump, insulation or more solar pays for itself after ISDE subsidy."))
+        return "".join(out)
+    inp = c["inputs"]
+    d = c.get("deadline")
+    if d:
+        out.append(f"<div class='card alert'><span class='ic gas'>{icon('flame')}</span><div><b>Heat pump? Buy before "
+                   f"31 Dec 2026.</b> A signed quote keeps €{d['per_old']:.0f} per kW subsidy; from 2027 it is "
+                   f"€{d['per_new']:.0f}. At {d['kw']:.0f} kW that is €{d['diff']:,.0f} more.</div></div>")
+    items = c["heating"] + c["insulation"] + [p for p in c["power"] if p]
+    best = min((r for r in items if r["pays_off"]), key=lambda r: r["payback"], default=None)
+    groups = (("Heating", c["heating"]), ("Insulation", c["insulation"]), ("Electricity", [p for p in c["power"] if p]))
+    body = []
+    for title, rs in groups:
+        if not rs:
+            continue
+        body.append(f"<tr class='ugrp'><td>{title}</td><td class='pay'></td><td></td><td></td></tr>")
+        for r in rs:
+            if r["pays_off"] and r["payback"] <= 10:
+                tone, word = "good", f"~{r['payback']:.0f} yr"
+            elif r["pays_off"]:
+                tone, word = "ok", f"~{r['payback']:.0f} yr"
+            else:
+                tone, word = "bad", "doesn't pay back"
+            sub = f"<small>€{r['cost']:,.0f} − €{r['subsidy']:,.0f} subsidy = €{r['net']:,.0f}</small>" if r["subsidy"] else \
+                f"<small>no subsidy</small>"
+            star = " ⭐" if r is best else ""
+            body.append(f"<tr><td>{html.escape(r['name'])}{star}<br>{sub}</td><td class='pay'>€{r['net']:,.0f}</td>"
+                        f"<td>€{max(0.0, r['saving']):,.0f}</td><td><span class='pb {tone}'>{word}</span></td></tr>")
+    out.append("<div class='card scroll upg'><table><thead><tr><th>Upgrade</th><th class='pay'>You pay</th><th>Saves/yr</th>"
+               f"<th>Payback</th></tr></thead><tbody>{''.join(body)}</tbody></table></div>")
+    src = (f"{inp.gas_days} days of your gas meter, scaled to a year" if inp.gas_src == "meter" else "your yearly bill")
+    out.append(note(f"Based on {inp.gas_m3:,.0f} m³ gas a year ({src}), gas €{inp.gas_price:.2f}/m³ and "
+                    f"€{inp.elec_price:.2f}/kWh for a heat pump. ISDE subsidy for {c['year']}; insulation "
+                    "subsidy is doubled when you do 2+ measures within 24 months. Prices are rough averages for "
+                    f"a {inp.house_m2:.0f} m² home, assuming no insulation yet: set <code>INSULATED</code> to "
+                    "what you have. Battery: see above. A Nationaal Warmtefonds loan is 0% up to €60,000 household "
+                    f"income. ⭐ = best first step. Checked {loonhet.CHECKED}; always get a quote."))
     return "".join(out)
 
 

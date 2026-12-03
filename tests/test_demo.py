@@ -21,6 +21,9 @@ class DemoTest(unittest.TestCase):
         self.assertIn("Energy insights", page)
         self.assertIn("Your solar at home", page)
         self.assertIn("Gas and heating", page)
+        self.assertIn("Loont het?", page)
+        self.assertIn("Hybrid heat pump", page)
+        self.assertIn("Buy before", page)
         self.assertIn("noindex", page)
 
     def test_same_numbers_every_time(self):
