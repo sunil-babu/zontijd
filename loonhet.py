@@ -195,10 +195,13 @@ def year_from_log(hourly: dict[datetime, float]) -> tuple[float, int] | None:
     return HOT_WATER_M3 + heating, len(days)
 
 
-def gas_year() -> tuple[float, str, int] | None:
+def gas_year(hourly: dict | None = None) -> tuple[float, str, int] | None:
+    """Yearly gas from hourly P1 gas (given, or read from the phone's log), else YEAR_GAS_M3."""
     try:
-        import heating   # the phone version logs gas from the P1 meter
-        got = year_from_log(heating.hourly_gas(heating.read_gas()))
+        if hourly is None:
+            import heating   # the phone version logs gas from the P1 meter
+            hourly = heating.hourly_gas(heating.read_gas())
+        got = year_from_log(hourly)
         if got:
             return got[0], "meter", got[1]
     except Exception:
@@ -218,12 +221,13 @@ def elec_price() -> float:
     return z.tariff_from_env(after).import_price(z.env_float("WINTER_MARKET", 0.11))
 
 
-def gather() -> Inputs | None:
-    g = gas_year()
+def gather(hourly_gas: dict | None = None, gas_price: float | None = None) -> Inputs | None:
+    g = gas_year(hourly_gas)
     if not g:
         return None
     raw = z.env_str("INSULATED").lower().replace(" ", "")
-    return Inputs(gas_m3=g[0], gas_src=g[1], gas_days=g[2], gas_price=z.env_float("GAS_PRICE", 1.264886),
+    gas_price = gas_price if gas_price is not None else z.env_float("GAS_PRICE", 1.264886)
+    return Inputs(gas_m3=g[0], gas_src=g[1], gas_days=g[2], gas_price=gas_price,
                   gas_fixed=z.env_float("GAS_FIXED", 362.45), elec_price=elec_price(),
                   house_m2=z.env_float("HOUSE_M2", 120), insulated={x for x in raw.split(",") if x})
 
