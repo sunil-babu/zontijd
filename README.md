@@ -279,6 +279,24 @@ Wi-Fi address. `python cloud.py status` shows the address and last upload, and
 `python cloud.py push` uploads right now. Run the setup again to change the password
 (that logs out every browser). The token is stored only on the phone, in `~/.zontijd-cloud`.
 
+### Easiest way to open your own page from anywhere: Tailscale (free)
+
+Tailscale links your own devices in a private network, so the phone's page works on your
+other phone or laptop anywhere, and nobody else can reach it. No code, no domain.
+
+1. Install the **Tailscale** app from the Play Store on the S22 and on the phone or laptop
+   you want to look from. Sign in on both with the same account (Google is fine).
+2. On the S22: Android Settings > Apps > Tailscale > Battery > **Unrestricted**, so it stays on.
+3. Open `http://<S22 name>:8765` from your other device. The S22's name (or its 100.x
+   address) is shown in the Tailscale app.
+
+### Show friends a demo (GitHub Pages, made-up numbers)
+
+`demo.py` draws the same dashboard for an imaginary home: solar, an electric car, gas
+heating, all invented. GitHub builds it on every change and each Monday and publishes it at
+**https://sunil-babu.github.io/zontijd/**. Nothing from your meter is in it, so it's safe
+to share. `python demo.py` writes it to `site/index.html` to look at locally.
+
 ## After net metering (from 1 Jan 2027)
 
 The salderingsregeling ends on 1 January 2027, in one step. After that a kWh you send
