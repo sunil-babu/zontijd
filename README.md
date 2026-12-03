@@ -371,6 +371,35 @@ is on the trends page, and `python battery.py 2026-12` prints a check by hand.
 It's a guide, not a quote: battery prices, energy tax and your supplier's feed-in terms all
 change the answer.
 
+### Loont het? Do upgrades pay off after subsidy?
+
+Once a quarter (from 10:00, the first one as soon as a week of gas readings is in) the phone
+sends a check of a hybrid heat pump, an all-electric heat pump, roof / cavity wall / floor
+insulation, HR++ glass, the best battery from the battery check, and a few more solar panels:
+price, ISDE subsidy, saving per year on your own gas and power, and payback time. Until
+31 Dec 2026 it also says how much heat-pump subsidy you keep by buying before the 2027 cut
+(€225 → €120 per kW).
+
+Gas per year comes from the P1 gas log (scaled with normal heating degree days), or from
+`YEAR_GAS_M3`. Subsidy amounts live in the `SUBSIDIES` table at the top of `loonhet.py`, one
+block per year; override any with `ISDE_<KEY>` (e.g. `ISDE_HP_PER_KW=120`) and any price with
+`COST_<KEY>` (e.g. `COST_HYBRID=5200`). `python loonhet.py` prints it by hand; `LOONHET=off`
+stops it.
+
+| Name | Default | What |
+|---|---|---|
+| `YEAR_GAS_M3` | from the P1 log | Gas per year, if the phone has no gas log yet |
+| `HOUSE_M2` | `120` | Living area; sizes insulation areas and costs |
+| `INSULATED` | (none) | What you already have: `roof,wall,floor,glass` |
+| `GAS_PRICE` | `1.264886` | € per m³ incl. taxes |
+| `ELEC_PRICE` | 2027 winter import price | € per kWh a heat pump pays |
+| `HYBRID_KW`, `HYBRID_SHARE` | `4`, `0.6` | Hybrid size and share of heating it takes over |
+| `HEATPUMP_KW` | `6` | All-electric size |
+| `EXTRA_KWP` | `1.6` | Extra solar to test (0 = skip) |
+
+Rough averages, not a quote: insulation savings assume an uninsulated starting point, so set
+`INSULATED` for what you have.
+
 ## Check that everything works
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`
