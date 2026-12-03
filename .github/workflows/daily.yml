@@ -5,6 +5,11 @@ on:
     # 13:30 UTC = 14:30 Dutch winter time / 15:30 summer time.
     # Next-day prices are published around 13:00 Dutch time.
     - cron: "30 13 * * *"
+    # Back-up times: GitHub sometimes skips a scheduled run (it skipped 2 Dec 2026).
+    # Each run first checks whether today's plan already went out, so you get one message.
+    - cron: "5 14 * * *"
+    - cron: "40 14 * * *"
+    - cron: "20 15 * * *"
     # Mondays: quiet rehearsal of the 1 Feb 2027 switch to dynamic prices.
     # Only pings you if it would fail (and once in the last two weeks to say all is well).
     - cron: "50 13 * * 1"
@@ -30,6 +35,8 @@ jobs:
             python zontijd.py --test-dynamic
           elif [ "${{ github.event.schedule }}" = "50 13 * * 1" ]; then
             python zontijd.py --check-dynamic
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            python zontijd.py --once
           else
             python zontijd.py
           fi
@@ -61,7 +68,11 @@ jobs:
           FEED_IN_FEE: ${{ vars.FEED_IN_FEE }}
       - name: Tell me if this run failed
         # the dynamic-price check and test send their own message
-        if: failure() && inputs.test_dynamic != true && github.event.schedule != '50 13 * * 1'
+        # and the earlier back-up times don't, since a later one may still work
+        if: >-
+          failure() && inputs.test_dynamic != true && github.event.schedule != '50 13 * * 1' &&
+          github.event.schedule != '30 13 * * *' && github.event.schedule != '5 14 * * *' &&
+          github.event.schedule != '40 14 * * *'
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

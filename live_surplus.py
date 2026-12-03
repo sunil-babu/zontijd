@@ -203,7 +203,20 @@ def load_prices(now: datetime) -> dict:
     return z.fetch_market_prices(start, start + timedelta(days=2) - timedelta(seconds=1))
 
 
+def load_env_file(path: str = os.path.expanduser("~/.zontijd-env")) -> None:
+    """Optional NAME=value lines (e.g. LAT, LON, KWP, AZIMUTH) for the phone's back-up plan."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                k, _, v = line.strip().partition("=")
+                if k and v and not k.startswith("#") and not os.environ.get(k):
+                    os.environ[k] = v.strip()
+    except OSError:
+        pass
+
+
 def main() -> int:
+    load_env_file()
     host, topic = env("P1_HOST"), env("NTFY_TOPIC")
     if not host or not topic:
         print("Set P1_HOST and NTFY_TOPIC first (see the top of this file).", file=sys.stderr)
@@ -352,6 +365,7 @@ def main() -> int:
     last_ok = time.monotonic()
     p1_alerted = False
     last_hb = last_sys_poll = -1e9
+    plan_backup_hour = int(float(env("PLAN_BACKUP_HOUR", "18")))   # local; GitHub tries until 15:20 UTC
 
     def housekeeping():
         """Heartbeat, plan/answer sync and the evening question. Never lets an error stop the watcher."""
@@ -364,7 +378,15 @@ def main() -> int:
             last_sys_poll = now_m
             store = feedback.load()
             local = datetime.now(z.TZ)
-            changed = feedback.ingest(store, z.poll_ntfy(sys_topic, server, "12h"), local.date())
+            sys_msgs = z.poll_ntfy(sys_topic, server, "12h")
+            changed = feedback.ingest(store, sys_msgs, local.date())
+            tomorrow = local.date() + timedelta(days=1)
+            if (local.hour >= plan_backup_hour and state.get("plan_backup") != local.date().isoformat()
+                    and not z.plan_sent_in(sys_msgs, tomorrow)):
+                state["plan_backup"] = local.date().isoformat()   # one try a day
+                save_state(state)
+                print(f"{local:%H:%M} GitHub didn't send tomorrow's plan; sending it from the phone", flush=True)
+                threading.Thread(target=z.main, args=(["--once"],), daemon=True).start()
             if ask_at != "off" and feedback.question_due(store, local, ask_at):
                 feedback.send_question(store, local, topic, sys_topic, server)
                 print(f"{local:%H:%M} asked about today's laundry", flush=True)
