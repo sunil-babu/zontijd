@@ -336,6 +336,7 @@ def main() -> int:
         print(f"Heating not started: {exc}", file=sys.stderr, flush=True)
 
     import battery
+    import loonhet
     import feedback
     import monthly
     import weekly
@@ -455,6 +456,15 @@ def main() -> int:
                 y, m = (int(x) for x in bkey.split("-"))
                 send_ntfy(topic, "ZonTijd battery check", battery.make_check(y, m), server, click=dash_url)
                 print(f"{local:%H:%M} battery check sent for {bkey}", flush=True)
+            lkey = loonhet.check_due(local.date(), local.hour, state)
+            if lkey and state.get("loonhet_try") != f"{local:%Y-%m-%d %H}":
+                state["loonhet_try"] = f"{local:%Y-%m-%d %H}"   # at most one try an hour
+                if loonhet.gather():                     # needs a week of gas readings or YEAR_GAS_M3
+                    state["loonhet_sent"] = lkey
+                    save_state(state)
+                    send_ntfy(topic, "ZonTijd: is it worth it?", loonhet.build_report(loonhet.check()), server,
+                              click=dash_url)
+                    print(f"{local:%H:%M} upgrade check sent for {lkey}", flush=True)
             week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
             if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s
