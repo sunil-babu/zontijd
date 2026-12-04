@@ -1,12 +1,19 @@
 name: Demo page
 
 # Builds the public demo dashboard (made-up numbers, see demo.py) and puts it on GitHub Pages.
+# Also publishes /live/: your real dashboard, encrypted on the phone (see live.py). The phone
+# starts this workflow with the encrypted page as input; nothing is committed to the repository.
 on:
   push:
     branches: [main]
   schedule:
     - cron: "0 6 * * 1"   # Mondays, so the demo dates stay fresh
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Encrypted dashboard from the phone (live.py). Leave empty to keep the current one."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -30,6 +37,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: python demo.py
+      - name: Locked live page
+        env:
+          LIVE: ${{ inputs.live }}
+        run: |
+          mkdir -p site/live
+          cp web/live.html site/live/index.html
+          if [ -z "$LIVE" ]; then
+            owner="${GITHUB_REPOSITORY_OWNER,,}"
+            curl -sfL "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/live/data.json" -o /tmp/live.json \
+              && LIVE="$(cat /tmp/live.json)" || echo "No earlier live page to keep"
+          fi
+          if [ -n "$LIVE" ]; then
+            printf '%s' "$LIVE" | python -c "import json,sys; d=json.load(sys.stdin); assert d['v']==1 and d['ct'] and d['iv'] and d['salt']; print('live page from', d['at'])"
+            printf '%s' "$LIVE" > site/live/data.json
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

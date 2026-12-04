@@ -279,6 +279,29 @@ Wi-Fi address. `python cloud.py status` shows the address and last upload, and
 `python cloud.py push` uploads right now. Run the setup again to change the password
 (that logs out every browser). The token is stored only on the phone, in `~/.zontijd-cloud`.
 
+### Your real page on GitHub Pages, locked with a password (free)
+
+Open your own dashboard from any phone or laptop at
+**https://sunil-babu.github.io/zontijd/live/**, no app needed. The repository is public, so
+the phone encrypts the page (AES-256) before it leaves; GitHub only ever sees scrambled
+data, and the browser unlocks it with your password. Nothing is committed to the repository.
+The phone sends a fresh page every 30 minutes (`LIVE_EVERY_MIN`), and it is online about two
+minutes later.
+
+1. Make a GitHub token: github.com > your photo > **Settings** > **Developer settings** >
+   **Personal access tokens** > **Fine-grained tokens** > **Generate new token**. Name it
+   ZonTijd, expiry 1 year, **Only select repositories** > zontijd, then under Repository
+   permissions set **Actions** to **Read and write**. Generate and copy it.
+2. In Termux, one line at a time:
+   `cd ~/zontijd && git pull -q`
+   `sh setup_live.sh`
+   Paste the token and choose a password.
+
+Pick a long password (for example four random words): anyone can download the scrambled
+file and try guesses. "Remember on this device" keeps the unlock key in that browser only.
+`python live.py push` sends right away, `python live.py status` shows the last send. To
+change the password, run the setup again.
+
 ### Easiest way to open your own page from anywhere: Tailscale (free)
 
 Tailscale links your own devices in a private network, so the phone's page works on your

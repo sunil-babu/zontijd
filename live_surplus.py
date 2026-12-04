@@ -358,6 +358,14 @@ def main() -> int:
             print(f"Dashboard online at {online} (password protected)", flush=True)
     except Exception as exc:
         print(f"Online dashboard not started: {exc}", file=sys.stderr, flush=True)
+    try:
+        import live
+        locked = live.start_uploader(log=lambda m: print(m, file=sys.stderr, flush=True))
+        if locked:
+            dash_url = locked
+            print(f"Dashboard on GitHub Pages at {locked} (password locked)", flush=True)
+    except Exception as exc:
+        print(f"Locked online page not started: {exc}", file=sys.stderr, flush=True)
     state = load_state()
     last_logged_hour = None
     sys_topic = z.sys_topic()

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ZonTijd</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1d2433;--muted:#6b7080;--accent:#e2a52b;--bad:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1f232b;--ink:#eef0f4;--muted:#9aa0ad}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
+font:16px/1.4 system-ui,-apple-system,sans-serif}
+form{background:var(--card);padding:28px 24px;border-radius:18px;box-shadow:0 4px 24px #0000001a;width:min(340px,88vw)}
+h1{font-size:22px;margin:0 0 4px}p{margin:0 0 14px;color:var(--muted);font-size:14px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;border-radius:10px}
+input[type=password]{border:1px solid #c9ccd4;background:transparent;color:inherit}
+label{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:var(--muted)}
+label input{width:auto}
+button{border:0;background:var(--ink);color:var(--bg);font-weight:600}
+#msg{color:var(--bad);margin:10px 0 0;min-height:1.2em}
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>☀️ ZonTijd</h1>
+  <p id="sub">Your energy dashboard. Locked with your password.</p>
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+  <label><input id="keep" type="checkbox" checked> Remember on this device</label>
+  <button id="go">Unlock</button>
+  <p id="msg"></p>
+</form>
+<script>
+const STORE = "zontijd-live-key";
+const $ = (id) => document.getElementById(id);
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const unhex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+
+async function load() {
+  const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error("nodata");
+  return r.json();
+}
+
+async function keyFrom(password, d) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: unb64(d.salt), iterations: d.iter }, base, 256));
+}
+
+async function unlock(raw, d) {
+  const key = await crypto.subtle.importKey("raw", raw, "AES-CBC", false, ["decrypt"]);
+  const gz = await crypto.subtle.decrypt({ name: "AES-CBC", iv: unb64(d.iv) }, key, unb64(d.ct));
+  const stream = new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(stream).text();
+}
+
+function show(html) {
+  document.open();
+  document.write(html);
+  document.close();
+}
+
+let data = null;
+async function start() {
+  try { data = await load(); } catch (e) {
+    $("sub").textContent = "No page sent yet. The phone sends one every 30 minutes.";
+    return;
+  }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
+  if (saved && saved.salt === data.salt) {
+    try { show(await unlock(unhex(saved.key), data)); return; } catch (e) {}
+  }
+  $("pw").focus();
+}
+
+$("f").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("msg").textContent = "";
+  $("go").textContent = "Unlocking…";
+  try {
+    data = data || await load();
+    const raw = await keyFrom($("pw").value, data);
+    const html = await unlock(raw, data);
+    try {
+      if ($("keep").checked) localStorage.setItem(STORE, JSON.stringify({ salt: data.salt, key: hex(raw) }));
+    } catch (e) {}
+    show(html);
+  } catch (e) {
+    $("msg").textContent = e.message === "nodata" ? "No page sent yet." : "Wrong password.";
+    $("go").textContent = "Unlock";
+  }
+});
+start();
+</script>
+</body>
+</html>
