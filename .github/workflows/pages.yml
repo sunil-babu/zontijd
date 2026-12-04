@@ -52,6 +52,17 @@ jobs:
             printf '%s' "$LIVE" | python -c "import json,sys; d=json.load(sys.stdin); assert d['v']==1 and d['ct'] and d['iv'] and d['salt']; print('live page from', d['at'])"
             printf '%s' "$LIVE" > site/live/data.json
           fi
+      # Pages for friends: /start/ (how to begin, from web/start.html) and /setup/ (the settings
+      # form, taken from the shared template so there is one copy of it).
+      - name: Starter guide and settings form
+        run: |
+          mkdir -p site/start site/setup
+          cp web/start.html site/start/index.html
+          if curl -sfL https://raw.githubusercontent.com/sunil-babu/zontijd-template/main/docs/setup.html -o /tmp/setup.html; then
+            { printf '<!DOCTYPE html>\n<html lang="nl">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'; cat /tmp/setup.html; } > site/setup/index.html
+          else
+            echo "::warning::Could not fetch the settings form from the template"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
