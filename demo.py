@@ -26,7 +26,7 @@ import zontijd as z
 OUT_DIR = "site"
 BANNER = ("<div style='background:#fff4d6;color:#5a4300;padding:10px 16px;text-align:center;"
           "font:14px/1.4 system-ui,sans-serif'>Demo with made-up numbers. "
-          "<a href='https://github.com/sunil-babu/zontijd' style='color:inherit'>Make your own ZonTijd</a></div>")
+          "<a href='start/' style='color:inherit'>Make your own ZonTijd</a></div>")
 
 
 def fake_home(today: date, seed: int = 7) -> dict:
