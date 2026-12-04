@@ -222,6 +222,17 @@ def check_cloud() -> tuple[str, str]:
     return mark, f"Online dashboard {cfg.get('url')}: last upload {ago(age)}"
 
 
+def check_live() -> tuple[str, str]:
+    import live
+    cfg = live.load_config()
+    if not cfg:
+        return SKIP, "Locked online page not set up (optional: sh setup_live.sh)"
+    age = live.last_push_age()
+    if age is None:
+        return WARN, f"Locked online page {live.pages_url(cfg['repo'])}: nothing sent yet"
+    return (OK if age < 2 * 3600 else WARN), f"Locked online page {live.pages_url(cfg['repo'])}: last sent {ago(age)}"
+
+
 def repo_slug() -> str:
     try:
         url = subprocess.run(["git", "config", "--get", "remote.origin.url"], capture_output=True, text=True,
@@ -268,7 +279,7 @@ CHECKS = [
     ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
     ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect),
     ("gas", check_gas), ("boiler", check_boiler), ("floor", check_floor), ("prices", check_prices), ("ntfy", check_ntfy),
-    ("dashboard", check_dashboard), ("cloud", check_cloud), ("github", check_github), ("code", check_code),
+    ("dashboard", check_dashboard), ("cloud", check_cloud), ("pages", check_live), ("github", check_github), ("code", check_code),
 ]
 
 
