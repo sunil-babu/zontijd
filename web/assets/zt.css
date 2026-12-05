@@ -65,9 +65,8 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 @media (max-width:760px){
   .nav .wrap{flex-wrap:wrap;gap:6px 10px;min-height:0;padding-top:10px}
   .lang{margin-left:auto}
-  .links{order:3;width:100%;margin:0 calc(-1 * var(--gutter));padding:0 var(--gutter) 8px;overflow-x:auto;scrollbar-width:none;width:calc(100% + 2 * var(--gutter))}
-  .links::-webkit-scrollbar{display:none}
-  .links{gap:0}.links a{font-size:14px;padding:7px 9px}.links a .ico{display:none}
+  .links{order:3;width:100%;margin:0;padding:0 0 8px;flex-wrap:wrap;gap:2px 0}
+  .links a{font-size:14px;padding:6px 9px}.links a .ico{display:none}
   .logo{width:36px;height:36px}.logo .ico{width:21px;height:21px}.brand b{font-size:20px}
 }
 
