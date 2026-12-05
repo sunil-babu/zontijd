@@ -63,7 +63,7 @@
   .steps .n{width:28px;height:28px}
   .side{display:none}
 }
-@media (max-width:520px){.steps button .t{display:none}.steps [aria-current=step] .t{display:inline}.send{padding:20px 16px}.actions .btn{padding:14px 18px}}
+@media (max-width:520px){.steps button .t{display:none}.steps button:not([aria-current=step]){padding:6px}.steps li{flex:none}.steps li:has([aria-current=step]){flex:0 1 auto;min-width:0}.steps [aria-current=step]{overflow:hidden}.steps [aria-current=step] .t{overflow:hidden;text-overflow:ellipsis}.steps [aria-current=step] .t{display:inline}.send{padding:20px 16px}.actions .btn{padding:14px 18px}}
 </style>
 </head>
 <body>
