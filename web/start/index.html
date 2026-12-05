@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zo begin je met ZonTijd</title>
+<meta name="description" content="Elke middag een berichtje met de goedkoopste uren van morgen. Gratis, zonder slimme apparaten.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/zt.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start;padding-bottom:clamp(40px,6vw,72px)}
+.hero h2{font-size:clamp(22px,2.4vw,28px);font-weight:700;margin-bottom:14px}
+.hero p.big{color:var(--ink2);font-size:clamp(16px,1.6vw,19px);line-height:1.7;max-width:56ch}
+.cta{display:flex;flex-wrap:wrap;gap:14px;margin:30px 0 28px}
+.msg{padding:28px 30px 26px}
+.msg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.msg-h h3{display:flex;align-items:center;gap:10px;font-size:20px}
+.msg-h h3 .ico{color:var(--amber);width:22px;height:22px}
+.msg-h>.ico{color:var(--ink2);width:20px;height:20px}
+.weather{display:flex;align-items:center;gap:10px;color:var(--ink2);margin:8px 0 18px}
+.weather .ico{width:20px;height:20px}
+.slots{list-style:none;margin:0;padding:0}
+.slots li{display:grid;grid-template-columns:28px 1fr auto;gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.slots li:last-child{border-bottom:0}
+.slots .ico{width:24px;height:24px}
+.slots b{font-weight:600;font-size:17px;display:block;line-height:1.3}
+.slots small{color:var(--ink2);font-size:14px}
+.slots time{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.avoid{background:var(--coral-soft);color:var(--coral-ink);border-radius:999px;padding:10px 18px;font-size:14.5px;margin-top:10px}
+.need{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.need .ico{color:var(--teal);width:30px;height:30px;stroke-width:1.6;margin-bottom:18px}
+.need h3{font-size:19px;margin-bottom:10px}
+.need p{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.later{margin-top:28px;display:flex;gap:10px;align-items:flex-start;color:var(--ink2);font-size:14.5px}
+.later .ico{color:var(--amber);margin-top:3px}
+.routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+.routes h3{font-size:22px;margin-bottom:12px}
+.routes p{color:var(--ink2);font-size:15.5px;line-height:1.65;margin-bottom:8px}
+.routes ol{color:var(--ink2);font-size:15px;line-height:1.6;padding-left:20px;margin:10px 0 18px}
+.routes ol li+li{margin-top:4px}
+.routes .meta{font-size:13.5px;font-weight:600;color:var(--teal-ink);background:var(--teal-soft);display:inline-block;border-radius:999px;padding:3px 12px;margin-bottom:14px}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.need{grid-template-columns:minmax(0,1fr);gap:28px}.routes{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.msg{padding:22px 18px}.slots li{grid-template-columns:24px 1fr auto;gap:12px}.slots b,.slots time{font-size:16px}.cta .btn{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Zo begin je met ZonTijd" data-title-en="Get started with ZonTijd"></span>
+<header class="nav" data-page="start"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow" data-l="nl">Jouw huis · Jouw beste uren</p><p class="eyebrow" data-l="en">Your home · Your best hours</p>
+  <h1 data-l="nl">Begin met ZonTijd</h1><h1 data-l="en">Get started with ZonTijd</h1>
+  <p class="lead" data-l="nl">Het juiste moment om te wassen, drogen en laden, voor jouw energiecontract.</p>
+  <p class="lead" data-l="en">The right time to wash, dry and charge, for your energy contract.</p>
+</div>
+
+<div class="hero">
+  <div>
+    <h2 data-l="nl">Elke middag een zonnige blik op morgen</h2><h2 data-l="en">A brighter tomorrow, every afternoon</h2>
+    <p class="big" data-l="nl">Elke dag een berichtje met de goedkoopste uren van morgen. Kies je apparaten, voeg zonnepanelen toe als je die hebt, en laat je dag meebewegen met je energie. Je oude wasmachine is prima; je hebt geen slimme apparaten nodig.</p>
+    <p class="big" data-l="en">Get a daily message with tomorrow's cheapest hours. Choose your appliances, add solar panels if you have them, and let your day work around your energy. Your old washing machine is fine; no smart devices needed.</p>
+    <div class="cta">
+      <a class="btn primary" href="../setup/"><span data-l="nl">Stel mijn tips in</span><span data-l="en">Set up my tips</span><i data-i="arrow"></i></a>
+      <a class="btn ghost" href="../check/"><span data-l="nl">Check mijn huis</span><span data-l="en">Check my home</span></a>
+    </div>
+    <ul class="ticks">
+      <li><i data-i="check"></i><span data-l="nl">Gratis dagelijkse tips</span><span data-l="en">Free daily tips</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account nodig</span><span data-l="en">No account needed</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 5 minuten</span><span data-l="en">About 5 minutes</span></li>
+    </ul>
+  </div>
+
+  <article class="card msg" aria-label="Voorbeeldbericht / Example message">
+    <div class="msg-h">
+      <h3><i data-i="sun"></i><span data-l="nl">ZonTijd voor dinsdag</span><span data-l="en">ZonTijd for Tuesday</span></h3>
+      <i data-i="bell"></i>
+    </div>
+    <p class="weather"><i data-i="cloudsun"></i><span data-l="nl">Half bewolkt · 7°C · Voorbeeldbericht</span><span data-l="en">Partly cloudy · 7°C · Example message</span></p>
+    <ul class="slots">
+      <li><i data-i="washer" class="t-amber"></i><span><b data-l="nl">Wasmachine</b><b data-l="en">Washer</b><small data-l="nl">Bespaart ~€0,19</small><small data-l="en">Saves about €0.19</small></span><time>10:00–12:00</time></li>
+      <li><i data-i="dryer" class="t-coral"></i><span><b data-l="nl">Droger</b><b data-l="en">Dryer</b><small data-l="nl">Bespaart ~€0,76</small><small data-l="en">Saves about €0.76</small></span><time>12:00–14:00</time></li>
+      <li><i data-i="car" class="t-teal"></i><span><b data-l="nl">Auto laden</b><b data-l="en">Charge car</b><small data-l="nl">Bespaart ~€3,73</small><small data-l="en">Saves about €3.73</small></span><time>01:00–05:00</time></li>
+    </ul>
+    <p class="avoid" data-l="nl">Liever niet: 17:00 · 18:00 · 19:00</p><p class="avoid" data-l="en">Better not: 17:00 · 18:00 · 19:00</p>
+  </article>
+</div>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Wat heb je nodig?</h2><h2 class="sec" data-l="en">What you'll need</h2>
+  <div class="need">
+    <div><i data-i="phone"></i><h3 data-l="nl">De gratis ntfy-app</h3><h3 data-l="en">The free ntfy app</h3>
+      <p data-l="nl">Op je Android-telefoon of iPhone. Hier komt je dagelijkse bericht binnen.</p><p data-l="en">On your Android phone or iPhone. This is where your daily message arrives.</p></div>
+    <div><i data-i="doc"></i><h3 data-l="nl">Je energiecontract</h3><h3 data-l="en">Your energy contract</h3>
+      <p data-l="nl">Je leverancier en soort contract: dynamisch, dal/piek of vast.</p><p data-l="en">Your supplier and contract type: dynamic, day/night or fixed.</p></div>
+    <div><i data-i="sun"></i><h3 data-l="nl">Je jaarafrekening, als je wilt</h3><h3 data-l="en">Your annual bill, optionally</h3>
+      <p data-l="nl">Stroom, teruglevering en gas per jaar, voor de batterij-check en de "Loont het?"-check. Met zonnepanelen krijg je ook zon-tips.</p>
+      <p data-l="en">Your electricity, feed-in and gas figures for the battery and home improvement checks. With solar panels you also get sunshine tips.</p></div>
+  </div>
+  <p class="later"><i data-i="plug"></i><span data-l="nl">Later: een HomeWizard P1-meter (ongeveer €30) en een oude Android-telefoon geven live meldingen bij zon-overschot en een eigen dashboard. Nog niet kant-en-klaar.</span><span data-l="en">Later: a HomeWizard P1 meter (about €30) and an old Android phone give live alerts when you have spare solar power, plus your own dashboard. Not ready-made yet.</span></p>
+</section>
+
+<section class="band">
+  <div class="routes">
+    <div>
+      <h3 data-l="nl">Iemand regelt het voor me</h3><h3 data-l="en">Someone sets it up for me</h3>
+      <span class="meta" data-l="nl">5 minuten · geen account</span><span class="meta" data-l="en">5 minutes · no account</span>
+      <p data-l="nl">Vul de vragenlijst in, kopieer je code en stuur die naar wie je uitnodigde. Abonneer je in ntfy op je eigen onderwerp.</p>
+      <p data-l="en">Fill in the questionnaire, copy your code and send it to the person who invited you. Subscribe to your private topic in ntfy.</p>
+      <p class="hint" data-l="nl">Vanaf de volgende middag (rond 14:30) krijg je elke dag je bericht.</p><p class="hint" data-l="en">From the next afternoon (around 14:30) your message arrives every day.</p>
+      <p style="margin-top:16px"><a class="textlink" href="../setup/"><span data-l="nl">Open de vragenlijst</span><span data-l="en">Open questionnaire</span><i data-i="arrow"></i></a></p>
+    </div>
+    <div>
+      <h3 data-l="nl">Ik regel het zelf</h3><h3 data-l="en">I'll manage it myself</h3>
+      <span class="meta" data-l="nl">15 minuten · gratis GitHub-account</span><span class="meta" data-l="en">15 minutes · free GitHub account</span>
+      <p data-l="nl">Maak een privé-kopie van de ZonTijd-template, vul je instellingen in en start de dagelijkse workflow om je eerste bericht te testen.</p>
+      <p data-l="en">Create a private copy of the ZonTijd template, enter your settings, and run the daily workflow to test your first message.</p>
+      <ol data-l="nl"><li>Kies op de template <b>Use this template → Create a new repository</b>, op <b>Private</b>.</li><li>Vul de vragenlijst in en kies <b>Mijn eigen GitHub-kopie</b>.</li><li>Test: <b>Actions → ZonTijd daily → Run workflow</b>.</li></ol>
+      <ol data-l="en"><li>On the template choose <b>Use this template → Create a new repository</b>, set to <b>Private</b>.</li><li>Fill in the questionnaire and pick <b>My own GitHub copy</b>.</li><li>Test: <b>Actions → ZonTijd daily → Run workflow</b>.</li></ol>
+      <p><a class="textlink" href="https://github.com/sunil-babu/zontijd-template" data-l="nl"><span>Open de template</span><i data-i="open"></i></a><a class="textlink" href="https://github.com/sunil-babu/zontijd-template/blob/main/README.en.md" data-l="en"><span>Open the template</span><i data-i="open"></i></a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
+  <div class="faq" data-l="nl">
+    <div>
+      <details><summary>Werkt het met een vast contract?</summary><p>Ja. Met dal/piek of een vaste prijs krijg je ook tips, en de check vertelt of dynamisch voor jou loont. Stap je later over, dan schakelt ZonTijd vanzelf om.</p></details>
+      <details><summary>Zet het mijn apparaten aan?</summary><p>Nee, ZonTijd zegt alleen wanneer. Jij drukt op de knop van de wasmachine. Met een uitgestelde start kan het ook 's nachts.</p></details>
+      <details><summary>Wat kost het?</summary><p>Niets. Het draait op de gratis versie van GitHub, en ntfy is gratis.</p></details>
+    </div>
+    <div>
+      <details><summary>Wat deel ik?</summary><p>Alleen je ongeveer-locatie (voor zon en weer), je leverancier en je contract. Geen meterstanden, geen adres. Het ntfy-onderwerp is je sleutel: wie het kent kan je berichten lezen, dus deel het met niemand anders.</p></details>
+      <details><summary>Hoe stop ik?</summary><p>Laat het weten aan wie het voor je regelt, of verwijder je eigen kopie op GitHub. Zeg daarna je onderwerp op in ntfy.</p></details>
+      <details><summary>Ik heb een idee of vraag</summary><p>Graag! Gebruik <button type="button" class="textlink" data-feedback style="border:0;background:none;padding:0;font:inherit;cursor:pointer;text-decoration:underline">Feedback sturen</button> onderaan elke pagina.</p></details>
+    </div>
+  </div>
+  <div class="faq" data-l="en">
+    <div>
+      <details><summary>Does it work with a fixed contract?</summary><p>Yes. With day/night or a fixed price you still get tips, and the check tells you whether dynamic would pay off. If you switch later, ZonTijd switches with you.</p></details>
+      <details><summary>Does it switch my appliances on?</summary><p>No, ZonTijd only tells you when. You press the button on the washing machine. A delayed start lets it run at night too.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. It runs on GitHub's free plan, and ntfy is free.</p></details>
+    </div>
+    <div>
+      <details><summary>What do I share?</summary><p>Only your rough location (for sun and weather), your supplier and your contract. No meter readings, no address. The ntfy topic is your key: anyone who knows it can read your messages, so share it with no one else.</p></details>
+      <details><summary>How do I stop?</summary><p>Tell whoever set it up for you, or delete your own copy on GitHub. Then unsubscribe from your topic in ntfy.</p></details>
+      <details><summary>I have an idea or question</summary><p>Lovely! Use <button type="button" class="textlink" data-feedback style="border:0;background:none;padding:0;font:inherit;cursor:pointer;text-decoration:underline">Send feedback</button> at the bottom of every page.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"></footer>
+<script src="../assets/zt.js"></script>
+</body>
+</html>

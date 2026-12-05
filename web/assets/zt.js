@@ -1,0 +1,153 @@
+/* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
+   Pages mark the top bar with <header class="nav" data-page="start|setup|check|insights"></header>
+   and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
+(function () {
+  "use strict";
+  // Feedback lands in the owner's ntfy app (a separate topic from the daily messages).
+  var FEEDBACK_TOPIC = "zontijd-feedback-7f3k9q2m";
+
+  var P = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    ext: '<path d="M7 17 17 7M8 7h9v9"/>',
+    open: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    bell: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>',
+    cloudsun: '<path d="M8 3.5v1.2M3.7 5.2l.9.9M2 9.5h1.2M12.3 5.2l-.9.9"/><path d="M5.6 11.7A3.5 3.5 0 0 1 11.5 8"/><path d="M17 20H8.5a3.5 3.5 0 1 1 .9-6.9A5 5 0 0 1 19 14.5 2.75 2.75 0 0 1 17 20z"/>',
+    washer: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><circle cx="12" cy="13" r="4.5"/><path d="M7.5 6.5h.01M10 6.5h.01"/><path d="M10 14.2c1-.9 2.9-.9 4 0"/>',
+    dryer: '<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h16a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2 2 0 1 1-2 2"/>',
+    dish: '<path d="M4 3v7a2 2 0 0 0 4 0V3M6 3v18M14 3v18M14 3c3 0 4 2.5 4 6s-1 4-4 4"/>',
+    car: '<path d="M5 16H3.5a1 1 0 0 1-1-1v-3.2a2 2 0 0 1 .6-1.4L6 7.5A3 3 0 0 1 8.1 6.6h6.3a3 3 0 0 1 2.3 1.1L19 10.5l2 .7a1.5 1.5 0 0 1 1 1.4V15a1 1 0 0 1-1 1h-1.5"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M9.5 16.5h5"/>',
+    flame: '<path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8-1 1.5-1.5 2.5-3 3-.5-2-1-4-3-6.5C8 7 6 10 6 15a6 6 0 0 0 6 6z"/><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.6 1.2-2.4 2.5-4 1.3 1.6 2.5 2.4 2.5 4A2.5 2.5 0 0 1 12 21z"/>',
+    phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h1"/>',
+    shield: '<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+    copy: '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',
+    home: '<path d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/>',
+    battery: '<rect x="2.5" y="7" width="16" height="10" rx="2"/><path d="M21.5 10.5v3M10.5 9.5 8.5 12h4l-2 2.5"/>',
+    trend: '<path d="m3 7 6.5 6.5 4-4L21 17"/><path d="M15 17h6v-6"/>',
+    trenddown: '<path d="m3 8 5 5 3-3 5 5"/><path d="M12 15h4v-4"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    chat: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    euro: '<path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/>',
+    bolt: '<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/>',
+    plug: '<path d="M9 2.5v5M15 2.5v5M6 7.5h12v4a6 6 0 0 1-12 0zM12 17.5v4"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="ico' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || "") + "</svg>";
+  }
+  function paintIcons(root) {
+    (root || document).querySelectorAll("i[data-i]").forEach(function (el) {
+      el.outerHTML = icon(el.dataset.i, el.className);
+    });
+  }
+
+  var h = document.documentElement, base = h.dataset.base || "../";
+  var LANG = (navigator.language || "nl").toLowerCase().indexOf("nl") === 0 ? "nl" : "en";
+  try { LANG = localStorage.getItem("zt-lang") || LANG; } catch (e) {}
+  var q = location.search.match(/[?&]lang=(nl|en)/); if (q) LANG = q[1];
+  var hooks = [];
+  var T = function (nl, en) { return LANG === "en" ? en : nl; };
+  var L = function (nl, en) { return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
+
+  function nav(page) {
+    var items = [
+      ["insights", "", "Inzichten", "Insights"],
+      ["start", "start/", "Zo begin je", "Get started"],
+      ["setup", "setup/", "Vragenlijst", "Questionnaire"],
+      ["check", "check/", "Loont het?", "Home check"]
+    ];
+    return '<div class="wrap"><a class="brand" href="' + base + 'start/"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b>" +
+      "<small>" + L("Een zonnige energiedag", "A brighter energy day") + "</small></a>" +
+      '<nav class="links" aria-label="Menu">' + items.map(function (it) {
+        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + ">" + L(it[2], it[3]) +
+          (it[0] === "check" ? icon("ext") : "") + "</a>";
+      }).join("") + "</nav>" +
+      '<div class="lang" role="group" aria-label="Taal / Language"><button type="button" data-setlang="nl">NL</button>' +
+      '<button type="button" data-setlang="en">EN</button></div></div>';
+  }
+
+  function footer() {
+    return '<div class="wrap"><span>' + L("ZonTijd · Onafhankelijke inzichten in je energie", "ZonTijd · Independent home energy insights") + "</span>" +
+      '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
+      "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
+      '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
+        "Deze website bewaart niets: je antwoorden blijven in je eigen browser. Laat je ZonTijd door iemand regelen, dan staat alleen je code (ongeveer-locatie, contract, apparaten en je ntfy-onderwerp) in zijn of haar privé-kopie, nooit in de openbare code. Stoppen: laat het weten, of verwijder je eigen kopie, en zeg je ntfy-onderwerp op.",
+        "This website stores nothing: your answers stay in your own browser. If someone runs ZonTijd for you, only your code (rough location, contract, appliances and your ntfy topic) is kept in their private copy, never in the public code. To stop: tell them, or delete your own copy, and unsubscribe from your ntfy topic.") +
+      "</p></div>";
+  }
+
+  function feedbackDialog() {
+    var d = document.createElement("dialog");
+    d.className = "fb";
+    d.innerHTML = '<form method="dialog"><button class="x" value="cancel" aria-label="Close">' + icon("x") + "</button>" +
+      "<h3>" + L("Feedback sturen", "Send feedback") + "</h3>" +
+      '<p class="hint">' + L("Wat kan beter, wat mis je, wat klopt niet? Dit komt direct bij de maker van ZonTijd aan.", "What could be better, what is missing, what looks wrong? This goes straight to the maker of ZonTijd.") + "</p>" +
+      '<label class="f">' + L("Je bericht", "Your message") + '<textarea class="in" name="msg" required maxlength="2000"></textarea></label>' +
+      '<label class="f">' + L("Je naam (optioneel)", "Your name (optional)") + '<input class="in" name="who" maxlength="60" autocomplete="given-name"></label>' +
+      '<p class="hint" data-fbstate></p>' +
+      '<div class="row"><button class="btn ghost sm" value="cancel" formnovalidate>' + L("Annuleren", "Cancel") + "</button>" +
+      '<button class="btn primary sm" value="send">' + L("Versturen", "Send") + icon("arrow") + "</button></div></form>";
+    document.body.appendChild(d);
+    var form = d.querySelector("form"), state = d.querySelector("[data-fbstate]");
+    form.addEventListener("submit", function (ev) {
+      if (ev.submitter && ev.submitter.value !== "send") return;
+      ev.preventDefault();
+      var msg = form.msg.value.trim(); if (!msg) return;
+      var who = form.who.value.trim();
+      var btn = ev.submitter; btn.disabled = true; state.textContent = T("Versturen…", "Sending…");
+      fetch("https://ntfy.sh/", {
+        method: "POST",
+        body: JSON.stringify({ topic: FEEDBACK_TOPIC, title: "ZonTijd feedback" + (who ? " from " + who : ""),
+          message: msg + "\n\n(" + location.pathname + ", " + LANG + ")", tags: ["speech_balloon"] })
+      }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        state.textContent = T("Bedankt! Je bericht is verstuurd.", "Thank you! Your message was sent.");
+        form.msg.value = "";
+        setTimeout(function () { d.close(); state.textContent = ""; }, 1600);
+      }).catch(function () {
+        state.textContent = T("Dat lukte niet. Probeer het later nog eens.", "That didn't work. Please try again later.");
+      }).then(function () { btn.disabled = false; });
+    });
+    return d;
+  }
+
+  function setLang(l) {
+    LANG = l; h.classList.remove("nl", "en"); h.classList.add(l); h.lang = l;
+    document.querySelectorAll("[data-setlang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setlang === l)); });
+    document.querySelectorAll("option[data-nl]").forEach(function (o) { o.textContent = o.dataset[l]; });
+    document.querySelectorAll("[data-ph-nl]").forEach(function (o) { o.placeholder = o.dataset["ph" + (l === "en" ? "En" : "Nl")]; });
+    document.querySelectorAll("[data-title-nl]").forEach(function (o) { document.title = o.dataset["title" + (l === "en" ? "En" : "Nl")]; });
+    try { localStorage.setItem("zt-lang", l); } catch (e) {}
+    hooks.forEach(function (f) { f(l); });
+  }
+
+  var dlg = null, ready = false;
+  function init() {
+    var n = document.querySelector("header.nav[data-page]");
+    if (n) n.innerHTML = nav(n.dataset.page);
+    var f = document.querySelector("footer.foot");
+    if (f && !f.children.length) f.innerHTML = footer();
+    paintIcons();
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-setlang]"); if (b) setLang(b.dataset.setlang);
+      var fb = e.target.closest("[data-feedback]");
+      if (fb) { dlg = dlg || feedbackDialog(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+    });
+    setLang(LANG);
+    ready = true;
+    // Other pages (like the sample dashboard) link here with #feedback to open the form.
+    if (location.hash === "#feedback") { dlg = feedbackDialog(); if (dlg.showModal) dlg.showModal(); }
+  }
+
+  window.ZT = {
+    icon: icon, paintIcons: paintIcons, T: function (nl, en) { return T(nl, en); },
+    lang: function () { return LANG; }, setLang: setLang,
+    onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
