@@ -1,0 +1,35 @@
+{
+ "checked": "dec 2026",
+ "note": {
+  "nl": "Voorbeelden van gangbare merken en types, geen aanbeveling en geen betaalde vermelding. Prijzen verschillen per huis en installateur: vraag altijd 2 of 3 offertes.",
+  "en": "Examples of common brands and types, not a recommendation and not paid for. Prices differ per home and installer: always get 2 or 3 quotes."
+ },
+ "hybrid": [
+  {"name": "Remeha Elga Ace", "nl": "werkt met (bijna) elke cv-ketel, stil", "en": "works with (almost) any boiler, quiet"},
+  {"name": "Intergas Xtend", "nl": "compact, vaak samen met een Intergas-ketel", "en": "compact, often paired with an Intergas boiler"},
+  {"name": "Bosch/Nefit Compress Hybrid", "nl": "breed verkrijgbaar", "en": "widely available"},
+  {"name": "Itho Daalderop HP Cube / HP Climate", "nl": "ook als ventilatie-warmtepomp", "en": "also as a ventilation heat pump"}
+ ],
+ "allelectric": [
+  {"name": "Daikin Altherma 3", "nl": "lucht-water, veel modellen", "en": "air-to-water, many sizes"},
+  {"name": "Vaillant aroTHERM plus", "nl": "natuurlijk koudemiddel (R290)", "en": "natural refrigerant (R290)"},
+  {"name": "Mitsubishi Ecodan", "nl": "lucht-water, ook voor oudere huizen", "en": "air-to-water, also for older homes"},
+  {"name": "Panasonic Aquarea", "nl": "lucht-water, goede prijs", "en": "air-to-water, keenly priced"}
+ ],
+ "solar": [
+  {"name": "Panelen: Aiko, LONGi, Jinko, DMEGC", "nl": "full black of glas-glas, rond 430–460 Wp per paneel", "en": "full black or glass-glass, about 430–460 Wp per panel"},
+  {"name": "Micro-omvormers: Enphase, APsystems", "nl": "bij schaduw of daken in meerdere richtingen", "en": "for shade or roofs facing several ways"},
+  {"name": "String-omvormer: SolarEdge, GoodWe, Growatt", "nl": "voordeliger bij één vlak dak zonder schaduw", "en": "cheaper for one roof face without shade"}
+ ],
+ "boiler": [
+  {"name": "Remeha Tzerra Ace", "nl": "kan later een hybride warmtepomp aansturen", "en": "can later run a hybrid heat pump"},
+  {"name": "Intergas Xtreme", "nl": "zuinig op warm water", "en": "efficient for hot water"},
+  {"name": "Vaillant ecoTEC plus / Bosch Condens", "nl": "breed verkrijgbaar", "en": "widely available"}
+ ],
+ "insulation": [
+  {"name": "roof", "nl": "Dak: isolatieplaten (PIR) aan de binnenkant, min. Rd 3,5 voor subsidie", "en": "Roof: insulation boards (PIR) on the inside, at least Rd 3.5 for subsidy"},
+  {"name": "wall", "nl": "Spouwmuur: spouw vullen met parels of vlokken, vaak in één dag klaar", "en": "Cavity wall: filled with beads or flakes, often done in a day"},
+  {"name": "floor", "nl": "Vloer: PUR-schuim of folie vanuit de kruipruimte", "en": "Floor: PUR foam or foil from the crawl space"},
+  {"name": "glass", "nl": "Glas: HR++ of triple glas in bestaande kozijnen", "en": "Glass: HR++ or triple glazing in existing frames"}
+ ]
+}

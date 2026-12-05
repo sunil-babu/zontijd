@@ -61,6 +61,12 @@ jobs:
           else
             echo "::warning::Could not fetch the settings form from the template"
           fi
+      # /check/: the "Is it worth it?" check. Runs in the browser (calc.js); data.json holds the
+      # subsidy table and costs from loonhet.py and the battery list from battery.py.
+      - name: Is it worth it? check
+        run: |
+          python web/check_data.py site/check/data.json
+          cp web/check/index.html web/check/calc.js web/check/brands.json site/check/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
