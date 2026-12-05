@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gratis of Plus · ZonTijd</title>
+<meta name="description" content="ZonTijd blijft gratis voor tips en de check. Plus (gepland, €2–4 per maand) doet het werk voor je en laat elke maand zien wat het opleverde. Reken uit of het voor jou loont.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/zt.css">
+<style>
+:root{--s-free:#e6a51f;--s-plus:#0f9a90}
+@media (prefers-color-scheme:dark){:root{--s-free:#c0851c;--s-plus:#2bb3a7}}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+.plan{padding:clamp(24px,3vw,34px);display:flex;flex-direction:column}
+.plan .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.plan h3{font-size:24px}
+.plan .price{font-size:clamp(34px,4vw,44px);font-weight:800;letter-spacing:-.03em;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.plan .price small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:4px}
+.plan .for{color:var(--ink2);font-size:15.5px;margin-bottom:20px}
+.plan ul{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-direction:column;gap:14px;flex:1}
+.plan li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:15.5px;line-height:1.5}
+.plan li .ico{width:20px;height:20px;margin-top:2px;color:var(--teal);stroke-width:2.2}
+.plan li b{font-weight:700}
+.plan li span{color:var(--ink2)}
+.plan.plus{border:2px solid color-mix(in srgb,var(--teal) 45%,transparent)}
+.plan .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.est{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:clamp(28px,4vw,56px);align-items:start}
+.est form{display:flex;flex-direction:column;gap:18px}
+.est .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.est .from{font-size:13.5px}
+.hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.hero-n .k{color:var(--ink2);font-size:14.5px}
+.hero-n .v{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}
+.hero-n .v small{font-size:14px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:3px}
+.hero-n .s{color:var(--ink2);font-size:13.5px;margin-top:2px}
+.verdict{border-radius:var(--r-sm);padding:16px 20px;font-size:15.5px;line-height:1.55;margin-bottom:22px}
+.verdict.yes{background:var(--teal-soft)}.verdict.no{background:var(--amber-soft)}
+.verdict b{font-weight:700}
+.chart{padding:22px 22px 16px}
+.chart .t{font-weight:700;font-size:17px}
+.chart .sub{color:var(--ink2);font-size:14px;margin:2px 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink2);font-size:13.5px;margin-bottom:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.fee{height:0;width:16px;border-top:2px dashed var(--ink2);border-radius:0;vertical-align:3px}
+.plot{position:relative}
+.plot svg{width:100%;display:block;overflow:visible}
+.plot .gl{stroke:var(--line);stroke-width:1}
+.plot .yl,.plot .xl{fill:var(--ink2);font-size:12px;font-family:var(--font)}
+.plot .fee{stroke:var(--ink2);stroke-width:2;stroke-dasharray:6 5}
+.plot .feel{fill:var(--ink);font-size:12px;font-weight:600;font-family:var(--font)}
+.plot .bf{fill:var(--s-free)}.plot .bp{fill:var(--s-plus)}
+.plot .hit{fill:transparent;cursor:default}
+.plot .hit:hover{fill:var(--ink);fill-opacity:.05}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:var(--navy-ink);padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.45;display:none;z-index:30;max-width:240px;box-shadow:var(--shadow)}
+details.tbl{margin-top:12px;font-size:14.5px}
+details.tbl summary{cursor:pointer;font-weight:600}
+details.tbl table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+details.tbl th,details.tbl td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+details.tbl th:first-child,details.tbl td:first-child{text-align:left}
+details.tbl th{color:var(--ink2);font-weight:500}
+.receipt{max-width:420px;padding:26px 28px;font-variant-numeric:tabular-nums}
+.receipt .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.receipt .rh h3{display:flex;gap:10px;align-items:center;font-size:18px}
+.receipt .rh h3 .ico{color:var(--amber);width:22px;height:22px}
+.receipt ul{list-style:none;margin:16px 0 0;padding:0}
+.receipt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.receipt li span{color:var(--ink2)}
+.receipt li.tot{border-bottom:0;font-weight:700;font-size:17px;padding-top:14px}
+.receipt li.tot span{color:var(--ink)}
+.receipt li.fee span,.receipt li.fee b{color:var(--ink2);font-weight:500}
+.receipt li.net{border-top:2px solid var(--line);border-bottom:0;font-weight:800;font-size:19px}
+.receipt li.net span{color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.rgrid p{color:var(--ink2);font-size:16px;line-height:1.7;max-width:52ch}
+.rgrid p+p{margin-top:14px}
+.head .badge{white-space:normal;line-height:1.4}
+@media (max-width:980px){.est{grid-template-columns:minmax(0,1fr)}.rgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.plans{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:18px 12px 14px}.receipt{padding:22px 18px}.plan .cta .btn{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Gratis of Plus · ZonTijd" data-title-en="Free or Plus · ZonTijd"></span>
+<header class="nav" data-page="plus"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow" data-l="nl">Gratis · Plus (gepland)</p><p class="eyebrow" data-l="en">Free · Plus (planned)</p>
+  <h1 data-l="nl">Alleen betalen als het je meer oplevert</h1><h1 data-l="en">Only pay if it earns you more</h1>
+  <div class="head-row">
+    <p class="lead" data-l="nl">De tips en de check blijven gratis. Plus doet het werk voor je, zonder gedoe met instellen, en laat elke maand zien wat het je opleverde.</p>
+    <p class="lead" data-l="en">The tips and the home check stay free. Plus does the work for you, with no fiddly setup, and shows each month what it earned you.</p>
+    <span class="badge maybe"><i data-i="info"></i><span data-l="nl">Plus is nog niet te koop · nu alles gratis voor vrienden</span><span data-l="en">Plus is not for sale yet · everything free for friends now</span></span>
+  </div>
+</div>
+
+<div class="plans">
+  <article class="card plan">
+    <div class="top"><h3 data-l="nl">Gratis</h3><h3 data-l="en">Free</h3><span class="badge yes"><i data-i="check"></i><span data-l="nl">Nu beschikbaar</span><span data-l="en">Available now</span></span></div>
+    <p class="price">€0</p>
+    <p class="for" data-l="nl">Voor iedereen die zelf op de knop drukt.</p><p class="for" data-l="en">For anyone happy to press the button themselves.</p>
+    <ul>
+      <li><i data-i="bell"></i><div><b data-l="nl">Dagelijkse tijd-tips.</b><b data-l="en">Daily timing tips.</b> <span data-l="nl">Elke middag de goedkoopste uren van morgen om te wassen, drogen en laden.</span><span data-l="en">Every afternoon, tomorrow's cheapest hours to wash, dry and charge.</span></div></li>
+      <li><i data-i="home"></i><div><b data-l="nl">De "Loont het?"-check.</b><b data-l="en">The "Is it worth it?" check.</b> <span data-l="nl">Batterij, warmtepomp, isolatie, zonnepanelen en dynamisch of vast, met subsidie.</span><span data-l="en">Battery, heat pump, insulation, solar and dynamic or fixed, with subsidies.</span></div></li>
+      <li><i data-i="shield"></i><div><b data-l="nl">Geen account.</b><b data-l="en">No account.</b> <span data-l="nl">Je antwoorden blijven in je eigen browser.</span><span data-l="en">Your answers stay in your own browser.</span></div></li>
+    </ul>
+    <div class="cta"><a class="btn ghost sm" href="../start/"><span data-l="nl">Begin gratis</span><span data-l="en">Start free</span><i data-i="arrow"></i></a></div>
+  </article>
+
+  <article class="card plan plus">
+    <div class="top"><h3>Plus</h3><span class="badge maybe"><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span></div>
+    <p class="price">€2–4<small data-l="nl">per maand</small><small data-l="en">a month</small></p>
+    <p class="for" data-l="nl">Voor wie wil dat het gewoon gebeurt, en wil zien wat het oplevert.</p><p class="for" data-l="en">For people who want it to just happen, and want to see what it earns.</p>
+    <ul>
+      <li><i data-i="wrench"></i><div><b data-l="nl">Niets instellen.</b><b data-l="en">No setup.</b> <span data-l="nl">Eén keer inloggen bij je leverancier, laadpaal en meter, en het werkt. Geen GitHub, geen oude telefoon.</span><span data-l="en">Sign in once to your supplier, charger and meter and it works. No GitHub, no old phone.</span></div></li>
+      <li><i data-i="plug"></i><div><b data-l="nl">Het gebeurt vanzelf.</b><b data-l="en">It just happens.</b> <span data-l="nl">De auto, de slimme vaatwasser of een slimme stekker start op het goedkoopste uur. Geen bericht dat je vergeet.</span><span data-l="en">The car, a smart dishwasher or a smart plug starts at the cheapest hour. No message to forget.</span></div></li>
+      <li><i data-i="euro"></i><div><b data-l="nl">Een maandbon.</b><b data-l="en">A monthly receipt.</b> <span data-l="nl">"ZonTijd bespaarde je deze maand €14,20." Met echte prijzen, zodat je ziet of het loont.</span><span data-l="en">"ZonTijd saved you €14.20 this month." With real prices, so you can see if it pays.</span></div></li>
+      <li><i data-i="bell"></i><div><b data-l="nl">Waakhond voor 2027.</b><b data-l="en">2027 watchdog.</b> <span data-l="nl">Een seintje als salderen stopt, je nieuwe contract tegenvalt of een batterij gaat lonen.</span><span data-l="en">A heads-up when net metering ends, your new contract is a bad deal, or a battery starts to pay off.</span></div></li>
+      <li><i data-i="trend"></i><div><b data-l="nl">Live en altijd bijgewerkt.</b><b data-l="en">Live and kept up to date.</b> <span data-l="nl">Je eigen dashboard, melding bij zon-over, en tarieven en subsidies die wij voor je bijhouden.</span><span data-l="en">Your own dashboard, alerts when the sun is spare, and tariffs and subsidies we keep current for you.</span></div></li>
+    </ul>
+    <div class="cta">
+      <button type="button" class="btn primary sm" data-feedback><span data-l="nl">Laat weten dat je interesse hebt</span><span data-l="en">Tell us you're interested</span><i data-i="arrow"></i></button>
+      <span class="hint" data-l="nl">Geen betaling, geen account.</span><span class="hint" data-l="en">No payment, no account.</span>
+    </div>
+  </article>
+</div>
+
+<section class="band" style="margin-top:clamp(40px,5vw,64px)" id="reken">
+  <h2 class="sec" data-l="nl">Wat levert het jou per maand op?</h2><h2 class="sec" data-l="en">What would it earn you each month?</h2>
+  <div class="est">
+    <form id="form" autocomplete="off" onsubmit="return false">
+      <p class="hint from" id="from" hidden></p>
+      <label class="f"><span data-l="nl">Soort contract</span><span data-l="en">Contract type</span>
+        <select class="in" id="ctype">
+          <option value="dynamic" data-nl="Dynamisch (prijs per uur)" data-en="Dynamic (hourly price)">Dynamisch (prijs per uur)</option>
+          <option value="dayNight" data-nl="Dal en piek" data-en="Day/night" selected>Dal en piek</option>
+          <option value="fixed" data-nl="Eén vaste prijs" data-en="One fixed price">Eén vaste prijs</option>
+        </select></label>
+      <div class="grid2">
+        <label class="f"><span data-l="nl">Zonnepanelen (kWp)</span><span data-l="en">Solar panels (kWp)</span><input class="in" id="solarKwp" type="number" min="0" step="0.1" value="4"><small data-l="nl">0 als je geen panelen hebt</small><small data-l="en">0 if you have none</small></label>
+        <label class="f"><span data-l="nl">Elektrische auto (km/jaar)</span><span data-l="en">Electric car (km/year)</span><input class="in" id="evKm" type="number" min="0" step="1000" value="12000"><small data-l="nl">0 zonder auto</small><small data-l="en">0 without a car</small></label>
+      </div>
+      <div>
+        <p style="font-weight:500;margin-bottom:8px" data-l="nl">Keer per week</p><p style="font-weight:500;margin-bottom:8px" data-l="en">Times a week</p>
+        <div class="grid3">
+          <label class="f"><span data-l="nl">Wassen</span><span data-l="en">Washer</span><input class="in" id="washer" type="number" min="0" max="21" value="4"></label>
+          <label class="f"><span data-l="nl">Drogen</span><span data-l="en">Dryer</span><input class="in" id="dryer" type="number" min="0" max="21" value="3"></label>
+          <label class="f"><span data-l="nl">Vaatwasser</span><span data-l="en">Dishwasher</span><input class="in" id="dish" type="number" min="0" max="21" value="5"></label>
+        </div>
+      </div>
+      <label class="opt"><input type="checkbox" id="smartDish"><span data-l="nl">Mijn vaatwasser is slim (Home Connect, op afstand starten)</span><span data-l="en">My dishwasher is smart (Home Connect, remote start)</span></label>
+      <details class="more">
+        <summary><span data-l="nl">Je jaarafrekening en tarieven</span><span data-l="en">Your annual bill and rates</span></summary>
+        <div class="grid2" style="margin-top:16px">
+          <label class="f"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Electricity from the grid (kWh)</span><input class="in" id="importKwh" type="number" min="0" value="3200"></label>
+          <label class="f"><span data-l="nl">Teruggeleverd (kWh)</span><span data-l="en">Sent back (kWh)</span><input class="in" id="exportKwh" type="number" min="0" value="2100"></label>
+          <label class="f" data-c="fixed"><span data-l="nl">Prijs (€/kWh)</span><span data-l="en">Price (€/kWh)</span><input class="in" id="fixedPrice" type="number" step="0.001" value="0.27"></label>
+          <label class="f" data-c="dayNight"><span data-l="nl">Daltarief (€/kWh)</span><span data-l="en">Off-peak (€/kWh)</span><input class="in" id="lowPrice" type="number" step="0.001" value="0.21"></label>
+          <label class="f" data-c="dayNight"><span data-l="nl">Normaal tarief (€/kWh)</span><span data-l="en">Normal rate (€/kWh)</span><input class="in" id="highPrice" type="number" step="0.001" value="0.27"></label>
+          <label class="f" data-c="fixed dayNight"><span data-l="nl">Terugleververgoeding 2027 (€/kWh)</span><span data-l="en">Feed-in payment 2027 (€/kWh)</span><input class="in" id="exportPrice" type="number" step="0.001" value="0.03"></label>
+          <label class="f" data-c="dynamic"><span data-l="nl">Inkoopvergoeding (€/kWh, excl. btw)</span><span data-l="en">Purchase markup (€/kWh, excl. VAT)</span><input class="in" id="markup" type="number" step="0.001" value="0.016"></label>
+        </div>
+      </details>
+    </form>
+
+    <div id="out" aria-live="polite">
+      <div class="hero-n" id="nums"></div>
+      <div class="verdict" id="verdict"></div>
+      <figure class="card chart" style="margin:0">
+        <div class="t" data-l="nl">Besparing per maand</div><div class="t" data-l="en">Savings per month</div>
+        <div class="sub" data-l="nl">Schatting in euro's, met de regels van 2027 (zonder salderen)</div><div class="sub" data-l="en">Estimate in euros, under 2027 rules (no net metering)</div>
+        <div class="legend"><span><i style="background:var(--s-free)"></i><span data-l="nl">Gratis tips</span><span data-l="en">Free tips</span></span><span><i style="background:var(--s-plus)"></i>Plus</span><span><i class="fee"></i><span data-l="nl">Wat Plus kost (€3)</span><span data-l="en">What Plus costs (€3)</span></span></div>
+        <div class="plot" id="plot"></div>
+        <details class="tbl"><summary><span data-l="nl">Bekijk als tabel</span><span data-l="en">View as table</span></summary><div id="table"></div></details>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="rgrid">
+    <article class="card receipt" aria-label="Voorbeeld maandbon / Example monthly receipt" id="receipt"></article>
+    <div>
+      <h2 class="sec" data-l="nl">Elke maand zwart op wit</h2><h2 class="sec" data-l="en">Every month in black and white</h2>
+      <p data-l="nl">Met Plus krijg je aan het eind van elke maand een bon: wat de auto, de was en de vaatwasser je opleverden, met de echte uurprijzen. Daaronder wat Plus kostte.</p>
+      <p data-l="en">With Plus you get a receipt at the end of every month: what the car, the laundry and the dishwasher earned you, using real hourly prices. Below it, what Plus cost.</p>
+      <p data-l="nl">Levert Plus je minder op dan het kost? Dan zie je dat meteen, en zeggen we het je ook eerlijk.</p>
+      <p data-l="en">Does Plus earn you less than it costs? You'll see that straight away, and we'll tell you so honestly.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
+  <div class="faq" data-l="nl">
+    <div>
+      <details><summary>Waarom betalen als de tips gratis zijn?</summary><p>De tips zeggen wanneer; jij moet het nog doen. De meeste mensen doen dat niet elke dag. Plus zet de auto en slimme apparaten zelf op het goede uur, en je hoeft niets in te stellen. Daar zit het verschil in de grafiek.</p></details>
+      <details><summary>Hoe kloppen deze bedragen?</summary><p>Het zijn schattingen met een gemiddeld jaar en typische uurprijzen, net als de "Loont het?"-check. We rekenen dat je met gratis tips 4 van de 10 keer op het goede uur draait, en met Plus 9 van de 10 keer voor de auto en een slimme vaatwasser (6 van de 10 voor de rest). Echte prijzen schommelen meer, dus het kan meer of minder zijn.</p></details>
+      <details><summary>Wanneer komt Plus?</summary><p>Nog niet. We testen ZonTijd nu gratis met vrienden en kijken eerst wat het hen echt bespaart. Zeg het via de knop als je interesse hebt.</p></details>
+    </div>
+    <div>
+      <details><summary>Wat als ik geen auto of dynamisch contract heb?</summary><p>Dan levert Plus vaak weinig op. Met een vast contract en geen zonnepanelen bespaar je met verschuiven niets; dan is gratis genoeg. De rekenhulp hierboven zegt het eerlijk.</p></details>
+      <details><summary>Kan ik stoppen?</summary><p>Zodra Plus er is: per maand opzegbaar. De gratis tips en de check blijven altijd gratis.</p></details>
+      <details><summary>Verdient ZonTijd aan leveranciers?</summary><p>Nee. ZonTijd verkoopt geen stroom, batterijen of warmtepompen en krijgt geen geld van merken.</p></details>
+    </div>
+  </div>
+  <div class="faq" data-l="en">
+    <div>
+      <details><summary>Why pay if the tips are free?</summary><p>The tips tell you when; you still have to do it. Most people don't, every day. Plus sets the car and smart appliances to the right hour itself, with nothing to set up. That is the gap in the chart.</p></details>
+      <details><summary>How accurate are these amounts?</summary><p>They are estimates using an average year and typical hourly prices, like the "Is it worth it?" check. We assume that with free tips you run at the right hour 4 times out of 10, and with Plus 9 out of 10 for the car and a smart dishwasher (6 out of 10 for the rest). Real prices swing more, so it can be more or less.</p></details>
+      <details><summary>When is Plus coming?</summary><p>Not yet. We are testing ZonTijd for free with friends and first want to see what it really saves them. Use the button if you're interested.</p></details>
+    </div>
+    <div>
+      <details><summary>What if I have no car or dynamic contract?</summary><p>Then Plus often earns little. With a fixed contract and no solar panels, shifting saves nothing; free is enough. The calculator above says so honestly.</p></details>
+      <details><summary>Can I stop?</summary><p>Once Plus exists: cancel any month. The free tips and the check always stay free.</p></details>
+      <details><summary>Does ZonTijd earn from suppliers?</summary><p>No. ZonTijd sells no energy, batteries or heat pumps and takes no money from brands.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"></footer>
+<div id="tip"></div>
+
+<script src="../assets/zt.js"></script>
+<script src="../check/calc.js"></script>
+<script>
+(function(){
+  "use strict";
+  var LANG = ZT.lang(), D = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return LANG === "en" ? en : nl; };
+  var loc = function(){ return LANG === "en" ? "en-GB" : "nl-NL"; };
+  var eur = function(x){ return "€" + Math.round(x).toLocaleString(loc()); };
+  var eur2 = function(x){ return "€" + x.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var MONTHS = { nl: ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"], en: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] };
+  var MONTHS_LONG = { nl: ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"],
+    en: ["January","February","March","April","May","June","July","August","September","October","November","December"] };
+
+  var FIELDS = ["ctype","solarKwp","evKm","washer","dryer","dish","importKwh","exportKwh","fixedPrice","lowPrice","highPrice","exportPrice","markup"];
+  var num = function(id){ var v = parseFloat(String($(id).value).replace(",", ".")); return isNaN(v) ? null : v; };
+
+  function load(){
+    var s = null, c = null;
+    try { s = JSON.parse(localStorage.getItem("zt-plus") || "null"); } catch (e) {}
+    try { c = JSON.parse(localStorage.getItem("zt-check") || "null"); } catch (e) {}
+    if (s) {
+      FIELDS.forEach(function(f){ if (s[f] != null) $(f).value = s[f]; });
+      $("smartDish").checked = !!s.smartDish;
+    } else if (c) {
+      // Answers from the "Is it worth it?" check on this device: start from those.
+      ["ctype","solarKwp","evKm","importKwh","exportKwh","fixedPrice","lowPrice","highPrice","exportPrice","markup"].forEach(function(f){ if (c[f] != null && c[f] !== "") $(f).value = c[f]; });
+      $("from").hidden = false;
+    }
+  }
+  function save(){
+    var s = { smartDish: $("smartDish").checked };
+    FIELDS.forEach(function(f){ s[f] = $(f).value; });
+    try { localStorage.setItem("zt-plus", JSON.stringify(s)); } catch (e) {}
+  }
+
+  function inputs(){
+    return {
+      importKwh: num("importKwh") || 0, exportKwh: num("solarKwp") > 0 ? (num("exportKwh") || 0) : 0, solarKwp: num("solarKwp") || 0,
+      evKm: num("evKm") || 0, washer: num("washer") || 0, dryer: num("dryer") || 0, dish: num("dish") || 0, smartDish: $("smartDish").checked,
+      contract: { type: $("ctype").value, fixedPrice: num("fixedPrice") || 0.27, lowPrice: num("lowPrice") || 0.21, highPrice: num("highPrice") || 0.27,
+        lowFrom: 23, lowTo: 7, markup: num("markup") == null ? 0.016 : num("markup"), exportPrice: num("exportPrice") == null ? 0.03 : num("exportPrice"), feedInFee: 0 }
+    };
+  }
+
+  function chart(r){
+    var W = Math.max(300, Math.round($("plot").clientWidth || 720)), H = W < 520 ? 220 : 260, L = 40, R = 8, Tp = 10, B = 26;
+    var max = Math.max(r.fee * 1.6, Math.max.apply(null, r.months.map(function(m){ return m.plus; })));
+    var steps = [1, 2, 5, 10, 20, 50]; var step = steps.filter(function(s){ return max / s <= 5; })[0] || 100;
+    var top = Math.ceil(max / step) * step;
+    var y = function(v){ return Tp + (H - Tp - B) * (1 - v / top); };
+    var cw = (W - L - R) / 12, bw = Math.min(16, cw * 0.32), gap = 2;
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" style="height:' + H + 'px" role="img" aria-label="' + T("Besparing per maand", "Savings per month") + '">';
+    for (var v = 0; v <= top + 1e-9; v += step) {
+      s += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/>' +
+        '<text class="yl" x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">€' + v + "</text>";
+    }
+    var bar = function(x, v, cls){
+      var h = Math.max(0, y(0) - y(v)); if (h < 0.5) return "";
+      var rr = Math.min(4, h, bw / 2);
+      return '<path class="' + cls + '" d="M' + x + "," + y(0) + "V" + (y(v) + rr) + "Q" + x + "," + y(v) + " " + (x + rr) + "," + y(v) +
+        "H" + (x + bw - rr) + "Q" + (x + bw) + "," + y(v) + " " + (x + bw) + "," + (y(v) + rr) + "V" + y(0) + 'Z"/>';
+    };
+    r.months.forEach(function(m, i){
+      var cx = L + cw * i + cw / 2;
+      s += bar(cx - bw - gap / 2, m.free, "bf") + bar(cx + gap / 2, m.plus, "bp") +
+        '<text class="xl" x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + MONTHS[LANG][i] + "</text>";
+    });
+    s += '<line class="fee" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(r.fee) + '" y2="' + y(r.fee) + '"/>';
+    r.months.forEach(function(m, i){
+      var tip = "<b>" + MONTHS_LONG[LANG][i] + "</b><br>" + T("Gratis tips: ", "Free tips: ") + eur2(m.free) + "<br>Plus: " + eur2(m.plus) +
+        "<br>" + T("Na €3 voor Plus: ", "After €3 for Plus: ") + eur2(m.plus - r.fee);
+      s += '<rect class="hit" x="' + (L + cw * i) + '" y="' + Tp + '" width="' + cw + '" height="' + (H - Tp - B) + '" data-tip="' + tip.replace(/"/g, "&quot;") + '"/>';
+    });
+    s += "</svg>";
+    $("plot").innerHTML = s;
+    var tipEl = $("tip");
+    $("plot").querySelectorAll(".hit").forEach(function(el){
+      var show = function(e){
+        var p = e.touches ? e.touches[0] : e;
+        tipEl.innerHTML = el.getAttribute("data-tip"); tipEl.style.display = "block";
+        tipEl.style.left = Math.max(8, Math.min(p.clientX + 12, innerWidth - tipEl.offsetWidth - 8)) + "px";
+        tipEl.style.top = Math.max(8, p.clientY - tipEl.offsetHeight - 12) + "px";
+      };
+      el.addEventListener("mousemove", show); el.addEventListener("touchstart", show, { passive: true });
+      el.addEventListener("mouseleave", function(){ tipEl.style.display = "none"; });
+    });
+  }
+
+  function table(r){
+    var rows = r.months.map(function(m, i){
+      return "<tr><td>" + MONTHS_LONG[LANG][i] + "</td><td>" + eur2(m.free) + "</td><td>" + eur2(m.plus) + "</td><td>" + eur2(m.plus - r.fee) + "</td></tr>";
+    }).join("");
+    $("table").innerHTML = "<table><thead><tr><th>" + T("Maand", "Month") + "</th><th>" + T("Gratis tips", "Free tips") + "</th><th>Plus</th><th>" +
+      T("Plus min €3", "Plus minus €3") + "</th></tr></thead><tbody>" + rows + "<tr><td><b>" + T("Jaar", "Year") + "</b></td><td><b>" + eur2(r.free) +
+      "</b></td><td><b>" + eur2(r.plus) + "</b></td><td><b>" + eur2(r.net) + "</b></td></tr></tbody></table>";
+  }
+
+  function receipt(r){
+    // Last month's estimate, written up the way the Plus receipt would show it.
+    var i = (new Date().getMonth() + 11) % 12, m = r.months[i], q = ZTCalc.FOLLOW.plus, inp = inputs();
+    var lines = [];
+    var laundry = m.parts.washer * q.washer + m.parts.dryer * q.dryer;
+    var dish = m.parts.dish * (inp.smartDish ? q.dishSmart : q.dish), car = m.parts.ev * q.ev;
+    if (car > 0.005) lines.push([T("Auto slim geladen", "Car charged smartly"), car]);
+    if (laundry > 0.005) lines.push([T("Was en droger op het goede uur", "Laundry at the right hour"), laundry]);
+    if (dish > 0.005) lines.push([T("Vaatwasser op het goede uur", "Dishwasher at the right hour"), dish]);
+    if (!lines.length) lines.push([T("Niets te verschuiven", "Nothing to shift"), 0]);
+    $("receipt").innerHTML = '<div class="rh"><h3>' + ZT.icon("sun") + T("Je ZonTijd-maandbon", "Your ZonTijd receipt") + "</h3>" +
+      '<span class="badge info">' + T("Voorbeeld", "Example") + "</span></div>" +
+      '<p class="hint" style="margin-top:6px">' + MONTHS_LONG[LANG][i] + T(" · geschat voor jouw huis", " · estimated for your home") + "</p><ul>" +
+      lines.map(function(l){ return "<li><span>" + l[0] + "</span><b>" + eur2(l[1]) + "</b></li>"; }).join("") +
+      '<li class="tot"><span>' + T("Bespaard", "Saved") + "</span><b>" + eur2(m.plus) + "</b></li>" +
+      '<li class="fee"><span>' + T("ZonTijd Plus", "ZonTijd Plus") + "</span><b>−" + eur2(r.fee) + "</b></li>" +
+      '<li class="net"><span>' + T("Over voor jou", "Left for you") + "</span><b>" + (m.plus - r.fee < 0 ? "−" : "") + eur2(Math.abs(m.plus - r.fee)) + "</b></li></ul>";
+  }
+
+  function render(){
+    if (!D) return;
+    var ct = $("ctype").value;
+    document.querySelectorAll("[data-c]").forEach(function(el){ el.hidden = el.dataset.c.split(" ").indexOf(ct) < 0; });
+    $("exportKwh").closest("label").hidden = !(num("solarKwp") > 0);
+    $("from").textContent = T("Ingevuld met je antwoorden uit de \"Loont het?\"-check.", "Filled in with your answers from the \"Is it worth it?\" check.");
+    var r = ZTCalc.monthly(inputs(), D);
+    var avgPlus = r.plus / 12, avgFree = r.free / 12;
+    $("nums").innerHTML =
+      '<div><div class="k">' + T("Gratis tips", "Free tips") + '</div><div class="v">' + eur(avgFree) + "<small>" + T("/mnd", "/mo") + '</small></div><div class="s">' + T("als je zelf 4 van de 10 keer meedoet", "if you act on 4 in 10 tips") + "</div></div>" +
+      '<div><div class="k">Plus</div><div class="v">' + eur(avgPlus) + "<small>" + T("/mnd", "/mo") + '</small></div><div class="s">' + T("gemiddeld per maand", "average per month") + "</div></div>" +
+      '<div><div class="k">' + T("Over na €3 voor Plus", "Left after €3 for Plus") + '</div><div class="v">' + (r.net < 0 ? "−" : "") + eur(Math.abs(r.net)) + "<small>" + T("/jaar", "/year") + '</small></div><div class="s">' +
+      T("Plus kost €36 per jaar", "Plus costs €36 a year") + "</div></div>";
+    var extra = r.extra - r.fee * 12, v = $("verdict");
+    if (r.net > 0 && extra > 0) {
+      v.className = "verdict yes";
+      v.innerHTML = "<b>" + T("Plus verdient zichzelf terug", "Plus pays for itself") + "</b> " +
+        T("in " + r.paysMonths + " van de 12 maanden. Ook vergeleken met de gratis tips houd je ongeveer " + eur(extra) + " per jaar extra over.",
+          "in " + r.paysMonths + " of 12 months. Even compared with the free tips you keep about " + eur(extra) + " a year more.");
+    } else if (r.net > 0) {
+      v.className = "verdict no";
+      v.innerHTML = "<b>" + T("Gratis is voor jou genoeg.", "Free is enough for you.") + "</b> " +
+        T("Plus bespaart meer dan het kost, maar nauwelijks meer dan de gratis tips als je die goed volgt.", "Plus saves more than it costs, but barely more than the free tips if you follow them well.");
+    } else {
+      v.className = "verdict no";
+      v.innerHTML = "<b>" + T("Plus loont voor jou niet.", "Plus doesn't pay off for you.") + "</b> " +
+        T("Met dit contract valt er weinig te verschuiven. Begin met de gratis tips en de check; met een dynamisch contract of een elektrische auto verandert dat.",
+          "With this contract there is little to shift. Start with the free tips and the check; a dynamic contract or an electric car changes that.");
+    }
+    chart(r); table(r); receipt(r); save();
+  }
+
+  load();
+  document.querySelectorAll("#form input, #form select").forEach(function(el){ el.addEventListener("input", render); el.addEventListener("change", render); });
+  ZT.onLang(function(l){ LANG = l; render(); });
+  var rz; addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(render, 150); });
+  fetch("../check/data.json").then(function(r){ return r.json(); }).then(function(x){ D = x; render(); })
+    .catch(function(){ $("nums").innerHTML = '<p class="hint">' + T("De gegevens konden niet worden geladen. Probeer het later opnieuw.", "The data could not be loaded. Please try again later.") + "</p>"; });
+})();
+</script>
+</body>
+</html>
