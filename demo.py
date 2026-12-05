@@ -30,7 +30,7 @@ FOOT = ("<footer>ZonTijd · Independent home energy insights · <a href='start/#
         "<a href='start/#privacy'>Privacy</a></footer>")
 # The same top bar as the website pages (web/assets/zt.js), with Insights lit.
 LINKS = [("Insights", "./", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
-         ("Home check", "check/", False)]
+         ("Free or Plus", "plus/", False), ("Home check", "check/", False)]
 
 
 def fake_home(today: date, seed: int = 7) -> dict:

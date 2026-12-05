@@ -361,10 +361,96 @@
     return out;
   }
 
+
+  // ------------------------------------------------------------ money per month (Free tips vs Plus)
+
+  /* Typical runs: energy per run, how long, and when people usually start them without tips. */
+  const APPLIANCES = {
+    washer: { kwh: 1.0, hours: 2, usual: [18, 19, 20], starts: [0, 24] },
+    dryer: { kwh: 2.5, hours: 2, usual: [19, 20, 21], starts: [6, 22] },
+    dish: { kwh: 1.1, hours: 3, usual: [19, 20, 21], starts: [0, 24] },
+  };
+  /* How often the saving actually happens. Free = you act on the daily message yourself;
+     Plus = it is done for you where a device can be switched (car charger, smart dishwasher),
+     and timed reminders plus live "sun now" alerts for the rest. Assumptions, shown on the page. */
+  const FOLLOW = {
+    free: { washer: 0.4, dryer: 0.4, dish: 0.4, ev: 0.4 },
+    plus: { washer: 0.6, dryer: 0.6, dish: 0.6, dishSmart: 0.9, ev: 0.9 },
+  };
+  const PLUS_FEE = 3;   // planned €2–4 a month; the page works with the middle
+
+  /* Saving per kWh for one appliance in one typical month: the usual start time against the best
+     window. Running on spare solar costs what you would have been paid for sending it back. */
+  function runGain(a, u, p) {
+    const kw = a.kwh / a.hours;
+    const eff = u.map((v, i) => p.buy[i] - Math.min(1, v[1] / kw) * (p.buy[i] - p.sell[i]));
+    const days = u.length / 24;
+    const at = (d, h) => eff[(d * 24 + h) % u.length];
+    let usual = 0;
+    for (let d = 0; d < days; d++) a.usual.forEach((h) => { usual += at(d, h); });
+    usual /= days * a.usual.length;
+    let best = Infinity;
+    for (let s = a.starts[0]; s < a.starts[1]; s++) {
+      let c = 0;
+      for (let d = 0; d < days; d++) for (let k = 0; k < a.hours; k++) c += at(d, s + k);
+      best = Math.min(best, c / (days * a.hours));
+    }
+    return Math.max(0, usual - best);
+  }
+
+  /* Car: plugged in on arrival (18:00) and charged straight away, or at the cheapest hours before 07:00. */
+  function evGain(kwhSession, p) {
+    const hours = Math.max(1, Math.ceil(kwhSession / 7.4));
+    const days = p.buy.length / 24;
+    const at = (d, h) => p.buy[(d * 24 + h) % p.buy.length];
+    let usual = 0, best = 0;
+    for (let d = 0; d < days; d++) {
+      for (let k = 0; k < hours; k++) usual += at(d, 18 + k);
+      const night = [];
+      for (let h = 18; h < 31; h++) night.push(at(d, h));
+      night.sort((x, y) => x - y);
+      best += sum(night.slice(0, hours));
+    }
+    return Math.max(0, (usual - best) / (days * hours));
+  }
+
+  /* Estimated money saved each month with the free tips and with Plus, for a typical year under
+     2027 rules (no net metering). inp: contract, importKwh, exportKwh, solarKwp, evKm, and runs
+     per week (washer, dryer, dish) plus smartDish. Returns 12 months and the yearly totals. */
+  function monthly(inp, D) {
+    const t = tariff(inp.contract, D);
+    const imp = inp.importKwh > 0 ? inp.importKwh : 2800;
+    let exp = inp.exportKwh || 0;
+    if (!exp && inp.solarKwp > 0) exp = inp.solarKwp * 875 * 0.65;
+    const guess = inp.solarKwp > 0 ? inp.solarKwp * 875 : exp * 1.6;
+    const [useDay, sol] = exp > 0 ? fitYear(imp, exp, guess) : [imp / 365, 0];
+    const evKwh = (inp.evKm || 0) * 0.18;
+    const runs = { washer: inp.washer || 0, dryer: inp.dryer || 0, dish: inp.dish || 0 };
+    const months = [];
+    for (let m = 1; m <= 12; m++) {
+      const u = typicalMonth(m, useDay, sol);
+      const p = monthPrices(m, t);
+      const weeks = MONTH_DAYS[m - 1] / 7;
+      const parts = {};
+      Object.keys(APPLIANCES).forEach((k) => {
+        parts[k] = runs[k] * weeks * APPLIANCES[k].kwh * runGain(APPLIANCES[k], u, p);
+      });
+      parts.ev = evKwh > 0 ? (evKwh * MONTH_DAYS[m - 1] / 365) * evGain(Math.min(40, evKwh / 120), p) : 0;
+      const f = FOLLOW.free, q = FOLLOW.plus;
+      const free = parts.washer * f.washer + parts.dryer * f.dryer + parts.dish * f.dish + parts.ev * f.ev;
+      const plus = parts.washer * q.washer + parts.dryer * q.dryer + parts.dish * (inp.smartDish ? q.dishSmart : q.dish) + parts.ev * q.ev;
+      months.push({ month: m, parts, possible: sum(Object.values(parts)), free, plus, extra: plus - free });
+    }
+    const year = (k) => sum(months.map((x) => x[k]));
+    return { months, fee: PLUS_FEE, free: year("free"), plus: year("plus"), possible: year("possible"),
+      extra: year("extra"), net: year("plus") - PLUS_FEE * 12,
+      paysMonths: months.filter((x) => x.plus >= PLUS_FEE).length };
+  }
+
   const api = {
     check, tariff, typicalMarket, typicalMonth, fitYear, yearTotals, simulate, planGridCharging,
     heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, battery, contract, ev, verdict,
-    rates, HOUSE_SHAPE,
+    rates, HOUSE_SHAPE, monthly, APPLIANCES, FOLLOW, PLUS_FEE,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTCalc = api;

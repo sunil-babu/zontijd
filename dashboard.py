@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import feedback
 import heating
+import homeconnect
 import loonhet
 import monthly
 import selfuse
@@ -33,13 +34,15 @@ import weekly
 import zontijd as z
 
 WEEKS = 8
+PLUS_FEE = 3.0   # the planned ZonTijd Plus price (€2–4 a month); the middle, to show whether it pays off
 OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 
 
 # ---------------------------------------------------------------- numbers
 
 def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[dict], store: dict,
-            solar: dict | None = None, solar_source: str | None = None, heat: dict | None = None) -> dict:
+            solar: dict | None = None, solar_source: str | None = None, heat: dict | None = None,
+            dish_runs: list[dict] | None = None) -> dict:
     """Everything the page shows, as plain numbers (kept separate so it can be tested)."""
     this_monday = weekly.week_start(today)
     future = selfuse.after_tariff(today)
@@ -102,10 +105,62 @@ def collect(today: date, usage: dict, prices: dict, tariff, ev_sessions: list[di
         upgrades = None
     rows = (heat or {}).get("rows", [])
     latest = rows[-1] if rows else None
-    return {"today": today, "weeks": weeks, "contract": contract_info(today, prices, tariff), "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
+    savings = month_savings(today, prices, tariff, ev_sessions, store, dish_runs)
+    return {"today": today, "weeks": weeks, "savings": savings, "contract": contract_info(today, prices, tariff), "gas_price": (heat or {}).get("price_m3", heating.gas_price()),
             "heat_now": latest, "days": days, "profile": profile,
             "solar_source": solar_source, "battery": battery, "upgrades": upgrades, "net_metering": tariff.net_metering,
             "expensive_hours": expensive_hours, "profile_days": len({h.date() for h in usage if since <= h <= until})}
+
+
+def month_start(d: date) -> date:
+    return d.replace(day=1)
+
+
+def month_savings(today: date, prices: dict, tariff, ev_sessions: list[dict], store: dict,
+                  dish_runs: list[dict] | None = None, months: int = 2) -> list[dict]:
+    """Money saved by acting on ZonTijd, per calendar month (this month first, then earlier ones).
+
+    Laundry: the evening answers ("did you wash at the tip time?") against that day's average
+    price. Car: each charge against charging at the day's average price. Dishwasher: each Home
+    Connect run against the day's average price. Real prices, estimated comparison.
+    """
+    by_day: dict[date, list[float]] = {}
+    for h, p in prices.items():
+        by_day.setdefault(h.date(), []).append(tariff.import_price(p))
+    day_avg = {d: sum(v) / len(v) for d, v in by_day.items()}
+    out = []
+    first = month_start(today)
+    for _ in range(months):
+        nxt = (first + timedelta(days=32)).replace(day=1)
+        last = min(nxt - timedelta(days=1), today)
+        start, end = weekly.bounds(first, (last - first).days + 1)
+        l_days, l_tip, laundry = weekly.laundry_between(store, first, last)
+        ev = feedback.ev_summary([s for s in ev_sessions if start <= s["start"] <= end], prices, tariff,
+                                 store.get("plans", {}))
+        dish = 0.0
+        n_dish = 0
+        for r in dish_runs or []:
+            t = r["start"]
+            if not (first <= t.date() <= last) or not r.get("kwh") or t.date() not in day_avg:
+                continue
+            h = t.replace(minute=0, second=0, microsecond=0)
+            paid = r["cost"] / r["kwh"] if r.get("cost") else (tariff.import_price(prices[h]) if h in prices else None)
+            if paid is None:
+                continue
+            dish += r["kwh"] * (day_avg[t.date()] - paid)
+            n_dish += 1
+        has_prices = any(first <= d <= last for d in day_avg)
+        car = ev["saving"] if ev else 0.0
+        total = laundry + car + dish
+        days = (last - first).days + 1
+        month_days = (nxt - first).days
+        out.append({"first": first, "days": days, "month_days": month_days, "complete": last == nxt - timedelta(days=1),
+                    "laundry": laundry, "laundry_days": l_tip, "ev": car, "ev_kwh": ev["kwh"] if ev else 0.0,
+                    "dish": dish, "dish_runs": n_dish, "total": total, "has_prices": has_prices,
+                    "projected": total / days * month_days if days >= 3 and last != nxt - timedelta(days=1) else None,
+                    "has_data": bool(l_days or ev or n_dish)})
+        first = month_start(first - timedelta(days=1))
+    return out
 
 
 def contract_info(today: date, prices: dict, tariff) -> dict:
@@ -545,6 +600,7 @@ def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] |
              f"<h1>Energy insights</h1></div>{pill}</header>"]
     if data.get("contract"):
         parts.append(contract_section(data["contract"], generated))
+    parts.append(savings_section(data.get("savings") or [], generated))
     if not has_meter and not any(w["ev_kwh"] or w.get("gas_m3") or w.get("floor_kwh") for w in weeks):
         parts.append(note("No data yet. The phone logs your meter every hour, so the first "
                           "charts appear after a day and the weekly trends fill in over the coming weeks."))
@@ -629,6 +685,49 @@ def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] |
             f"<title>ZonTijd trends</title><style>{CSS}</style></head><body>{brand_bar(links)}{banner}"
             f"<main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")
+
+
+def savings_section(months: list[dict], now: datetime) -> str:
+    """'Money saved this month': what acting on ZonTijd saved, against the planned Plus price."""
+    if not months or not any(m["has_data"] for m in months):
+        return ""
+    cur = months[0]
+    prev = months[1] if len(months) > 1 and months[1]["has_data"] else None
+
+    def parts(m: dict) -> str:
+        bits = []
+        if m["laundry_days"]:
+            bits.append(f"laundry {eur(m['laundry'])} ({m['laundry_days']} day{'s' if m['laundry_days'] != 1 else ''} on tip)")
+        if m["ev_kwh"]:
+            bits.append(f"car {eur(m['ev'])} ({m['ev_kwh']:.0f} kWh)")
+        if m["dish_runs"]:
+            bits.append(f"dishwasher {eur(m['dish'])} ({m['dish_runs']} run{'s' if m['dish_runs'] != 1 else ''})")
+        return " · ".join(bits) or "nothing logged yet"
+
+    name = f"{cur['first']:%B}"
+    on_track = ""
+    if cur["projected"] is not None:
+        end = cur["first"].replace(day=cur["month_days"])
+        on_track = f"on track for ~{eur(cur['projected'])} by {end:%-d %b}"
+    tiles = [tile(f"Saved so far in {name}", eur(cur["total"]), None, None, ico="leaf", tone="car",
+                  note=on_track or f"{cur['days']} day{'s' if cur['days'] != 1 else ''} so far")]
+    if prev:
+        tiles.append(tile(f"Saved in {prev['first']:%B}", eur(prev["total"]), None, None, ico="leaf", tone="car",
+                          note="whole month" if prev["complete"] else f"{prev['days']} days logged"))
+    ref = prev if prev and prev["complete"] else cur
+    basis = ref["total"] if ref is prev else (cur["projected"] if cur["projected"] is not None else cur["total"])
+    times = basis / PLUS_FEE
+    when = f"{ref['first']:%B}" + ("" if ref is prev else " (expected)")
+    tiles.append(tile("Plus would cost", f"{eur(PLUS_FEE)}<small style='font-size:14px;color:var(--ink2);font-weight:500'> /month</small>",
+                      None, None, ico="euro", tone="elec",
+                      note=f"{when} saved {times:.1f}× that" if times >= 1 else f"{when} saved less than that"))
+    lines = f"<p class='cnote'><b>{name}:</b> {parts(cur)}" + (
+        f"<br><b>{prev['first']:%B}:</b> {parts(prev)}" if prev else "") + "</p>"
+    return ("<h2>Money saved by ZonTijd</h2><div class='tiles'>" + "".join(tiles) + "</div>"
+            "<div class='card' style='padding:16px 20px;margin-bottom:16px'>" + lines +
+            "<p class='cnote'>Compared with running the same thing at that day's average price, using real "
+            "hourly prices. Laundry counts the evenings you answered “at the tip time”. ZonTijd Plus is planned, "
+            "not for sale: €2–4 a month, €3 used here.</p></div>")
 
 
 def rate(v: float) -> str:
@@ -879,13 +978,22 @@ def make_html(now: datetime | None = None) -> str:
     now = now or datetime.now(z.TZ)
     today = now.date()
     first = weekly.week_start(today) - timedelta(days=7 * (WEEKS - 1))
+    first = min(first, month_start(month_start(today) - timedelta(days=1)))   # whole of last month too
     start, end = weekly.bounds(first, (today - first).days + 1)
     prices = z.fetch_market_prices(start, end)
     ev = weekly.ev_sessions_between(start, end)
     solar, source = selfuse.load_solar()
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
-                   feedback.load(), solar, source, weekly.heat_data())
+                   feedback.load(), solar, source, weekly.heat_data(), read_dish_runs())
     return render(data, now)
+
+
+def read_dish_runs() -> list[dict]:
+    try:
+        return [r for r in homeconnect.read_runs() if r["type"] == "Dishwasher"]
+    except Exception as exc:
+        print(f"Dishwasher runs unreadable: {exc}", file=sys.stderr)
+        return []
 
 
 def lan_ip() -> str:
