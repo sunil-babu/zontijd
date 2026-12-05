@@ -40,7 +40,7 @@ jobs:
           LIVE: ${{ inputs.live }}
         run: |
           mkdir -p site/live
-          cp web/live.html site/live/index.html
+          cp web/live/index.html site/live/index.html
           if [ -z "$LIVE" ]; then
             owner="${GITHUB_REPOSITORY_OWNER,,}"
             curl -sfL "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/live/data.json" -o /tmp/live.json \
@@ -50,21 +50,14 @@ jobs:
             printf '%s' "$LIVE" | python -c "import json,sys; d=json.load(sys.stdin); assert d['v']==1 and d['ct'] and d['iv'] and d['salt']; print('live page from', d['at'])"
             printf '%s' "$LIVE" > site/live/data.json
           fi
-      # Pages for friends: /start/ (how to begin, from web/start.html) and /setup/ (the settings
-      # form, taken from the shared template so there is one copy of it).
-      - name: Starter guide and settings form
+      # Pages for friends, all sharing web/assets (design, top bar, feedback and privacy note):
+      # /start/ (how to begin), /setup/ (the questionnaire that makes a friend's code) and
+      # /check/ (the "Is it worth it?" check). The check runs in the browser (calc.js); data.json
+      # holds the subsidy table and costs from loonhet.py and the battery list from battery.py.
+      - name: Starter guide, questionnaire and home check
         run: |
-          mkdir -p site/start site/setup
-          cp web/start.html site/start/index.html
-          if curl -sfL https://raw.githubusercontent.com/sunil-babu/zontijd-template/main/docs/setup.html -o /tmp/setup.html; then
-            { printf '<!DOCTYPE html>\n<html lang="nl">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'; cat /tmp/setup.html; } > site/setup/index.html
-          else
-            echo "::warning::Could not fetch the settings form from the template"
-          fi
-      # /check/: the "Is it worth it?" check. Runs in the browser (calc.js); data.json holds the
-      # subsidy table and costs from loonhet.py and the battery list from battery.py.
-      - name: Is it worth it? check
-        run: |
+          cp -r web/assets web/start web/setup site/
+          mkdir -p site/check
           python web/check_data.py site/check/data.json
           cp web/check/index.html web/check/calc.js web/check/brands.json site/check/
       - uses: actions/upload-pages-artifact@v3

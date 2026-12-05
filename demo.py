@@ -24,9 +24,13 @@ import weekly
 import zontijd as z
 
 OUT_DIR = "site"
-BANNER = ("<div style='background:#fff4d6;color:#5a4300;padding:10px 16px;text-align:center;"
-          "font:14px/1.4 system-ui,sans-serif'>Demo with made-up numbers. "
-          "<a href='start/' style='color:inherit'>Make your own ZonTijd</a></div>")
+BANNER = ("<div class='zbanner'>Demo with made-up numbers. "
+          "<a href='start/'>Make your own ZonTijd</a></div>")
+FOOT = ("<footer>ZonTijd · Independent home energy insights · <a href='start/#feedback'>Send feedback</a> · "
+        "<a href='start/#privacy'>Privacy</a></footer>")
+# The same top bar as the website pages (web/assets/zt.js), with Insights lit.
+LINKS = [("Insights", "./", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
+         ("Home check", "check/", False)]
 
 
 def fake_home(today: date, seed: int = 7) -> dict:
@@ -82,10 +86,9 @@ def make_demo(now: datetime | None = None) -> str:
     with mock.patch.object(selfuse, "year_kwh", return_value=3900.0):
         data = dashboard.collect(now.date(), home["usage"], home["prices"], tariff, home["ev"], home["store"],
                                  home["solar"], "Enphase", home["heat"])
-        page = dashboard.render(data, now)
-    page = page.replace("<title>", "<meta name='robots' content='noindex'><title>", 1)
-    i = page.find(">", page.find("<body")) + 1
-    return page[:i] + BANNER + page[i:]
+        page = dashboard.render(data, now, links=LINKS, banner=BANNER)
+    page = page.replace("</main>", FOOT + "</main>", 1)
+    return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='assets/favicon.svg'><title>", 1)
 
 
 def main(argv: list[str]) -> int:

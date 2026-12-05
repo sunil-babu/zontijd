@@ -381,29 +381,29 @@ def note(text: str) -> str:
 # Palette: warm off-white page, white cards, navy ink. Amber = electricity, teal = car,
 # coral = gas and heating, slate blue = solar sent back to the grid.
 CSS = """
-:root{color-scheme:light;--page:#f7f4ee;--surface:#ffffff;--ink:#13213a;--ink2:#5d6574;--grid:#ece7de;
+:root{color-scheme:light;--page:#f8f6f1;--surface:#ffffff;--ink:#13213a;--ink2:#5d6574;--grid:#ece7de;--line:#e8e2d7;--chip:#efe9de;
 --ring:rgba(19,33,58,.07);--shadow:0 1px 2px rgba(19,33,58,.04),0 6px 20px rgba(19,33,58,.05);
---pill:#13213a;--pill-ink:#ffffff;--tint:#fbf8f2;
+--pill:#15324a;--pill-ink:#ffffff;--tint:#fbf8f2;
 --elec:#e6a51f;--car:#0f9a90;--gas:#e0573a;--sent:#5a7fb8;--floor:#ef8a6a;
 --elec-soft:#fbf0d4;--car-soft:#d8f0ed;--gas-soft:#fbe2da;--sent-soft:#e2e9f5;
 --shade:rgba(224,87,58,.08);--good:#18865a;--bad:#c2452b}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#171511;
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#171511;--line:#34302a;--chip:#2c2924;
 --surface:#221f1a;--ink:#f2ede4;--ink2:#a7a092;--grid:#35302a;--ring:rgba(255,255,255,.07);
 --shadow:0 1px 2px rgba(0,0,0,.3);--pill:#e9e3d7;--pill-ink:#13213a;--tint:#1d1b17;
 --elec:#f0b437;--car:#26b2a6;--gas:#f06a4c;--sent:#7d9fd3;--floor:#f59c80;
 --elec-soft:#3d3220;--car-soft:#1d3835;--gas-soft:#41261f;--sent-soft:#25303f;
 --shade:rgba(240,106,76,.07);--good:#4cc28c;--bad:#f0805f}}
-:root[data-theme="dark"]{color-scheme:dark;--page:#171511;--surface:#221f1a;--ink:#f2ede4;--ink2:#a7a092;
+:root[data-theme="dark"]{color-scheme:dark;--page:#171511;--line:#34302a;--chip:#2c2924;--surface:#221f1a;--ink:#f2ede4;--ink2:#a7a092;
 --grid:#35302a;--ring:rgba(255,255,255,.07);--shadow:0 1px 2px rgba(0,0,0,.3);--pill:#e9e3d7;--pill-ink:#13213a;
 --tint:#1d1b17;--elec:#f0b437;--car:#26b2a6;--gas:#f06a4c;--sent:#7d9fd3;--floor:#f59c80;--elec-soft:#3d3220;
 --car-soft:#1d3835;--gas-soft:#41261f;--sent-soft:#25303f;--shade:rgba(240,106,76,.07);--good:#4cc28c;--bad:#f0805f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);
-font:15px/1.45 Poppins,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:22px}
-.eyebrow{color:var(--ink2);font-size:14px;margin:0}
-h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:2px 0 0;font-weight:700}
+font:15px/1.5 Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1200px;margin:0 auto;padding:clamp(28px,5vw,56px) clamp(18px,4vw,40px) 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:28px}
+.eyebrow{color:var(--ink2);font-size:15px;font-weight:500;margin:0}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.08;letter-spacing:-.03em;margin:6px 0 0;font-weight:800}
 .pill{background:var(--pill);color:var(--pill-ink);border-radius:999px;padding:9px 18px;font-size:14px;
 font-weight:500;white-space:nowrap}
 .h2r{float:right;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600}
@@ -479,6 +479,22 @@ footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
 .value{font-size:22px}.ic{width:30px;height:30px}.ic svg{width:16px;height:16px}.label{font-size:13px}
 .chart,.donut{padding:18px 14px 14px}.xax.thin span.odd{visibility:hidden}.plot{grid-template-columns:32px minmax(0,1fr)}
 .xax{margin-left:32px}.xax span{font-size:11px}.grp{padding:0 1.5px}}
+.zbar{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.zbar>div{max-width:1200px;margin:0 auto;padding:0 clamp(18px,4vw,40px);display:flex;align-items:center;gap:16px;min-height:72px}
+.zbrand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.zlogo{width:42px;height:42px;border-radius:50%;background:var(--elec-soft);display:grid;place-items:center;color:var(--ink)}
+.zlogo svg{width:24px;height:24px}
+.zbrand b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.zbrand small{font-size:13.5px;color:var(--ink2);border-left:1px solid var(--line);padding-left:12px;white-space:nowrap}
+.zlinks{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.zlinks a{color:var(--ink);text-decoration:none;font-size:15.5px;font-weight:500;padding:9px 16px;border-radius:12px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.zlinks a:hover{background:var(--tint)}.zlinks a[aria-current]{background:var(--chip)}
+.zlinks svg{width:15px;height:15px;color:var(--car)}
+.zbanner{background:var(--elec-soft);color:var(--ink);text-align:center;padding:10px 16px;font-size:14px}
+.zbanner a{color:inherit;font-weight:600}
+@media (max-width:900px){.zbrand small{display:none}}
+@media (max-width:640px){.zbar>div{flex-wrap:wrap;gap:4px;min-height:0;padding-top:10px}.zlinks{width:100%;margin:0 0 6px}
+.zlinks{gap:0}.zlinks a{font-size:14px;padding:7px 9px}.zlinks svg{display:none}.zlogo{width:36px;height:36px}.zbrand b{font-size:20px}}
 """
 
 JS = """
@@ -494,7 +510,24 @@ document.addEventListener('touchstart',e=>{if(!e.target.classList.contains('hit'
 """
 
 
-def render(data: dict, generated: datetime) -> str:
+def brand_bar(links: list[tuple[str, str, bool]] | None = None) -> str:
+    """The ZonTijd top bar, as on the public pages. links: (label, href, current); the last one
+    gets an arrow, like 'Home check' on the website."""
+    nav = ""
+    if links:
+        arrow = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg>'
+        items = []
+        for i, (label, href, cur) in enumerate(links):
+            here = " aria-current='page'" if cur else ""
+            tail = arrow if i == len(links) - 1 else ""
+            items.append(f"<a href='{href}'{here}>{html.escape(label)}{tail}</a>")
+        nav = "<nav class='zlinks'>" + "".join(items) + "</nav>"
+    return (f"<div class='zbar'><div><span class='zbrand'><span class='zlogo'>{icon('sun')}</span><b>ZonTijd</b>"
+            f"<small>A brighter energy day</small></span>{nav}</div></div>")
+
+
+def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] | None = None,
+           banner: str = "") -> str:
     weeks, days = data["weeks"], data["days"]
     has_meter = any(w["stats"] for w in weeks)
     full = [w for w in weeks if not w["current"]]
@@ -508,7 +541,7 @@ def render(data: dict, generated: datetime) -> str:
 
     cost8 = sum(w["stats"]["cost"] for w in weeks if w["stats"])
     pill = f"<span class='pill'>{eur(cost8)} grid cost · {len(weeks)} weeks</span>" if has_meter else ""
-    parts = [f"<header><div><p class='eyebrow'>ZonTijd · updated {generated:%a %-d %b, %H:%M}</p>"
+    parts = [f"<header><div><p class='eyebrow'>Home energy · updated {generated:%a %-d %b, %H:%M}</p>"
              f"<h1>Energy insights</h1></div>{pill}</header>"]
     if data.get("contract"):
         parts.append(contract_section(data["contract"], generated))
@@ -591,8 +624,10 @@ def render(data: dict, generated: datetime) -> str:
                  "fixed costs. Only reachable on your home Wi-Fi, or online behind your password.</footer>")
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<meta name='theme-color' content='#f7f4ee'>"
-            f"<title>ZonTijd trends</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main>"
+            "<meta name='theme-color' content='#ffffff'>"
+            "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap'>"
+            f"<title>ZonTijd trends</title><style>{CSS}</style></head><body>{brand_bar(links)}{banner}"
+            f"<main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")
 
 

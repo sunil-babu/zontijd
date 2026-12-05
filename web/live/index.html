@@ -6,30 +6,36 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>ZonTijd</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/zt.css">
 <style>
-:root{--bg:#f6f3ec;--card:#fff;--ink:#1d2433;--muted:#6b7080;--accent:#e2a52b;--bad:#c0392b}
-@media (prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1f232b;--ink:#eef0f4;--muted:#9aa0ad}}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
-font:16px/1.4 system-ui,-apple-system,sans-serif}
-form{background:var(--card);padding:28px 24px;border-radius:18px;box-shadow:0 4px 24px #0000001a;width:min(340px,88vw)}
-h1{font-size:22px;margin:0 0 4px}p{margin:0 0 14px;color:var(--muted);font-size:14px}
-input,button{font:inherit;width:100%;box-sizing:border-box;padding:13px;border-radius:10px}
-input[type=password]{border:1px solid #c9ccd4;background:transparent;color:inherit}
-label{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;color:var(--muted)}
-label input{width:auto}
-button{border:0;background:var(--ink);color:var(--bg);font-weight:600}
-#msg{color:var(--bad);margin:10px 0 0;min-height:1.2em}
+.lock{flex:1;display:grid;place-items:center;padding:48px 18px}
+form{width:min(400px,100%);padding:34px 30px;display:flex;flex-direction:column;gap:16px}
+.lock .logo{width:52px;height:52px}.lock .logo .ico{width:28px;height:28px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.025em}
+#sub{color:var(--ink2);font-size:15px;margin-top:-8px}
+.keep{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink2);cursor:pointer}
+.keep input{width:18px;height:18px;accent-color:var(--teal);margin:0}
+#go{width:100%}
+#msg{color:var(--coral-ink);min-height:1.3em;font-size:14.5px;margin-top:-4px}
+.lock .hint{display:flex;gap:8px;align-items:flex-start}.lock .hint .ico{color:var(--teal);margin-top:2px}
 </style>
 </head>
 <body>
-<form id="f">
-  <h1>☀️ ZonTijd</h1>
+<header class="nav"><div class="wrap"><span class="brand"><span class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><b>ZonTijd</b><small>A brighter energy day</small></span></div></header>
+<main class="lock">
+<form id="f" class="card">
+  <span class="logo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>
+  <h1>Your live dashboard</h1>
   <p id="sub">Your energy dashboard. Locked with your password.</p>
-  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
-  <label><input id="keep" type="checkbox" checked> Remember on this device</label>
-  <button id="go">Unlock</button>
+  <input id="pw" class="in" type="password" placeholder="Password" autocomplete="current-password" required>
+  <label class="keep"><input id="keep" type="checkbox" checked> Remember on this device</label>
+  <button id="go" class="btn primary">Unlock</button>
   <p id="msg"></p>
+  <p class="hint"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Encrypted on your phone. The password never leaves this browser.</span></p>
 </form>
+</main>
 <script>
 const STORE = "zontijd-live-key";
 const $ = (id) => document.getElementById(id);
