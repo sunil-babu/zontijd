@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loont het? · ZonTijd</title>
+<meta name="description" content="Loont een thuisbatterij, warmtepomp, isolatie of meer zonnepanelen voor jouw huis, met subsidie? En dynamisch of vast? Gratis, eerlijk, zonder account.">
+<style>
+:root{
+  --bg:#f6f8f5; --panel:#fff; --fg:#17201b; --muted:#5d6b63; --line:#dbe3dd;
+  --accent:#b86e00; --amber:#e08a00; --sun:#fff3d6; --code:#eef2ef;
+  --ok:#1d7a53; --okbg:#e3f3ea; --mid:#8a6100; --midbg:#fbf0d2; --no:#a33a2b; --nobg:#f8e4e0;
+  --display:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#111613; --panel:#19201c; --fg:#e7eee9; --muted:#9aa8a0; --line:#2c3630;
+  --accent:#ffb02e; --amber:#ffb02e; --sun:#2d2614; --code:#222b26;
+  --ok:#5fd19b; --okbg:#173326; --mid:#f0c35a; --midbg:#352a12; --no:#ff8a78; --nobg:#3a1d18; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px}
+html.nl [data-l=en], html.en [data-l=nl]{display:none !important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.brand{font:700 20px var(--display);text-decoration:none;color:var(--fg)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{font:600 13px var(--body);border:0;background:transparent;color:var(--muted);padding:6px 12px;cursor:pointer;min-height:36px}
+.lang button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+h1{font:700 32px/1.12 var(--display);margin:4px 0 0;text-wrap:balance}
+h2{font:600 20px/1.3 var(--display);margin:0;text-wrap:balance}
+h3{font:600 16px/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:62ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.q{display:flex;gap:10px;align-items:flex-start;text-align:left;font:500 15px/1.35 var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-decoration:none}
+.q:hover{border-color:var(--amber)}
+.q .i{font-size:22px;line-height:1}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fact{background:var(--sun);border-radius:10px;padding:12px;font-size:14px}
+.fact b{display:block;font:700 18px var(--display);color:var(--accent)}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+legend{font:600 16px var(--display);padding:0;margin-bottom:6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;min-width:0}
+label small{font-weight:400;color:var(--muted);font-size:13px}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:42px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:400;cursor:pointer}
+.checks input{width:auto;min-height:0}
+.sep{border-top:1px solid var(--line)}
+details.adj summary{cursor:pointer;font-weight:600;color:var(--accent)}
+details.adj[open]{display:flex;flex-direction:column;gap:10px}
+.hint{color:var(--muted);font-size:14px}
+.btn{display:inline-block;text-align:center;font:600 16px var(--body);text-decoration:none;border-radius:10px;padding:12px 16px;background:var(--amber);color:#1a1200;border:0;cursor:pointer}
+.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.tile .k{font-size:13px;color:var(--muted)}
+.tile .v{font:700 22px var(--display);font-variant-numeric:tabular-nums}
+.res{display:flex;flex-direction:column;gap:10px}
+.item{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.item{scroll-margin-top:24px}
+.item.hl{outline:2px solid var(--amber);outline-offset:6px;border-radius:4px}
+.jump{align-self:flex-start;font-weight:600;color:var(--fg);background:var(--sun);padding:8px 12px;border-radius:999px;text-decoration:none}
+.jump[hidden]{display:none}
+.item:first-of-type{border-top:0;padding-top:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pill{font:600 12px var(--body);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pill.yes{background:var(--okbg);color:var(--ok)}
+.pill.maybe{background:var(--midbg);color:var(--mid)}
+.pill.no{background:var(--nobg);color:var(--no)}
+.pill.info{background:var(--code);color:var(--muted)}
+.nums{font-variant-numeric:tabular-nums;font-size:15px}
+.sub{font-size:14px;color:var(--ok)}
+.brands{font-size:14px}
+.brands summary{cursor:pointer;color:var(--accent);font-weight:500}
+.brands ul{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.steps{display:grid;gap:12px}
+@media (min-width:640px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.step .n{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.price{font:700 18px var(--display)}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <a class="brand" href="../start/">⚡☀️ ZonTijd</a>
+  <div class="lang" role="group" aria-label="Taal / Language">
+    <button type="button" id="l-nl" aria-pressed="true">NL</button>
+    <button type="button" id="l-en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <h1 data-l="nl">Loont het voor mijn huis?</h1>
+  <h1 data-l="en">Is it worth it for my home?</h1>
+  <p class="lead" data-l="nl">Thuisbatterij, warmtepomp, isolatie, meer zonnepanelen, dynamisch of vast contract: eerlijk doorgerekend voor jouw huis, mét subsidie en met de regels van 2027. Gratis, zonder account, alles blijft in je browser.</p>
+  <p class="lead" data-l="en">Home battery, heat pump, insulation, more solar panels, dynamic or fixed contract: worked out honestly for your home, including subsidy and the 2027 rules. Free, no account, everything stays in your browser.</p>
+</header>
+
+<section class="qs" aria-label="Vragen / Questions">
+  <a class="q" href="#form" data-go="battery"><span class="i">🔋</span><span data-l="nl">Heb ik een thuisbatterij nodig?</span><span data-l="en">Do I need a home battery?</span></a>
+  <a class="q" href="#form" data-go="contract"><span class="i">📑</span><span data-l="nl">Dynamisch of vast contract?</span><span data-l="en">Dynamic or fixed contract?</span></a>
+  <a class="q" href="#form" data-go="heating"><span class="i">♨️</span><span data-l="nl">Is een warmtepomp het waard?</span><span data-l="en">Is a heat pump worth it?</span></a>
+  <a class="q" href="#form" data-go="solar"><span class="i">☀️</span><span data-l="nl">Zonnepanelen (of meer) na 2027?</span><span data-l="en">Solar panels (or more) after 2027?</span></a>
+  <a class="q" href="#form" data-go="insulation"><span class="i">🧱</span><span data-l="nl">Eerst isoleren? Wat levert het op?</span><span data-l="en">Insulate first? What does it save?</span></a>
+  <a class="q" href="#form" data-go="subsidy"><span class="i">💶</span><span data-l="nl">Helpt subsidie echt bij terugverdienen?</span><span data-l="en">Does subsidy really help payback?</span></a>
+  <a class="q" href="#form" data-go="boiler"><span class="i">🔥</span><span data-l="nl">Nieuwe cv-ketel of hybride?</span><span data-l="en">New boiler or hybrid?</span></a>
+  <a class="q" href="#form" data-go="ev"><span class="i">🚗</span><span data-l="nl">Wat scheelt slim laden van mijn auto?</span><span data-l="en">What does smart car charging save?</span></a>
+</section>
+
+<section class="card">
+  <h2 data-l="nl">Wat verandert er?</h2>
+  <h2 data-l="en">What is changing?</h2>
+  <div class="facts" id="facts"></div>
+</section>
+
+<form class="card" id="form" autocomplete="off">
+  <h2 data-l="nl">Jouw huis</h2>
+  <h2 data-l="en">Your home</h2>
+  <p class="hint" data-l="nl">De velden staan op voorbeeldwaarden. Vervang ze door die van jou; de uitkomst verandert direct. Je jaarafrekening heeft de meeste getallen.</p>
+  <a id="jump" class="jump" href="#results" hidden><span data-l="nl">Direct naar jouw antwoord ↓</span><span data-l="en">Straight to your answer ↓</span></a>
+  <p class="hint" data-l="en">The fields hold example values. Replace them with yours; the result updates straight away. Your yearly energy bill has most of the numbers.</p>
+
+  <fieldset>
+    <legend><span data-l="nl">🏠 Het huis</span><span data-l="en">🏠 The house</span></legend>
+    <div class="row">
+      <label><span data-l="nl">Woonoppervlak (m²)</span><span data-l="en">Living area (m²)</span><input id="houseM2" type="number" min="20" max="600" value="120"></label>
+      <label><span data-l="nl">Soort woning</span><span data-l="en">Type of home</span>
+        <select id="houseType">
+          <option value="detached" data-nl="Vrijstaand" data-en="Detached">Vrijstaand</option>
+          <option value="semi" data-nl="2-onder-1-kap" data-en="Semi-detached">2-onder-1-kap</option>
+          <option value="corner" data-nl="Hoekwoning" data-en="Corner house">Hoekwoning</option>
+          <option value="terraced" data-nl="Tussenwoning" data-en="Terraced house" selected>Tussenwoning</option>
+          <option value="flat" data-nl="Appartement" data-en="Apartment">Appartement</option>
+        </select></label>
+      <label><span data-l="nl">Bouwjaar</span><span data-l="en">Year built</span><input id="built" type="number" min="1850" max="2027" value="1985"></label>
+    </div>
+    <span class="hint" data-l="nl">Al geïsoleerd (vink aan wat je hebt):</span><span class="hint" data-l="en">Already insulated (tick what you have):</span>
+    <div class="checks" id="ins">
+      <label><input type="checkbox" value="roof" id="i-roof"> <span data-l="nl">Dak</span><span data-l="en">Roof</span></label>
+      <label><input type="checkbox" value="wall" id="i-wall"> <span data-l="nl">Spouwmuur</span><span data-l="en">Cavity wall</span></label>
+      <label><input type="checkbox" value="floor" id="i-floor"> <span data-l="nl">Vloer</span><span data-l="en">Floor</span></label>
+      <label><input type="checkbox" value="glass" id="i-glass" checked> <span data-l="nl">HR++ glas</span><span data-l="en">HR++ glass</span></label>
+    </div>
+  </fieldset>
+
+  <div class="sep"></div>
+  <fieldset>
+    <legend><span data-l="nl">🔧 Wat heb je al?</span><span data-l="en">🔧 What do you have?</span></legend>
+    <div class="row">
+      <label><span data-l="nl">Zonnepanelen (kWp, 0 = geen)</span><span data-l="en">Solar panels (kWp, 0 = none)</span><input id="solarKwp" type="number" min="0" step="0.1" value="3.6"><small data-l="nl">Aantal panelen × wattpiek ÷ 1000</small><small data-l="en">Panels × watt-peak ÷ 1000</small></label>
+      <label><span data-l="nl">Verwarming</span><span data-l="en">Heating</span>
+        <select id="heatPump">
+          <option value="none" data-nl="Cv-ketel op gas" data-en="Gas boiler">Cv-ketel op gas</option>
+          <option value="hybrid" data-nl="Hybride warmtepomp" data-en="Hybrid heat pump">Hybride warmtepomp</option>
+          <option value="allelectric" data-nl="Volledig elektrisch" data-en="All-electric">Volledig elektrisch</option>
+        </select></label>
+      <label><span data-l="nl">Leeftijd cv-ketel (jaar)</span><span data-l="en">Boiler age (years)</span><input id="boilerAge" type="number" min="0" max="40" value="11"></label>
+      <label><span data-l="nl">Elektrische auto: km per jaar (0 = geen)</span><span data-l="en">Electric car: km a year (0 = none)</span><input id="evKm" type="number" min="0" step="1000" value="12000"></label>
+    </div>
+  </fieldset>
+
+  <div class="sep"></div>
+  <fieldset>
+    <legend><span data-l="nl">📄 Contract</span><span data-l="en">📄 Contract</span></legend>
+    <div class="row">
+      <label><span data-l="nl">Soort contract</span><span data-l="en">Contract type</span>
+        <select id="ctype">
+          <option value="dynamic" data-nl="Dynamisch (prijs per uur)" data-en="Dynamic (hourly price)">Dynamisch (prijs per uur)</option>
+          <option value="dayNight" data-nl="Dal en piek" data-en="Day/night" selected>Dal en piek</option>
+          <option value="fixed" data-nl="Eén vaste prijs" data-en="One fixed price">Eén vaste prijs</option>
+        </select></label>
+      <label data-c="fixed"><span data-l="nl">Prijs per kWh (incl. btw)</span><span data-l="en">Price per kWh (incl. VAT)</span><input id="fixedPrice" type="number" step="0.001" value="0.27"></label>
+      <label data-c="dayNight"><span data-l="nl">Daltarief per kWh</span><span data-l="en">Off-peak per kWh</span><input id="lowPrice" type="number" step="0.001" value="0.21"></label>
+      <label data-c="dayNight"><span data-l="nl">Normaal tarief per kWh</span><span data-l="en">Normal rate per kWh</span><input id="highPrice" type="number" step="0.001" value="0.27"></label>
+      <label data-c="dayNight"><span data-l="nl">Dal van – tot (uur)</span><span data-l="en">Off-peak from – to (hour)</span>
+        <span style="display:flex;gap:6px"><input id="lowFrom" type="number" min="0" max="23" value="23" aria-label="van / from"><input id="lowTo" type="number" min="0" max="23" value="7" aria-label="tot / to"></span></label>
+      <label data-c="dynamic"><span data-l="nl">Inkoopvergoeding per kWh (excl. btw)</span><span data-l="en">Purchase markup per kWh (excl. VAT)</span><input id="markup" type="number" step="0.001" value="0.016"></label>
+    </div>
+  </fieldset>
+
+  <div class="sep"></div>
+  <fieldset>
+    <legend><span data-l="nl">🧾 Verbruik per jaar (jaarafrekening)</span><span data-l="en">🧾 Use per year (yearly bill)</span></legend>
+    <div class="row">
+      <label><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Electricity from the grid (kWh)</span><input id="importKwh" type="number" min="0" value="3200"><small data-l="nl">"Levering" / "afname"</small><small data-l="en">"Levering" / "afname"</small></label>
+      <label><span data-l="nl">Teruggeleverd (kWh)</span><span data-l="en">Sent back (kWh)</span><input id="exportKwh" type="number" min="0" value="2100"><small data-l="nl">"Teruglevering"</small><small data-l="en">"Teruglevering"</small></label>
+      <label><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input id="gasM3" type="number" min="0" value="1100"></label>
+    </div>
+    <details class="adj">
+      <summary data-l="nl">Prijzen en kosten zelf aanpassen</summary>
+      <summary data-l="en">Adjust prices and costs yourself</summary>
+      <p class="hint" data-l="nl">Weet je het beter, bijvoorbeeld uit een offerte? Vul het in; leeg = onze schatting.</p>
+      <p class="hint" data-l="en">Know better, for example from a quote? Fill it in; empty = our estimate.</p>
+      <div class="row">
+        <label><span data-l="nl">Gasprijs per m³ (incl. btw)</span><span data-l="en">Gas price per m³ (incl. VAT)</span><input id="gasPrice" type="number" step="0.01" value="1.26"></label>
+        <label><span data-l="nl">Terugleververgoeding vanaf 2027 (per kWh)</span><span data-l="en">Feed-in payment from 2027 (per kWh)</span><input id="exportPrice" type="number" step="0.001" value="0.03"><small data-l="nl">Vast of dal/piek contract; netto na terugleverkosten</small><small data-l="en">Fixed or day/night contract; net of feed-in costs</small></label>
+        <label><span data-l="nl">Offerte hybride warmtepomp (€)</span><span data-l="en">Quote hybrid heat pump (€)</span><input id="c-hybrid" type="number" min="0" placeholder=""></label>
+        <label><span data-l="nl">Offerte volledig elektrisch (€)</span><span data-l="en">Quote all-electric (€)</span><input id="c-allelectric" type="number" min="0"></label>
+        <label><span data-l="nl">Zonnepanelen per kWp (€)</span><span data-l="en">Solar panels per kWp (€)</span><input id="c-solar_new_per_kwp" type="number" min="0"></label>
+      </div>
+    </details>
+  </fieldset>
+</form>
+
+<section class="card" id="results" aria-live="polite">
+  <h2 data-l="nl">Uitkomst voor jouw huis</h2>
+  <h2 data-l="en">Result for your home</h2>
+  <div class="sum" id="sum"></div>
+  <div class="res" id="res"></div>
+</section>
+
+<section class="card" id="next">
+  <h2 data-l="nl">En dan? Elke dag slim besparen</h2>
+  <h2 data-l="en">And then? Save smartly every day</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="n" data-l="nl">Stap 1 · gratis</span><span class="n" data-l="en">Step 1 · free</span>
+      <h3 data-l="nl">Dagelijkse tijd-tips</h3><h3 data-l="en">Daily timing tips</h3>
+      <p class="hint" data-l="nl">Elke middag een bericht: wanneer morgen wassen, drogen en laden het goedkoopst is, voor jouw contract. Plus deze checks een paar keer per jaar.</p>
+      <p class="hint" data-l="en">One message every afternoon: when washing, drying and charging is cheapest tomorrow, for your contract. Plus these checks a few times a year.</p>
+      <a class="btn" href="../start/" data-l="nl">Zo begin je</a><a class="btn" href="../start/?lang=en" data-l="en">How to start</a>
+    </div>
+    <div class="step">
+      <span class="n" data-l="nl">Stap 2 · voor handige vrienden</span><span class="n" data-l="en">Step 2 · for handy friends</span>
+      <h3 data-l="nl">Live met je eigen meter</h3><h3 data-l="en">Live with your own meter</h3>
+      <p class="hint" data-l="nl">Een HomeWizard P1-meter en een oude Android-telefoon: meldingen bij zon-over, slim auto laden, een maandelijkse batterij-check met je echte cijfers en een eigen dashboard.</p>
+      <p class="hint" data-l="en">A HomeWizard P1 meter and an old Android phone: alerts when the sun is spare, smart car charging, a monthly battery check with your real numbers and your own dashboard.</p>
+      <a class="btn alt" href="../" data-l="nl">Bekijk het voorbeeld-dashboard</a><a class="btn alt" href="../" data-l="en">See the sample dashboard</a>
+    </div>
+    <div class="step">
+      <span class="n" data-l="nl">Stap 3 · later, op uitnodiging</span><span class="n" data-l="en">Step 3 · later, by invite</span>
+      <h3 data-l="nl">ZonTijd-kastje</h3><h3 data-l="en">ZonTijd box</h3>
+      <p class="hint" data-l="nl">Een kant-en-klare Raspberry Pi die stap 2 doet zonder oude telefoon. Inpluggen en klaar.</p>
+      <p class="hint" data-l="en">A ready-made Raspberry Pi that does step 2 without an old phone. Plug in and go.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 data-l="nl">Wat kost het?</h2>
+  <h2 data-l="en">What does it cost?</h2>
+  <p data-l="nl"><b>Nu: niets.</b> We testen ZonTijd met vrienden. Het plan voor later:</p>
+  <p data-l="en"><b>Now: nothing.</b> We are testing ZonTijd with friends. The plan for later:</p>
+  <div class="steps">
+    <div class="step"><span class="price" data-l="nl">Gratis</span><span class="price" data-l="en">Free</span>
+      <p class="hint" data-l="nl">Deze "Loont het?"-check en de dagelijkse tijd-tips.</p><p class="hint" data-l="en">This "is it worth it?" check and the daily timing tips.</p></div>
+    <div class="step"><span class="price" data-l="nl">€2–4 per maand</span><span class="price" data-l="en">€2–4 a month</span>
+      <p class="hint" data-l="nl">Live: je eigen meterdata, meldingen, batterij-check met echte cijfers, dashboard.</p><p class="hint" data-l="en">Live: your own meter data, alerts, battery check with real numbers, dashboard.</p></div>
+    <div class="step"><span class="price" data-l="nl">Eenmalig</span><span class="price" data-l="en">One-off</span>
+      <p class="hint" data-l="nl">Het ZonTijd-kastje (Raspberry Pi), als je geen oude telefoon wilt gebruiken.</p><p class="hint" data-l="en">The ZonTijd box (Raspberry Pi), if you don't want to use an old phone.</p></div>
+  </div>
+</section>
+
+<footer>
+  <span data-l="nl">ZonTijd is onafhankelijk: we verkopen geen stroom, batterijen of warmtepompen. Alle uitkomsten zijn schattingen met een gemiddeld jaar. Vraag altijd een offerte en check <a href="https://www.rvo.nl/subsidies-financiering/isde">rvo.nl/isde</a>.</span>
+  <span data-l="en">ZonTijd is independent: we sell no energy, batteries or heat pumps. All results are estimates for an average year. Always get a quote and check <a href="https://www.rvo.nl/subsidies-financiering/isde">rvo.nl/isde</a>.</span>
+  <span id="checked"></span>
+</footer>
+</div>
+
+<script src="calc.js"></script>
+<script>
+(function(){
+  "use strict";
+  var h = document.documentElement, LANG = (navigator.language || "nl").toLowerCase().indexOf("nl") === 0 ? "nl" : "en";
+  try { LANG = localStorage.getItem("zt-lang") || LANG; } catch (e) {}
+  var q = location.search.match(/[?&]lang=(nl|en)/); if (q) LANG = q[1];
+  var D = null, B = null;
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return LANG === "en" ? en : nl; };
+  var eur = function(x){ return "€" + Math.round(x).toLocaleString(LANG === "en" ? "en-GB" : "nl-NL"); };
+  var yrs = function(x){ return x == null ? "–" : (x >= 50 ? "50+" : Math.round(x)) + T(" jaar", " years"); };
+  var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+
+  function setLang(l){
+    LANG = l; h.className = l; h.lang = l;
+    $("l-nl").setAttribute("aria-pressed", String(l === "nl"));
+    $("l-en").setAttribute("aria-pressed", String(l === "en"));
+    document.querySelectorAll("option[data-nl]").forEach(function(o){ o.textContent = o.dataset[l]; });
+    document.title = T("Loont het? · ZonTijd", "Is it worth it? · ZonTijd");
+    try { localStorage.setItem("zt-lang", l); } catch (e) {}
+    render();
+  }
+  $("l-nl").onclick = function(){ setLang("nl"); };
+  $("l-en").onclick = function(){ setLang("en"); };
+
+  var FIELDS = ["houseM2","houseType","built","solarKwp","heatPump","boilerAge","evKm","ctype","fixedPrice","lowPrice","highPrice",
+    "lowFrom","lowTo","markup","importKwh","exportKwh","gasM3","gasPrice","exportPrice","c-hybrid","c-allelectric","c-solar_new_per_kwp"];
+  var num = function(id){ var v = parseFloat(String($(id).value).replace(",", ".")); return isNaN(v) ? null : v; };
+
+  function save(){
+    var s = {}; FIELDS.forEach(function(f){ s[f] = $(f).value; });
+    s.ins = Array.prototype.map.call(document.querySelectorAll("#ins input:checked"), function(i){ return i.value; });
+    try { localStorage.setItem("zt-check", JSON.stringify(s)); } catch (e) {}
+  }
+  function load(){
+    try {
+      var s = JSON.parse(localStorage.getItem("zt-check") || "null"); if (!s) return;
+      FIELDS.forEach(function(f){ if (s[f] != null) $(f).value = s[f]; });
+      document.querySelectorAll("#ins input").forEach(function(i){ i.checked = (s.ins || []).indexOf(i.value) >= 0; });
+    } catch (e) {}
+  }
+
+  function inputs(){
+    var costs = {};
+    ["hybrid","allelectric","solar_new_per_kwp"].forEach(function(k){ var v = num("c-" + k); if (v) costs[k] = v; });
+    return {
+      houseM2: num("houseM2") || 100, houseType: $("houseType").value,
+      insulated: Array.prototype.map.call(document.querySelectorAll("#ins input:checked"), function(i){ return i.value; }),
+      solarKwp: num("solarKwp") || 0, heatPump: $("heatPump").value, boilerAge: num("boilerAge"), evKm: num("evKm") || 0,
+      importKwh: num("importKwh") || 0, exportKwh: num("exportKwh") || 0, gasM3: num("gasM3") || 0,
+      gasPrice: num("gasPrice") || 1.26, costs: costs,
+      contract: { type: $("ctype").value, fixedPrice: num("fixedPrice") || 0.27, lowPrice: num("lowPrice") || 0.21,
+        highPrice: num("highPrice") || 0.27, lowFrom: num("lowFrom") == null ? 23 : num("lowFrom"),
+        lowTo: num("lowTo") == null ? 7 : num("lowTo"), markup: num("markup") == null ? 0.016 : num("markup"),
+        exportPrice: num("exportPrice") == null ? 0.03 : num("exportPrice"), feedInFee: 0 }
+    };
+  }
+
+  var NAMES = {
+    hybrid: ["Hybride warmtepomp", "Hybrid heat pump"], allelectric: ["Volledig elektrische warmtepomp", "All-electric heat pump"],
+    roof: ["Dakisolatie", "Roof insulation"], wall: ["Spouwmuurisolatie", "Cavity wall insulation"],
+    floor: ["Vloerisolatie", "Floor insulation"], glass: ["HR++ glas", "HR++ glass"],
+    solarExtra: ["Extra zonnepanelen", "More solar panels"], solarNew: ["Zonnepanelen", "Solar panels"], battery: ["Thuisbatterij", "Home battery"]
+  };
+  var name = function(r){ var n = NAMES[r.key]; return T(n[0], n[1]); };
+  var pill = function(v, txt){ return '<span class="pill ' + v + '">' + txt + "</span>"; };
+  function verdictPill(r){
+    var v = ZTCalc.verdict(r);
+    return pill(v, v === "yes" ? T("✅ Loont", "✅ Pays off") : v === "maybe" ? T("🟡 Loont langzaam", "🟡 Pays off slowly") : T("❌ Loont niet", "❌ Doesn't pay off"));
+  }
+  function brandList(key, extra){
+    if (!B || !B[key]) return "";
+    var items = B[key].map(function(b){ return "<li><b>" + esc(b.name) + "</b>: " + esc(b[LANG]) + "</li>"; }).join("");
+    return '<details class="brands"><summary>' + T("Merken en types", "Brands and types") + "</summary><ul>" + items + "</ul>" +
+      '<p class="hint" style="margin-top:6px">' + esc(B.note[LANG]) + (extra || "") + "</p></details>";
+  }
+  function item(r, opts){
+    opts = opts || {};
+    var title = opts.title || name(r);
+    var line = r.subsidy > 0
+      ? eur(r.cost) + " − " + T("subsidie ", "subsidy ") + eur(r.subsidy) + " = <b>" + eur(r.net) + "</b>"
+      : "<b>" + eur(r.cost) + "</b>" + (opts.costNote || "");
+    var html = '<div class="item" id="r-' + r.key + '"><div class="head"><h3>' + esc(title) + "</h3>" + verdictPill(r) + "</div>" +
+      '<div class="nums">' + line + " · " + T("bespaart ~", "saves ~") + eur(Math.max(0, r.saving)) + T("/jaar", "/yr") + " · " +
+      (r.payback == null ? T("verdient zich niet terug", "never pays back") : T("terug in ~", "back in ~") + yrs(r.payback)) +
+      " <span class='hint'>(" + T("gaat ~", "lasts ~") + yrs(r.life) + ")</span></div>";
+    if (r.subsidy > 0 && r.paybackNoSub != null) {
+      html += '<div class="sub">💶 ' + T("Subsidie maakt de terugverdientijd ", "Subsidy cuts the payback from ") + yrs(r.paybackNoSub) +
+        T(" → ", " to ") + yrs(r.payback) + (r.paybackNoSub > r.life && r.paysOff ? T(": zonder subsidie loont het niet.", ": without it, it would not pay off.") : ".") + "</div>";
+    }
+    if (opts.note) html += '<p class="hint">' + opts.note + "</p>";
+    if (opts.brands) html += brandList(opts.brands);
+    return html + "</div>";
+  }
+
+  function facts(){
+    if (!D) return;
+    var r26 = D.subsidies["2026"], r27 = D.subsidies["2027"] || r26;
+    $("facts").innerHTML =
+      '<div class="fact"><b>' + T("1 jan 2027", "1 Jan 2027") + "</b>" + T("Salderen stopt. Teruggeleverde zonnestroom is dan veel minder waard; zelf gebruiken wordt belangrijk.", "Net metering ends. Solar you send back is then worth much less; using it yourself matters.") + "</div>" +
+      '<div class="fact"><b>€' + r26.hp_per_kw + " → €" + r27.hp_per_kw + T(" per kW", " per kW") + "</b>" + T("Warmtepompsubsidie per kW daalt in 2027. Getekende offerte vóór 31 dec houdt het oude bedrag.", "Heat pump subsidy per kW drops in 2027. A signed quote before 31 Dec keeps the old amount.") + "</div>" +
+      '<div class="fact"><b>' + T("2× subsidie", "2× subsidy") + "</b>" + T("Isolatiesubsidie verdubbelt bij 2 of meer maatregelen binnen 24 maanden.", "Insulation subsidy doubles for 2 or more measures within 24 months.") + "</div>";
+    $("checked").textContent = T("Subsidies en prijzen gecheckt ", "Subsidies and prices checked ") + D.checked +
+      T("; batterijprijzen ", "; battery prices ") + D.battery_checked + T("; merken ", "; brands ") + (B ? B.checked : "") + ".";
+  }
+
+  function render(){
+    if (!D) return;
+    facts();
+    var c = $("ctype").value;
+    document.querySelectorAll("[data-c]").forEach(function(el){ el.style.display = el.dataset.c === c ? "" : "none"; });
+    var inp = inputs(), r = ZTCalc.check(inp, D, new Date());
+    var tiles = [], out = [];
+
+    // contract
+    if (r.contract) {
+      var k = r.contract, cur = {dynamic: T("dynamisch", "dynamic"), dayNight: T("dal/piek", "day/night"), fixed: T("vast", "fixed")}[k.current];
+      var v = Math.abs(k.gain) < 50 ? "info" : k.gain > 0 ? "yes" : "no";
+      var advice = Math.abs(k.gain) < 50 ? T("Weinig verschil (minder dan €50 per jaar). Vast geeft zekerheid, dynamisch beloont slim verbruik.", "Little difference (under €50 a year). Fixed gives certainty, dynamic rewards smart use.")
+        : k.gain > 0 ? (k.current === "dynamic" ? T("Dynamisch blijft voor jou het goedkoopst.", "Dynamic stays your cheapest option.") : T("Dynamisch loont waarschijnlijk, vooral als je de tips volgt.", "Dynamic probably pays, especially if you follow the tips."))
+        : T("Vast is voor jou waarschijnlijk goedkoper of even duur, en geeft zekerheid.", "Fixed is probably cheaper or about the same for you, and gives certainty.");
+      out.push('<div class="item" id="r-contract"><div class="head"><h3>' + T("📑 Dynamisch of vast?", "📑 Dynamic or fixed?") + "</h3>" +
+        pill(v, k.gain > 50 ? T("Dynamisch: −", "Dynamic: −") + eur(k.gain) + T("/jaar", "/yr") : Math.abs(k.gain) < 50 ? T("Weinig verschil", "Little difference") : T("Blijf vast", "Stay fixed")) + "</div>" +
+        '<div class="nums">' + (k.current === "dynamic" ? T("Vast (€0,26/kWh): ", "Fixed (€0.26/kWh): ") : T("Nu (", "Now (") + cur + "): ") + "<b>" + eur(k.reference) + "</b> · " +
+        T("dynamisch: ", "dynamic: ") + eur(k.dyn) + T(" (duur jaar ", " (expensive year ") + eur(k.dynHigh) + ") · " + T("dynamisch + tips: ", "dynamic + tips: ") + "<b>" + eur(k.dynTips) + "</b>" + T(" per jaar", " a year") + "</div>" +
+        '<p class="hint">' + advice + " " + T("Stroomkosten onder de regels van 2027, zonder vaste kosten per maand.", "Electricity costs under 2027 rules, without monthly fixed fees.") + "</p></div>");
+      tiles.push(["📑 " + T("Dynamisch + tips vs nu", "Dynamic + tips vs now"), (k.gain >= 0 ? "−" : "+") + eur(Math.abs(k.gain)) + T("/jaar", "/yr")]);
+    }
+
+    // battery and net metering
+    if (r.battery) {
+      var bt = r.battery, best = bt.best;
+      tiles.push(["☀️ " + T("Einde salderen kost je", "End of net metering costs you"), "~" + eur(bt.netMeteringLoss) + T("/jaar", "/yr")]);
+      var rows = bt.rows.slice().sort(function(a, b){ return (a.payback || 999) - (b.payback || 999); }).map(function(x){
+        return "<li><b>" + esc(x.battery.name) + "</b> (" + eur(x.cost) + "): ~" + eur(Math.max(0, x.saving)) + T("/jaar, ", "/yr, ") +
+          (x.payback ? T("terug in ~", "back in ~") + yrs(x.payback) : T("verdient zich niet terug", "never pays back")) +
+          (x.paysOff ? "" : " ❌") + (x.battery.note ? ' <span class="hint">· ' + esc(x.battery.note) + "</span>" : "") + "</li>";
+      }).join("");
+      var bn = item(best, { title: T("🔋 Thuisbatterij: beste keuze ", "🔋 Home battery: best pick ") + best.battery.name,
+        costNote: T(" (geen subsidie, 21% btw)", " (no subsidy, 21% VAT)"),
+        note: T("Salderen stopt, dus je verliest ~", "Net metering ends, so you lose ~") + eur(bt.netMeteringLoss) +
+          T(" per jaar op teruglevering. Eerst zelf meer zonnestroom gebruiken (wassen, vaatwasser, auto overdag) is gratis en wint daarvan het meeste terug.", " a year on what you send back. Using more of your own solar first (laundry, dishwasher, car in daytime) is free and wins most of that back.") });
+      out.push(bn.replace(/^<div class="item" id="r-[^"]*"/, '<div class="item" id="r-battery"').replace(/<\/div>$/, '<details class="brands"><summary>' + T("Alle batterijen vergeleken", "All batteries compared") + "</summary><ul>" + rows + "</ul></details></div>"));
+    } else {
+      out.push('<div class="item" id="r-battery"><div class="head"><h3>' + T("🔋 Thuisbatterij", "🔋 Home battery") + "</h3>" + pill("info", T("Vul verbruik in", "Enter your use")) + "</div>" +
+        '<p class="hint">' + T("Vul stroom van het net en teruglevering in. Zonder zonnepanelen verdient een batterij alleen aan prijsverschillen met een dynamisch contract en loont hij zelden.", "Enter electricity from the grid and sent back. Without solar panels a battery only earns from price swings on a dynamic contract and rarely pays off.") + "</p></div>");
+    }
+
+    // heating
+    r.heating.forEach(function(x){
+      out.push(item(x, { title: "♨️ " + name(x) + " (" + x.kw + " kW)", brands: x.key,
+        note: x.key === "allelectric" ? T("Daarna de gasaansluiting eraf scheelt nog ~€360 per jaar vaste kosten (niet meegeteld). Werkt het best in een goed geïsoleerd huis.", "Removing the gas connection afterwards saves another ~€360 a year in fixed costs (not counted). Works best in a well-insulated home.")
+          : T("Neemt ~60% van de verwarming over; de cv-ketel doet de koudste dagen en warm water.", "Takes over ~60% of heating; the boiler covers the coldest days and hot water.") }));
+    });
+    if (r.deadline) {
+      out.push('<div class="item"><p class="sub">⏰ ' + T("Warmtepomp? Teken de offerte vóór 31 december: dan €", "Heat pump? Sign the quote before 31 December to keep €") + r.deadline.perOld +
+        T(" per kW subsidie in plaats van €", " per kW subsidy instead of €") + r.deadline.perNew + T(" (scheelt ~", " (about ") + eur(r.deadline.diff) + T(" bij ", " at ") + r.deadline.kw + " kW).</p></div>");
+    }
+    if (inp.heatPump === "none" && inp.boilerAge >= 12) {
+      out.push('<div class="item" id="r-boiler"><div class="head"><h3>' + T("🔥 Je cv-ketel is ", "🔥 Your boiler is ") + inp.boilerAge + T(" jaar oud", " years old") + "</h3>" + pill("info", T("Tip", "Tip")) + "</div>" +
+        '<p class="hint">' + T("Cv-ketels gaan zo'n 15 jaar mee. Moet hij binnenkort vervangen worden, kies dan een ketel die later een hybride warmtepomp kan aansturen, of combineer het meteen. Een nieuwe HR-ketel kost ruwweg €1.800–2.800 en heeft geen subsidie.", "Boilers last about 15 years. If yours needs replacing soon, pick one that can later run a hybrid heat pump, or combine both now. A new HR boiler costs roughly €1,800–2,800 and gets no subsidy.") + "</p>" + brandList("boiler") + "</div>");
+    }
+
+    // insulation
+    if (r.insulation.length) {
+      r.insulation.forEach(function(x){
+        out.push(item(x, { title: "🧱 " + name(x) + " (~" + Math.round(x.area) + " m²)",
+          note: x.doubled ? T("Subsidie verdubbeld omdat je 2 of meer maatregelen doet.", "Subsidy doubled because you do 2 or more measures.") : "" }));
+      });
+      out.push('<div class="item">' + brandList("insulation") + "</div>");
+    } else if (inp.gasM3 > 0) {
+      out.push('<div class="item"><div class="head"><h3>' + T("🧱 Isolatie", "🧱 Insulation") + "</h3>" + pill("yes", T("Al op orde", "Already done")) + "</div></div>");
+    }
+
+    // solar
+    var s = r.solar;
+    out.push(item(s, { title: "☀️ " + name(s) + " (" + s.kwp.toFixed(1).replace(".", LANG === "nl" ? "," : ".") + " kWp)", brands: "solar",
+      costNote: T(" (0% btw)", " (0% VAT)"),
+      note: T("Gerekend zonder salderen (na 2027). Panelen lonen dan vooral als je de stroom zelf gebruikt.", "Worked out without net metering (after 2027). Panels then pay mostly when you use the power yourself.") }));
+
+    // EV
+    if (r.ev) {
+      out.push('<div class="item" id="r-ev"><div class="head"><h3>' + T("🚗 Slim laden", "🚗 Smart charging") + "</h3>" + pill(r.ev.saving >= 50 ? "yes" : "info", "~" + eur(r.ev.saving) + T("/jaar", "/yr")) + "</div>" +
+        '<p class="hint">' + T("Ongeveer ", "About ") + Math.round(r.ev.kwh).toLocaleString() + T(" kWh per jaar. Laden op de goedkoopste uren (of op je eigen zon) scheelt ruwweg dit bedrag; met een dynamisch contract het meest. ZonTijd zegt je elke dag wanneer.", " kWh a year. Charging in the cheapest hours (or on your own sun) saves roughly this; most on a dynamic contract. ZonTijd tells you when every day.") + "</p></div>");
+      tiles.push(["🚗 " + T("Slim laden", "Smart charging"), "~" + eur(r.ev.saving) + T("/jaar", "/yr")]);
+    }
+
+    tiles.unshift(["👉 " + T("Beste eerste stap", "Best first step"), r.best ? (r.best.key === "battery" ? r.best.battery.name : name(r.best)) + " · " + yrs(r.best.payback) : T("Slim verbruiken (gratis)", "Smart use (free)")]);
+    $("sum").innerHTML = tiles.map(function(t){ return '<div class="tile"><span class="k">' + t[0] + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
+    $("res").innerHTML = out.join("");
+    showGo();
+    save();
+  }
+
+  // Built 1985 or later: roof, wall and floor were insulated when built (Bouwbesluit); a sensible default.
+  $("built").addEventListener("change", function(){
+    var y = num("built") || 1970;
+    ["roof","wall","floor"].forEach(function(m){ $("i-" + m).checked = y >= 1992; });
+  });
+  document.querySelectorAll("#form input, #form select").forEach(function(el){
+    el.addEventListener("input", render); el.addEventListener("change", render);
+  });
+  var GO = { battery: ["r-battery"], contract: ["r-contract"], heating: ["r-hybrid", "r-allelectric"], solar: ["r-solarExtra", "r-solarNew"],
+    insulation: ["r-roof", "r-wall", "r-floor", "r-glass"], subsidy: ["r-hybrid", "r-allelectric", "r-roof", "r-wall"], boiler: ["r-boiler", "r-hybrid"], ev: ["r-ev"] };
+  var go = null;
+  function showGo(){
+    document.querySelectorAll(".item.hl").forEach(function(e){ e.classList.remove("hl"); });
+    var j = $("jump");
+    if (!go) { j.hidden = true; return; }
+    var t = GO[go].map($).filter(Boolean)[0] || $("results");
+    t.classList.add("hl");
+    j.href = "#" + t.id; j.hidden = false;
+  }
+  document.querySelectorAll("[data-go]").forEach(function(a){
+    a.addEventListener("click", function(){ go = a.dataset.go; showGo(); });
+  });
+
+  load();
+  Promise.all([fetch("data.json").then(function(r){ return r.json(); }), fetch("brands.json").then(function(r){ return r.json(); }).catch(function(){ return null; })])
+    .then(function(x){ D = x[0]; B = x[1]; setLang(LANG); })
+    .catch(function(){ $("res").innerHTML = '<p class="hint">' + T("De gegevens konden niet worden geladen. Probeer het later opnieuw.", "The data could not be loaded. Please try again later.") + "</p>"; setLang(LANG); });
+})();
+</script>
+</body>
+</html>
