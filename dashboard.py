@@ -34,6 +34,10 @@ import weekly
 import zontijd as z
 
 WEEKS = 8
+# The public website, for the top bar on the phone's own dashboard (ZONTIJD_SITE to change it).
+SITE = os.environ.get("ZONTIJD_SITE", "https://sunil-babu.github.io/zontijd/")
+SITE_LINKS = [("Insights", "#", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
+              ("Free or Plus", "plus/", False), ("Home check", "check/", False)]
 PLUS_FEE = 3.0   # the planned ZonTijd Plus price (€2–4 a month); the middle, to show whether it pays off
 OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 
@@ -549,7 +553,7 @@ footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
 .zbanner a{color:inherit;font-weight:600}
 @media (max-width:900px){.zbrand small{display:none}}
 @media (max-width:640px){.zbar>div{flex-wrap:wrap;gap:4px;min-height:0;padding-top:10px}.zlinks{width:100%;margin:0 0 6px}
-.zlinks{gap:0}.zlinks a{font-size:14px;padding:7px 9px}.zlinks svg{display:none}.zlogo{width:36px;height:36px}.zbrand b{font-size:20px}}
+.zlinks{gap:2px 0;flex-wrap:wrap;overflow:visible}.zlinks a{font-size:14px;padding:7px 9px}.zlinks svg{display:none}.zlogo{width:36px;height:36px}.zbrand b{font-size:20px}}
 """
 
 JS = """
@@ -985,7 +989,8 @@ def make_html(now: datetime | None = None) -> str:
     solar, source = selfuse.load_solar()
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
                    feedback.load(), solar, source, weekly.heat_data(), read_dish_runs())
-    return render(data, now)
+    links = [(label, href if href == "#" else SITE.rstrip("/") + "/" + href, cur) for label, href, cur in SITE_LINKS]
+    return render(data, now, links=links)
 
 
 def read_dish_runs() -> list[dict]:
