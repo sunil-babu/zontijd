@@ -81,7 +81,11 @@ charger. Switch modes in Termux at any time (no restart needed):
 sh ~/zontijd/ev.sh dry     # tell me, don't touch (default)
 sh ~/zontijd/ev.sh on      # really pause and resume
 sh ~/zontijd/ev.sh off     # leave the charger alone
+sh ~/zontijd/ev.sh window  # only charge 01:00-05:00 (EV_WINDOW), tap Resume twice to charge now
 sh ~/zontijd/ev.sh status
+
+Simplest alternative to `window`: Zaptec app > Charging Mode > Scheduled Charging, one slot 01:00-05:00
+(installation owner only). It works without the phone; then set `ev.sh off` so the two don't fight.
 ```
 
 It only pauses a charge in its first 15 minutes, and only when the price then is at
