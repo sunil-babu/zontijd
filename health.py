@@ -44,7 +44,8 @@ def decide(msgs: list[dict], now: float, utc_hour: int) -> list[tuple[str, str, 
             out.append(("ZonTijd: phone offline",
                         f"📵 The S22 hasn't checked in {when}, so live solar and car alerts are off.\n"
                         "Check that it's on, on Wi-Fi and charging. If Termux was closed, open it "
-                        "and run the update line again.",
+                        "and run the update line again. If the car is plugged in and paused, tap Resume in "
+                        "the Zaptec app.",
                         "alert phone-down"))
     elif down is not None and down["time"] < hb["time"] and (up is None or up["time"] < down["time"]):
         out.append(("ZonTijd: phone back", "✅ The S22 is checking in again. Live alerts are back on.",
