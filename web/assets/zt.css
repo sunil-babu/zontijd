@@ -2,6 +2,8 @@
    Warm off-white page, white rounded cards, navy ink and buttons.
    Amber = electricity and sun, teal = car and "good", coral = gas, heating and "careful".
    The dashboard (dashboard.py) inlines the same tokens because it must work as one file. */
+/* Manrope (SIL OFL 1.1, see licenses/manrope-OFL.txt) is served from this site, so no visitor IP goes to Google Fonts. */
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("manrope.woff2") format("woff2")}
 :root{
   color-scheme:light;
   --page:#f8f6f1; --surface:#ffffff; --sunken:#f1ede5; --chip:#efe9de;
