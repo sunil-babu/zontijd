@@ -6,7 +6,7 @@ generated for an imaginary Dutch home (4 kWp solar, an electric car, gas heating
 GitHub builds it into a public page (see .github/workflows/pages.yml), so friends can see
 what ZonTijd looks like without seeing your own data.
 
-Run by hand:  python demo.py            writes site/index.html
+Run by hand:  python demo.py            writes site/demo/index.html
 """
 
 from __future__ import annotations
@@ -23,13 +23,13 @@ import selfuse
 import weekly
 import zontijd as z
 
-OUT_DIR = "site"
+OUT_DIR = os.path.join("site", "demo")   # the home page (site/index.html) leads to the 2027 report
 BANNER = ("<div class='zbanner'>Demo with made-up numbers. "
-          "<a href='start/'>Make your own ZonTijd</a></div>")
-FOOT = ("<footer>ZonTijd · Independent home energy insights · <a href='start/#feedback'>Send feedback</a> · "
-        "<a href='start/#privacy'>Privacy</a></footer>")
+          "<a href='../start/'>Make your own ZonTijd</a></div>")
+FOOT = ("<footer>ZonTijd · Independent home energy insights · <a href='../start/#feedback'>Send feedback</a> · "
+        "<a href='../start/#privacy'>Privacy</a></footer>")
 # The same top bar as the website pages (web/assets/zt.js), with Insights lit.
-LINKS = [("Insights", "./", True)] + dashboard.SITE_LINKS[1:]
+LINKS = [("Insights", "./", True)] + [(label, "../" + href, cur) for label, href, cur in dashboard.SITE_LINKS[1:]]
 
 
 def fake_home(today: date, seed: int = 7) -> dict:
@@ -87,7 +87,7 @@ def make_demo(now: datetime | None = None) -> str:
                                  home["solar"], "Enphase", home["heat"])
         page = dashboard.render(data, now, links=LINKS, banner=BANNER)
     page = page.replace("</main>", FOOT + "</main>", 1)
-    return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='assets/favicon.svg'><title>", 1)
+    return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='../assets/favicon.svg'><title>", 1)
 
 
 def main(argv: list[str]) -> int:

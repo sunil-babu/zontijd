@@ -317,8 +317,8 @@ other phone or laptop anywhere, and nobody else can reach it. No code, no domain
 
 `demo.py` draws the same dashboard for an imaginary home: solar, an electric car, gas
 heating, all invented. GitHub builds it on every change and each Monday and publishes it at
-**https://zontijd.nl/**. Nothing from your meter is in it, so it's safe
-to share. `python demo.py` writes it to `site/index.html` to look at locally.
+**https://zontijd.nl/demo/**. Nothing from your meter is in it, so it's safe
+to share. `python demo.py` writes it to `site/demo/index.html` to look at locally.
 
 ### Own domain (zontijd.nl)
 
