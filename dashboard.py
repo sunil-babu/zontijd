@@ -686,7 +686,6 @@ def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] |
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<meta name='theme-color' content='#ffffff'>"
-            "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap'>"
             f"<title>ZonTijd trends</title><style>{CSS}</style></head><body>{brand_bar(links)}{banner}"
             f"<main>{''.join(parts)}</main>"
             f"<div id='tip'></div><script>{JS}</script></body></html>")

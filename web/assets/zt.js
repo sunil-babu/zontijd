@@ -8,6 +8,7 @@
   // Report test (see interest.py): anonymous counts to a public ntfy topic, once per browser per kind.
   // Half the browsers see €12, half €19 for the 2027 report. ?test on any URL = never count this browser.
   var INTEREST_TOPIC = "zontijd-interest-3b385324";
+  var CONTACT = "zontijdrapport@gmail.com";   // public contact address (questions, refunds)
 
   var P = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -79,10 +80,15 @@
   function footer() {
     return '<div class="wrap"><span>' + L("ZonTijd · Onafhankelijke inzichten in je energie", "ZonTijd · Independent home energy insights") + "</span>" +
       '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
+      '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Deze website bewaart niets: je antwoorden blijven in je eigen browser. Om interesse te meten telt de check alleen anoniem bezoek, gebruik en reserveringen (zonder antwoorden of persoonsgegevens). Laat je ZonTijd door iemand regelen, dan staat alleen je code (ongeveer-locatie, contract, apparaten en je ntfy-onderwerp) in zijn of haar privé-kopie, nooit in de openbare code. Stoppen: laat het weten, of verwijder je eigen kopie, en zeg je ntfy-onderwerp op. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
-        "This website stores nothing: your answers stay in your own browser. To measure interest, the check only counts visits, use and reservations anonymously (no answers or personal details). If someone runs ZonTijd for you, only your code (rough location, contract, appliances and your ntfy topic) is kept in their private copy, never in the public code. To stop: tell them, or delete your own copy, and unsubscribe from your ntfy topic. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
+        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek en gebruik (zonder antwoorden of persoonsgegevens).",
+        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits and use anonymously (no answers or personal details).") +
+      ' <a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a> · " +
+      '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a><br>" + L(
+        "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
+        "All amounts are estimates, not financial advice. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
       "</p></div>";
   }
 
@@ -92,6 +98,8 @@
     d.innerHTML = '<form method="dialog"><button class="x" value="cancel" aria-label="Close">' + icon("x") + "</button>" +
       "<h3>" + L("Feedback sturen", "Send feedback") + "</h3>" +
       '<p class="hint">' + L("Wat kan beter, wat mis je, wat klopt niet? Dit komt direct bij de maker van ZonTijd aan.", "What could be better, what is missing, what looks wrong? This goes straight to the maker of ZonTijd.") + "</p>" +
+      '<p class="hint">' + L("Let op: dit gaat via de openbare meldingendienst ntfy.sh. Zet er geen e-mailadres, telefoonnummer of adres in. Wil je antwoord, mail dan naar ", "Note: this goes through the public notification service ntfy.sh. Don't include an email address, phone number or address. Want a reply? Email ") +
+        '<a href="mailto:' + CONTACT + '">' + CONTACT + "</a>.</p>" +
       '<label class="f">' + L("Je bericht", "Your message") + '<textarea class="in" name="msg" required maxlength="2000"></textarea></label>' +
       '<label class="f">' + L("Je naam (optioneel)", "Your name (optional)") + '<input class="in" name="who" maxlength="60" autocomplete="given-name"></label>' +
       '<p class="hint" data-fbstate></p>' +
@@ -135,6 +143,8 @@
     var st = {};
     try { st = JSON.parse(localStorage.getItem("zt-rep") || "{}"); } catch (e) {}
     if (/[?&]test\b/.test(location.search)) st.off = true;
+    // Visitors who ask not to be tracked (Do Not Track or Global Privacy Control) are never counted.
+    var quiet = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
     if (!st.p) st.p = Math.random() < 0.5 ? "12" : "19";
     st.sent = st.sent || {};
     function keep() { try { localStorage.setItem("zt-rep", JSON.stringify(st)); } catch (e) {} }
@@ -146,7 +156,7 @@
       count: function (kind) {
         if (st.sent[kind]) return;
         st.sent[kind] = 1; keep();
-        if (st.off) return;
+        if (st.off || quiet) return;
         fetch("https://ntfy.sh/", { method: "POST", keepalive: true,
           body: JSON.stringify({ topic: INTEREST_TOPIC, message: kind + " p=" + st.p }) }).catch(function () {});
       }
@@ -172,7 +182,7 @@
   }
 
   window.ZT = {
-    icon: icon, paintIcons: paintIcons, rep: rep, T: function (nl, en) { return T(nl, en); },
+    icon: icon, paintIcons: paintIcons, rep: rep, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
     lang: function () { return LANG; }, setLang: setLang,
     onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
   };
