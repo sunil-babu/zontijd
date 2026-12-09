@@ -52,7 +52,8 @@ class Page(unittest.TestCase):
             html = f.read()
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         for must in ("report.js", "calc.js", "pay.json", "prices.json", 'rep.count("paid")', 'rep.count("upload")',
-                     'id="consent"', 'id="cancelBtn"', 'id="openBtn"', "herroepingsrecht", "right of withdrawal"):
+                     'id="consent"', 'id="cancelBtn"', 'id="openBtn"', "herroepingsrecht", "right of withdrawal",
+                     'id="ownType"', 'id="ownLow"', 'id="ownMarkup"', 'id="ownFees"'):
             self.assertIn(must, html)
         with open(os.path.join(ROOT, ".github", "workflows", "pages.yml"), encoding="utf-8") as f:
             wf = f.read()
@@ -141,6 +142,31 @@ class ReadAndReplay(unittest.TestCase):
         for csv, code in ((daily, "daily"), (short, "short"), (junk, "columns")):
             out = self.js("try { const p=R.parse(csv); R.buildYear(p.hours,D,null); return 'ok'; } catch(e) { return e.code; }", csv)
             self.assertEqual(out, code)
+
+    def test_own_rates(self):
+        out = self.js("""
+          const p=R.parse(R.sampleCsv(2026)); const y=R.buildYear(p.hours,D,null);
+          const o=D.offers.find(x=>x.kind==='dynamic' && !x.feed_pct);
+          const same=R.report(y,D,{current:{type:'dynamic',markup:o.kwh,feed:o.feed,gas:9,fees:o.fee_e},gasM3:0});
+          const table=R.report(y,D,{current:o.key,gasM3:0});
+          const flat=R.report(y,D,{current:{type:'tou',high:0.30,low:0.30,feed:0.01},gasM3:0});
+          const fixed=R.report(y,D,{current:{type:'fixed',kwh:0.30,feed:0.01},gasM3:0});
+          const cheapNight=R.report(y,D,{current:{type:'tou',high:0.30,low:0.20,lowFrom:23,lowTo:7,feed:0.01},gasM3:0});
+          const gas=R.report(y,D,{current:{type:'fixed',kwh:0.30,gas:1.26,fees:15},gasM3:700});
+          const none=R.report(y,D,{current:{type:'fixed'},gasM3:0});
+          return {dynOwn:same.current.elec, dynTable:table.current.elec, flat:flat.current.elec, fixed:fixed.current.elec,
+            night:cheapNight.current.elec, gas:gas.current.gas, fees:gas.current.fees, guessed:gas.current.feesGuessed,
+            gain:fixed.switchGain, check:fixed.current.total-fixed.best.total, noneTypical:!!none.currentOffer.typical,
+            valid:[R.validOwn({type:'tou',high:0.3}), R.validOwn({type:'dynamic'}), R.validOwn('unknown')]};""")
+        self.assertAlmostEqual(out["dynOwn"], out["dynTable"], places=6)   # own dynamic rates = the same table offer
+        self.assertAlmostEqual(out["flat"], out["fixed"], places=6)         # day/night with one price = fixed
+        self.assertLess(out["night"], out["fixed"])                         # cheaper nights lower the bill
+        self.assertAlmostEqual(out["gas"], 700 * 1.26)
+        self.assertAlmostEqual(out["fees"], 180)
+        self.assertFalse(out["guessed"])
+        self.assertAlmostEqual(out["gain"], max(0, out["check"]))
+        self.assertTrue(out["noneTypical"])                                 # empty own rates: behaves as before
+        self.assertEqual(out["valid"], [False, True, False])
 
     def test_dutch_clock(self):
         out = self.js("""const H=3600000;

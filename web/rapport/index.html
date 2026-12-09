@@ -81,6 +81,8 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .code{display:flex;gap:8px}
 .code .in{min-height:44px;padding:8px 12px}
 .sample-note{margin-bottom:18px}
+.own{display:flex;flex-direction:column;gap:16px;background:var(--sunken);border-radius:var(--r-sm);padding:16px}
+.own .grid2{gap:16px}
 .consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
 .consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--teal)}
 a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
@@ -184,10 +186,28 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     <div class="side">
       <label class="f"><span data-l="nl">Je huidige stroomcontract</span><span data-l="en">Your current electricity contract</span>
         <select class="in" id="cur"></select>
-        <small data-l="nl">Staat het er niet bij? Kies "Mijn eigen vaste prijs".</small><small data-l="en">Not listed? Choose "My own fixed price".</small></label>
-      <div class="grid2" id="ownBox" hidden>
-        <label class="f"><span data-l="nl">Prijs per kWh (incl. alles)</span><span data-l="en">Price per kWh (all-in)</span><input class="in" id="ownKwh" type="number" step="0.001" min="0.05" max="1" value="0.30"></label>
-        <label class="f"><span data-l="nl">Terug geleverd per kWh in 2027</span><span data-l="en">Paid per kWh sent back in 2027</span><input class="in" id="ownFeed" type="number" step="0.001" min="-0.2" max="0.5" value="0.01"><small data-l="nl">Vergoeding min terugleverkosten</small><small data-l="en">Payment minus feed-in fee</small></label>
+        <small data-l="nl">Weet je je tarieven? Kies "Mijn eigen tarieven" voor het precieze verschil.</small><small data-l="en">Know your rates? Choose "My own rates" for the exact difference.</small></label>
+      <div class="own" id="ownBox" hidden>
+        <label class="f"><span data-l="nl">Soort contract</span><span data-l="en">Type of contract</span>
+          <select class="in" id="ownType">
+            <option value="fixed" data-nl="Vast: één prijs per kWh" data-en="Fixed: one price per kWh">Vast: één prijs per kWh</option>
+            <option value="tou" data-nl="Dag/nacht (dal en normaal)" data-en="Day/night (off-peak and peak)">Dag/nacht (dal en normaal)</option>
+            <option value="dynamic" data-nl="Dynamisch (uurprijzen)" data-en="Dynamic (hourly prices)">Dynamisch (uurprijzen)</option>
+          </select></label>
+        <div class="grid2">
+          <label class="f" data-own="fixed"><span data-l="nl">Prijs per kWh (incl. belasting en btw)</span><span data-l="en">Price per kWh (incl. tax and VAT)</span><input class="in" id="ownKwh" type="number" inputmode="decimal" step="0.001" min="0.05" max="1" value="0.30"></label>
+          <label class="f" data-own="tou"><span data-l="nl">Normaal (dag) per kWh</span><span data-l="en">Peak (day) per kWh</span><input class="in" id="ownHigh" type="number" inputmode="decimal" step="0.001" min="0.05" max="1" value="0.31"></label>
+          <label class="f" data-own="tou"><span data-l="nl">Dal (nacht) per kWh</span><span data-l="en">Off-peak (night) per kWh</span><input class="in" id="ownLow" type="number" inputmode="decimal" step="0.001" min="0.05" max="1" value="0.27"></label>
+          <label class="f" data-own="tou"><span data-l="nl">Dal van (uur)</span><span data-l="en">Off-peak from (hour)</span><input class="in" id="ownFrom" type="number" inputmode="numeric" min="0" max="23" step="1" value="23"></label>
+          <label class="f" data-own="tou"><span data-l="nl">Dal tot (uur)</span><span data-l="en">Off-peak until (hour)</span><input class="in" id="ownTo" type="number" inputmode="numeric" min="0" max="24" step="1" value="7"><small data-l="nl">Weekend de hele dag dal? Dan iets te voorzichtig; prima voor een schatting.</small><small data-l="en">Off-peak all weekend? Then this is slightly cautious; fine for an estimate.</small></label>
+          <label class="f" data-own="dynamic"><span data-l="nl">Opslag per kWh (incl. btw)</span><span data-l="en">Markup per kWh (incl. VAT)</span><input class="in" id="ownMarkup" type="number" inputmode="decimal" step="0.001" min="0" max="0.2" value="0.020"><small data-l="nl">Bovenop de uurprijs en energiebelasting.</small><small data-l="en">On top of the hourly price and energy tax.</small></label>
+          <label class="f" data-own="fixed tou"><span data-l="nl">Je krijgt per kWh terug geleverd (2027)</span><span data-l="en">You get per kWh sent back (2027)</span><input class="in" id="ownFeed" type="number" inputmode="decimal" step="0.001" min="-0.3" max="0.5" value="0.01"><small data-l="nl">Vergoeding min terugleverkosten; negatief als je moet betalen.</small><small data-l="en">Payment minus feed-in fee; negative if you pay.</small></label>
+          <label class="f" data-own="dynamic"><span data-l="nl">Terugleverkosten per kWh (incl. btw)</span><span data-l="en">Feed-in fee per kWh (incl. VAT)</span><input class="in" id="ownFee" type="number" inputmode="decimal" step="0.001" min="0" max="0.3" value="0.020"><small data-l="nl">Wordt van de uurprijs afgetrokken; 0 als je die niet hebt.</small><small data-l="en">Taken off the hourly price; 0 if you don't have one.</small></label>
+          <label class="f"><span data-l="nl">Gasprijs per m³ (optioneel)</span><span data-l="en">Gas price per m³ (optional)</span><input class="in" id="ownGas" type="number" inputmode="decimal" step="0.001" min="0" max="5" placeholder="1.70"></label>
+          <label class="f"><span data-l="nl">Vaste leveringskosten per maand (optioneel)</span><span data-l="en">Fixed supplier fees per month (optional)</span><input class="in" id="ownFees" type="number" inputmode="decimal" step="0.01" min="0" max="100" placeholder="14"><small data-l="nl">Stroom en gas samen, zonder netbeheerkosten (die zijn overal gelijk).</small><small data-l="en">Power and gas together, without grid costs (the same everywhere).</small></label>
+        </div>
+        <p class="hint" data-l="nl">Alles blijft in je browser. Je vindt je tarieven in je contract of de app van je leverancier.</p>
+        <p class="hint" data-l="en">Everything stays in your browser. Your rates are in your contract or your supplier's app.</p>
       </div>
       <label class="f"><span data-l="nl">Gas per jaar (m³, 0 = geen gas)</span><span data-l="en">Gas per year (m³, 0 = no gas)</span><input class="in" id="gas" type="number" min="0" step="50" value="0"><small data-l="nl">Telt mee bij welk contract het goedkoopst is.</small><small data-l="en">Counts towards which contract is cheapest.</small></label>
     </div>
@@ -304,7 +324,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   var num = function(x, d){ return x.toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
   var date = function(ms){ return new Date(ms).toLocaleDateString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
   var KN = function(k){ return { fixed1: T("vast 1 jaar", "fixed 1 yr"), fixed3: T("vast 3 jaar", "fixed 3 yr"), variable: T("variabel", "variable"), dynamic: T("dynamisch", "dynamic") }[k]; };
-  var oname = function(o){ return o.own ? T("je eigen vaste prijs", "your own fixed price") : esc(o.supplier) + " " + KN(o.kind); };
+  var oname = function(o){ return o.own ? T("je eigen tarieven", "your own rates") : esc(o.supplier) + " " + KN(o.kind); };
   var MONTHS = function(){ return ZT.lang() === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"]; };
 
   // ------------------------------------------------------------ mode: pay (a link is set) or reserve
@@ -383,17 +403,31 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   }
   function opts(){
     var c = $("cur").value, o = { current: c, gasM3: +$("gas").value || 0 };
-    if (c === "own") o.current = { kwh: +$("ownKwh").value || 0.3, feed: +$("ownFeed").value };
+    if (c === "own") {
+      var n = function(id){ var v = $(id).value; return v === "" ? null : +v; }, t = $("ownType").value;
+      o.current = { type: t, kwh: n("ownKwh"), high: n("ownHigh"), low: n("ownLow"), lowFrom: n("ownFrom"), lowTo: n("ownTo"),
+        markup: n("ownMarkup"), feed: t === "dynamic" ? -(n("ownFee") || 0) : n("ownFeed"), gas: n("ownGas"), fees: n("ownFees") };
+    }
     return o;
   }
+  var OWN_IDS = ["ownType", "ownKwh", "ownHigh", "ownLow", "ownFrom", "ownTo", "ownMarkup", "ownFeed", "ownFee", "ownGas", "ownFees"];
+  function showOwn(){
+    var own = $("cur").value === "own", t = $("ownType").value;
+    $("ownBox").hidden = !own;
+    document.querySelectorAll("[data-own]").forEach(function(el){ el.hidden = el.dataset.own.split(" ").indexOf(t) < 0; });
+  }
   function keepOpts(){
-    try { localStorage.setItem(OPT_KEY, JSON.stringify({ cur: $("cur").value, gas: $("gas").value, kwh: $("ownKwh").value, feed: $("ownFeed").value })); } catch (e) {}
+    var o = { cur: $("cur").value, gas: $("gas").value };
+    OWN_IDS.forEach(function(id){ o[id] = $(id).value; });
+    try { localStorage.setItem(OPT_KEY, JSON.stringify(o)); } catch (e) {}
   }
   function loadOpts(){
     try {
       var o = JSON.parse(localStorage.getItem(OPT_KEY) || "null"); if (!o) return;
       if (o.cur) $("cur").value = o.cur; if (o.gas) $("gas").value = o.gas;
-      if (o.kwh) $("ownKwh").value = o.kwh; if (o.feed) $("ownFeed").value = o.feed;
+      OWN_IDS.forEach(function(id){ if (o[id] != null) $(id).value = o[id]; });
+      if (o.kwh && o.ownKwh == null) $("ownKwh").value = o.kwh;           // saved before day/night and dynamic existed
+      if (o.feed && o.ownFeed == null) $("ownFeed").value = o.feed;
     } catch (e) {}
   }
 
@@ -443,6 +477,14 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   function kpi(icon, cls, label, value, note){
     return '<div class="card"><span class="k"><i data-i="' + icon + '" class="' + cls + '"></i>' + label + '</span><div class="v">' + value + '</div>' + (note ? "<p>" + note + "</p>" : "") + "</div>";
   }
+  // Which of your own rates we had to guess (left empty), so the number is honest about it.
+  var ownGuess = function(r){
+    var o = r.currentOffer, g = [];
+    if (!o.own) return "";
+    if (r.gasM3 && o.gasGuessed) g.push(T("gasprijs", "gas price"));
+    if (r.current.feesGuessed) g.push(T("vaste kosten", "fixed fees"));
+    return g.length ? T(" (geschat: ", " (guessed: ") + g.join(T(" en ", " and ")) + ")" : "";
+  };
   var yr = function(){ return "<small>" + T("/jaar", "/year") + "</small>"; };
 
   function render(){
@@ -464,7 +506,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         T("met " + oname(r.currentOffer) + (r.currentOffer.typical ? " (een gewoon vast contract)" : "") + ": de " + num(inf.exp) + " kWh die je terug levert, telt niet meer weg tegen wat je koopt.",
           "with " + oname(r.currentOffer) + (r.currentOffer.typical ? " (a typical fixed contract)" : "") + ": the " + num(inf.exp) + " kWh you send back no longer offsets what you buy.")) +
       kpi("euro", "t-amber", T("Je stroom en gas in 2027", "Your power and gas in 2027"), eur(r.current.total) + yr(),
-        T("met je huidige contract, zonder netbeheer en belastingkorting (overal gelijk).", "on your current contract, without grid costs and tax refund (the same everywhere).")) +
+        (r.currentOffer.own ? T("met je eigen tarieven", "with your own rates") + ownGuess(r) + ", " : T("met je huidige contract, ", "on your current contract, ")) +
+        T("zonder netbeheer en belastingkorting (overal gelijk).", "without grid costs and tax refund (the same everywhere).")) +
       kpi("check", "t-teal", T("Besparingen gevonden", "Savings found"), num(nFound) + " <small>" + T("onderwerpen", "areas") + "</small>",
         T("contract, batterij en gewoontes; de bedragen staan in je rapport.", "contract, battery and habits; the amounts are in your report.")) +
       "</div>";
@@ -492,6 +535,13 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       ? T("<b>" + oname(best.offer) + "</b> is voor jou het goedkoopst in 2027: " + eur(best.total) + " per jaar, " + eur(r.switchGain) + " minder dan " + oname(r.currentOffer) + ".",
           "<b>" + oname(best.offer) + "</b> is cheapest for you in 2027: " + eur(best.total) + " a year, " + eur(r.switchGain) + " less than " + oname(r.currentOffer) + ".")
       : T("Je huidige contract is al ongeveer het goedkoopste voor jouw uren. Overstappen levert minder dan €10 per jaar op.", "Your current contract is already about the cheapest for your hours. Switching saves less than €10 a year.")) + "</p>";
+    if (r.currentOffer.own) {
+      var c0 = r.current;
+      h += "<p>" + T("Met je eigen tarieven betaal je in 2027 " + eur(c0.total) + " per jaar (stroom " + eur(c0.elec) + (r.gasM3 ? ", gas " + eur(c0.gas) : "") + ", vaste kosten " + eur(c0.fees) + ")" + ownGuess(r) + ". " +
+          (r.switchGain >= 10 ? "Overstappen naar " + oname(best.offer) + " scheelt je precies " + eur(r.switchGain) + " per jaar." : ""),
+        "With your own rates you pay " + eur(c0.total) + " a year in 2027 (power " + eur(c0.elec) + (r.gasM3 ? ", gas " + eur(c0.gas) : "") + ", fixed fees " + eur(c0.fees) + ")" + ownGuess(r) + ". " +
+          (r.switchGain >= 10 ? "Switching to " + oname(best.offer) + " saves you exactly " + eur(r.switchGain) + " a year." : "")) + "</p>";
+    }
     if (best.offer.kind === "dynamic") h += "<p>" + T("Dynamisch wint omdat je veel gebruikt op goedkope uren of je zon slim inzet. Wil je zekerheid? Het beste vaste contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").",
       "Dynamic wins because you use a lot at cheap hours or use your sun well. Prefer certainty? The best fixed contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").") + "</p>";
     if (best.offer.bonus) h += "<p>" + T("Welkomstkorting in het eerste jaar: " + eur(best.offer.bonus) + " (verandert vaak, check bij de leverancier).", "Welcome discount in the first year: " + eur(best.offer.bonus) + " (changes often, check with the supplier).") + "</p>";
@@ -552,16 +602,16 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     var sel = $("cur"), v = sel.value;
     var groups = [["fixed1", T("Vast 1 jaar", "Fixed 1 year")], ["fixed3", T("Vast 3 jaar", "Fixed 3 years")], ["variable", T("Variabel", "Variable")], ["dynamic", T("Dynamisch", "Dynamic")]];
     var h = '<option value="unknown">' + T("Weet ik niet (gewoon vast contract)", "Don't know (typical fixed contract)") + "</option>" +
-      '<option value="own">' + T("Mijn eigen vaste prijs", "My own fixed price") + "</option>";
+      '<option value="own">' + T("Mijn eigen tarieven invullen", "Enter my own rates") + "</option>";
     groups.forEach(function(g){
       h += '<optgroup label="' + g[1] + '">' + D.offers.filter(function(o){ return o.kind === g[0]; }).map(function(o){
         return '<option value="' + o.key + '">' + esc(o.supplier) + " " + KN(o.kind) + "</option>"; }).join("") + "</optgroup>";
     });
     sel.innerHTML = h; sel.value = v || "unknown"; if (!sel.value) sel.value = "unknown";
-    $("ownBox").hidden = sel.value !== "own";
+    showOwn();
   }
-  ["cur", "gas", "ownKwh", "ownFeed"].forEach(function(id){
-    $(id).addEventListener("change", function(){ $("ownBox").hidden = $("cur").value !== "own"; keepOpts(); run(); });
+  ["cur", "gas"].concat(OWN_IDS).forEach(function(id){
+    $(id).addEventListener("change", function(){ showOwn(); keepOpts(); run(); });
   });
   $("file").addEventListener("change", function(e){ readFile(e.target.files[0]); e.target.value = ""; });
   var drop = $("drop");
@@ -611,7 +661,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
   ]).then(function(a){
     D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
-    setMode(); rep.count("report"); fillOffers(); loadOpts(); $("ownBox").hidden = $("cur").value !== "own";
+    setMode(); rep.count("report"); fillOffers(); loadOpts(); showOwn();
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
     var m = location.search.match(/[?&]paid=([^&]+)/);
     var after = m ? tryKey(decodeURIComponent(m[1]), true) : Promise.resolve(false);
