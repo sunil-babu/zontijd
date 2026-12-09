@@ -505,6 +505,29 @@ The unlock is an honesty lock: the report runs in the buyer's browser, so someon
 round it. For €19 that is fine. Refunds (less than €50 a year found) go by email to
 zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
 
+## Plus alerts (subsidies, contract, battery, rules)
+
+The phone reruns the upgrade, battery and switch checks on your own data every day at 10:00
+(`plus.py`) and only messages you when something moved enough to matter: a payback a year
+shorter, a subsidy €100 higher, a battery €150 cheaper, a contract that saves €75+ a year, or a tax
+or fee change worth €10+ a year. The first day you get one "Plus alerts are on" message. On the 1st
+the monthly report ends with "🧾 ZonTijd saved you €X", set against the planned Plus price.
+
+The **ZonTijd watch** workflow (`watch.py`, daily) reads the rvo.nl ISDE pages, the energy tax pages
+and the feed-in fee tables, and sends one message plus an "Update the tables" issue when their
+amounts change. Add your gemeente's scheme page as the repository variable `GEMEENTE_URLS`.
+
+The phone pulls new code at 04:00 and restarts itself when there is any (`AUTO_UPDATE=off` to stop).
+Switch the alerts off with `PLUS_ALERTS=off` in `~/.zontijd-env`.
+
+## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
+
+Instead of a HomeWizard P1 meter you can use any open P1 reader. Put one line in `~/.zontijd-env`:
+- `P1_TYPE=esphome` for an ESPHome reader such as the SlimmeLezer+ (needs `web_server:` in its YAML;
+  other sensor names via `ESPHOME_IDS`), with its IP as the P1 address;
+- `P1_TYPE=dsmr` for a raw DSMR telegram over TCP (`ip:port`, default port 8088).
+Test with `python p1.py <address>`.
+
 ## Check that everything works
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`

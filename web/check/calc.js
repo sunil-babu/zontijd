@@ -423,14 +423,13 @@
     dryer: { kwh: 2.5, hours: 2, usual: [19, 20, 21], starts: [6, 22] },
     dish: { kwh: 1.1, hours: 3, usual: [19, 20, 21], starts: [0, 24] },
   };
-  /* How often the saving actually happens. Free = you act on the daily message yourself;
-     Plus = it is done for you where a device can be switched (car charger, smart dishwasher),
-     and timed reminders plus live "sun now" alerts for the rest. Assumptions, shown on the page. */
+  /* How often the saving actually happens when you act on the daily message yourself. An
+     assumption, shown on the page. */
   const FOLLOW = {
     free: { washer: 0.4, dryer: 0.4, dish: 0.4, ev: 0.4 },
-    plus: { washer: 0.6, dryer: 0.6, dish: 0.6, dishSmart: 0.9, ev: 0.9 },
   };
-  const PLUS_FEE = 3;   // planned €2–4 a month; the page works with the middle
+  const PLUS_FEE = 2.99;   // planned ZonTijd Plus price a month
+  const PLUS_YEAR = 29;    // or a year
 
   /* Saving per kWh for one appliance in one typical month: the usual start time against the best
      window. Running on spare solar costs what you would have been paid for sending it back. */
@@ -467,9 +466,9 @@
     return Math.max(0, (usual - best) / (days * hours));
   }
 
-  /* Estimated money saved each month with the free tips and with Plus, for a typical year under
-     2027 rules (no net metering). inp: contract, importKwh, exportKwh, solarKwp, evKm, and runs
-     per week (washer, dryer, dish) plus smartDish. Returns 12 months and the yearly totals. */
+  /* Estimated money saved each month by timing (free tips), for a typical year under 2027 rules
+     (no net metering). inp: contract, importKwh, exportKwh, solarKwp, evKm, and runs per week
+     (washer, dryer, dish). free = acting on 4 in 10 tips; possible = acting on every tip. */
   function monthly(inp, D) {
     const t = tariff(inp.contract, D);
     const imp = inp.importKwh > 0 ? inp.importKwh : 2800;
@@ -489,21 +488,29 @@
         parts[k] = runs[k] * weeks * APPLIANCES[k].kwh * runGain(APPLIANCES[k], u, p);
       });
       parts.ev = evKwh > 0 ? (evKwh * MONTH_DAYS[m - 1] / 365) * evGain(Math.min(40, evKwh / 120), p) : 0;
-      const f = FOLLOW.free, q = FOLLOW.plus;
+      const f = FOLLOW.free;
       const free = parts.washer * f.washer + parts.dryer * f.dryer + parts.dish * f.dish + parts.ev * f.ev;
-      const plus = parts.washer * q.washer + parts.dryer * q.dryer + parts.dish * (inp.smartDish ? q.dishSmart : q.dish) + parts.ev * q.ev;
-      months.push({ month: m, parts, possible: sum(Object.values(parts)), free, plus, extra: plus - free });
+      months.push({ month: m, parts, possible: sum(Object.values(parts)), free });
     }
     const year = (k) => sum(months.map((x) => x[k]));
-    return { months, fee: PLUS_FEE, free: year("free"), plus: year("plus"), possible: year("possible"),
-      extra: year("extra"), net: year("plus") - PLUS_FEE * 12,
-      paysMonths: months.filter((x) => x.plus >= PLUS_FEE).length };
+    return { months, fee: PLUS_FEE, free: year("free"), possible: year("possible") };
+  }
+
+  /* What the Plus alerts could be worth to you in a year, set against PLUS_YEAR. Only the
+     contract alert has a number we can estimate from the bill: the cheapest offer for your usage.
+     Subsidy, battery and rule alerts depend on what changes, so they are not counted. */
+  function plusValue(inp, D) {
+    const sw = switchCheck(inp, D);
+    const gain = sw ? Math.max(0, sw.gain) : 0;
+    const best = sw ? sw.rows[0].offer : null;
+    return { fee: PLUS_YEAR, month: PLUS_FEE, switchGain: gain, best, worth: gain >= D.switch.small,
+      times: gain / PLUS_YEAR };
   }
 
   const api = {
     check, tariff, typicalMarket, typicalMonth, fitYear, yearTotals, simulate, planGridCharging,
     heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, battery, contract, ev, verdict,
-    rates, HOUSE_SHAPE, monthly, offerBuy, offerSell, offerGas, offerCost, switchCheck, APPLIANCES, FOLLOW, PLUS_FEE,
+    rates, HOUSE_SHAPE, monthly, plusValue, PLUS_YEAR, offerBuy, offerSell, offerGas, offerCost, switchCheck, APPLIANCES, FOLLOW, PLUS_FEE,
     MONTH_SHARE, USE_MONTH, MONTH_DAYS,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

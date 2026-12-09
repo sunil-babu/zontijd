@@ -69,6 +69,11 @@ class PlusPage(unittest.TestCase):
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         self.assertIn("../check/calc.js", html)
         self.assertNotIn("checkout", html.lower())   # planned only: no payment flow
+        self.assertIn("€2,99", html)
+        self.assertIn("€29 per jaar", html)
+        self.assertIn("€29 a year", html)
+        self.assertIn("Plus Live", html)
+        self.assertNotIn("€2–4", html)
 
     @unittest.skipUnless(NODE, "node not installed")
     def test_monthly_estimate(self):
@@ -78,7 +83,9 @@ const base = {importKwh: 3200, exportKwh: 2100, solarKwp: 4, evKm: 12000, washer
 const out = {};
 out.dynamic = C.monthly(Object.assign({contract: {type: "dynamic", markup: 0.016, feedInFee: 0}}, base), D);
 out.fixedNoSolar = C.monthly({contract: {type: "fixed", fixedPrice: 0.27}, importKwh: 3000, washer: 4, dryer: 3, dish: 5}, D);
-out.dumb = C.monthly(Object.assign({contract: {type: "dynamic", markup: 0.016, feedInFee: 0}}, base, {smartDish: false}), D);
+out.pvExpensive = C.plusValue(Object.assign({contract: {type: "fixed", fixedPrice: 0.40, exportPrice: 0.0}}, base), D);
+out.pvCheap = C.plusValue(Object.assign({contract: {type: "fixed", fixedPrice: 0.20, exportPrice: 0.05}}, base), D);
+out.fees = [C.PLUS_FEE, C.PLUS_YEAR];
 console.log(JSON.stringify(out));
 """
         with tempfile.TemporaryDirectory() as d:
@@ -93,17 +100,18 @@ console.log(JSON.stringify(out));
         out = json.loads(res.stdout)
         dyn = out["dynamic"]
         self.assertEqual(len(dyn["months"]), 12)
-        self.assertGreater(dyn["plus"], dyn["free"])
-        self.assertGreater(dyn["net"], 0)
-        self.assertAlmostEqual(dyn["net"], dyn["plus"] - 36, places=6)
+        self.assertGreater(dyn["possible"], dyn["free"])
+        self.assertAlmostEqual(dyn["fee"], 2.99)
         for m in dyn["months"]:
             self.assertGreaterEqual(m["free"], 0)
-            self.assertLessEqual(m["plus"], m["possible"] + 1e-9)
-        # A fixed price without solar: nothing to shift, so the page must say Plus doesn't pay.
-        self.assertAlmostEqual(out["fixedNoSolar"]["plus"], 0.0)
-        self.assertLess(out["fixedNoSolar"]["net"], 0)
-        self.assertLess(out["dumb"]["plus"], dyn["plus"])
-
+            self.assertLessEqual(m["free"], m["possible"] + 1e-9)
+        # A fixed price without solar: nothing to shift.
+        self.assertAlmostEqual(out["fixedNoSolar"]["free"], 0.0)
+        self.assertEqual(out["fees"], [2.99, 29])
+        # An expensive contract: one switch alert pays for Plus; a cheap one: free is enough.
+        self.assertTrue(out["pvExpensive"]["worth"])
+        self.assertGreater(out["pvExpensive"]["times"], 1)
+        self.assertFalse(out["pvCheap"]["worth"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,8 +7,10 @@ if [ -z "$P1" ] || [ -z "$TOPIC" ]; then
 fi
 
 echo "1/3 Testing the P1 meter at $P1 ..."
-if python -c "import json,urllib.request,sys; d=json.load(urllib.request.urlopen('http://$P1/api/v1/data',timeout=10)); print('   OK, power now:', d['active_power_w'], 'W (negative = exporting)')"; then :; else
-  echo "   Could not reach the meter. Check the IP and that Local API is on in the HomeWizard app."; exit 1
+[ -f ~/.zontijd-env ] && export $(grep -E '^P1_TYPE=|^ESPHOME_IDS=' ~/.zontijd-env | xargs) 2>/dev/null
+if (cd ~/zontijd && python -c "import p1; d=p1.read('$P1'); print('   OK, power now:', d['active_power_w'], 'W (negative = exporting)')"); then :; else
+  echo "   Could not reach the meter. Check the IP, and Local API in the HomeWizard app"
+  echo "   (open P1 reader: P1_TYPE=esphome or P1_TYPE=dsmr in ~/.zontijd-env)."; exit 1
 fi
 
 echo "2/3 Creating the auto-start script ..."

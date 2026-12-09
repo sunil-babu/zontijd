@@ -39,7 +39,7 @@ SITE = os.environ.get("ZONTIJD_SITE", "https://zontijd.nl/")
 SITE_LINKS = [("Insights", "#", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
               ("Free or Plus", "plus/", False), ("Home check", "check/", False),
               ("2027 report", "rapport/", False)]
-PLUS_FEE = 3.0   # the planned ZonTijd Plus price (€2–4 a month); the middle, to show whether it pays off
+PLUS_FEE = 2.99   # the planned ZonTijd Plus price a month (or €29 a year)
 OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 
 
@@ -731,7 +731,7 @@ def savings_section(months: list[dict], now: datetime) -> str:
             "<div class='card' style='padding:16px 20px;margin-bottom:16px'>" + lines +
             "<p class='cnote'>Compared with running the same thing at that day's average price, using real "
             "hourly prices. Laundry counts the evenings you answered “at the tip time”. ZonTijd Plus is planned, "
-            "not for sale: €2–4 a month, €3 used here.</p></div>")
+            "not for sale: €2.99 a month or €29 a year.</p></div>")
 
 
 def rate(v: float) -> str:

@@ -1,0 +1,39 @@
+name: ZonTijd watch
+
+on:
+  schedule:
+    - cron: "15 6 * * *"    # every morning, 07:15 Dutch winter time
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write             # opens an "Update the tables" issue when a page changes
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # What the pages said last time. Each run saves a new copy; the newest is restored.
+      - uses: actions/cache/restore@v4
+        with:
+          path: watch-state.json
+          key: watch-state-${{ github.run_id }}
+          restore-keys: watch-state-
+      - name: Did a subsidy, tax or feed-in page change?
+        run: python watch.py --state watch-state.json
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GEMEENTE_URLS: ${{ vars.GEMEENTE_URLS }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: watch-state.json
+          key: watch-state-${{ github.run_id }}
