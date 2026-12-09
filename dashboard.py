@@ -35,7 +35,7 @@ import zontijd as z
 
 WEEKS = 8
 # The public website, for the top bar on the phone's own dashboard (ZONTIJD_SITE to change it).
-SITE = os.environ.get("ZONTIJD_SITE", "https://sunil-babu.github.io/zontijd/")
+SITE = os.environ.get("ZONTIJD_SITE", "https://zontijd.nl/")
 SITE_LINKS = [("Insights", "#", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
               ("Free or Plus", "plus/", False), ("Home check", "check/", False),
               ("2027 report", "rapport/", False)]

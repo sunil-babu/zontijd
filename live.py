@@ -154,7 +154,14 @@ def repo_slug() -> str:
         return "sunil-babu/zontijd"
 
 
+# Sunil's own copy is served on its own domain; any other copy keeps the github.io address.
+OWN_SITES = {"sunil-babu/zontijd": "https://zontijd.nl/"}
+
+
 def pages_url(repo: str) -> str:
+    site = os.environ.get("ZONTIJD_SITE") or OWN_SITES.get(repo.lower())
+    if site:
+        return site.rstrip("/") + "/live/"
     owner, name = repo.split("/", 1)
     return f"https://{owner.lower()}.github.io/{name}/live/"
 
