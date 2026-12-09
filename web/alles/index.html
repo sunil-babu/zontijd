@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alles op één plek · ZonTijd</title>
+<meta name="description" content="Meter, zonnepanelen, laadpaal, ketel en apparaten in één overzicht, op een oude telefoon of Raspberry Pi bij jou thuis. Je gegevens blijven bij jou.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/zt.css?v=20261209e">
+<style>
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.why .ico{color:var(--teal);width:30px;height:30px;stroke-width:1.6;margin-bottom:16px}
+.why h3{font-size:19px;margin-bottom:8px}
+.why p{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.keys{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:22px}
+.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.dev{padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.dev .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dev h3{font-size:19px;display:flex;align-items:center;gap:10px}
+.dev h3 .ico{width:24px;height:24px;color:var(--amber)}
+.dev.car h3 .ico{color:var(--teal)}.dev.heat h3 .ico{color:var(--coral)}
+.dev .brands{color:var(--ink2);font-size:14.5px}
+.dev p{font-size:15px;line-height:1.6}
+.dev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:var(--sunken);border-radius:8px;padding:6px 10px;display:inline-block;overflow-wrap:anywhere}
+.dev .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px}
+.dev .go a{color:var(--teal-ink);font-weight:600}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.flow ol{margin:0;padding-left:22px;color:var(--ink2);font-size:15.5px;line-height:1.7}
+.flow ol li+li{margin-top:8px}
+.flow ol b{color:var(--ink)}
+.flow p{color:var(--ink2);font-size:15.5px;line-height:1.7}
+.flow p+p{margin-top:12px}
+@media (max-width:900px){.why{grid-template-columns:minmax(0,1fr)}.devs,.flow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.dev{padding:18px 16px}.badge{white-space:normal}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Alles op één plek · ZonTijd" data-title-en="Everything in one place · ZonTijd"></span>
+<header class="nav" data-page="alles"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow" data-l="nl">Eén plek · Jouw data</p><p class="eyebrow" data-l="en">One place · Your data</p>
+  <h1 data-l="nl">Alles op één plek. Je gegevens blijven bij jou.</h1><h1 data-l="en">Everything in one place. Your data stays with you.</h1>
+  <p class="lead" data-l="nl">Geen zes apps meer voor meter, zonnepanelen, laadpaal, ketel en vaatwasser. ZonTijd draait op een oude telefoon of een Raspberry Pi bij jou thuis, leest je apparaten zelf uit en zegt wanneer je wat het beste kunt doen.</p>
+  <p class="lead" data-l="en">No more six apps for meter, solar, charger, boiler and dishwasher. ZonTijd runs on an old phone or a Raspberry Pi in your home, reads your devices itself and tells you the best time for everything.</p>
+</div>
+
+<div class="why">
+  <div><i data-i="home"></i><h3 data-l="nl">Eén overzicht</h3><h3 data-l="en">One overview</h3>
+    <p data-l="nl">Stroom, zon, gas, auto en apparaten op één pagina en in één soort bericht. Het combineert wat losse apps niet kunnen: "de zon schijnt én de auto staat klaar".</p>
+    <p data-l="en">Electricity, solar, gas, car and appliances on one page and in one kind of message. It combines what separate apps can't: "the sun is out and the car is plugged in".</p></div>
+  <div><i data-i="lock"></i><h3 data-l="nl">Thuis, niet in onze cloud</h3><h3 data-l="en">At home, not in our cloud</h3>
+    <p data-l="nl">Je meterstanden en verbruik blijven op het apparaat bij jou thuis. ZonTijd heeft geen server die je gegevens verzamelt.</p>
+    <p data-l="en">Your meter readings and usage stay on the device in your home. ZonTijd has no server that collects your data.</p></div>
+  <div><i data-i="shield"></i><h3 data-l="nl">Open en controleerbaar</h3><h3 data-l="en">Open and checkable</h3>
+    <p data-l="nl">De code is openbaar op GitHub, dus iedereen kan zien wat er gebeurt. Elke koppeling heeft een kort installatiescript en uitleg.</p>
+    <p data-l="en">The code is public on GitHub, so anyone can see what happens. Every connection has a short setup script and guide.</p></div>
+</div>
+
+<section class="band" style="margin-top:clamp(40px,5vw,64px)">
+  <h2 class="sec" data-l="nl">Wat je kunt koppelen</h2><h2 class="sec" data-l="en">What you can connect</h2>
+  <div class="keys">
+    <span class="badge yes"><i data-i="lock"></i><span data-l="nl">Lokaal: blijft in huis</span><span data-l="en">Local: stays at home</span></span>
+    <span class="badge maybe"><i data-i="info"></i><span data-l="nl">Via de cloud van het merk</span><span data-l="en">Through the brand's own cloud</span></span>
+    <span class="badge info"><span data-l="nl">Nog niet</span><span data-l="en">Not yet</span></span>
+  </div>
+  <div class="devs">
+
+    <article class="card dev">
+      <div class="top"><h3><i data-i="bolt"></i><span data-l="nl">Slimme meter (P1)</span><span data-l="en">Smart meter (P1)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands" data-l="nl">Bijvoorbeeld HomeWizard P1, of een open P1-lezer (SlimmeLezer+, ESPHome, DSMR)</p><p class="brands" data-l="en">For example HomeWizard P1, or an open P1 reader (SlimmeLezer+, ESPHome, DSMR)</p>
+      <p data-l="nl">Stroom van en naar het net, live. Basis voor de meldingen bij zon over en voor het slim laden.</p><p data-l="en">Electricity to and from the grid, live. The basis for spare-sun alerts and smart charging.</p>
+      <div class="go"><code>sh ~/zontijd/setup_termux.sh</code><a href="https://github.com/sunil-babu/zontijd#phase-2-live-solar-alerts-runs-at-home"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev">
+      <div class="top"><h3><i data-i="flame"></i><span data-l="nl">Gas</span><span data-l="en">Gas</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands" data-l="nl">Via dezelfde P1-meter, niets extra nodig</p><p class="brands" data-l="en">Through the same P1 meter, nothing extra needed</p>
+      <p data-l="nl">Gasverbruik per uur en wat het kost met jouw prijs.</p><p data-l="en">Gas use per hour and what it costs at your price.</p>
+      <div class="go"><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev">
+      <div class="top"><h3><i data-i="sun"></i><span data-l="nl">Zonnepanelen</span><span data-l="en">Solar panels</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands">Enphase (IQ Gateway / Envoy)</p>
+      <p data-l="nl">Hoeveel zon je opwekt en zelf gebruikt. Eén keer inloggen bij Enphase voor een sleutel, daarna leest ZonTijd de gateway in huis uit.</p><p data-l="en">How much solar you make and use yourself. Sign in to Enphase once for a key, after that ZonTijd reads the gateway in your home.</p>
+      <div class="go"><code>sh ~/zontijd/setup_enphase.sh</code><a href="https://github.com/sunil-babu/zontijd#connect-enphase-to-see-how-much-solar-you-use-yourself"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev car">
+      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Laadpaal (OCPP)</span><span data-l="en">EV charger (OCPP)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands" data-l="nl">Alfen, Wallbox, Peblar, ABB, Schneider, Autel en de meeste andere laadpalen</p><p class="brands" data-l="en">Alfen, Wallbox, Peblar, ABB, Schneider, Autel and most other chargers</p>
+      <p data-l="nl">Je laadpaal praat met de telefoon in plaats van met een bedrijfscloud. Meldingen bij inpluggen en klaar, en (in test) pauzeren tot het goedkoopste uur.</p><p data-l="en">Your charger talks to the phone instead of a company cloud. Alerts when you plug in and when it's done, and (in testing) pausing until the cheapest hour.</p>
+      <div class="go"><code>sh ~/zontijd/setup_ocpp.sh</code><a href="https://github.com/sunil-babu/zontijd#other-chargers-alfen-wallbox-peblar-abb-and-more-ocpp-fully-local"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev car">
+      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Laadpaal Zaptec</span><span data-l="en">Zaptec charger</span></h3><span class="badge maybe"><span data-l="nl">Via Zaptec-cloud</span><span data-l="en">Via Zaptec cloud</span></span></div>
+      <p class="brands">Zaptec Go, Zaptec Pro</p>
+      <p data-l="nl">Dezelfde meldingen en (in test) slim laden, maar via de cloud van Zaptec. Je login blijft alleen op je telefoon.</p><p data-l="en">The same alerts and (in testing) smart charging, but through Zaptec's cloud. Your login stays only on your phone.</p>
+      <div class="go"><code>sh ~/zontijd/setup_zaptec.sh</code><a href="https://github.com/sunil-babu/zontijd#zaptec-optional-better-car-alerts"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev heat">
+      <div class="top"><h3><i data-i="flame"></i><span data-l="nl">Cv-ketel</span><span data-l="en">Boiler</span></h3><span class="badge maybe"><span data-l="nl">Via Remeha-cloud</span><span data-l="en">Via Remeha cloud</span></span></div>
+      <p class="brands" data-l="nl">Remeha (ook Baxi en De Dietrich met dezelfde app-login)</p><p class="brands" data-l="en">Remeha (also Baxi and De Dietrich with the same app login)</p>
+      <p data-l="nl">Alleen uitlezen: een seintje bij lage waterdruk, een storing of als de ketel offline gaat.</p><p data-l="en">Read-only: a heads-up for low water pressure, a fault or when the boiler goes offline.</p>
+      <div class="go"><code>sh ~/zontijd/setup_heating.sh</code><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev heat">
+      <div class="top"><h3><i data-i="home"></i><span data-l="nl">Elektrische vloerverwarming</span><span data-l="en">Electric floor heating</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands" data-l="nl">Wifi-thermostaten op Tuya (bijvoorbeeld Magnum MRC)</p><p class="brands" data-l="en">Wi-Fi thermostats on Tuya (for example Magnum MRC)</p>
+      <p data-l="nl">Leest de thermostaat in huis uit. De sleutel haal je één keer op via Tuya; dat is de lastigste stap.</p><p data-l="en">Reads the thermostat in your home. You fetch the key once through Tuya; that is the hardest step.</p>
+      <div class="go"><code>sh ~/zontijd/setup_floor.sh</code><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev">
+      <div class="top"><h3><i data-i="dish"></i><span data-l="nl">Vaatwasser en koelkast</span><span data-l="en">Dishwasher and fridge</span></h3><span class="badge maybe"><span data-l="nl">Via Home Connect-cloud</span><span data-l="en">Via Home Connect cloud</span></span></div>
+      <p class="brands">Bosch, Siemens, Neff, Gaggenau (Home Connect)</p>
+      <p data-l="nl">Tip voor het goedkoopste uur als de vaatwasser klaarstaat, en een seintje als de koelkastdeur openstaat.</p><p data-l="en">A tip for the cheapest hour when the dishwasher is ready, and a heads-up when the fridge door is left open.</p>
+      <div class="go"><code>sh ~/zontijd/setup_homeconnect.sh</code><a href="https://github.com/sunil-babu/zontijd#home-connect-appliances-bosch-siemens-neff-gaggenau"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
+    </article>
+
+    <article class="card dev">
+      <div class="top"><h3><i data-i="washer"></i><span data-l="nl">Wasmachine en droger</span><span data-l="en">Washer and dryer</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <p class="brands" data-l="nl">Elk merk, ook niet-slimme apparaten</p><p class="brands" data-l="en">Any brand, including non-smart machines</p>
+      <p data-l="nl">ZonTijd zegt wanneer je ze het beste aanzet en vraagt 's avonds of het gelukt is. Er komt geen extra app bij.</p><p data-l="en">ZonTijd tells you the best time to start them and asks in the evening if it worked out. No extra app.</p>
+      <div class="go"><a href="../start/"><span data-l="nl">Zo begin je</span><span data-l="en">Get started</span></a></div>
+    </article>
+
+    <article class="card dev car">
+      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Easee, Tesla Wall Connector</span><span data-l="en">Easee, Tesla Wall Connector</span></h3><span class="badge info"><span data-l="nl">Nog niet</span><span data-l="en">Not yet</span></span></div>
+      <p data-l="nl">Deze laadpalen werken alleen via hun eigen cloud. Heb je er een? Laat het weten via Feedback sturen, dan kijken we of het de moeite waard is.</p><p data-l="en">These chargers only work through their own cloud. Have one? Let us know through Send feedback, and we'll see if it's worth adding.</p>
+    </article>
+  </div>
+  <p class="hint" style="margin-top:18px" data-l="nl">Merknamen zijn voorbeelden van waarmee ZonTijd werkt. ZonTijd is onafhankelijk en niet verbonden aan deze merken. Slim laden (pauzeren en hervatten) is een test onder vrienden en wordt niet verkocht.</p>
+  <p class="hint" style="margin-top:18px" data-l="en">Brand names are examples of what ZonTijd works with. ZonTijd is independent and not affiliated with these brands. Smart charging (pause and resume) is a test among friends and is not sold.</p>
+</section>
+
+<section class="band">
+  <div class="flow">
+    <div>
+      <h2 class="sec" data-l="nl">Waar je gegevens heen gaan</h2><h2 class="sec" data-l="en">Where your data goes</h2>
+      <ol data-l="nl">
+        <li><b>Je apparaten</b> praten met de telefoon of Pi bij jou thuis, via je eigen wifi.</li>
+        <li><b>De telefoon</b> bewaart verbruik en logins, en rekent zelf uit wat het beste moment is.</li>
+        <li><b>Openbare prijzen en weer</b> haalt hij op zonder account (dagprijzen en zonvoorspelling).</li>
+        <li><b>Jij</b> krijgt een kort bericht via ntfy, en kunt het overzicht thuis openen.</li>
+      </ol>
+      <ol data-l="en">
+        <li><b>Your devices</b> talk to the phone or Pi in your home, over your own Wi-Fi.</li>
+        <li><b>The phone</b> keeps your usage and logins, and works out the best moment itself.</li>
+        <li><b>Public prices and weather</b> are fetched without an account (day-ahead prices and solar forecast).</li>
+        <li><b>You</b> get a short message through ntfy, and can open the overview at home.</li>
+      </ol>
+    </div>
+    <div>
+      <h2 class="sec" data-l="nl">Eerlijk is eerlijk</h2><h2 class="sec" data-l="en">To be fair</h2>
+      <p data-l="nl">Zaptec, Remeha en Home Connect hebben geen lokale koppeling die ZonTijd kan gebruiken. Die lopen dus via de cloud van het merk, net als hun eigen app. Je login staat alleen op je telefoon.</p>
+      <p data-l="en">Zaptec, Remeha and Home Connect have no local connection ZonTijd can use. Those go through the brand's cloud, just like their own app. Your login is only stored on your phone.</p>
+      <p data-l="nl">Meldingen gaan via ntfy.sh, een openbare berichtendienst: alleen de tekst van het bericht, geen meterstanden. Je onderwerpnaam is je sleutel, deel die met niemand.</p>
+      <p data-l="en">Alerts go through ntfy.sh, a public messaging service: only the message text, no meter readings. Your topic name is your key, so share it with no one.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
+  <div class="faq" data-l="nl">
+    <div>
+      <details><summary>Wat heb ik nodig?</summary><p>Een oude Android-telefoon die thuis aan de lader blijft (of een Raspberry Pi), en de apparaten die je wilt koppelen. Elke koppeling is los: begin met de meter en voeg later meer toe.</p></details>
+      <details><summary>Wat is OCPP?</summary><p>Een open taal die de meeste laadpalen spreken. Normaal praat je laadpaal daarmee met de cloud van een bedrijf. Zet je in de installatie-app of op de webpagina van je laadpaal het adres van je telefoon, dan praat hij met ZonTijd. De app van de fabrikant werkt dan soms niet meer.</p></details>
+    </div>
+    <div>
+      <details><summary>Wat als de telefoon uitvalt?</summary><p>Dan stopt ZonTijd, maar je apparaten werken gewoon door. Een gepauzeerde laadpaal krijgt een eindtijd mee, zodat hij op tijd zelf weer gaat laden (als de laadpaal dat ondersteunt).</p></details>
+      <details><summary>Kan ik het zelf nakijken?</summary><p>Ja. Alle code staat openbaar op <a class="textlink" href="https://github.com/sunil-babu/zontijd">GitHub</a>, met per koppeling een uitleg.</p></details>
+    </div>
+  </div>
+  <div class="faq" data-l="en">
+    <div>
+      <details><summary>What do I need?</summary><p>An old Android phone that stays on its charger at home (or a Raspberry Pi), and the devices you want to connect. Each connection is separate: start with the meter and add more later.</p></details>
+      <details><summary>What is OCPP?</summary><p>An open language most chargers speak. Normally your charger uses it to talk to a company's cloud. Put your phone's address in the charger's installer app or web page and it talks to ZonTijd instead. The maker's own app may stop working then.</p></details>
+    </div>
+    <div>
+      <details><summary>What if the phone stops?</summary><p>Then ZonTijd stops, but your devices keep working as normal. A paused charger gets an end time, so it starts charging again by itself in time (if the charger supports it).</p></details>
+      <details><summary>Can I check it myself?</summary><p>Yes. All code is public on <a class="textlink" href="https://github.com/sunil-babu/zontijd">GitHub</a>, with a guide for each connection.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="foot"></footer>
+<script src="../assets/zt.js?v=20261209e"></script>
+</body>
+</html>
