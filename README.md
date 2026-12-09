@@ -441,6 +441,26 @@ stops it.
 Rough averages, not a quote: insulation savings assume an uninsulated starting point, so set
 `INSULATED` for what you have.
 
+### Switch check: would another supplier be cheaper for you?
+
+`overstap.py` prices your own year (the phone's hourly P1 log, so your real timings for the car,
+laundry and sun; a typical year for months not logged yet; gas from the P1 log or `YEAR_GAS_M3`)
+with the published offers of about 25 contracts: fixed, variable and dynamic, from Vandebron,
+Vattenfall, Eneco, Essent, Greenchoice, Budget Thuis, Zonneplan, Frank, Tibber, ANWB and more.
+2027 rules (no net metering), so each supplier's feed-in terms count. Includes gas and fixed fees;
+grid costs and the energy tax refund are the same everywhere and left out.
+
+The phone sends it once after updating, on 10 January (in time for a new contract on 1 February)
+and on 1 April, July and October. By hand: `python overstap.py`.
+
+Settings (optional, in `~/.zontijd-env`): `MY_OFFER` (your contract in the table, default
+`vandebron_d`), `YEAR_IMPORT_KWH` / `YEAR_EXPORT_KWH` (scale to your annual bill), `MARKET_AVG`
+(average day-ahead price for months without real prices, default €0.12), `GAS_DYN_BASE`,
+`SWITCH_CHECK=off`.
+
+Update `OFFERS` at the top of `overstap.py` every few months; the date is in `CHECKED`. The
+website check (`/check/`) uses the same table, so the update reaches it on the next deploy.
+
 ## Check that everything works
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`

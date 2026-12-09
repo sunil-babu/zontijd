@@ -13,6 +13,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "web"))
 import check_data  # noqa: E402
 import loonhet  # noqa: E402
+import overstap  # noqa: E402
 
 NODE = shutil.which("node")
 
@@ -25,7 +26,7 @@ class CheckData(unittest.TestCase):
                            capture_output=True)
             with open(out) as f:
                 data = json.load(f)
-        for key in ("subsidies", "costs", "batteries", "life", "gas_share", "area_per_m2"):
+        for key in ("subsidies", "costs", "batteries", "life", "gas_share", "area_per_m2", "offers", "switch"):
             self.assertTrue(data[key], key)
         self.assertEqual(set(data["subsidies"]), {str(y) for y in loonhet.SUBSIDIES})
 
@@ -68,6 +69,25 @@ class SameAsPython(unittest.TestCase):
                 for k in ("cost", "subsidy", "saving"):
                     self.assertAlmostEqual(p[k], j[k], places=2, msg=f"{year} {p['key']} {k}")
 
+
+    def test_switch_offers(self):
+        hours = [[1.2, 0.0, 0.11, 900.0], [0.0, 2.5, 0.03, 400.0], [0.4, 0.0, -0.02, 200.0], [0.0, 1.0, -0.01, 50.0]]
+        with tempfile.TemporaryDirectory() as d:
+            data = os.path.join(d, "data.json")
+            with open(data, "w") as f:
+                json.dump(check_data.data(), f)
+            js = (f"const C=require({json.dumps(os.path.join(ROOT, 'web', 'check', 'calc.js'))});"
+                  f"const D=require({json.dumps(data)});const h={json.dumps(hours)};"
+                  "const s=C.switchCheck({importKwh:3000,exportKwh:2500,solarKwp:4.3,gasM3:700,gasPrice:1.7,"
+                  "contract:{type:'fixed',fixedPrice:0.3,exportPrice:0.02}},D);"
+                  "console.log(JSON.stringify({o:D.offers.map(o=>C.offerCost(o,h,700,D).total),"
+                  "n:s.rows.length,g:s.gain,cur:s.current.total}))")
+            out = json.loads(subprocess.run([NODE, "-e", js], check=True, capture_output=True, text=True).stdout)
+        for offer, total in zip(overstap.OFFERS, out["o"]):
+            self.assertAlmostEqual(overstap.year_cost(offer, [tuple(x) for x in hours], 700)["total"], total,
+                                   places=6, msg=offer.key)
+        self.assertEqual(out["n"], len(overstap.OFFERS))
+        self.assertTrue(1000 < out["cur"] < 5000, out)
 
 if __name__ == "__main__":
     unittest.main()

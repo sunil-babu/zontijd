@@ -2,7 +2,7 @@
 """Writes the numbers the public "Loont het?" website uses (site/check/data.json).
 
 The website does its sums in the browser (web/check/calc.js), but every subsidy, cost and battery
-price comes from the same tables the phone and the template use (loonhet.py, battery.py). So the
+price comes from the same tables the phone and the template use (loonhet.py, battery.py, overstap.py). So the
 yearly update of SUBSIDIES or the battery prices reaches the website on the next deploy.
 
 Run: python web/check_data.py [output path]
@@ -18,6 +18,7 @@ from dataclasses import asdict
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import battery  # noqa: E402
 import loonhet  # noqa: E402
+import overstap  # noqa: E402
 
 # Energy tax on electricity per kWh, excl. VAT, 2027 (0.1065 incl. VAT; Belastingplan 2027 as corrected).
 ENERGY_TAX_2027 = 0.0880
@@ -43,6 +44,11 @@ def data() -> dict:
         "energy_tax": ENERGY_TAX_2027,
         "vat": 0.21,
         "batteries": [asdict(b) for b in battery.CATALOGUE],
+        # Supplier offers for "switch supplier?" (overstap.py), same table the phone uses.
+        "offers": [asdict(o) for o in overstap.OFFERS],
+        "switch": {"checked": overstap.CHECKED, "tax": overstap.ENERGY_TAX_KWH, "gas_base": overstap.GAS_DYN_BASE,
+                   "gas_markup_guess": overstap.GAS_MARKUP_GUESS, "fee_guess": overstap.FEE_GUESS,
+                   "market_avg": overstap.MARKET_AVG, "small": overstap.SMALL},
     }
 
 

@@ -325,6 +325,58 @@
     return out;
   }
 
+  // ------------------------------------------------------------ switch supplier? (port of overstap.py)
+
+  function offerBuy(o, m, D) {
+    return o.kind !== "dynamic" ? o.kwh : m * (1 + D.vat) + D.switch.tax + o.kwh;
+  }
+  function offerSell(o, m, D) {
+    if (o.kind !== "dynamic") return o.feed;
+    const x = m * (1 + D.vat);
+    return x * (x > 0 ? 1 + o.feed_pct : 1) + o.feed;
+  }
+  function offerGas(o, D) {
+    if (o.kind !== "dynamic") return o.gas;
+    return D.switch.gas_base + (o.gas != null ? o.gas : D.switch.gas_markup_guess);
+  }
+
+  /* Yearly cost of one offer. hours: [bought kWh, sent back kWh, market €/kWh excl. VAT, weight]. */
+  function offerCost(o, hours, gasM3, D) {
+    let elec = 0;
+    hours.forEach((h) => { elec += h[3] * (h[0] * offerBuy(o, h[2], D) - h[1] * offerSell(o, h[2], D)); });
+    const g = gasM3 > 0;
+    const fe = o.fee_e != null ? o.fee_e : D.switch.fee_guess;
+    const fg = g ? (o.fee_g != null ? o.fee_g : D.switch.fee_guess) : 0;
+    const gas = g ? gasM3 * offerGas(o, D) : 0;
+    const fees = 12 * (fe + fg);
+    return { offer: o, elec, gas, fees, total: elec + gas + fees, firstYear: elec + gas + fees - o.bonus };
+  }
+
+  /* A typical year fitted to the bill, priced with every supplier's offer and with your own
+     contract (its fixed fees guessed at fee_guess a month per product). */
+  function switchCheck(inp, D) {
+    if (!(inp.importKwh > 0) || !D.offers) return null;
+    const exp = inp.exportKwh || 0;
+    const guess = inp.solarKwp > 0 ? inp.solarKwp * 875 : exp * 1.6;
+    const [useDay, sol] = fitYear(inp.importKwh, exp, guess);
+    const hours = [];
+    for (let m = 1; m <= 12; m++) {
+      const u = typicalMonth(m, useDay, sol);
+      const raw = typicalMarket(m);
+      const k = D.switch.market_avg / (sum(raw) / raw.length);
+      u.forEach((v, i) => hours.push([v[0], v[1], raw[i] * k, MONTH_DAYS[m - 1] / 4]));
+    }
+    const gasM3 = inp.gasM3 || 0;
+    const rows = D.offers.map((o) => offerCost(o, hours, gasM3, D)).sort((a, b) => a.total - b.total);
+    const t = tariff(inp.contract, D);
+    let elec = 0;
+    hours.forEach((h, i) => { const hr = i % 24; elec += h[3] * (h[0] * t.buy(h[2], hr) - h[1] * t.sell(h[2], hr)); });
+    const fees = 12 * D.switch.fee_guess * (gasM3 > 0 ? 2 : 1);
+    const gas = gasM3 * (inp.gasPrice || 0);
+    const current = { elec, gas, fees, total: elec + gas + fees };
+    return { rows, current, gain: current.total - rows[0].total, hours };
+  }
+
   /* Rough yearly saving from charging the car at the cheapest (or sunniest) hours. */
   function ev(inp, D) {
     if (!(inp.evKm > 0)) return null;
@@ -348,6 +400,7 @@
       solar: solar(inp, D),
       battery: battery(inp, D, year),
       contract: contract(inp, D),
+      switch: switchCheck(inp, D),
       ev: ev(inp, D),
     };
     if (now <= buyBy && out.heating.length) {
@@ -450,7 +503,7 @@
   const api = {
     check, tariff, typicalMarket, typicalMonth, fitYear, yearTotals, simulate, planGridCharging,
     heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, battery, contract, ev, verdict,
-    rates, HOUSE_SHAPE, monthly, APPLIANCES, FOLLOW, PLUS_FEE,
+    rates, HOUSE_SHAPE, monthly, offerBuy, offerSell, offerGas, offerCost, switchCheck, APPLIANCES, FOLLOW, PLUS_FEE,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTCalc = api;
