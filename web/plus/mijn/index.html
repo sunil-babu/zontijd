@@ -210,7 +210,16 @@
   });
   $("delData").addEventListener("click", function(){ act("/api/plus", "DELETE", T("Je jaaroverzicht wissen? Je seintjes stoppen tot je het opnieuw toevoegt. Je abonnement loopt door.", "Delete your year summary? Alerts stop until you add it again. Your subscription carries on.")); });
   $("portal").addEventListener("click", function(){ act("/api/portal", "POST", null, function(b){ location.href = b.url; }); });
-  $("stopBtn").addEventListener("click", function(){ act("/api/cancel", "POST", T("Abonnement stoppen per " + day(ME.period_end) + "? Tot dan blijft alles werken.", "Stop the subscription on " + day(ME.period_end) + "? Everything works until then.")); });
+  $("stopBtn").addEventListener("click", function(){
+    var renewedYear = ME.interval === "year" && ME.withdraw_until && Date.now() / 1000 - ME.withdraw_until > 351 * 86400;
+    act("/api/cancel", "POST", renewedYear ? T("Abonnement nu stoppen? Je krijgt de ongebruikte hele maanden terug en we wissen je gegevens.", "Stop the subscription now? You get the unused whole months back and we delete your data.")
+      : T("Abonnement stoppen per " + day(ME.period_end) + "? Tot dan blijft alles werken.", "Stop the subscription on " + day(ME.period_end) + "? Everything works until then."), function(b){
+      if (!b.stopped) { ME = b; render(); return; }
+      ZTPlus.setToken(""); ME = null; showLogin();
+      say(T("Gestopt. " + (b.refunded_cents ? "€" + (b.refunded_cents / 100).toFixed(2).replace(".", ",") + " komt terug op je rekening of kaart. " : "") + "We hebben je gegevens gewist.",
+        "Stopped. " + (b.refunded_cents ? "€" + (b.refunded_cents / 100).toFixed(2) + " goes back to your account or card. " : "") + "We deleted your data."));
+    });
+  });
   $("resumeBtn").addEventListener("click", function(){ act("/api/resume", "POST"); });
   $("withdrawBtn").addEventListener("click", function(){
     act("/api/withdraw", "POST", T("Herroepen? Plus stopt meteen, je krijgt het volledige bedrag terug (binnen 5 tot 10 dagen) en we wissen je gegevens.", "Withdraw? Plus stops now, you get the full amount back (within 5 to 10 days) and we delete your data."), function(b){

@@ -34,7 +34,7 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.includes("/checkout/sessions/cs_test_paid")) return ok({ id: "cs_test_paid0000000", mode: "subscription", status: "complete", created: t0, subscription: current });
   if (u.includes("/checkout/sessions/cs_test_open")) return ok({ id: "cs_test_open0000000", mode: "subscription", status: "open", created: t0, subscription: null });
   if (u.includes("/checkout/sessions/")) return new Response(JSON.stringify({ error: { message: "No such session" } }), { status: 404 });
-  if (u.includes("/subscriptions/sub_1?expand")) return ok({ ...current, latest_invoice: { amount_paid: 299, payment_intent: { id: "pi_1" } } });
+  if (u.includes("/subscriptions/sub_1?expand")) return ok({ ...current, latest_invoice: { amount_paid: current.items.data[0].price.lookup_key.endsWith("year") ? 2900 : 299, payment_intent: { id: "pi_1" } } });
   if (u.includes("/subscriptions/sub_1") && init.method === "POST") { current = { ...current, cancel_at_period_end: String(init.body).includes("true") }; return ok(current); }
   if (u.includes("/subscriptions/sub_1")) return ok(current);
   if (u.endsWith("/refunds")) return ok({ id: "re_1" });
@@ -102,6 +102,9 @@ current = sub("active", "live_year");
 await hook({ type: "customer.subscription.updated", data: { object: current } });
 me = await go("/api/me?device=1", auth(tok));
 out.live = { plan: me.body.plan, interval: me.body.interval, seen: !!me.body.device_seen };
+out.liveUpload = (await go("/api/plus", auth(tok, { method: "PUT", body: JSON.stringify({ summary }) }))).status;
+current = sub("active", "plus_month");
+await hook({ type: "customer.subscription.updated", data: { object: current } });
 // Stop button, then resume
 me = await go("/api/cancel", auth(tok, { method: "POST" }));
 out.cancel = me.body.cancel_at_period_end;
@@ -132,5 +135,12 @@ out.cancelled = { me: (await go("/api/me", auth(c2.body.token))).status, keys: [
 current = sub("active", "plus_month", { start_date: t0 - 20 * 86400 });
 const c3 = await go("/api/claim", { method: "POST", body: JSON.stringify({ session_id: "cs_test_paid0000000" }) });
 out.lateWithdraw = (await go("/api/withdraw", auth(c3.body.token, { method: "POST" }))).status;
+// A yearly plan in its second year: stop = now, unused whole months back
+await hook({ type: "customer.subscription.deleted", data: { object: current } });
+current = sub("active", "plus_year", { start_date: t0 - 400 * 86400, current_period_end: t0 + 330 * 86400 });
+const c4 = await go("/api/claim", { method: "POST", body: JSON.stringify({ session_id: "cs_test_paid0000000" }) });
+stripeCalls.length = 0;
+const yr = await go("/api/cancel", auth(c4.body.token, { method: "POST" }));
+out.yearStop = { stopped: yr.body.stopped, cents: yr.body.refunded_cents, calls: stripeCalls.slice() };
 out.validSummary = worker.validSummary(summary);
 console.log(JSON.stringify(out));

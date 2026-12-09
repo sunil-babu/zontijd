@@ -319,6 +319,7 @@ async function account(req, env, url) {
   }
   if (path === "/api/plus" && req.method === "PUT") {
     if (!ACTIVE.includes(rec.status)) return fail(req, env, "not_active", 402);
+    if (rec.plan === "live") return fail(req, env, "live_plan", 409);   // the home device runs Plus itself
     const raw = await req.text();
     if (raw.length > MAX_SUMMARY) return fail(req, env, "too_big", 413);
     let body; try { body = JSON.parse(raw); } catch (e) { return fail(req, env, "bad_json", 400); }
@@ -342,6 +343,18 @@ async function account(req, env, url) {
     return json(req, env, { url: p.url });
   }
   if (path === "/api/cancel" && req.method === "POST") {      // the "stop" button: ends at the period end
+    // Dutch law: a yearly plan that renewed by itself may be stopped any time. After the first year we
+    // stop it now and refund the unused whole months.
+    if (rec.interval === "year" && now() - (rec.started || rec.created) > 365 * 86400) {
+      const sub = await stripe(env, "GET", `/subscriptions/${rec.subscription}?expand[]=latest_invoice.payment_intent`);
+      const inv = sub.latest_invoice, pi = inv && inv.payment_intent && (inv.payment_intent.id || inv.payment_intent);
+      const months = Math.max(0, Math.floor(((sub.current_period_end || now()) - now()) / (30.44 * 86400)));
+      const amount = inv ? Math.floor(inv.amount_paid * Math.min(12, months) / 12) : 0;
+      if (pi && amount > 0) await stripe(env, "POST", "/refunds", { payment_intent: pi, amount, reason: "requested_by_customer", metadata: { zontijd: "renewed_year_stop" } });
+      await stripe(env, "DELETE", `/subscriptions/${rec.subscription}`);
+      await forget(env, sid, rec);
+      return json(req, env, { stopped: true, refunded_cents: amount });
+    }
     const sub = await stripe(env, "POST", `/subscriptions/${rec.subscription}`, { cancel_at_period_end: "true" });
     rec.cancel_at_period_end = true; rec.period_end = sub.current_period_end || rec.period_end;
     await save(env, sid, rec);

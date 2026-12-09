@@ -68,6 +68,7 @@ class WorkerTest(unittest.TestCase):
 
     def test_plus_live_and_buttons(self):
         self.assertEqual(self.r["live"], {"plan": "live", "interval": "year", "seen": True})
+        self.assertEqual(self.r["liveUpload"], 409)
         self.assertTrue(self.r["cancel"])
         self.assertFalse(self.r["resume"])
         self.assertTrue(self.r["portal"])
@@ -83,6 +84,12 @@ class WorkerTest(unittest.TestCase):
         self.assertEqual(self.r["afterWithdraw"], 401)
         self.assertEqual(self.r["cancelled"], {"me": 401, "keys": 0})
         self.assertEqual(self.r["lateWithdraw"], 409)
+
+    def test_renewed_yearly_plan_stops_now_with_refund(self):
+        y = self.r["yearStop"]
+        self.assertTrue(y["stopped"])
+        self.assertEqual(y["cents"], 2900 * 10 // 12)          # 330 days left = 10 whole months
+        self.assertIn("DELETE /subscriptions/sub_1", y["calls"])
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")

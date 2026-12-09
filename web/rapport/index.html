@@ -86,6 +86,11 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
 .consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--teal)}
 a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.plusbox{margin-top:22px;padding:24px 26px}
+.plusbox h3{display:flex;gap:10px;align-items:center;font-size:19px;margin-bottom:10px}
+.plusbox .row2{justify-content:flex-start}
+.plusbox .ins{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:15px}
+.plusbox .ins label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .consent.need{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
 .paid{padding:clamp(22px,3vw,32px);margin-top:22px;border:2px solid color-mix(in srgb,var(--teal) 40%,transparent)}
 .paid h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
@@ -253,6 +258,27 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       </div>
     </div>
     <div id="full"></div>
+    <div class="card plusbox" id="plus" hidden>
+      <h3><i data-i="star" class="t-teal"></i><span data-l="nl">Plus-seintjes voor dit huis</span><span data-l="en">Plus alerts for this home</span></h3>
+      <div id="plusOn" hidden>
+        <p class="muted" data-l="nl">Vink aan en verstuur: dan rekent ZonTijd elke dag opnieuw met jouw jaar en krijg je een seintje als een subsidie, contract, batterijprijs of regel iets voor jou verandert.</p>
+        <p class="muted" data-l="en">Tick and send: ZonTijd then reruns the numbers on your year every day and tells you when a subsidy, contract, battery price or rule changes something for you.</p>
+        <label class="consent"><input type="checkbox" id="plusTick"><span><span data-l="nl"><b>Plus-seintjes toevoegen.</b> Ik stuur alleen een jaaroverzicht: per maand een gemiddelde zonnige en grijze dag (kWh per uur, in en uit), mijn gas per jaar en mijn contract. Geen meterstanden, geen data per dag. Wissen kan altijd op Mijn Plus.</span><span data-l="en"><b>Add Plus alerts.</b> I only send a year summary: per month an average sunny and grey day (kWh per hour, in and out), my gas per year and my contract. No meter readings, no data per day. I can delete it any time on My Plus.</span></span></label>
+        <div class="grid2" style="margin-top:14px">
+          <label class="f"><span data-l="nl">Woonoppervlak (m², optioneel)</span><span data-l="en">Floor area (m², optional)</span><input class="in" id="plusM2" type="number" min="10" max="2000" step="1" placeholder="120"></label>
+          <div class="f"><span data-l="nl">Al geïsoleerd (optioneel)</span><span data-l="en">Already insulated (optional)</span>
+            <div class="ins"><label><input type="checkbox" value="roof"> <span data-l="nl">dak</span><span data-l="en">roof</span></label><label><input type="checkbox" value="wall"> <span data-l="nl">muren</span><span data-l="en">walls</span></label><label><input type="checkbox" value="floor"> <span data-l="nl">vloer</span><span data-l="en">floor</span></label><label><input type="checkbox" value="glass"> <span data-l="nl">HR++-glas</span><span data-l="en">HR++ glass</span></label></div></div>
+        </div>
+        <div class="row2" style="margin-top:14px"><button type="button" class="btn primary" id="plusSend" disabled><span data-l="nl">Verstuur mijn jaaroverzicht</span><span data-l="en">Send my year summary</span><i data-i="arrow"></i></button>
+          <a class="btn ghost" href="../plus/mijn/"><span data-l="nl">Mijn Plus</span><span data-l="en">My Plus</span></a></div>
+        <p class="hint" id="plusMsg" hidden></p>
+      </div>
+      <div id="plusAd" hidden>
+        <p class="muted" data-l="nl">Prijzen, subsidies en regels veranderen een paar keer per jaar. Met Plus rekenen we dit rapport elke dag opnieuw door en hoor je het als iets voor jou verandert.</p>
+        <p class="muted" data-l="en">Prices, subsidies and rules change a few times a year. With Plus we rerun this report every day and you hear when something changes for you.</p>
+        <div class="row2" style="margin-top:12px"><a class="btn ghost" href="../plus/"><span data-l="nl">Bekijk Plus</span><span data-l="en">See Plus</span><i data-i="arrow"></i></a></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -305,7 +331,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 
 <script src="../assets/zt.js?v=20261209e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
-<script src="report.js?v=20261209b"></script>
+<script src="report.js?v=20261209c"></script>
+<script src="../assets/plus.js?v=20261209a"></script>
 <script>
 (function(){
   "use strict";
@@ -314,7 +341,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   var esc = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var MAIL = '<a href="mailto:' + ZT.contact + '">' + ZT.contact + "</a>";
   var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
-  var hours = null, isSample = false, R = null, unlocked = false, price = rep.price();
+  var hours = null, isSample = false, R = null, Y = null, PLUS = null, unlocked = false, price = rep.price();
   var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent";
   var paid = false;
   try { paid = !!localStorage.getItem(PAID_KEY); } catch (e) {}
@@ -469,6 +496,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     if (!hours || !D) return;
     try {
       var y = ZTReport.buildYear(hours, D, PRICES);
+      Y = y;
       R = ZTReport.report(y, D, opts());
       render();
     } catch (e) { showErr(e); R = null; $("res").hidden = true; }
@@ -515,6 +543,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     $("lockFound").textContent = r.refund ? T("Je rapport vindt minder dan €50 per jaar: dan krijg je je geld terug.", "Your report finds less than €50 a year: you'd get your money back.")
       : T("Je rapport is klaar en vindt besparingen in " + nFound + " onderwerpen.", "Your report is ready and finds savings in " + nFound + " areas.");
     $("full").innerHTML = open ? full(r) : "";
+    plusBox();
     ZT.paintIcons($("res"));
   }
 
@@ -597,6 +626,33 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     return h;
   }
 
+  // ------------------------------------------------------------ Plus: send the year summary (only with a Plus link on this device)
+  function plusBox(){
+    var box = $("plus"), tok = ZTPlus.token();
+    if (!PLUS || !R || isSample) { box.hidden = true; return; }
+    box.hidden = !(tok || PLUS.show);
+    $("plusOn").hidden = !tok; $("plusAd").hidden = !!tok;
+  }
+  function plusExtra(){
+    var ins = [];
+    document.querySelectorAll("#plus .ins input:checked").forEach(function(i){ ins.push(i.value); });
+    return { house_m2: +$("plusM2").value || 0, insulated: ins };
+  }
+  $("plusTick").addEventListener("change", function(){ $("plusSend").disabled = !$("plusTick").checked; });
+  $("plusSend").addEventListener("click", function(){
+    if (!Y || !$("plusTick").checked) return;
+    var body = { summary: ZTReport.summary(Y, opts(), plusExtra()), lang: ZT.lang() }, btn = this;
+    btn.disabled = true; $("plusMsg").hidden = false; $("plusMsg").textContent = T("Versturen…", "Sending…");
+    ZTPlus.call("/api/plus", "PUT", body).then(function(r){
+      btn.disabled = false;
+      $("plusMsg").textContent = r.ok ? T("✅ Verstuurd. Je eerste seintje komt morgenochtend in de ntfy-app (onderwerp " + r.body.topic + ").", "✅ Sent. Your first alert arrives tomorrow morning in the ntfy app (topic " + r.body.topic + ").")
+        : r.status === 401 ? T("Deze link kennen we niet meer. Open Mijn Plus.", "We don't know this link any more. Open My Plus.")
+        : r.status === 409 ? T("Je hebt Plus Live: je apparaat thuis rekent dit al elke dag met je echte meter. Niets te versturen.", "You have Plus Live: your device at home already reruns this daily on your real meter. Nothing to send.")
+        : r.status === 402 ? T("Je abonnement is niet actief. Kijk op Mijn Plus.", "Your subscription isn't active. See My Plus.")
+        : T("Versturen lukte niet. Probeer het zo opnieuw.", "Sending failed. Try again shortly.");
+    });
+  });
+
   // ------------------------------------------------------------ wiring
   function fillOffers(){
     var sel = $("cur"), v = sel.value;
@@ -660,6 +716,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     fetch("prices.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
     fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
   ]).then(function(a){
+    ZTPlus.config().then(function(c){ PLUS = c.api ? c : null; plusBox(); if (location.hash === "#plus" && !$("plus").hidden) $("plus").scrollIntoView({ block: "center" }); });
     D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
     setMode(); rep.count("report"); fillOffers(); loadOpts(); showOwn();
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
