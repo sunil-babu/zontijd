@@ -57,8 +57,9 @@ def env(name: str, default: str = "") -> str:
 
 
 def read_meter(host: str) -> dict:
-    with urllib.request.urlopen(f"http://{host}/api/v1/data", timeout=10) as resp:
-        return json.load(resp)
+    """HomeWizard local API by default; P1_TYPE=esphome or dsmr for an open P1 reader (see p1.py)."""
+    import p1
+    return p1.read(host)
 
 
 def read_power_w(host: str) -> float:
@@ -340,6 +341,7 @@ def main() -> int:
     import battery
     import loonhet
     import overstap
+    import plus
     import feedback
     import monthly
     import weekly
@@ -370,6 +372,7 @@ def main() -> int:
     except Exception as exc:
         print(f"Locked online page not started: {exc}", file=sys.stderr, flush=True)
     state = load_state()
+    plus_busy = threading.Event()
     last_logged_hour = None
     sys_topic = z.sys_topic()
     ask_at = env("FEEDBACK_AT", "21:30")
@@ -456,6 +459,12 @@ def main() -> int:
             month_key = f"{prev_month:%Y-%m}"
             if local.day == 1 and local.hour >= 9 and state.get("report_sent") != month_key:
                 report = monthly.make_report(prev_month.year, prev_month.month)
+                try:
+                    rc = plus.receipt(prev_month.year, prev_month.month)
+                    if rc:
+                        report += "\n" + rc
+                except Exception as exc:
+                    print(f"{local:%H:%M} receipt failed: {exc}", file=sys.stderr, flush=True)
                 send_ntfy(topic, f"ZonTijd {prev_month:%B}", report, server)
                 state["report_sent"] = month_key
                 save_state(state)
@@ -482,6 +491,27 @@ def main() -> int:
                 save_state(state)
                 send_ntfy(topic, "ZonTijd switch check", overstap.make_check(local.date()), server, click=dash_url)
                 print(f"{local:%H:%M} switch check sent for {skey}", flush=True)
+            if plus.due(local, state) and not plus_busy.is_set():
+                state["plus_day"] = local.date().isoformat()   # set first: one try a day
+                save_state(state)
+                plus_busy.set()
+
+                def plus_job(st=state):
+                    try:
+                        sent = plus.run(st, lambda title, text: send_ntfy(topic, title, text, server, click=dash_url))
+                        save_state(st)
+                        print(f"{datetime.now():%H:%M} Plus check done, {sent} alert(s)", flush=True)
+                    except Exception as exc:
+                        print(f"{datetime.now():%H:%M} Plus check failed: {exc}", file=sys.stderr, flush=True)
+                    finally:
+                        plus_busy.clear()
+                threading.Thread(target=plus_job, daemon=True).start()
+            if plus.update_due(local, state):
+                state["update_day"] = local.date().isoformat()
+                save_state(state)
+                if plus.git_update():
+                    print(f"{local:%H:%M} new ZonTijd code pulled; restarting to use it", flush=True)
+                    return 0                       # the boot script starts it again within a minute
             week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
             if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s

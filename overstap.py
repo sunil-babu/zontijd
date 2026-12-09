@@ -255,14 +255,19 @@ def build_report(year: dict | None, gas: tuple | None, c: dict | None, today: da
 
 
 def make_check(today: date | None = None) -> str:
+    today = today or date.today()
+    return build_report(*my_compare(), today)
+
+
+def my_compare() -> tuple[dict | None, tuple | None, dict | None]:
+    """(your year, your gas year, every offer priced for you) from the phone's logs."""
     import monthly
     import selfuse
-    today = today or date.today()
     usage = monthly.hourly_usage(monthly.read_log())
     if usage:      # the last 12 months only, so each calendar month appears once
         usage = {h: v for h, v in usage.items() if h > max(usage) - timedelta(days=365)}
     if not usage:
-        return build_report(None, None, None, today)
+        return None, None, None
     solar, _ = selfuse.load_solar()
     real_prices: dict = {}
     try:
@@ -278,7 +283,7 @@ def make_check(today: date | None = None) -> str:
     except Exception as exc:
         print(f"Gas use unavailable: {exc}", file=sys.stderr)
     c = compare(year["hours"], gas[0] if gas else 0.0, z.env_str("MY_OFFER", "vandebron_d")) if year else None
-    return build_report(year, gas, c, today)
+    return year, gas, c
 
 
 # Once soon after it is installed, on 10 Jan (in time to switch on 1 Feb) and each quarter.

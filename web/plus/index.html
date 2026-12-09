@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gratis of Plus · ZonTijd</title>
-<meta name="description" content="ZonTijd blijft gratis voor tips en de check. Plus (gepland, €2–4 per maand) doet het werk voor je en laat elke maand zien wat het opleverde. Reken uit of het voor jou loont.">
+<meta name="description" content="ZonTijd blijft gratis voor tips en de check. Plus (gepland, €2,99 per maand of €29 per jaar) houdt subsidies, contracten, batterijprijzen en regels voor je huis in de gaten en laat elke maand zien wat ZonTijd je bespaarde.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/zt.css?v=20261209e">
 <style>
 :root{--s-free:#e6a51f;--s-plus:#0f9a90}
 @media (prefers-color-scheme:dark){:root{--s-free:#c0851c;--s-plus:#2bb3a7}}
-.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch}
 .plan{padding:clamp(24px,3vw,34px);display:flex;flex-direction:column}
 .plan .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .plan h3{font-size:24px}
@@ -76,7 +76,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
 .rgrid p+p{margin-top:14px}
 .head .badge{white-space:normal;line-height:1.4}
 @media (max-width:980px){.est{grid-template-columns:minmax(0,1fr)}.rgrid{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:760px){.plans{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1080px){.plans{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:18px 12px 14px}.receipt{padding:22px 18px}.plan .cta .btn{flex:1 1 100%}}
 </style>
 </head>
@@ -86,11 +86,11 @@ details.tbl th{color:var(--ink2);font-weight:500}
 <main class="wrap">
 
 <div class="head">
-  <p class="eyebrow" data-l="nl">Gratis · Plus (gepland)</p><p class="eyebrow" data-l="en">Free · Plus (planned)</p>
-  <h1 data-l="nl">Alleen betalen als het je meer oplevert</h1><h1 data-l="en">Only pay if it earns you more</h1>
+  <p class="eyebrow" data-l="nl">Gratis · Plus · Plus Live (gepland)</p><p class="eyebrow" data-l="en">Free · Plus · Plus Live (planned)</p>
+  <h1 data-l="nl">Wij letten op, jij hoort het als het loont</h1><h1 data-l="en">We keep watch, you hear when it pays</h1>
   <div class="head-row">
-    <p class="lead" data-l="nl">De tips en de check blijven gratis. Plus doet het werk voor je, zonder gedoe met instellen, en laat elke maand zien wat het je opleverde.</p>
-    <p class="lead" data-l="en">The tips and the home check stay free. Plus does the work for you, with no fiddly setup, and shows each month what it earned you.</p>
+    <p class="lead" data-l="nl">De tips en de check blijven gratis. Plus rekent alles opnieuw door met jouw eigen gegevens zodra er iets verandert: een nieuwe subsidie, een goedkoper contract, een batterij die in prijs zakt of nieuwe regels. Je krijgt alleen een bericht als het voor jouw huis uitmaakt.</p>
+    <p class="lead" data-l="en">The tips and the home check stay free. Plus reruns the numbers on your own data whenever something changes: a new subsidy, a cheaper contract, a battery price drop or new rules. You only hear about it when it matters for your home.</p>
     <span class="badge maybe"><i data-i="info"></i><span data-l="nl">Plus is nog niet te koop · nu alles gratis voor vrienden</span><span data-l="en">Plus is not for sale yet · everything free for friends now</span></span>
   </div>
 </div>
@@ -110,24 +110,41 @@ details.tbl th{color:var(--ink2);font-weight:500}
 
   <article class="card plan plus">
     <div class="top"><h3>Plus</h3><span class="badge maybe"><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span></div>
-    <p class="price">€2–4<small data-l="nl">per maand</small><small data-l="en">a month</small></p>
-    <p class="for" data-l="nl">Voor wie wil dat het gewoon gebeurt, en wil zien wat het oplevert.</p><p class="for" data-l="en">For people who want it to just happen, and want to see what it earns.</p>
+    <p class="price">€2,99<small data-l="nl">per maand</small><small data-l="en">a month</small></p>
+    <p class="for" data-l="nl">Of €29 per jaar (ruim 2 maanden gratis). Voor wie niets wil missen dat geld oplevert.</p><p class="for" data-l="en">Or €29 a year (over 2 months free). For people who don't want to miss anything that saves money.</p>
     <ul>
-      <li><i data-i="wrench"></i><div><b data-l="nl">Niets instellen.</b><b data-l="en">No setup.</b> <span data-l="nl">Eén keer inloggen bij je leverancier, laadpaal en meter, en het werkt. Geen GitHub, geen oude telefoon.</span><span data-l="en">Sign in once to your supplier, charger and meter and it works. No GitHub, no old phone.</span></div></li>
-      <li><i data-i="plug"></i><div><b data-l="nl">Het gebeurt vanzelf.</b><b data-l="en">It just happens.</b> <span data-l="nl">De auto, de slimme vaatwasser of een slimme stekker start op het goedkoopste uur. Geen bericht dat je vergeet.</span><span data-l="en">The car, a smart dishwasher or a smart plug starts at the cheapest hour. No message to forget.</span></div></li>
-      <li><i data-i="euro"></i><div><b data-l="nl">Een maandbon.</b><b data-l="en">A monthly receipt.</b> <span data-l="nl">"ZonTijd bespaarde je deze maand €14,20." Met echte prijzen, zodat je ziet of het loont.</span><span data-l="en">"ZonTijd saved you €14.20 this month." With real prices, so you can see if it pays.</span></div></li>
-      <li><i data-i="bell"></i><div><b data-l="nl">Waakhond voor 2027.</b><b data-l="en">2027 watchdog.</b> <span data-l="nl">Een seintje als salderen stopt, je nieuwe contract tegenvalt of een batterij gaat lonen.</span><span data-l="en">A heads-up when net metering ends, your new contract is a bad deal, or a battery starts to pay off.</span></div></li>
-      <li><i data-i="trend"></i><div><b data-l="nl">Live en altijd bijgewerkt.</b><b data-l="en">Live and kept up to date.</b> <span data-l="nl">Je eigen dashboard, melding bij zon-over, en tarieven en subsidies die wij voor je bijhouden.</span><span data-l="en">Your own dashboard, alerts when the sun is spare, and tariffs and subsidies we keep current for you.</span></div></li>
+      <li><i data-i="home"></i><div><b data-l="nl">Subsidie-alarm voor jouw huis.</b><b data-l="en">Subsidy alerts for your home.</b> <span data-l="nl">Nieuwe ISDE- of gemeentesubsidie? We rekenen het meteen door: "een hybride warmtepomp verdient zich nu in 9 jaar terug", niet alleen "er is subsidie".</span><span data-l="en">A new ISDE or local council subsidy? We run the numbers straight away: "a hybrid heat pump now pays back in 9 years", not just "there's a subsidy".</span></div></li>
+      <li><i data-i="bolt"></i><div><b data-l="nl">Goedkoper contract.</b><b data-l="en">Cheaper contract.</b> <span data-l="nl">Elke maand je echte verbruik naast alle aanbiedingen. Een seintje als overstappen je minstens €75 per jaar scheelt.</span><span data-l="en">Every month your real usage against every offer. A heads-up when switching saves you at least €75 a year.</span></div></li>
+      <li><i data-i="battery"></i><div><b data-l="nl">Batterijprijzen.</b><b data-l="en">Battery prices.</b> <span data-l="nl">Zakt een thuisbatterij in prijs, dan zie je meteen wat dat voor jouw terugverdientijd betekent.</span><span data-l="en">When a home battery gets cheaper, you see straight away what it does to your payback.</span></div></li>
+      <li><i data-i="info"></i><div><b data-l="nl">Nieuwe regels.</b><b data-l="en">Rule changes.</b> <span data-l="nl">Energiebelasting, terugleverkosten, einde salderen: wat het jou per jaar kost of oplevert.</span><span data-l="en">Energy tax, feed-in fees, the end of net metering: what it costs or earns you per year.</span></div></li>
+      <li><i data-i="euro"></i><div><b data-l="nl">Een maandbon.</b><b data-l="en">A monthly receipt.</b> <span data-l="nl">"ZonTijd bespaarde je deze maand €14,20." Met echte uurprijzen, zodat je ziet of het loont.</span><span data-l="en">"ZonTijd saved you €14.20 this month." With real hourly prices, so you can see if it pays.</span></div></li>
     </ul>
+    <p class="hint" style="margin:-8px 0 20px" data-l="nl">Automatisch laden van de auto testen we alleen met vrienden. Het live dashboard zit in Plus Live.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">Automatic car charging is only being tested with friends. The live dashboard is in Plus Live.</p>
     <div class="cta">
       <button type="button" class="btn primary sm" data-feedback><span data-l="nl">Laat weten dat je interesse hebt</span><span data-l="en">Tell us you're interested</span><i data-i="arrow"></i></button>
       <span class="hint" data-l="nl">Geen betaling, geen account.</span><span class="hint" data-l="en">No payment, no account.</span>
     </div>
   </article>
+  <article class="card plan">
+    <div class="top"><h3>Plus Live</h3><span class="badge maybe"><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span></div>
+    <p class="price">€4,99<small data-l="nl">per maand</small><small data-l="en">a month</small></p>
+    <p class="for" data-l="nl">Of €49 per jaar. Alles van Plus, plus live inzicht uit je eigen meter.</p><p class="for" data-l="en">Or €49 a year. Everything in Plus, plus live insight from your own meter.</p>
+    <ul>
+      <li><i data-i="check"></i><div><b data-l="nl">Alles van Plus.</b><b data-l="en">Everything in Plus.</b> <span data-l="nl">Subsidie-, contract-, batterij- en regelseintjes en de maandbon.</span><span data-l="en">Subsidy, contract, battery and rule alerts and the monthly receipt.</span></div></li>
+      <li><i data-i="trend"></i><div><b data-l="nl">Live dashboard.</b><b data-l="en">Live dashboard.</b> <span data-l="nl">Verbruik per uur, wat je teruglevert, je gas, en wat elke week kostte.</span><span data-l="en">Use per hour, what you send back, your gas, and what each week cost.</span></div></li>
+      <li><i data-i="sun"></i><div><b data-l="nl">Zon-over-melding.</b><b data-l="en">Spare-sun alerts.</b> <span data-l="nl">Een bericht zodra je panelen meer maken dan je huis gebruikt.</span><span data-l="en">A message as soon as your panels make more than your home uses.</span></div></li>
+      <li><i data-i="battery"></i><div><b data-l="nl">Batterijcheck met je echte cijfers.</b><b data-l="en">Battery check on your real numbers.</b> <span data-l="nl">Elke maand, op basis van je eigen uren.</span><span data-l="en">Every month, from your own hours.</span></div></li>
+      <li><i data-i="plug"></i><div><b data-l="nl">Je eigen open P1-lezer.</b><b data-l="en">Your own open P1 reader.</b> <span data-l="nl">Je koopt zelf een CE-gekeurde lezer zoals de SlimmeLezer+ (ongeveer €40, ESPHome of Tasmota). ZonTijd verkoopt geen hardware.</span><span data-l="en">You buy a CE-marked reader yourself, such as the SlimmeLezer+ (about €40, ESPHome or Tasmota). ZonTijd sells no hardware.</span></div></li>
+    </ul>
+    <p class="hint" style="margin:-8px 0 20px" data-l="nl">De zonverwachting komt van Open-Meteo. Automatisch laden van de auto zit er niet in.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">The solar forecast comes from Open-Meteo. Automatic car charging is not included.</p>
+    <div class="cta">
+      <button type="button" class="btn ghost sm" data-feedback><span data-l="nl">Laat weten dat je interesse hebt</span><span data-l="en">Tell us you're interested</span><i data-i="arrow"></i></button>
+    </div>
+  </article>
 </div>
 
 <section class="band" style="margin-top:clamp(40px,5vw,64px)" id="reken">
-  <h2 class="sec" data-l="nl">Wat levert het jou per maand op?</h2><h2 class="sec" data-l="en">What would it earn you each month?</h2>
+  <h2 class="sec" data-l="nl">Wat levert het jou op?</h2><h2 class="sec" data-l="en">What would it earn you?</h2>
   <div class="est">
     <form id="form" autocomplete="off" onsubmit="return false">
       <p class="hint from" id="from" hidden></p>
@@ -149,7 +166,6 @@ details.tbl th{color:var(--ink2);font-weight:500}
           <label class="f"><span data-l="nl">Vaatwasser</span><span data-l="en">Dishwasher</span><input class="in" id="dish" type="number" min="0" max="21" value="5"></label>
         </div>
       </div>
-      <label class="opt"><input type="checkbox" id="smartDish"><span data-l="nl">Mijn vaatwasser is slim (Home Connect, op afstand starten)</span><span data-l="en">My dishwasher is smart (Home Connect, remote start)</span></label>
       <details class="more">
         <summary><span data-l="nl">Je jaarafrekening en tarieven</span><span data-l="en">Your annual bill and rates</span></summary>
         <div class="grid2" style="margin-top:16px">
@@ -168,9 +184,9 @@ details.tbl th{color:var(--ink2);font-weight:500}
       <div class="hero-n" id="nums"></div>
       <div class="verdict" id="verdict"></div>
       <figure class="card chart" style="margin:0">
-        <div class="t" data-l="nl">Besparing per maand</div><div class="t" data-l="en">Savings per month</div>
+        <div class="t" data-l="nl">Wat slim timen per maand oplevert</div><div class="t" data-l="en">What timing earns you each month</div>
         <div class="sub" data-l="nl">Schatting in euro's, met de regels van 2027 (zonder salderen)</div><div class="sub" data-l="en">Estimate in euros, under 2027 rules (no net metering)</div>
-        <div class="legend"><span><i style="background:var(--s-free)"></i><span data-l="nl">Gratis tips</span><span data-l="en">Free tips</span></span><span><i style="background:var(--s-plus)"></i>Plus</span><span><i class="fee"></i><span data-l="nl">Wat Plus kost (€3)</span><span data-l="en">What Plus costs (€3)</span></span></div>
+        <div class="legend"><span><i style="background:var(--s-free)"></i><span data-l="nl">Gratis tips (4 van de 10 gevolgd)</span><span data-l="en">Free tips (4 in 10 followed)</span></span><span><i style="background:var(--s-plus)"></i><span data-l="nl">Elke tip gevolgd</span><span data-l="en">Every tip followed</span></span><span><i class="fee"></i><span data-l="nl">Wat Plus per maand kost (€2,99)</span><span data-l="en">What Plus costs a month (€2.99)</span></span></div>
         <div class="plot" id="plot"></div>
         <details class="tbl"><summary><span data-l="nl">Bekijk als tabel</span><span data-l="en">View as table</span></summary><div id="table"></div></details>
       </figure>
@@ -183,8 +199,8 @@ details.tbl th{color:var(--ink2);font-weight:500}
     <article class="card receipt" aria-label="Voorbeeld maandbon / Example monthly receipt" id="receipt"></article>
     <div>
       <h2 class="sec" data-l="nl">Elke maand zwart op wit</h2><h2 class="sec" data-l="en">Every month in black and white</h2>
-      <p data-l="nl">Met Plus krijg je aan het eind van elke maand een bon: wat de auto, de was en de vaatwasser je opleverden, met de echte uurprijzen. Daaronder wat Plus kostte.</p>
-      <p data-l="en">With Plus you get a receipt at the end of every month: what the car, the laundry and the dishwasher earned you, using real hourly prices. Below it, what Plus cost.</p>
+      <p data-l="nl">Met Plus krijg je op de 1e van elke maand een bon: wat het laden van de auto, de was en de vaatwasser op het goede uur je opleverden, met de echte uurprijzen. Daaronder wat Plus kost.</p>
+      <p data-l="en">With Plus you get a receipt on the 1st of every month: what charging the car, the laundry and the dishwasher at the right hour earned you, using real hourly prices. Below it, what Plus costs.</p>
       <p data-l="nl">Levert Plus je minder op dan het kost? Dan zie je dat meteen, en zeggen we het je ook eerlijk.</p>
       <p data-l="en">Does Plus earn you less than it costs? You'll see that straight away, and we'll tell you so honestly.</p>
     </div>
@@ -195,26 +211,26 @@ details.tbl th{color:var(--ink2);font-weight:500}
   <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
   <div class="faq" data-l="nl">
     <div>
-      <details><summary>Waarom betalen als de tips gratis zijn?</summary><p>De tips zeggen wanneer; jij moet het nog doen. De meeste mensen doen dat niet elke dag. Plus zet de auto en slimme apparaten zelf op het goede uur, en je hoeft niets in te stellen. Daar zit het verschil in de grafiek.</p></details>
-      <details><summary>Hoe kloppen deze bedragen?</summary><p>Het zijn schattingen met een gemiddeld jaar en typische uurprijzen, net als de "Loont het?"-check. We rekenen dat je met gratis tips 4 van de 10 keer op het goede uur draait, en met Plus 9 van de 10 keer voor de auto en een slimme vaatwasser (6 van de 10 voor de rest). Echte prijzen schommelen meer, dus het kan meer of minder zijn.</p></details>
+      <details><summary>Waarom betalen als de tips gratis zijn?</summary><p>De tips en de check zeggen hoe het nu zit. Plus blijft opletten: subsidies, aanbiedingen, batterijprijzen en regels veranderen een paar keer per jaar. Eén goed moment om over te stappen of een nieuwe subsidie levert vaak meer op dan €29.</p></details>
+      <details><summary>Hoe kloppen deze bedragen?</summary><p>Het zijn schattingen met een gemiddeld jaar en typische uurprijzen, net als de "Loont het?"-check. Bij de gratis tips rekenen we dat je 4 van de 10 keer op het goede uur draait. Het contractbedrag vergelijkt je jaarverbruik met de aanbiedingen die wij bijhouden. Echte prijzen schommelen meer.</p></details>
       <details><summary>Wanneer komt Plus?</summary><p>Nog niet. We testen ZonTijd nu gratis met vrienden en kijken eerst wat het hen echt bespaart. Zeg het via de knop als je interesse hebt.</p></details>
     </div>
     <div>
-      <details><summary>Wat als ik geen auto of dynamisch contract heb?</summary><p>Dan levert Plus vaak weinig op. Met een vast contract en geen zonnepanelen bespaar je met verschuiven niets; dan is gratis genoeg. De rekenhulp hierboven zegt het eerlijk.</p></details>
-      <details><summary>Kan ik stoppen?</summary><p>Zodra Plus er is: per maand opzegbaar. De gratis tips en de check blijven altijd gratis.</p></details>
-      <details><summary>Verdient ZonTijd aan leveranciers?</summary><p>Nee. ZonTijd verkoopt geen stroom, batterijen of warmtepompen en krijgt geen geld van merken.</p></details>
+      <details><summary>Laadt Plus mijn auto automatisch?</summary><p>Nee. Automatisch laden testen we alleen met vrienden en is niet te koop. Plus geeft seintjes en een maandbon; Plus Live voegt daar het live dashboard en zon-over-meldingen aan toe, met je eigen open P1-lezer.</p></details>
+      <details><summary>Kan ik stoppen?</summary><p>Zodra Plus er is: per maand opzegbaar, of een jaar voor €29. De gratis tips en de check blijven altijd gratis.</p></details>
+      <details><summary>Verdient ZonTijd aan leveranciers?</summary><p>Nee. ZonTijd verkoopt geen stroom, batterijen of warmtepompen en krijgt geen geld van merken. Een overstap-seintje noemt gewoon de goedkoopste voor jou.</p></details>
     </div>
   </div>
   <div class="faq" data-l="en">
     <div>
-      <details><summary>Why pay if the tips are free?</summary><p>The tips tell you when; you still have to do it. Most people don't, every day. Plus sets the car and smart appliances to the right hour itself, with nothing to set up. That is the gap in the chart.</p></details>
-      <details><summary>How accurate are these amounts?</summary><p>They are estimates using an average year and typical hourly prices, like the "Is it worth it?" check. We assume that with free tips you run at the right hour 4 times out of 10, and with Plus 9 out of 10 for the car and a smart dishwasher (6 out of 10 for the rest). Real prices swing more, so it can be more or less.</p></details>
+      <details><summary>Why pay if the tips are free?</summary><p>The tips and the check tell you how things stand today. Plus keeps watching: subsidies, offers, battery prices and rules change a few times a year. One good moment to switch or one new subsidy is often worth more than €29.</p></details>
+      <details><summary>How accurate are these amounts?</summary><p>They are estimates using an average year and typical hourly prices, like the "Is it worth it?" check. For the free tips we assume you run at the right hour 4 times out of 10. The contract amount compares your yearly usage with the offers we keep track of. Real prices swing more.</p></details>
       <details><summary>When is Plus coming?</summary><p>Not yet. We are testing ZonTijd for free with friends and first want to see what it really saves them. Use the button if you're interested.</p></details>
     </div>
     <div>
-      <details><summary>What if I have no car or dynamic contract?</summary><p>Then Plus often earns little. With a fixed contract and no solar panels, shifting saves nothing; free is enough. The calculator above says so honestly.</p></details>
-      <details><summary>Can I stop?</summary><p>Once Plus exists: cancel any month. The free tips and the check always stay free.</p></details>
-      <details><summary>Does ZonTijd earn from suppliers?</summary><p>No. ZonTijd sells no energy, batteries or heat pumps and takes no money from brands.</p></details>
+      <details><summary>Does Plus charge my car automatically?</summary><p>No. Automatic charging is only being tested with friends and is not for sale. Plus sends alerts and a monthly receipt; Plus Live adds the live dashboard and spare-sun alerts, using your own open P1 reader.</p></details>
+      <details><summary>Can I stop?</summary><p>Once Plus exists: cancel any month, or pay €29 for a year. The free tips and the check always stay free.</p></details>
+      <details><summary>Does ZonTijd earn from suppliers?</summary><p>No. ZonTijd sells no energy, batteries or heat pumps and takes no money from brands. A switch alert simply names the cheapest one for you.</p></details>
     </div>
   </div>
 </section>
@@ -223,7 +239,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
 <div id="tip"></div>
 
 <script src="../assets/zt.js?v=20261209e"></script>
-<script src="../check/calc.js?v=20261209b"></script>
+<script src="../check/calc.js?v=20261209p"></script>
 <script>
 (function(){
   "use strict";
@@ -246,7 +262,6 @@ details.tbl th{color:var(--ink2);font-weight:500}
     try { c = JSON.parse(localStorage.getItem("zt-check") || "null"); } catch (e) {}
     if (s) {
       FIELDS.forEach(function(f){ if (s[f] != null) $(f).value = s[f]; });
-      $("smartDish").checked = !!s.smartDish;
     } else if (c) {
       // Answers from the "Is it worth it?" check on this device: start from those.
       ["ctype","solarKwp","evKm","importKwh","exportKwh","fixedPrice","lowPrice","highPrice","exportPrice","markup"].forEach(function(f){ if (c[f] != null && c[f] !== "") $(f).value = c[f]; });
@@ -254,7 +269,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
     }
   }
   function save(){
-    var s = { smartDish: $("smartDish").checked };
+    var s = {};
     FIELDS.forEach(function(f){ s[f] = $(f).value; });
     try { localStorage.setItem("zt-plus", JSON.stringify(s)); } catch (e) {}
   }
@@ -262,7 +277,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
   function inputs(){
     return {
       importKwh: num("importKwh") || 0, exportKwh: num("solarKwp") > 0 ? (num("exportKwh") || 0) : 0, solarKwp: num("solarKwp") || 0,
-      evKm: num("evKm") || 0, washer: num("washer") || 0, dryer: num("dryer") || 0, dish: num("dish") || 0, smartDish: $("smartDish").checked,
+      evKm: num("evKm") || 0, washer: num("washer") || 0, dryer: num("dryer") || 0, dish: num("dish") || 0,
       contract: { type: $("ctype").value, fixedPrice: num("fixedPrice") || 0.27, lowPrice: num("lowPrice") || 0.21, highPrice: num("highPrice") || 0.27,
         lowFrom: 23, lowTo: 7, markup: num("markup") == null ? 0.016 : num("markup"), exportPrice: num("exportPrice") == null ? 0.03 : num("exportPrice"), feedInFee: 0 }
     };
@@ -270,7 +285,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
 
   function chart(r){
     var W = Math.max(300, Math.round($("plot").clientWidth || 720)), H = W < 520 ? 220 : 260, L = 40, R = 8, Tp = 10, B = 26;
-    var max = Math.max(r.fee * 1.6, Math.max.apply(null, r.months.map(function(m){ return m.plus; })));
+    var max = Math.max(r.fee * 1.6, Math.max.apply(null, r.months.map(function(m){ return m.possible; })));
     var steps = [1, 2, 5, 10, 20, 50]; var step = steps.filter(function(s){ return max / s <= 5; })[0] || 100;
     var top = Math.ceil(max / step) * step;
     var y = function(v){ return Tp + (H - Tp - B) * (1 - v / top); };
@@ -288,13 +303,12 @@ details.tbl th{color:var(--ink2);font-weight:500}
     };
     r.months.forEach(function(m, i){
       var cx = L + cw * i + cw / 2;
-      s += bar(cx - bw - gap / 2, m.free, "bf") + bar(cx + gap / 2, m.plus, "bp") +
+      s += bar(cx - bw - gap / 2, m.free, "bf") + bar(cx + gap / 2, m.possible, "bp") +
         '<text class="xl" x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + MONTHS[LANG][i] + "</text>";
     });
     s += '<line class="fee" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(r.fee) + '" y2="' + y(r.fee) + '"/>';
     r.months.forEach(function(m, i){
-      var tip = "<b>" + MONTHS_LONG[LANG][i] + "</b><br>" + T("Gratis tips: ", "Free tips: ") + eur2(m.free) + "<br>Plus: " + eur2(m.plus) +
-        "<br>" + T("Na €3 voor Plus: ", "After €3 for Plus: ") + eur2(m.plus - r.fee);
+      var tip = "<b>" + MONTHS_LONG[LANG][i] + "</b><br>" + T("Gratis tips: ", "Free tips: ") + eur2(m.free) + "<br>" + T("Elke tip gevolgd: ", "Every tip followed: ") + eur2(m.possible);
       s += '<rect class="hit" x="' + (L + cw * i) + '" y="' + Tp + '" width="' + cw + '" height="' + (H - Tp - B) + '" data-tip="' + tip.replace(/"/g, "&quot;") + '"/>';
     });
     s += "</svg>";
@@ -314,19 +328,19 @@ details.tbl th{color:var(--ink2);font-weight:500}
 
   function table(r){
     var rows = r.months.map(function(m, i){
-      return "<tr><td>" + MONTHS_LONG[LANG][i] + "</td><td>" + eur2(m.free) + "</td><td>" + eur2(m.plus) + "</td><td>" + eur2(m.plus - r.fee) + "</td></tr>";
+      return "<tr><td>" + MONTHS_LONG[LANG][i] + "</td><td>" + eur2(m.free) + "</td><td>" + eur2(m.possible) + "</td></tr>";
     }).join("");
-    $("table").innerHTML = "<table><thead><tr><th>" + T("Maand", "Month") + "</th><th>" + T("Gratis tips", "Free tips") + "</th><th>Plus</th><th>" +
-      T("Plus min €3", "Plus minus €3") + "</th></tr></thead><tbody>" + rows + "<tr><td><b>" + T("Jaar", "Year") + "</b></td><td><b>" + eur2(r.free) +
-      "</b></td><td><b>" + eur2(r.plus) + "</b></td><td><b>" + eur2(r.net) + "</b></td></tr></tbody></table>";
+    $("table").innerHTML = "<table><thead><tr><th>" + T("Maand", "Month") + "</th><th>" + T("Gratis tips", "Free tips") + "</th><th>" +
+      T("Elke tip gevolgd", "Every tip followed") + "</th></tr></thead><tbody>" + rows + "<tr><td><b>" + T("Jaar", "Year") + "</b></td><td><b>" + eur2(r.free) +
+      "</b></td><td><b>" + eur2(r.possible) + "</b></td></tr></tbody></table>";
   }
 
   function receipt(r){
     // Last month's estimate, written up the way the Plus receipt would show it.
-    var i = (new Date().getMonth() + 11) % 12, m = r.months[i], q = ZTCalc.FOLLOW.plus, inp = inputs();
+    var i = (new Date().getMonth() + 11) % 12, m = r.months[i], q = ZTCalc.FOLLOW.free;
     var lines = [];
     var laundry = m.parts.washer * q.washer + m.parts.dryer * q.dryer;
-    var dish = m.parts.dish * (inp.smartDish ? q.dishSmart : q.dish), car = m.parts.ev * q.ev;
+    var dish = m.parts.dish * q.dish, car = m.parts.ev * q.ev;
     if (car > 0.005) lines.push([T("Auto slim geladen", "Car charged smartly"), car]);
     if (laundry > 0.005) lines.push([T("Was en droger op het goede uur", "Laundry at the right hour"), laundry]);
     if (dish > 0.005) lines.push([T("Vaatwasser op het goede uur", "Dishwasher at the right hour"), dish]);
@@ -335,9 +349,9 @@ details.tbl th{color:var(--ink2);font-weight:500}
       '<span class="badge info">' + T("Voorbeeld", "Example") + "</span></div>" +
       '<p class="hint" style="margin-top:6px">' + MONTHS_LONG[LANG][i] + T(" · geschat voor jouw huis", " · estimated for your home") + "</p><ul>" +
       lines.map(function(l){ return "<li><span>" + l[0] + "</span><b>" + eur2(l[1]) + "</b></li>"; }).join("") +
-      '<li class="tot"><span>' + T("Bespaard", "Saved") + "</span><b>" + eur2(m.plus) + "</b></li>" +
+      '<li class="tot"><span>' + T("Bespaard", "Saved") + "</span><b>" + eur2(m.free) + "</b></li>" +
       '<li class="fee"><span>' + T("ZonTijd Plus", "ZonTijd Plus") + "</span><b>−" + eur2(r.fee) + "</b></li>" +
-      '<li class="net"><span>' + T("Over voor jou", "Left for you") + "</span><b>" + (m.plus - r.fee < 0 ? "−" : "") + eur2(Math.abs(m.plus - r.fee)) + "</b></li></ul>";
+      '<li class="net"><span>' + T("Over voor jou", "Left for you") + "</span><b>" + (m.free - r.fee < 0 ? "−" : "") + eur2(Math.abs(m.free - r.fee)) + "</b></li></ul>";
   }
 
   function render(){
@@ -346,28 +360,25 @@ details.tbl th{color:var(--ink2);font-weight:500}
     document.querySelectorAll("[data-c]").forEach(function(el){ el.hidden = el.dataset.c.split(" ").indexOf(ct) < 0; });
     $("exportKwh").closest("label").hidden = !(num("solarKwp") > 0);
     $("from").textContent = T("Ingevuld met je antwoorden uit de \"Loont het?\"-check.", "Filled in with your answers from the \"Is it worth it?\" check.");
-    var r = ZTCalc.monthly(inputs(), D);
-    var avgPlus = r.plus / 12, avgFree = r.free / 12;
+    var inp = inputs(), r = ZTCalc.monthly(inp, D), pv = ZTCalc.plusValue(inp, D);
+    var best = pv.best ? pv.best.supplier : "";
     $("nums").innerHTML =
-      '<div><div class="k">' + T("Gratis tips", "Free tips") + '</div><div class="v">' + eur(avgFree) + "<small>" + T("/mnd", "/mo") + '</small></div><div class="s">' + T("als je zelf 4 van de 10 keer meedoet", "if you act on 4 in 10 tips") + "</div></div>" +
-      '<div><div class="k">Plus</div><div class="v">' + eur(avgPlus) + "<small>" + T("/mnd", "/mo") + '</small></div><div class="s">' + T("gemiddeld per maand", "average per month") + "</div></div>" +
-      '<div><div class="k">' + T("Over na €3 voor Plus", "Left after €3 for Plus") + '</div><div class="v">' + (r.net < 0 ? "−" : "") + eur(Math.abs(r.net)) + "<small>" + T("/jaar", "/year") + '</small></div><div class="s">' +
-      T("Plus kost €36 per jaar", "Plus costs €36 a year") + "</div></div>";
-    var extra = r.extra - r.fee * 12, v = $("verdict");
-    if (r.net > 0 && extra > 0) {
+      '<div><div class="k">' + T("Gratis tips", "Free tips") + '</div><div class="v">' + eur(r.free / 12) + "<small>" + T("/mnd", "/mo") + '</small></div><div class="s">' + T("als je zelf 4 van de 10 keer meedoet", "if you act on 4 in 10 tips") + "</div></div>" +
+      '<div><div class="k">' + T("Goedkoper contract", "Cheaper contract") + '</div><div class="v">' + eur(pv.switchGain) + "<small>" + T("/jaar", "/year") + '</small></div><div class="s">' +
+      (pv.worth ? T("bij " + best + ", voor jouw verbruik", "with " + best + ", for your usage") : T("je zit al vrijwel goedkoopst", "you're already close to the cheapest")) + "</div></div>" +
+      '<div><div class="k">' + T("Plus kost", "Plus costs") + '</div><div class="v">€29<small>' + T("/jaar", "/year") + '</small></div><div class="s">' +
+      T("of €2,99 per maand", "or €2.99 a month") + "</div></div>";
+    var v = $("verdict");
+    if (pv.worth) {
       v.className = "verdict yes";
-      v.innerHTML = "<b>" + T("Plus verdient zichzelf terug", "Plus pays for itself") + "</b> " +
-        T("in " + r.paysMonths + " van de 12 maanden. Ook vergeleken met de gratis tips houd je ongeveer " + eur(extra) + " per jaar extra over.",
-          "in " + r.paysMonths + " of 12 months. Even compared with the free tips you keep about " + eur(extra) + " a year more.");
-    } else if (r.net > 0) {
-      v.className = "verdict no";
-      v.innerHTML = "<b>" + T("Gratis is voor jou genoeg.", "Free is enough for you.") + "</b> " +
-        T("Plus bespaart meer dan het kost, maar nauwelijks meer dan de gratis tips als je die goed volgt.", "Plus saves more than it costs, but barely more than the free tips if you follow them well.");
+      v.innerHTML = "<b>" + T("Eén seintje betaalt Plus al terug.", "One alert already pays for Plus.") + "</b> " +
+        T("Overstappen naar " + best + " scheelt je nu ongeveer " + eur(pv.switchGain) + " per jaar, " + pv.times.toFixed(1).replace(".", ",") + "× wat Plus per jaar kost. Plus houdt dat elke maand bij, en ook subsidies, batterijprijzen en nieuwe regels.",
+          "Switching to " + best + " would save you about " + eur(pv.switchGain) + " a year, " + pv.times.toFixed(1) + "× what Plus costs a year. Plus keeps checking that every month, along with subsidies, battery prices and new rules.");
     } else {
       v.className = "verdict no";
-      v.innerHTML = "<b>" + T("Plus loont voor jou niet.", "Plus doesn't pay off for you.") + "</b> " +
-        T("Met dit contract valt er weinig te verschuiven. Begin met de gratis tips en de check; met een dynamisch contract of een elektrische auto verandert dat.",
-          "With this contract there is little to shift. Start with the free tips and the check; a dynamic contract or an electric car changes that.");
+      v.innerHTML = "<b>" + T("Nu is gratis waarschijnlijk genoeg.", "Free is probably enough for now.") + "</b> " +
+        T("Je contract is al een van de goedkoopste voor jouw verbruik. Plus loont pas als er iets verandert: een nieuwe subsidie, een batterij die in prijs zakt of een betere aanbieding. Doe gerust eerst de gratis check.",
+          "Your contract is already one of the cheapest for your usage. Plus only pays off when something changes: a new subsidy, a battery price drop or a better offer. Start with the free check.");
     }
     chart(r); table(r); receipt(r); save();
   }
