@@ -5,6 +5,9 @@
   "use strict";
   // Feedback lands in the owner's ntfy app (a separate topic from the daily messages).
   var FEEDBACK_TOPIC = "zontijd-feedback-7f3k9q2m";
+  // Report test (see interest.py): anonymous counts to a public ntfy topic, once per browser per kind.
+  // Half the browsers see €12, half €19 for the 2027 report. ?test on any URL = never count this browser.
+  var INTEREST_TOPIC = "zontijd-interest-3b385324";
 
   var P = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -60,12 +63,13 @@
       ["start", "start/", "Zo begin je", "Get started"],
       ["setup", "setup/", "Vragenlijst", "Questionnaire"],
       ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
-      ["check", "check/", "Loont het?", "Home check"]
+      ["check", "check/", "Loont het?", "Home check"],
+      ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
     return '<div class="wrap"><a class="brand" href="' + base + 'start/"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b>" +
       "<small>" + L("Een zonnige energiedag", "A brighter energy day") + "</small></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
-        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + ">" + L(it[2], it[3]) +
+        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
           (it[0] === "check" ? icon("ext") : "") + "</a>";
       }).join("") + "</nav>" +
       '<div class="lang" role="group" aria-label="Taal / Language"><button type="button" data-setlang="nl">NL</button>' +
@@ -127,6 +131,28 @@
     hooks.forEach(function (f) { f(l); });
   }
 
+  var rep = (function () {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem("zt-rep") || "{}"); } catch (e) {}
+    if (/[?&]test\b/.test(location.search)) st.off = true;
+    if (!st.p) st.p = Math.random() < 0.5 ? "12" : "19";
+    st.sent = st.sent || {};
+    function keep() { try { localStorage.setItem("zt-rep", JSON.stringify(st)); } catch (e) {} }
+    keep();
+    return {
+      price: function () { return st.p; },
+      sent: function (kind) { return !!st.sent[kind]; },
+      testing: function () { return !!st.off; },
+      count: function (kind) {
+        if (st.sent[kind]) return;
+        st.sent[kind] = 1; keep();
+        if (st.off) return;
+        fetch("https://ntfy.sh/", { method: "POST", keepalive: true,
+          body: JSON.stringify({ topic: INTEREST_TOPIC, message: kind + " p=" + st.p }) }).catch(function () {});
+      }
+    };
+  })();
+
   var dlg = null, ready = false;
   function init() {
     var n = document.querySelector("header.nav[data-page]");
@@ -146,7 +172,7 @@
   }
 
   window.ZT = {
-    icon: icon, paintIcons: paintIcons, T: function (nl, en) { return T(nl, en); },
+    icon: icon, paintIcons: paintIcons, rep: rep, T: function (nl, en) { return T(nl, en); },
     lang: function () { return LANG; }, setLang: setLang,
     onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
   };

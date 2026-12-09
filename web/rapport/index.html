@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jouw 2027-rapport · ZonTijd</title>
+<meta name="description" content="Vanaf 2027 stopt salderen. Loont een thuisbatterij voor jou, welke maat, en welk van ~25 contracten is dan het goedkoopst? Berekend met je eigen meterdata, in je eigen browser.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/zt.css?v=20261209b">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start;padding-bottom:clamp(36px,5vw,60px)}
+.offer{padding:clamp(22px,3vw,34px)}
+.offer .tag{font-size:13.5px;font-weight:700;color:var(--amber-ink);background:var(--amber-soft);border-radius:999px;padding:4px 12px;display:inline-block}
+.offer h2{font-size:clamp(22px,2.4vw,27px);margin:14px 0 6px}
+.offer ul.list{list-style:none;margin:18px 0 22px;padding:0;display:flex;flex-direction:column;gap:12px}
+.offer ul.list li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.5}
+.offer ul.list .ico{color:var(--teal);stroke-width:2.2;margin-top:2px;width:20px;height:20px}
+.buy{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;border-top:1px solid var(--line);padding-top:22px}
+.buy .pr{font-size:clamp(32px,3.6vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.buy .pr small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:6px}
+.buy .btn{flex:1 1 220px}
+.offer .hint{margin-top:14px}
+.done{margin-top:14px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+.steps li{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+.steps .n{width:44px;height:44px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);display:grid;place-items:center;font-weight:800;font-size:18px}
+.steps h3{font-size:18px;margin-bottom:4px}
+.steps p{color:var(--ink2);font-size:15.5px;line-height:1.6}
+.sample{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.sample .card{padding:22px}
+.sample .k{color:var(--ink2);font-size:14.5px;display:flex;align-items:center;gap:8px}
+.sample .k .ico{width:19px;height:19px}
+.sample .v{font-size:clamp(24px,2.6vw,30px);font-weight:800;margin:8px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sample p{color:var(--ink2);font-size:14.5px;line-height:1.55}
+.ex{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
+@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.sample{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Jouw 2027-rapport · ZonTijd" data-title-en="Your 2027 report · ZonTijd"></span>
+<header class="nav" data-page="rapport"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow" data-l="nl">Persoonlijk rapport · De regels van 2027</p><p class="eyebrow" data-l="en">Personal report · The 2027 rules</p>
+  <h1 data-l="nl">Jouw 2027-check, met je eigen meterdata</h1><h1 data-l="en">Your 2027 check, from your own meter data</h1>
+  <div class="head-row">
+    <p class="lead" data-l="nl">Op 1 januari 2027 stopt salderen. Wat dat jou kost, of een thuisbatterij dan loont en welk contract het goedkoopst wordt, hangt af van wanneer jíj stroom gebruikt. Dit rapport rekent met jouw echte uren, niet met een gemiddeld huis.</p>
+    <p class="lead" data-l="en">Net metering ends on 1 January 2027. What that costs you, whether a home battery then pays off and which contract becomes cheapest depends on when you use power. This report uses your real hours, not an average home.</p>
+    <span class="disclaimer"><i data-i="shield"></i><span data-l="nl">Onafhankelijk, niet van een leverancier of batterijverkoper</span><span data-l="en">Independent, not from a supplier or battery seller</span></span>
+  </div>
+</div>
+
+<div class="hero">
+  <article class="card offer" id="offer">
+    <span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span>
+    <h2 data-l="nl">Wat je krijgt</h2><h2 data-l="en">What you get</h2>
+    <p class="muted" data-l="nl">Upload de uur-export van je P1-meter of de app van je energieleverancier, en zie in 5 minuten:</p>
+    <p class="muted" data-l="en">Upload the hourly export from your P1 meter or your energy supplier's app, and see in 5 minutes:</p>
+    <ul class="list">
+      <li><i data-i="trenddown"></i><span data-l="nl">wat het einde van salderen jóu in 2027 kost</span><span data-l="en">what the end of net metering costs you in 2027</span></li>
+      <li><i data-i="battery"></i><span data-l="nl">of een thuisbatterij voor jou loont, en welke maat (stekker of vast)</span><span data-l="en">whether a home battery pays off for you, and which size (plug-in or installed)</span></li>
+      <li><i data-i="doc"></i><span data-l="nl">welk van ~25 contracten in 2027 het goedkoopst is, incl. terugleverkosten</span><span data-l="en">which of ~25 contracts is cheapest in 2027, incl. feed-in costs</span></li>
+      <li><i data-i="washer"></i><span data-l="nl">de 3 gewoontes die jou het meeste opleveren</span><span data-l="en">the 3 habits worth the most to you</span></li>
+      <li><i data-i="shield"></i><span data-l="nl">geld terug als het minder dan €50 per jaar vindt</span><span data-l="en">money back if it finds less than €50 a year</span></li>
+      <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
+    </ul>
+    <div class="buy">
+      <span class="pr"><span id="repPrice">€19</span><small data-l="nl">eenmalig, geen abonnement</small><small data-l="en">once, no subscription</small></span>
+      <button type="button" class="btn primary" id="repBtn"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
+    </div>
+    <p class="hint" data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027).</p>
+    <p class="hint" data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027).</p>
+    <p class="hint done" id="repDone" hidden><b data-l="nl">Gereserveerd, dank je!</b><b data-l="en">Reserved, thank you!</b>
+      <span data-l="nl">Bericht krijgen als het klaar is? Volg het kanaal <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in de gratis ntfy-app (geen e-mail nodig).</span>
+      <span data-l="en">Want a message when it's ready? Follow the channel <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in the free ntfy app (no email needed).</span></p>
+  </article>
+
+  <div>
+    <h2 class="sec" data-l="nl">Zo werkt het</h2><h2 class="sec" data-l="en">How it works</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><div><h3 data-l="nl">Exporteer een jaar meterdata</h3><h3 data-l="en">Export a year of meter data</h3>
+        <p data-l="nl">Uit de app van je P1-meterlezer (bijvoorbeeld HomeWizard: per 15 minuten, laatste 365 dagen) of van je energieleverancier. Een CSV-bestand is genoeg.</p>
+        <p data-l="en">From the app of your P1 meter reader (for example HomeWizard: per 15 minutes, last 365 days) or from your energy supplier. A CSV file is enough.</p></div></li>
+      <li><span class="n">2</span><div><h3 data-l="nl">Sleep het bestand op deze pagina</h3><h3 data-l="en">Drop the file on this page</h3>
+        <p data-l="nl">Alles wordt in je eigen browser uitgerekend. Je meterdata verlaat je apparaat niet en komt nergens op een server.</p>
+        <p data-l="en">Everything is calculated in your own browser. Your meter data never leaves your device and is never stored on a server.</p></div></li>
+      <li><span class="n">3</span><div><h3 data-l="nl">Lees je rapport</h3><h3 data-l="en">Read your report</h3>
+        <p data-l="nl">Elk uur van je jaar opnieuw afgespeeld met de regels van 2027 (zonder salderen) en echte uurprijzen. Bewaar het als PDF.</p>
+        <p data-l="en">Every hour of your year replayed under the 2027 rules (no net metering) with real hourly prices. Save it as a PDF.</p></div></li>
+    </ol>
+  </div>
+</div>
+
+<section class="band">
+  <p class="ex" data-l="nl">Voorbeeld · verzonnen huis met 4 kWp zonnepanelen</p><p class="ex" data-l="en">Example · made-up home with 4 kWp of solar</p>
+  <div class="sample">
+    <div class="card"><span class="k"><i data-i="trenddown" class="t-coral"></i><span data-l="nl">Einde salderen kost je</span><span data-l="en">End of net metering costs you</span></span>
+      <div class="v">€530<small class="muted" style="font-size:15px;font-weight:500"> <span data-l="nl">/jaar</span><span data-l="en">/year</span></small></div>
+      <p data-l="nl">1.900 kWh zon die je terug levert, is straks bijna niets meer waard.</p><p data-l="en">The 1,900 kWh of solar you send back will soon be worth almost nothing.</p></div>
+    <div class="card"><span class="k"><i data-i="battery" class="t-amber"></i><span data-l="nl">Beste batterij voor dit huis</span><span data-l="en">Best battery for this home</span></span>
+      <div class="v"><span data-l="nl">4,6 kWh</span><span data-l="en">4.6 kWh</span></div>
+      <p data-l="nl">Stekkerbatterij, bespaart ~€190 per jaar, terugverdiend in ~6 jaar. Een grote vaste batterij verdient zich hier níet terug.</p>
+      <p data-l="en">Plug-in battery, saves ~€190 a year, pays back in ~6 years. A big installed battery does not pay back here.</p></div>
+    <div class="card"><span class="k"><i data-i="doc" class="t-teal"></i><span data-l="nl">Goedkoopste contract</span><span data-l="en">Cheapest contract</span></span>
+      <div class="v">−€240<small class="muted" style="font-size:15px;font-weight:500"> <span data-l="nl">/jaar</span><span data-l="en">/year</span></small></div>
+      <p data-l="nl">Dynamisch, met de wasmachine en auto op de goede uren. Op naam: welke leverancier en waarom.</p>
+      <p data-l="en">Dynamic, with the washer and car at the right hours. Named: which supplier and why.</p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Vragen</h2><h2 class="sec" data-l="en">Questions</h2>
+  <div class="faq">
+    <details><summary><span data-l="nl">Wat gebeurt er met mijn meterdata?</span><span data-l="en">What happens to my meter data?</span></summary>
+      <p data-l="nl">Niets buiten je eigen apparaat. De pagina rekent in je browser; je bestand wordt niet verstuurd of bewaard op een server.</p>
+      <p data-l="en">Nothing outside your own device. The page calculates in your browser; your file is not sent anywhere or stored on a server.</p></details>
+    <details><summary><span data-l="nl">Welke bestanden werken?</span><span data-l="en">Which files work?</span></summary>
+      <p data-l="nl">Een CSV met kwartier- of uurwaarden van wat je afneemt en terug levert: de export van een P1-meterlezer (bijvoorbeeld HomeWizard), Home Assistant, of de uur-export van je leverancier. Meterstanden én verbruik per uur kunnen allebei.</p>
+      <p data-l="en">A CSV with 15-minute or hourly values of what you take from and send back to the grid: the export of a P1 meter reader (for example HomeWizard), Home Assistant, or your supplier's hourly export. Meter readings and usage per hour both work.</p></details>
+    <details><summary><span data-l="nl">Hoe werkt de geld-terug-belofte?</span><span data-l="en">How does the money-back promise work?</span></summary>
+      <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract, batterij die loont of gewoontes), dan krijg je je geld terug. Antwoord binnen 30 dagen op je betaalbevestiging.</p>
+      <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract, a battery that pays off or habits), you get your money back. Reply to your payment receipt within 30 days.</p></details>
+    <details><summary><span data-l="nl">Wie maakt dit?</span><span data-l="en">Who makes this?</span></summary>
+      <p data-l="nl">Een onafhankelijke ontwikkelaar die het eerst voor het eigen huis bouwde. ZonTijd verkoopt geen batterijen of contracten en krijgt niets van leveranciers.</p>
+      <p data-l="en">An independent developer who first built it for their own home. ZonTijd sells no batteries or contracts and gets nothing from suppliers.</p></details>
+    <details><summary><span data-l="nl">Kan ik eerst gratis kijken?</span><span data-l="en">Can I look for free first?</span></summary>
+      <p data-l="nl">Ja: de gratis <a href="../check/">Loont het?-check</a> rekent met een gemiddeld huis op basis van je jaarafrekening.</p>
+      <p data-l="en">Yes: the free <a href="../check/">home check</a> uses an average home based on your annual bill.</p></details>
+    <details><summary><span data-l="nl">Waarom pas in 2028 een her-check?</span><span data-l="en">Why a re-check in 2028?</span></summary>
+      <p data-l="nl">Na een heel jaar zonder salderen zie je je echte 2027-cijfers. Dan rekenen we gratis opnieuw: klopte het, en is er inmiddels iets beters?</p>
+      <p data-l="en">After a full year without net metering you have your real 2027 numbers. We then recalculate for free: was it right, and is there something better by now?</p></details>
+  </div>
+</section>
+
+</main>
+<footer class="foot"></footer>
+
+<script src="../assets/zt.js?v=20261209b"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  // Report test (see interest.py): this browser's price (€12 or €19), and anonymous counts:
+  // "report" once when the page opens, "reserve" once when the button is pressed.
+  var rep = ZT.rep;
+  $("repPrice").textContent = "€" + rep.price();
+  if (rep.sent("reserve")) { $("repDone").hidden = false; $("repBtn").disabled = true; }
+  rep.count("report");
+  $("repBtn").addEventListener("click", function(){ rep.count("reserve"); $("repDone").hidden = false; $("repBtn").disabled = true; });
+})();
+</script>
+</body>
+</html>

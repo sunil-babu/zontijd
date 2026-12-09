@@ -37,7 +37,8 @@ WEEKS = 8
 # The public website, for the top bar on the phone's own dashboard (ZONTIJD_SITE to change it).
 SITE = os.environ.get("ZONTIJD_SITE", "https://sunil-babu.github.io/zontijd/")
 SITE_LINKS = [("Insights", "#", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
-              ("Free or Plus", "plus/", False), ("Home check", "check/", False)]
+              ("Free or Plus", "plus/", False), ("Home check", "check/", False),
+              ("2027 report", "rapport/", False)]
 PLUS_FEE = 3.0   # the planned ZonTijd Plus price (€2–4 a month); the middle, to show whether it pays off
 OUT_FILE = os.path.expanduser("~/zontijd-dashboard.html")
 

@@ -52,12 +52,12 @@ jobs:
           fi
       # Pages for friends, all sharing web/assets (design, top bar, feedback and privacy note):
       # /start/ (how to begin), /setup/ (the questionnaire that makes a friend's code) and
-      # /check/ (the "Is it worth it?" check) and /plus/ (Free vs the planned Plus, with a monthly
+      # /check/ (the "Is it worth it?" check), /rapport/ (the personal 2027 report) and /plus/ (Free vs the planned Plus, with a monthly
       # savings estimate from the same calc.js). The check runs in the browser (calc.js); data.json
       # holds the subsidy table and costs from loonhet.py and the battery list from battery.py.
       - name: Starter guide, questionnaire and home check
         run: |
-          cp -r web/assets web/start web/setup web/plus site/
+          cp -r web/assets web/start web/setup web/plus web/rapport site/
           mkdir -p site/check
           python web/check_data.py site/check/data.json
           cp web/check/index.html web/check/calc.js web/check/brands.json site/check/

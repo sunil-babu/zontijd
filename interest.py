@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """ZonTijd interest test: counts who would reserve the €19 (or €12) personal 2027 report.
 
-The /check/ page posts anonymous events to a public ntfy topic (INTEREST_TOPIC):
+The website (/check/ and /rapport/, via web/assets/zt.js) posts anonymous events to a public ntfy topic (INTEREST_TOPIC):
   "visit p=19"    someone opened the check (once per browser)
   "check p=19"    they changed an answer, so they really used it (once per browser)
-  "reserve p=19"  they pressed "Reserve" on the report card (once per browser)
+  "report p=19"   they opened the /rapport/ page, where the offer is (once per browser)
+  "reserve p=19"  they pressed "Reserve" (or, once payments are on, "Make my report") on
+                  /rapport/ (once per browser)
+  "upload p=19"   they loaded their own meter file on /report/ (once per browser)
+  "paid p=19"     they came back from the payment page with a valid unlock (once per browser)
 p is the price that browser was shown (half see €12, half €19). Nothing personal is sent.
 
 ntfy only keeps messages for 12 hours, so a GitHub workflow (interest.yml) runs this every
@@ -25,15 +29,15 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-INTEREST_TOPIC = "zontijd-interest-3b385324"   # same name as in web/check/index.html
+INTEREST_TOPIC = "zontijd-interest-3b385324"   # same name as in web/assets/zt.js
 NEWS_TOPIC = "zontijd-nieuws-8b81eeb5"         # launch news, people subscribe in the ntfy app
 PRICES = ("12", "19")
-KINDS = ("visit", "check", "reserve")
-GO_RATE = 0.02            # go if at least 2% of real checks reserve
+KINDS = ("visit", "check", "report", "reserve", "upload", "paid")
+GO_RATE = 0.02            # go if at least 2% of the people who saw the offer reserve
 TEST_DAYS = 7
 REPORT_UTC_HOUR = 8       # first run after 09:00 Dutch winter time sends the day's summary
 SEEN_KEEP_S = 26 * 3600   # longer than ntfy's 12 h cache, so nothing is counted twice
-EVENT = re.compile(r"^(visit|check|reserve) p=(12|19)$")
+EVENT = re.compile(r"^(visit|check|report|reserve|upload|paid) p=(12|19)$")
 UA = {"User-Agent": "ZonTijd/1.0"}
 
 
@@ -51,30 +55,41 @@ def merge(store: dict, rows: list[dict], now: float) -> int:
             continue
         kind, price = m.groups()
         store["seen"][mid] = r.get("time", now)
-        store["counts"][price][kind] += 1
+        c = store["counts"][price]
+        c[kind] = c.get(kind, 0) + 1   # files from before "upload"/"paid" existed lack those keys
         day = datetime.fromtimestamp(r.get("time", now), timezone.utc).strftime("%Y-%m-%d")
         d = store["days"].setdefault(day, {k: 0 for k in KINDS})
-        d[kind] += 1
+        d[kind] = d.get(kind, 0) + 1
         new += 1
     store["seen"] = {k: t for k, t in store["seen"].items() if now - t < SEEN_KEEP_S}
     return new
 
 
+def seen(c: dict) -> int:
+    """People who saw the offer: visitors of /rapport/ (since 9 Dec it has its own page). Before
+    that the offer sat under the check, so real checks were the base."""
+    return c.get("report", 0) or c.get("check", 0)
+
+
 def rate(c: dict) -> float:
-    return c["reserve"] / c["check"] if c["check"] else 0.0
+    n = seen(c)
+    return c.get("reserve", 0) / n if n else 0.0
 
 
 def summary(store: dict, now: float) -> str:
     day = int((now - store["start"]) // 86400) + 1
-    tot = {k: sum(store["counts"][p][k] for p in PRICES) for k in KINDS}
+    tot = {k: sum(store["counts"][p].get(k, 0) for p in PRICES) for k in KINDS}
     lines = [f"Day {min(day, TEST_DAYS)} of {TEST_DAYS}" + (" (test finished)" if day > TEST_DAYS else "") + ".",
-             f"Visitors {tot['visit']}, real checks {tot['check']}, reservations {tot['reserve']} "
-             f"({rate(tot):.1%} of checks; go bar {GO_RATE:.0%})."]
+             f"Visitors {tot['visit']}, real checks {tot['check']}, report page {tot['report']}, "
+             f"reservations {tot['reserve']} ({rate(tot):.1%} of those who saw the offer; go bar {GO_RATE:.0%})."]
     for p in PRICES:
         c = store["counts"][p]
-        lines.append(f"€{p}: {c['check']} checks, {c['reserve']} reserved ({rate(c):.1%}).")
-    if tot["check"] < 50:
-        lines.append("Too few checks to decide yet: share /check/ in a forum or with friends.")
+        lines.append(f"€{p}: {seen(c)} saw it, {c.get('reserve', 0)} reserved ({rate(c):.1%})"
+                     + (f", {c.get('paid', 0)} paid" if tot["paid"] else "") + ".")
+    if tot["upload"] or tot["paid"]:
+        lines.append(f"Report page: {tot['upload']} uploaded a meter file, {tot['paid']} paid.")
+    if seen(tot) < 50:
+        lines.append("Too few visitors to decide yet: share /rapport/ in a forum or with friends.")
     elif rate(tot) >= GO_RATE:
         lines.append("Above the bar: worth registering with KVK and adding payments.")
     else:

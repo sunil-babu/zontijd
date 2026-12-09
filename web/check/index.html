@@ -9,7 +9,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../assets/zt.css?v=20261205b">
+<link rel="stylesheet" href="../assets/zt.css?v=20261209b">
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:clamp(32px,4vw,48px)}
 .chip{display:inline-flex;align-items:center;gap:10px;font:500 16px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);
@@ -54,13 +54,6 @@ details.brands{margin-top:12px;font-size:15px}
 details.brands summary{cursor:pointer;color:var(--ink);font-weight:600}
 details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:flex;flex-direction:column;gap:6px}
 .facts{display:flex;flex-direction:column;gap:12px;padding:28px 0;border-bottom:1px solid var(--line)}
-.rep{margin-top:clamp(32px,4vw,44px);background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,3vw,32px);box-shadow:var(--shadow-sm)}
-.rep h3{font-size:clamp(20px,2.2vw,24px);margin:6px 0 10px;letter-spacing:-.01em}
-.rep .tag{font-size:13.5px;font-weight:700;color:var(--teal-ink)}
-.rep .ticks{margin:14px 0 18px}
-.rep .pr{font-size:clamp(26px,3vw,32px);font-weight:700;margin-right:10px;white-space:nowrap}
-.rep .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
-.rep .done{margin-top:14px}
 .cta-end{padding-top:30px}
 .cta-end h3{font-size:22px;margin-bottom:18px}
 .jump{display:none}
@@ -90,6 +83,12 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
     <span class="disclaimer"><i data-i="info"></i><span data-l="nl">Schattingen, geen financieel advies</span><span data-l="en">Estimates, not financial advice</span></span>
   </div>
 </div>
+
+<a class="promo" href="../rapport/"><i data-i="battery"></i><div>
+  <b data-l="nl">Nieuw: jouw persoonlijke 2027-rapport</b><b data-l="en">New: your personal 2027 report</b>
+  <span class="s" data-l="nl">Loont een batterij voor jóu, en welk contract is na het salderen het goedkoopst? Met je eigen meterdata.</span>
+  <span class="s" data-l="en">Does a battery pay off for you, and which contract is cheapest once net metering ends? From your own meter data.</span></div>
+  <span class="btn primary sm"><span data-l="nl">Naar het rapport</span><span data-l="en">Go to the report</span><i data-i="arrow"></i></span></a>
 
 <div class="chips" role="group" aria-label="Onderwerp / Topic" id="chips">
   <button type="button" class="chip" data-cat="all" aria-pressed="true"><i data-i="home"></i><span data-l="nl">Alle verbeteringen</span><span data-l="en">All improvements</span></button>
@@ -193,28 +192,11 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
   <div class="kpis" id="sum"></div>
   <div id="res"></div>
   <div class="facts" id="facts"></div>
-  <div class="rep" id="rep">
-    <span class="tag" data-l="nl">Binnenkort · persoonlijk rapport</span><span class="tag" data-l="en">Coming soon · personal report</span>
-    <h3 data-l="nl">Jouw 2027-check, met je eigen meterdata</h3><h3 data-l="en">Your 2027 check, from your own meter data</h3>
-    <p data-l="nl">Deze check rekent met een gemiddeld huis. Het rapport rekent met jóuw uren: upload de uur-export van je P1-meter of de app van je energieleverancier, en zie in 5 minuten:</p>
-    <p data-l="en">This check uses an average home. The report uses your own hours: upload the hourly export from your P1 meter or your energy supplier's app, and see in 5 minutes:</p>
-    <ul class="ticks">
-      <li><i data-i="check"></i><span data-l="nl">of een thuisbatterij voor jou loont, en welke maat</span><span data-l="en">whether a home battery pays off for you, and which size</span></li>
-      <li><i data-i="check"></i><span data-l="nl">welk van ~25 contracten in 2027 het goedkoopst is, incl. terugleverkosten</span><span data-l="en">which of ~25 contracts is cheapest in 2027, incl. feed-in costs</span></li>
-      <li><i data-i="check"></i><span data-l="nl">de 3 gewoontes die jou het meeste opleveren</span><span data-l="en">the 3 habits worth the most to you</span></li>
-      <li><i data-i="check"></i><span data-l="nl">geld terug als het minder dan €50 per jaar vindt, of geen reden om iets níet te kopen</span><span data-l="en">money back if it finds less than €50 a year, or no reason not to buy something</span></li>
-      <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
-    </ul>
-    <div class="row">
-      <span><span class="pr" id="repPrice">€19</span><span class="hint" data-l="nl">eenmalig, geen abonnement</span><span class="hint" data-l="en">once, no subscription</span></span>
-      <button type="button" class="btn primary sm" id="repBtn"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
-    </div>
-    <p class="hint" data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Rekent in je eigen browser: je meterdata verlaat je apparaat niet.</p>
-    <p class="hint" data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). It runs in your own browser: your meter data never leaves your device.</p>
-    <p class="hint done" id="repDone" hidden><b data-l="nl">Gereserveerd, dank je!</b><b data-l="en">Reserved, thank you!</b>
-      <span data-l="nl">Bericht krijgen als het klaar is? Volg het kanaal <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in de gratis ntfy-app (geen e-mail nodig).</span>
-      <span data-l="en">Want a message when it's ready? Follow the channel <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in the free ntfy app (no email needed).</span></p>
-  </div>
+  <a class="promo" href="../rapport/" style="margin-top:clamp(32px,4vw,44px)"><i data-i="doc"></i><div>
+    <b data-l="nl">Wil je het zeker weten? Reken met je eigen meterdata</b><b data-l="en">Want to be sure? Use your own meter data</b>
+    <span class="s" data-l="nl">Het 2027-rapport rekent met jóuw uren: batterij ja/nee en welke maat, en het goedkoopste van ~25 contracten.</span>
+    <span class="s" data-l="en">The 2027 report uses your own hours: battery yes/no and which size, and the cheapest of ~25 contracts.</span></div>
+    <span class="btn primary sm"><span data-l="nl">Bekijk het rapport</span><span data-l="en">See the report</span><i data-i="arrow"></i></span></a>
   <div class="cta-end">
     <h3 data-l="nl">Maak de beste uren deel van je dag</h3><h3 data-l="en">Make the best hours part of your day</h3>
     <a class="btn primary sm" href="../setup/"><span data-l="nl">Stel dagelijkse tips in</span><span data-l="en">Set up daily tips</span><i data-i="arrow"></i></a>
@@ -261,7 +243,7 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261209"></script>
+<script src="../assets/zt.js?v=20261209b"></script>
 <script src="calc.js?v=20261205b"></script>
 <script>
 (function(){
@@ -512,29 +494,11 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
   var q = location.hash.match(/^#(battery|contract|heating|solar|insulation|ev)$/); if (q) CAT = q[1];
 
 
-  // Report test (see interest.py): half the browsers see €12, half €19. Anonymous counts only:
-  // one "visit", one "check" (after a first change) and one "reserve" per browser. ?test = don't count.
-  (function(){
-    var TOPIC = "zontijd-interest-3b385324", st = {};
-    try { st = JSON.parse(localStorage.getItem("zt-rep") || "{}"); } catch (e) {}
-    if (/[?&]test\b/.test(location.search)) st.off = true;
-    if (!st.p) st.p = Math.random() < 0.5 ? "12" : "19";
-    st.sent = st.sent || {};
-    function keep(){ try { localStorage.setItem("zt-rep", JSON.stringify(st)); } catch (e) {} }
-    function count(kind){
-      if (st.off || st.sent[kind]) return;
-      st.sent[kind] = 1; keep();
-      fetch("https://ntfy.sh/", { method: "POST", keepalive: true,
-        body: JSON.stringify({ topic: TOPIC, message: kind + " p=" + st.p }) }).catch(function(){});
-    }
-    keep();
-    $("repPrice").textContent = "€" + st.p;
-    if (st.sent.reserve) { $("repDone").hidden = false; $("repBtn").disabled = true; }
-    count("visit");
-    var used = function(){ count("check"); $("form").removeEventListener("input", used); $("form").removeEventListener("change", used); };
-    $("form").addEventListener("input", used); $("form").addEventListener("change", used);
-    $("repBtn").addEventListener("click", function(){ count("reserve"); $("repDone").hidden = false; $("repBtn").disabled = true; });
-  })();
+  // Report test (see interest.py): count one anonymous "visit" and one "check" (after a first change)
+  // per browser. The report offer itself lives on /rapport/.
+  ZT.rep.count("visit");
+  var used = function(){ ZT.rep.count("check"); $("form").removeEventListener("input", used); $("form").removeEventListener("change", used); };
+  $("form").addEventListener("input", used); $("form").addEventListener("change", used);
   load();
   ZT.onLang(function(l){ LANG = l; yr = T("/jaar", "/year"); render(); });
   Promise.all([fetch("data.json").then(function(r){ return r.json(); }), fetch("brands.json").then(function(r){ return r.json(); }).catch(function(){ return null; })])
