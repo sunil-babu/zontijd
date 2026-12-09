@@ -1,0 +1,18 @@
+{
+ "counts": {
+  "12": {
+   "check": 0,
+   "reserve": 0,
+   "visit": 0
+  },
+  "19": {
+   "check": 0,
+   "reserve": 0,
+   "visit": 0
+  }
+ },
+ "days": {},
+ "reported": "2026-12-09",
+ "seen": {},
+ "start": 1796821307.660802
+}
