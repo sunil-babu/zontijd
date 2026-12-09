@@ -66,7 +66,6 @@ jobs:
       # replay, and the payment settings from the repository (none set = the free Reserve button).
       - name: 2027 report prices and payment settings
         env:
-          REPORT_LINK_12: ${{ vars.REPORT_LINK_12 }}
           REPORT_LINK_19: ${{ vars.REPORT_LINK_19 }}
           REPORT_KEY: ${{ secrets.REPORT_KEY }}
         run: |

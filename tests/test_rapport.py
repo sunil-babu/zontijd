@@ -27,9 +27,9 @@ class PaySettings(unittest.TestCase):
         self.assertEqual(rapport_pay.config({}), {"links": {}, "keys": []})
 
     def test_links_and_hashed_words(self):
-        c = rapport_pay.config({"REPORT_LINK_19": " https://buy.stripe.com/abc ", "REPORT_LINK_12": "http://bad",
+        c = rapport_pay.config({"REPORT_LINK_19": " https://buy.stripe.com/abc ", "REPORT_LINK_12": "https://buy.stripe.com/twelve",
                                 "REPORT_KEY": "zon2027, vriend"})
-        self.assertEqual(c["links"], {"19": "https://buy.stripe.com/abc"})
+        self.assertEqual(c["links"], {"19": "https://buy.stripe.com/abc"})   # one price for paid sales
         self.assertEqual(c["keys"], [hashlib.sha256(b"zon2027").hexdigest(), hashlib.sha256(b"vriend").hexdigest()])
         self.assertNotIn("zon2027", json.dumps(c))
 
@@ -51,7 +51,8 @@ class Page(unittest.TestCase):
         with open(os.path.join(ROOT, "web", "rapport", "index.html"), encoding="utf-8") as f:
             html = f.read()
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
-        for must in ("report.js", "calc.js", "pay.json", "prices.json", 'rep.count("paid")', 'rep.count("upload")'):
+        for must in ("report.js", "calc.js", "pay.json", "prices.json", 'rep.count("paid")', 'rep.count("upload")',
+                     'id="consent"', 'id="cancelBtn"', 'id="openBtn"', "herroepingsrecht", "right of withdrawal"):
             self.assertIn(must, html)
         with open(os.path.join(ROOT, ".github", "workflows", "pages.yml"), encoding="utf-8") as f:
             wf = f.read()

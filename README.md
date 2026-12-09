@@ -486,14 +486,23 @@ paying. Until a payment link is set, the page keeps the free **Reserve** button 
 
 To switch payments on (Settings > Secrets and variables > Actions):
 1. Variable `REPORT_LINK_19`: your payment link (Stripe Payment Link or Mollie payment link) for €19.
-   Optionally also `REPORT_LINK_12` to keep testing both prices.
+   Paid sales use this one price for everyone; €12/€19 stays only for free reservations.
 2. Secret `REPORT_KEY`: an unlock word you make up. Several, comma separated, is fine (one for friends).
 3. In the payment link, set the address after payment to
    `https://zontijd.nl/rapport/?paid=<your REPORT_KEY>`.
-4. Run the "Demo page" workflow (or push to main) to publish.
+4. Put this sentence in the product description, so it is repeated on the buyer's receipt
+   email (the law wants the waiver confirmed in writing): "Je wilde het rapport direct na betaling
+   kunnen openen; je herroepingsrecht van 14 dagen vervalt zodra je het opent. Nog niet geopend?
+   Annuleren kan via zontijdrapport@gmail.com."
+5. Run the "Demo page" workflow (or push to main) to publish.
+
+Withdrawal right (digital content): before paying, the buyer must tick that they want the report
+straight away and that the 14-day right of withdrawal ends when they open it. Back from paying,
+the report opens only on "Open my report"; until then "Cancel my purchase" opens a ready-made email
+to zontijdrapport@gmail.com. Refund such a cancellation within 14 days.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
-round it. For €12–19 that is fine. Refunds (less than €50 a year found) go by email to
+round it. For €19 that is fine. Refunds (less than €50 a year found) go by email to
 zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
 
 ## Check that everything works

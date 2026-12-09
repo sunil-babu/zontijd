@@ -81,6 +81,13 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .code{display:flex;gap:8px}
 .code .in{min-height:44px;padding:8px 12px}
 .sample-note{margin-bottom:18px}
+.consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
+.consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--teal)}
+a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.consent.need{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
+.paid{padding:clamp(22px,3vw,32px);margin-top:22px;border:2px solid color-mix(in srgb,var(--teal) 40%,transparent)}
+.paid h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.paid .row2{justify-content:flex-start}
 .tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 @media (max-width:900px){.make,.lockcard{grid-template-columns:minmax(0,1fr)}}
 @media print{.nav,.foot,.hero,.make,#how,#faq,#exampleBand,.tools,.lockcard,.promo{display:none!important}.res{margin-top:0}body{background:#fff}.card{box-shadow:none}}
@@ -185,6 +192,18 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
     </div>
   </div>
 
+  <div class="card paid" id="paidCard" hidden>
+    <h3><i data-i="check" class="t-teal"></i><span data-l="nl">Betaling ontvangen, dank je!</span><span data-l="en">Payment received, thank you!</span></h3>
+    <p class="muted" data-l="nl">Je rapport staat klaar. Als je het opent, is het geleverd en vervalt je herroepingsrecht (zoals je bij het betalen aangaf). Wil je toch niet? Annuleer dan nu je aankoop: je krijgt je geld binnen 14 dagen terug.</p>
+    <p class="muted" data-l="en">Your report is ready. Once you open it, it has been delivered and your right of withdrawal ends (as you agreed when paying). Changed your mind? Cancel your purchase now: you get your money back within 14 days.</p>
+    <p class="note amber" id="paidNoData" hidden><span data-l="nl">We vinden je meterbestand niet in deze browser. Laad het hieronder opnieuw; je rapport opent daarna.</span><span data-l="en">We can't find your meter file in this browser. Load it again below; your report then opens.</span></p>
+    <div class="row2">
+      <button type="button" class="btn primary" id="openBtn"><span data-l="nl">Open mijn rapport</span><span data-l="en">Open my report</span><i data-i="arrow"></i></button>
+      <a class="btn ghost" id="cancelBtn" href="#"><span data-l="nl">Aankoop annuleren</span><span data-l="en">Cancel my purchase</span></a>
+    </div>
+    <p class="hint" id="cancelDone" hidden><span data-l="nl">Je e-mail om te annuleren staat klaar in je mailprogramma: verstuur hem vanaf het adres waarmee je betaalde. Lukt dat niet? Mail naar zontijdrapport@gmail.com. Het rapport blijft dicht.</span><span data-l="en">Your cancellation email is ready in your mail app: send it from the address you paid with. Doesn't work? Email zontijdrapport@gmail.com. The report stays closed.</span></p>
+  </div>
+
   <div class="res" id="res" hidden>
     <p class="note amber sample-note" id="sampleNote" hidden><b data-l="nl">Voorbeeld.</b><b data-l="en">Example.</b> <span data-l="nl">Dit is het volledige rapport voor een verzonnen huis, zodat je ziet wat je krijgt.</span><span data-l="en">This is the full report for a made-up home, so you can see what you get.</span></p>
     <div id="free"></div>
@@ -201,9 +220,11 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
       </div>
       <div class="pay">
         <span class="pr" id="lockPrice">€19</span>
-        <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#"><span data-l="nl">Betaal en open</span><span data-l="en">Pay and open</span><i data-i="arrow"></i></a>
+        <label class="consent" data-mode="pay" hidden><input type="checkbox" id="consent">
+          <span><span data-l="nl">Ik wil het rapport direct na betaling kunnen openen. Ik weet dat mijn herroepingsrecht van 14 dagen vervalt zodra ik het rapport open.</span><span data-l="en">I want to be able to open the report right after paying. I know my 14-day right of withdrawal ends once I open the report.</span></span></label>
+        <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#" aria-disabled="true"><span data-l="nl">Betaal €19 en ga verder</span><span data-l="en">Pay €19 and continue</span><i data-i="arrow"></i></a>
         <button type="button" class="btn primary" id="lockReserve" data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
-        <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen met iDEAL of kaart. Na betalen kom je hier terug en opent je rapport; je gegevens blijven in deze browser.</span><span data-l="en">Pay safely with iDEAL or card. After paying you come back here and your report opens; your data stays in this browser.</span></span>
+        <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen met iDEAL of kaart. Na betalen kom je hier terug en kies je zelf wanneer je het rapport opent; tot dan kun je je aankoop annuleren. Je gegevens blijven in deze browser.</span><span data-l="en">Pay safely with iDEAL or card. After paying you come back here and choose when to open the report; until then you can cancel your purchase. Your data stays in this browser.</span></span>
         <span class="hint" data-mode="reserve"><span data-l="nl">Betalen kan nog niet. Reserveer, dan weten we dat je het wilt.</span><span data-l="en">Paying isn't possible yet. Reserve, so we know you want it.</span></span>
         <form class="code" id="codeForm"><input class="in" id="code" autocomplete="off" data-ph-nl="Heb je een code?" data-ph-en="Have a code?" placeholder="Heb je een code?"><button class="btn ghost sm"><span data-l="nl">Open</span><span data-l="en">Open</span></button></form>
         <span class="hint" id="codeMsg" hidden></span>
@@ -243,6 +264,9 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
     <details><summary><span data-l="nl">Hoe werkt de geld-terug-belofte?</span><span data-l="en">How does the money-back promise work?</span></summary>
       <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract, batterij die loont of gewoontes), dan krijg je je geld terug. Mail binnen 30 dagen naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>, vanaf het adres waarmee je betaalde.</p>
       <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract, a battery that pays off or habits), you get your money back. Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> within 30 days, from the address you paid with.</p></details>
+    <details><summary><span data-l="nl">Hoe annuleer ik mijn aankoop?</span><span data-l="en">How do I cancel my purchase?</span></summary>
+      <p data-l="nl">Zolang je het rapport nog niet hebt geopend, kun je binnen 14 dagen annuleren: <a href="#" data-cancel>aankoop annuleren</a> (opent een e-mail aan zontijdrapport@gmail.com). Je krijgt je geld binnen 14 dagen terug. Na het openen is het rapport geleverd en vervalt het herroepingsrecht; de €50-geld-terug-belofte blijft gelden.</p>
+      <p data-l="en">As long as you haven't opened the report, you can cancel within 14 days: <a href="#" data-cancel>cancel my purchase</a> (opens an email to zontijdrapport@gmail.com). You get your money back within 14 days. Once opened, the report has been delivered and the right of withdrawal ends; the €50 money-back promise still applies.</p></details>
     <details><summary><span data-l="nl">Wie maakt dit?</span><span data-l="en">Who makes this?</span></summary>
       <p data-l="nl">Een onafhankelijke ontwikkelaar die het eerst voor het eigen huis bouwde. ZonTijd verkoopt geen batterijen of contracten en krijgt niets van leveranciers. Vragen? Mail <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p>
       <p data-l="en">An independent developer who first built it for their own home. ZonTijd sells no batteries or contracts and gets nothing from suppliers. Questions? Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p></details>
@@ -270,7 +294,9 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
   var MAIL = '<a href="mailto:' + ZT.contact + '">' + ZT.contact + "</a>";
   var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
   var hours = null, isSample = false, R = null, unlocked = false, price = rep.price();
-  var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open";
+  var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent";
+  var paid = false;
+  try { paid = !!localStorage.getItem(PAID_KEY); } catch (e) {}
   try { unlocked = !!localStorage.getItem(OPEN_KEY); } catch (e) {}
 
   var eur = function(x, d){ return "€" + Math.round(x).toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL"); };
@@ -281,15 +307,17 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
   var MONTHS = function(){ return ZT.lang() === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"]; };
 
   // ------------------------------------------------------------ mode: pay (a link is set) or reserve
-  function link(){ return PAY.links[price] || PAY.links[price === "12" ? "19" : "12"] || ""; }
+  // Paid sales have one price (€19) for everyone; the €12/€19 split is only for free reservations.
+  function link(){ return PAY.links["19"] || ""; }
   function setMode(){
     var l = link();
-    if (l && !PAY.links[price]) { price = price === "12" ? "19" : "12"; rep.setPrice(price); }   // only one price has a link
+    if (l && price !== "19") { price = "19"; rep.setPrice("19"); }
     var pay = !!l;
     document.querySelectorAll("[data-mode]").forEach(function(el){ el.hidden = el.dataset.mode !== (pay ? "pay" : "reserve"); });
     $("repPrice").textContent = $("lockPrice").textContent = "€" + price;
     if (pay) $("buyBtn").href = l;
     $("testOpen").hidden = pay || !rep.testing();
+    showPaid();
     if (!pay && rep.sent("reserve")) reservedState();
   }
   function reservedState(){ $("repDone").hidden = false; $("repBtn").disabled = true; $("lockReserve").disabled = true; }
@@ -304,12 +332,36 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
   function tryKey(word, fromPayment){
     return sha(word.trim()).then(function(h){
       if (PAY.keys.indexOf(h) < 0) return false;
-      unlocked = true;
-      try { localStorage.setItem(OPEN_KEY, h.slice(0, 12)); } catch (e) {}
-      if (fromPayment) rep.count("paid");
-      render();
+      if (fromPayment) {
+        // Paid: the report waits for an explicit "Open my report", so the purchase can still be cancelled.
+        paid = true;
+        try { localStorage.setItem(PAID_KEY, new Date().toISOString()); } catch (e) {}
+        rep.count("paid");
+        showPaid();
+        return true;
+      }
+      openReport();   // a code (friends, re-check): nothing was bought, so it opens straight away
       return true;
     });
+  }
+
+  function openReport(){
+    unlocked = true;
+    try { localStorage.setItem(OPEN_KEY, new Date().toISOString()); } catch (e) {}
+    showPaid(); render();
+  }
+  function showPaid(){
+    $("paidCard").hidden = !(paid && !unlocked);
+    if (paid && !unlocked) $("lock").hidden = true;
+    $("paidNoData").hidden = !!hours;
+  }
+  function cancelMail(){
+    var at = "";
+    try { at = (localStorage.getItem(PAID_KEY) || "").slice(0, 10); } catch (e) {}
+    var subject = T("Herroeping ZonTijd 2027-rapport", "Withdrawal ZonTijd 2027 report");
+    var body = T("Ik herroep mijn aankoop van het ZonTijd 2027-rapport en heb het rapport niet geopend.\n\nNaam:\nE-mailadres waarmee ik betaalde:\nDatum van aankoop: ",
+      "I withdraw from my purchase of the ZonTijd 2027 report and have not opened the report.\n\nName:\nEmail address I paid with:\nDate of purchase: ") + at + "\n";
+    return "mailto:" + ZT.contact + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
   }
 
   // ------------------------------------------------------------ keeping the data in this browser only
@@ -364,6 +416,7 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
       var p = ZTReport.parse(text);
       hours = p.hours; isSample = !!sample;
       run();
+      showPaid();
       if (!sample) { save(); rep.count("upload"); $("forget").hidden = false; }
       $("res").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { showErr(e); }
@@ -414,7 +467,7 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
       kpi("check", "t-teal", T("Besparingen gevonden", "Savings found"), num(nFound) + " <small>" + T("onderwerpen", "areas") + "</small>",
         T("contract, batterij en gewoontes; de bedragen staan in je rapport.", "contract, battery and habits; the amounts are in your report.")) +
       "</div>";
-    $("lock").hidden = open;
+    $("lock").hidden = open || paid;
     $("lockFound").textContent = r.refund ? T("Je rapport vindt minder dan €50 per jaar: dan krijg je je geld terug.", "Your report finds less than €50 a year: you'd get your money back.")
       : T("Je rapport is klaar en vindt besparingen in " + nFound + " onderwerpen.", "Your report is ready and finds savings in " + nFound + " areas.");
     $("full").innerHTML = open ? full(r) : "";
@@ -524,7 +577,22 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
     if (link()) $("make").scrollIntoView({ behavior: "smooth" }); else reservedState();
   });
   $("lockReserve").addEventListener("click", function(){ rep.count("reserve"); reservedState(); });
-  $("buyBtn").addEventListener("click", function(){ rep.count("reserve"); save(); });
+  $("consent").addEventListener("change", function(){ $("buyBtn").setAttribute("aria-disabled", String(!$("consent").checked)); });
+  $("buyBtn").addEventListener("click", function(e){
+    if (!$("consent").checked) { e.preventDefault(); $("consent").focus(); $("consent").closest("label").classList.add("need"); return; }
+    try { localStorage.setItem(CONSENT_KEY, new Date().toISOString()); } catch (er) {}
+    rep.count("reserve"); save();
+  });
+  $("openBtn").addEventListener("click", function(){
+    openReport();
+    if (R) $("res").scrollIntoView({ behavior: "smooth", block: "start" }); else $("drop").scrollIntoView({ behavior: "smooth" });
+  });
+  document.addEventListener("click", function(e){
+    var c = e.target.closest("#cancelBtn,[data-cancel]"); if (!c) return;
+    e.preventDefault();
+    location.href = cancelMail();
+    $("cancelDone").hidden = false;
+  });
   $("codeForm").addEventListener("submit", function(e){
     e.preventDefault();
     var w = $("code").value; if (!w.trim()) return;
@@ -535,7 +603,6 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
   });
   $("testOpen").addEventListener("click", function(){ unlocked = true; render(); });
 
-  rep.count("report");
   ZT.onLang(function(){ if (D) { fillOffers(); render(); } });
   Promise.all([
     fetch("../check/data.json").then(function(r){ return r.json(); }),
@@ -543,14 +610,15 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
     fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
   ]).then(function(a){
     D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
-    setMode(); fillOffers(); loadOpts(); $("ownBox").hidden = $("cur").value !== "own";
+    setMode(); rep.count("report"); fillOffers(); loadOpts(); $("ownBox").hidden = $("cur").value !== "own";
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
     var m = location.search.match(/[?&]paid=([^&]+)/);
     var after = m ? tryKey(decodeURIComponent(m[1]), true) : Promise.resolve(false);
     if (m) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]paid=[^&]+/, "").replace(/^&/, "?") + location.hash);
     if (restore()) { $("forget").hidden = false; run(); }
-    after.then(function(ok){ if (ok && R) $("res").scrollIntoView({ behavior: "smooth" }); });
-  }).catch(function(e){ showErr(e); });
+    showPaid();
+    after.then(function(ok){ if (ok) $("paidCard").scrollIntoView({ behavior: "smooth", block: "center" }); });
+  }).catch(function(e){ rep.count("report"); showErr(e); });
 })();
 </script>
 </body>
