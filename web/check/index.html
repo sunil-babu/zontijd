@@ -364,6 +364,31 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
       kpis.push([T("Dynamisch + tips vs nu", "Dynamic + tips vs now"), (k.gain >= 0 ? "−" : "+") + eur(Math.abs(k.gain)), "contract"]);
     }
 
+    // switch supplier?
+    if (r.switch) {
+      var sw = r.switch, KN = { fixed1: T("vast 1 jaar", "fixed 1 yr"), fixed3: T("vast 3 jaar", "fixed 3 yr"), variable: T("variabel", "variable"), dynamic: T("dynamisch", "dynamic") };
+      var oname = function(o){ return esc(o.supplier) + " " + KN[o.kind]; };
+      var sv = sw.gain >= D.switch.small ? "yes" : "info";
+      var slbl = sw.gain >= D.switch.small ? T("Tot −", "Up to −") + eur(sw.gain) + yr : sw.gain <= 0 ? T("Blijf", "Stay") : T("Weinig verschil", "Little difference");
+      var top = sw.rows.slice(0, 5).map(function(x){
+        return "<tr><td>" + oname(x.offer) + (x.offer.bonus ? " <small>(+" + eur(x.offer.bonus) + T(" welkomstkorting", " welcome bonus") + ")</small>" : "") + "</td><td>" + eur(x.total) + "</td></tr>";
+      }).join("");
+      var fx = sw.rows.filter(function(x){ return x.offer.kind.indexOf("fixed") === 0; })[0];
+      var all = sw.rows.map(function(x){ return "<li><b>" + oname(x.offer) + "</b><span>" + eur(x.total) + yr + "</span><small>" +
+        T("stroom ", "electricity ") + eur(x.elec) + " · " + T("gas ", "gas ") + eur(x.gas) + " · " + T("vaste kosten ", "fixed fees ") + eur(x.fees) + "</small></li>"; }).join("");
+      out.push(open("r-switch", "contract") + head("contract", T("Overstappen?", "Switch supplier?"), badge(sv, slbl)) +
+        '<table class="ctab"><tr class="me"><td>' + T("Je huidige contract", "Your current contract") + "</td><td>" + eur(sw.current.total) + "</td></tr>" + top +
+        (fx && sw.rows.indexOf(fx) >= 5 ? "<tr><td>" + T("Goedkoopste vaste prijs: ", "Cheapest fixed price: ") + oname(fx.offer) + "</td><td>" + eur(fx.total) + "</td></tr>" : "") + "</table>" +
+        "<p>" + (sw.gain >= D.switch.small ? oname(sw.rows[0].offer) + T(" scheelt je ongeveer ", " would save you about ") + eur(sw.gain) + T(" per jaar.", " a year.")
+          : sw.gain <= 0 ? T("Je huidige contract is goedkoper dan alles wat nu te koop is: houd het zolang het loopt.", "Your current contract is cheaper than anything on offer now: keep it while it runs.")
+          : T("Je zit dicht bij het goedkoopste aanbod; overstappen levert weinig op.", "You're close to the cheapest offer; switching gains little.")) + " " +
+        T("Per jaar onder de regels van 2027, incl. gas en vaste leveringskosten (die van jouw contract geschat op €", "A year under the 2027 rules, incl. gas and fixed supply fees (yours guessed at €") + D.switch.fee_guess +
+        T(" per maand per product). Netbeheer en belastingkorting zijn overal gelijk en tellen niet mee. Aanbod gecheckt ", " a month per product). Grid costs and the tax refund are the same everywhere and left out. Offers checked ") + esc(D.switch.checked) +
+        T("; check het aanbod voor je tekent. Met ZonTijd op een oude telefoon rekent hij met je echte uurverbruik.", "; check the offer before you sign. With ZonTijd on an old phone it uses your real hourly use.") + "</p></div>");
+      out.push('<details class="more" data-cat="contract"><summary>' + T("Alle ", "All ") + sw.rows.length + T(" aanbiedingen", " offers") + "</summary><ul>" + all + "</ul></details>");
+      if (sw.gain >= D.switch.small) kpis.push([T("Overstappen scheelt", "Switching saves"), "−" + eur(sw.gain), "contract"]);
+    }
+
     // battery and net metering
     if (r.battery) {
       var bt = r.battery, best = bt.best;

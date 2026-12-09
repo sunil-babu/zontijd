@@ -31,6 +31,8 @@ With Home Connect set up (setup_homeconnect.sh) it watches your Bosch/Siemens ap
   APPLIANCE_DONE        "off" = no "finished" messages
 With Enphase set up (setup_enphase.sh) it also logs your solar production every hour, for the
 self-consumption numbers and battery estimate (selfuse.py).
+Once after an update, on 10 Jan and every quarter it sends the switch check (overstap.py):
+which supplier and contract is cheapest for your own usage. SWITCH_CHECK=off stops it.
 
 It also posts a heartbeat every 30 minutes to the hidden "<topic>-sys" ntfy topic, so the
 hourly health check on GitHub can tell you when this phone goes quiet.
@@ -337,6 +339,7 @@ def main() -> int:
 
     import battery
     import loonhet
+    import overstap
     import feedback
     import monthly
     import weekly
@@ -473,6 +476,12 @@ def main() -> int:
                     send_ntfy(topic, "ZonTijd: is it worth it?", loonhet.build_report(loonhet.check()), server,
                               click=dash_url)
                     print(f"{local:%H:%M} upgrade check sent for {lkey}", flush=True)
+            skey = overstap.check_due(local.date(), local.hour, state)
+            if skey:
+                state["switch_sent"] = skey        # set first: one failed try shouldn't repeat every 30 s
+                save_state(state)
+                send_ntfy(topic, "ZonTijd switch check", overstap.make_check(local.date()), server, click=dash_url)
+                print(f"{local:%H:%M} switch check sent for {skey}", flush=True)
             week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
             if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s
