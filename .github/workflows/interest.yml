@@ -1,0 +1,46 @@
+name: ZonTijd report test
+
+# Counts the anonymous "visit / check / reserve" events from the /check/ page (see interest.py).
+# ntfy keeps them only 12 hours, so this collects them every hour into stats/interest.json on
+# the separate "stats" branch (anonymous counts only) and sends you a summary once a day.
+on:
+  schedule:
+    - cron: "41 * * * *"   # every hour
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Send the summary to your phone now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write          # only to save the counts on the "stats" branch
+
+concurrency:
+  group: interest
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Get the counts so far
+        run: |
+          git fetch origin stats:stats 2>/dev/null && git worktree add stats stats \
+            || { git worktree add --detach stats && cd stats && git checkout --orphan stats && git rm -rfq . ; }
+      - name: Add the last hour's events
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python interest.py stats/interest.json ${{ inputs.report && '--report' || '' }}
+      - name: Save
+        run: |
+          cd stats
+          git add interest.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="ZonTijd" -c user.email="actions@users.noreply.github.com" commit -qm "Update report-test counts"
+          git push -q origin stats
