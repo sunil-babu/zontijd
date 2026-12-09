@@ -44,11 +44,16 @@ class LiveTest(unittest.TestCase):
         with mock.patch.object(live, "dispatch", side_effect=lambda c, p: sent.append(p)):
             url = live.push(cfg, PAGE)
         live.save_config(cfg)
-        self.assertEqual(url, "https://sunil-babu.github.io/zontijd/live/")
+        self.assertEqual(url, "https://zontijd.nl/live/")
         self.assertEqual(json.loads(sent[0])["v"], 1)
         self.assertEqual(live.load_config()["repo"], "sunil-babu/zontijd")
         self.assertEqual(os.stat(live.CONFIG).st_mode & 0o777, 0o600)
         self.assertLess(live.last_push_age(), 5)
+
+    def test_other_copies_keep_github_io(self):
+        with mock.patch.dict(os.environ, {"ZONTIJD_SITE": ""}):
+            self.assertEqual(live.pages_url("friend/zontijd"), "https://friend.github.io/zontijd/live/")
+            self.assertEqual(live.pages_url("Sunil-Babu/zontijd"), "https://zontijd.nl/live/")
 
     def test_short_password_refused(self):
         with self.assertRaises(live.LiveError):

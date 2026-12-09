@@ -7,7 +7,7 @@ repository (Settings > Secrets and variables > Actions):
   REPORT_LINK_19  variable: payment link for the €19 report (Stripe Payment Link or Mollie)
   REPORT_LINK_12  variable: payment link for the €12 report (optional; with both, the €12/€19 test goes on)
   REPORT_KEY      secret:   the unlock word. Set the payment link's "after payment" address to
-                            https://<you>.github.io/zontijd/rapport/?paid=<REPORT_KEY>
+                            https://zontijd.nl/rapport/?paid=<REPORT_KEY>
                             Several words, comma separated, are fine (e.g. a separate one for friends).
 
 Only a SHA-256 hash of each word goes into pay.json, so the public site doesn't show it. With no

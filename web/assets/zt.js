@@ -60,14 +60,14 @@
 
   function nav(page) {
     var items = [
-      ["insights", "", "Inzichten", "Insights"],
+      ["insights", "demo/", "Inzichten", "Insights"],
       ["start", "start/", "Zo begin je", "Get started"],
       ["setup", "setup/", "Vragenlijst", "Questionnaire"],
       ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
-    return '<div class="wrap"><a class="brand" href="' + base + 'start/"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b>" +
+    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b>" +
       "<small>" + L("Een zonnige energiedag", "A brighter energy day") + "</small></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
         return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +

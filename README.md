@@ -282,7 +282,7 @@ Wi-Fi address. `python cloud.py status` shows the address and last upload, and
 ### Your real page on GitHub Pages, locked with a password (free)
 
 Open your own dashboard from any phone or laptop at
-**https://sunil-babu.github.io/zontijd/live/**, no app needed. The repository is public, so
+**https://zontijd.nl/live/**, no app needed. The repository is public, so
 the phone encrypts the page (AES-256) before it leaves; GitHub only ever sees scrambled
 data, and the browser unlocks it with your password. Nothing is committed to the repository.
 The phone sends a fresh page every 30 minutes (`LIVE_EVERY_MIN`), and it is online about two
@@ -317,8 +317,18 @@ other phone or laptop anywhere, and nobody else can reach it. No code, no domain
 
 `demo.py` draws the same dashboard for an imaginary home: solar, an electric car, gas
 heating, all invented. GitHub builds it on every change and each Monday and publishes it at
-**https://sunil-babu.github.io/zontijd/**. Nothing from your meter is in it, so it's safe
-to share. `python demo.py` writes it to `site/index.html` to look at locally.
+**https://zontijd.nl/demo/**. Nothing from your meter is in it, so it's safe
+to share. `python demo.py` writes it to `site/demo/index.html` to look at locally.
+
+### Own domain (zontijd.nl)
+
+The site is GitHub Pages with the custom domain `zontijd.nl`. DNS at TransIP:
+`A` records for `@` → 185.199.108.153, .109.153, .110.153, .111.153; `AAAA` for `@` →
+2606:50c0:8000::153 … 8003::153; `CNAME` `www` → `sunil-babu.github.io.`. Then
+Settings → Pages → Custom domain `zontijd.nl`, and tick **Enforce HTTPS** once offered
+(`/live/` needs HTTPS to unlock). Old `sunil-babu.github.io/zontijd/...` links redirect.
+No CNAME file is needed because Pages is deployed by a workflow. `ZONTIJD_SITE` on the
+phone overrides the address used by the dashboard top bar and `live.py`.
 
 ## After net metering (from 1 Jan 2027)
 
@@ -463,7 +473,7 @@ website check (`/check/`) uses the same table, so the update reaches it on the n
 
 ### The 2027 report (paid, /rapport/)
 
-A one-off report at https://sunil-babu.github.io/zontijd/rapport/. The buyer drops in a year of
+A one-off report at https://zontijd.nl/rapport/ (also the home page). The buyer drops in a year of
 their own meter data (CSV: a P1 reader's 15-minute export, for example HomeWizard's, Home
 Assistant, or a supplier's hourly export). Their browser replays every hour under the 2027 rules
 with real day-ahead prices and shows: what the end of net metering costs, the cheapest of the
@@ -479,7 +489,7 @@ To switch payments on (Settings > Secrets and variables > Actions):
    Optionally also `REPORT_LINK_12` to keep testing both prices.
 2. Secret `REPORT_KEY`: an unlock word you make up. Several, comma separated, is fine (one for friends).
 3. In the payment link, set the address after payment to
-   `https://sunil-babu.github.io/zontijd/rapport/?paid=<your REPORT_KEY>`.
+   `https://zontijd.nl/rapport/?paid=<your REPORT_KEY>`.
 4. Run the "Demo page" workflow (or push to main) to publish.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
