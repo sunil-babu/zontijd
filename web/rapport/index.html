@@ -36,6 +36,54 @@
 .sample .v{font-size:clamp(24px,2.6vw,30px);font-weight:800;margin:8px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .sample p{color:var(--ink2);font-size:14.5px;line-height:1.55}
 .ex{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
+.drop{border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--surface);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
+.drop.over,.drop:hover{background:var(--teal-soft)}
+.drop .ico{width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
+.drop b{display:block;font-size:18px;margin-bottom:6px}
+.make{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+.make .side{display:flex;flex-direction:column;gap:18px}
+.row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;justify-content:center}
+.err{margin-top:16px}
+.read{margin-top:16px}
+details.help{margin-top:14px;font-size:15px}
+details.help summary{cursor:pointer;font-weight:600}
+details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:1.6}
+.res{margin-top:clamp(28px,4vw,44px)}
+.res h2.sec{display:flex;align-items:center;gap:12px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:22px}
+.kp .card{padding:20px 22px}
+.kp .k{color:var(--ink2);font-size:14.5px;display:flex;align-items:center;gap:8px}
+.kp .k .ico{width:19px;height:19px}
+.kp .v{font-size:clamp(24px,2.6vw,30px);font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kp .v small{font-size:14px;font-weight:500;color:var(--ink2);margin-left:4px;letter-spacing:0}
+.kp p{color:var(--ink2);font-size:14px;margin-top:4px;line-height:1.5}
+.part{padding:26px 0;border-top:1px solid var(--line)}
+.part h3{display:flex;align-items:center;gap:10px;font-size:21px;margin-bottom:12px;flex-wrap:wrap}
+.part h3 .ico{width:22px;height:22px}
+.part p{color:var(--ink2);line-height:1.65;max-width:75ch}
+.part p+p{margin-top:8px}
+.tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:14px}
+.tab th{text-align:left;font-weight:600;color:var(--ink2);font-size:13.5px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.tab td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}
+.tab td.n,.tab th.n{text-align:right}
+.tab tr.me td{font-weight:700}
+.tab tr.cur td{color:var(--ink2);font-style:italic}
+.habit{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:6px}
+.habit .card{padding:20px}
+.habit b{display:block;font-size:17px;margin-bottom:6px}
+.habit .v{color:var(--teal-ink);font-weight:800;font-size:20px;margin-bottom:6px}
+.habit p{font-size:14.5px}
+.lockcard{padding:clamp(22px,3vw,32px);margin-top:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:center}
+.lockcard h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.lockcard ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);line-height:1.7}
+.lockcard .pay{display:flex;flex-direction:column;gap:12px}
+.lockcard .pay .pr{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.code{display:flex;gap:8px}
+.code .in{min-height:44px;padding:8px 12px}
+.sample-note{margin-bottom:18px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+@media (max-width:900px){.make,.lockcard{grid-template-columns:minmax(0,1fr)}}
+@media print{.nav,.foot,.hero,.make,#how,#faq,#exampleBand,.tools,.lockcard,.promo{display:none!important}.res{margin-top:0}body{background:#fff}.card{box-shadow:none}}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.sample{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -56,7 +104,8 @@
 
 <div class="hero">
   <article class="card offer" id="offer">
-    <span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span>
+    <span data-mode="reserve"><span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span></span>
+    <span data-mode="pay" hidden><span class="tag" data-l="nl">Nieuw · nu beschikbaar</span><span class="tag" data-l="en">New · available now</span></span>
     <h2 data-l="nl">Wat je krijgt</h2><h2 data-l="en">What you get</h2>
     <p class="muted" data-l="nl">Upload de uur-export van je P1-meter of de app van je energieleverancier, en zie in 5 minuten:</p>
     <p class="muted" data-l="en">Upload the hourly export from your P1 meter or your energy supplier's app, and see in 5 minutes:</p>
@@ -70,16 +119,16 @@
     </ul>
     <div class="buy">
       <span class="pr"><span id="repPrice">€19</span><small data-l="nl">eenmalig, geen abonnement</small><small data-l="en">once, no subscription</small></span>
-      <button type="button" class="btn primary" id="repBtn"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
+      <button type="button" class="btn primary" id="repBtn"><span data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span></span><span data-mode="pay" hidden><span data-l="nl">Maak mijn rapport</span><span data-l="en">Make my report</span></span><i data-i="arrow"></i></button>
     </div>
-    <p class="hint" data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027).</p>
-    <p class="hint" data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027).</p>
+    <p class="hint" data-mode="reserve"><span data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Je kunt je bestand hieronder al proberen: je ziet gratis wat het einde van salderen je kost.</span><span data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). You can already try your file below: you'll see for free what the end of net metering costs you.</span></p>
+    <p class="hint" data-mode="pay" hidden><span data-l="nl">Eerst gratis: upload je bestand en zie wat het einde van salderen je kost. Daarna betaal je één keer om het hele rapport te openen.</span><span data-l="en">Free first: upload your file and see what the end of net metering costs you. Then pay once to open the full report.</span></p>
     <p class="hint done" id="repDone" hidden><b data-l="nl">Gereserveerd, dank je!</b><b data-l="en">Reserved, thank you!</b>
       <span data-l="nl">Bericht krijgen als het klaar is? Volg het kanaal <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in de gratis ntfy-app (geen e-mail nodig).</span>
       <span data-l="en">Want a message when it's ready? Follow the channel <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in the free ntfy app (no email needed).</span></p>
   </article>
 
-  <div>
+  <div id="how">
     <h2 class="sec" data-l="nl">Zo werkt het</h2><h2 class="sec" data-l="en">How it works</h2>
     <ol class="steps">
       <li><span class="n">1</span><div><h3 data-l="nl">Exporteer een jaar meterdata</h3><h3 data-l="en">Export a year of meter data</h3>
@@ -95,7 +144,76 @@
   </div>
 </div>
 
-<section class="band">
+<section class="band" id="make">
+  <h2 class="sec" data-l="nl">Maak je rapport</h2><h2 class="sec" data-l="en">Make your report</h2>
+  <div class="make">
+    <div>
+      <label class="drop" id="drop" for="file">
+        <i data-i="doc"></i>
+        <b data-l="nl">Sleep je CSV-bestand hierheen, of tik om te kiezen</b><b data-l="en">Drop your CSV file here, or tap to choose</b>
+        <span class="hint" data-l="nl">Kwartier- of uurwaarden, het liefst een heel jaar. Blijft op je apparaat.</span>
+        <span class="hint" data-l="en">15-minute or hourly values, ideally a full year. Stays on your device.</span>
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr">
+      </label>
+      <div class="row2">
+        <button type="button" class="btn ghost sm" id="sample"><span data-l="nl">Probeer met een voorbeeldjaar</span><span data-l="en">Try an example year</span></button>
+        <button type="button" class="btn ghost sm" id="forget" hidden><span data-l="nl">Wis mijn gegevens</span><span data-l="en">Delete my data</span></button>
+      </div>
+      <p class="note coral err" id="err" hidden></p>
+      <p class="note teal read" id="read" hidden></p>
+      <details class="help"><summary><span data-l="nl">Waar vind ik mijn export?</span><span data-l="en">Where do I find my export?</span></summary>
+        <ol>
+          <li data-l="nl">P1-meterlezer met app (bijvoorbeeld HomeWizard): open je P1-meter in de app, kies exporteren als CSV, <b>per 15 minuten</b> en de <b>laatste 365 dagen</b>. Zie de <a href="https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files">uitleg van HomeWizard</a>.</li>
+          <li data-l="en">P1 meter reader with an app (for example HomeWizard): open your P1 meter in the app, choose export as CSV, <b>per 15 minutes</b> and the <b>last 365 days</b>. See <a href="https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files">HomeWizard's guide</a>.</li>
+          <li data-l="nl">Energieleverancier: in je online omgeving kun je vaak je verbruik per uur downloaden. Een Excel-bestand? Sla het op als CSV.</li>
+          <li data-l="en">Energy supplier: in your online account you can often download usage per hour. An Excel file? Save it as CSV.</li>
+          <li data-l="nl">Home Assistant, P1 Monitor en vergelijkbaar: een CSV met tijd en de meterstanden (of kWh per uur) voor afname en teruglevering.</li>
+          <li data-l="en">Home Assistant, P1 Monitor and similar: a CSV with the time and meter readings (or kWh per hour) for import and export.</li>
+        </ol>
+      </details>
+    </div>
+    <div class="side">
+      <label class="f"><span data-l="nl">Je huidige stroomcontract</span><span data-l="en">Your current electricity contract</span>
+        <select class="in" id="cur"></select>
+        <small data-l="nl">Staat het er niet bij? Kies "Mijn eigen vaste prijs".</small><small data-l="en">Not listed? Choose "My own fixed price".</small></label>
+      <div class="grid2" id="ownBox" hidden>
+        <label class="f"><span data-l="nl">Prijs per kWh (incl. alles)</span><span data-l="en">Price per kWh (all-in)</span><input class="in" id="ownKwh" type="number" step="0.001" min="0.05" max="1" value="0.30"></label>
+        <label class="f"><span data-l="nl">Terug geleverd per kWh in 2027</span><span data-l="en">Paid per kWh sent back in 2027</span><input class="in" id="ownFeed" type="number" step="0.001" min="-0.2" max="0.5" value="0.01"><small data-l="nl">Vergoeding min terugleverkosten</small><small data-l="en">Payment minus feed-in fee</small></label>
+      </div>
+      <label class="f"><span data-l="nl">Gas per jaar (m³, 0 = geen gas)</span><span data-l="en">Gas per year (m³, 0 = no gas)</span><input class="in" id="gas" type="number" min="0" step="50" value="0"><small data-l="nl">Telt mee bij welk contract het goedkoopst is.</small><small data-l="en">Counts towards which contract is cheapest.</small></label>
+    </div>
+  </div>
+
+  <div class="res" id="res" hidden>
+    <p class="note amber sample-note" id="sampleNote" hidden><b data-l="nl">Voorbeeld.</b><b data-l="en">Example.</b> <span data-l="nl">Dit is het volledige rapport voor een verzonnen huis, zodat je ziet wat je krijgt.</span><span data-l="en">This is the full report for a made-up home, so you can see what you get.</span></p>
+    <div id="free"></div>
+    <div class="card lockcard" id="lock" hidden>
+      <div>
+        <h3><i data-i="lock"></i><span data-l="nl">Open je volledige rapport</span><span data-l="en">Open your full report</span></h3>
+        <p class="muted" id="lockFound"></p>
+        <ul>
+          <li data-l="nl">het goedkoopste contract voor jouw uren, op naam, en hoeveel je bespaart</li><li data-l="en">the cheapest contract for your hours, named, and how much you save</li>
+          <li data-l="nl">batterij: ja of nee, welke maat en terugverdientijd</li><li data-l="en">battery: yes or no, which size and payback time</li>
+          <li data-l="nl">je 3 waardevolste gewoontes, in euro's</li><li data-l="en">your 3 most valuable habits, in euros</li>
+          <li data-l="nl">geld terug onder €50 per jaar, gratis her-check in januari 2028</li><li data-l="en">money back under €50 a year, free re-check in January 2028</li>
+        </ul>
+      </div>
+      <div class="pay">
+        <span class="pr" id="lockPrice">€19</span>
+        <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#"><span data-l="nl">Betaal en open</span><span data-l="en">Pay and open</span><i data-i="arrow"></i></a>
+        <button type="button" class="btn primary" id="lockReserve" data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
+        <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen met iDEAL of kaart. Na betalen kom je hier terug en opent je rapport; je gegevens blijven in deze browser.</span><span data-l="en">Pay safely with iDEAL or card. After paying you come back here and your report opens; your data stays in this browser.</span></span>
+        <span class="hint" data-mode="reserve"><span data-l="nl">Betalen kan nog niet. Reserveer, dan weten we dat je het wilt.</span><span data-l="en">Paying isn't possible yet. Reserve, so we know you want it.</span></span>
+        <form class="code" id="codeForm"><input class="in" id="code" autocomplete="off" data-ph-nl="Heb je een code?" data-ph-en="Have a code?" placeholder="Heb je een code?"><button class="btn ghost sm"><span data-l="nl">Open</span><span data-l="en">Open</span></button></form>
+        <span class="hint" id="codeMsg" hidden></span>
+        <button type="button" class="btn ghost sm" id="testOpen" hidden>Test: open zonder betalen</button>
+      </div>
+    </div>
+    <div id="full"></div>
+  </div>
+</section>
+
+<section class="band" id="exampleBand">
   <p class="ex" data-l="nl">Voorbeeld · verzonnen huis met 4 kWp zonnepanelen</p><p class="ex" data-l="en">Example · made-up home with 4 kWp of solar</p>
   <div class="sample">
     <div class="card"><span class="k"><i data-i="trenddown" class="t-coral"></i><span data-l="nl">Einde salderen kost je</span><span data-l="en">End of net metering costs you</span></span>
@@ -112,7 +230,7 @@
   </div>
 </section>
 
-<section class="band">
+<section class="band" id="faq">
   <h2 class="sec" data-l="nl">Vragen</h2><h2 class="sec" data-l="en">Questions</h2>
   <div class="faq">
     <details><summary><span data-l="nl">Wat gebeurt er met mijn meterdata?</span><span data-l="en">What happens to my meter data?</span></summary>
@@ -122,11 +240,11 @@
       <p data-l="nl">Een CSV met kwartier- of uurwaarden van wat je afneemt en terug levert: de export van een P1-meterlezer (bijvoorbeeld HomeWizard), Home Assistant, of de uur-export van je leverancier. Meterstanden én verbruik per uur kunnen allebei.</p>
       <p data-l="en">A CSV with 15-minute or hourly values of what you take from and send back to the grid: the export of a P1 meter reader (for example HomeWizard), Home Assistant, or your supplier's hourly export. Meter readings and usage per hour both work.</p></details>
     <details><summary><span data-l="nl">Hoe werkt de geld-terug-belofte?</span><span data-l="en">How does the money-back promise work?</span></summary>
-      <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract, batterij die loont of gewoontes), dan krijg je je geld terug. Antwoord binnen 30 dagen op je betaalbevestiging.</p>
-      <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract, a battery that pays off or habits), you get your money back. Reply to your payment receipt within 30 days.</p></details>
+      <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract, batterij die loont of gewoontes), dan krijg je je geld terug. Mail binnen 30 dagen naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>, vanaf het adres waarmee je betaalde.</p>
+      <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract, a battery that pays off or habits), you get your money back. Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> within 30 days, from the address you paid with.</p></details>
     <details><summary><span data-l="nl">Wie maakt dit?</span><span data-l="en">Who makes this?</span></summary>
-      <p data-l="nl">Een onafhankelijke ontwikkelaar die het eerst voor het eigen huis bouwde. ZonTijd verkoopt geen batterijen of contracten en krijgt niets van leveranciers.</p>
-      <p data-l="en">An independent developer who first built it for their own home. ZonTijd sells no batteries or contracts and gets nothing from suppliers.</p></details>
+      <p data-l="nl">Een onafhankelijke ontwikkelaar die het eerst voor het eigen huis bouwde. ZonTijd verkoopt geen batterijen of contracten en krijgt niets van leveranciers. Vragen? Mail <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p>
+      <p data-l="en">An independent developer who first built it for their own home. ZonTijd sells no batteries or contracts and gets nothing from suppliers. Questions? Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p></details>
     <details><summary><span data-l="nl">Kan ik eerst gratis kijken?</span><span data-l="en">Can I look for free first?</span></summary>
       <p data-l="nl">Ja: de gratis <a href="../check/">Loont het?-check</a> rekent met een gemiddeld huis op basis van je jaarafrekening.</p>
       <p data-l="en">Yes: the free <a href="../check/">home check</a> uses an average home based on your annual bill.</p></details>
@@ -139,18 +257,299 @@
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261209b"></script>
+<script src="../assets/zt.js?v=20261209c"></script>
+<script src="../check/calc.js?v=20261209b"></script>
+<script src="report.js?v=20261209b"></script>
 <script>
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  // Report test (see interest.py): this browser's price (€12 or €19), and anonymous counts:
-  // "report" once when the page opens, "reserve" once when the button is pressed.
-  var rep = ZT.rep;
-  $("repPrice").textContent = "€" + rep.price();
-  if (rep.sent("reserve")) { $("repDone").hidden = false; $("repBtn").disabled = true; }
+  var T = function(nl, en){ return ZT.T(nl, en); };
+  var esc = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var MAIL = '<a href="mailto:' + ZT.contact + '">' + ZT.contact + "</a>";
+  var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
+  var hours = null, isSample = false, R = null, unlocked = false, price = rep.price();
+  var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open";
+  try { unlocked = !!localStorage.getItem(OPEN_KEY); } catch (e) {}
+
+  var eur = function(x, d){ return "€" + Math.round(x).toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL"); };
+  var num = function(x, d){ return x.toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
+  var date = function(ms){ return new Date(ms).toLocaleDateString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+  var KN = function(k){ return { fixed1: T("vast 1 jaar", "fixed 1 yr"), fixed3: T("vast 3 jaar", "fixed 3 yr"), variable: T("variabel", "variable"), dynamic: T("dynamisch", "dynamic") }[k]; };
+  var oname = function(o){ return o.own ? T("je eigen vaste prijs", "your own fixed price") : esc(o.supplier) + " " + KN(o.kind); };
+  var MONTHS = function(){ return ZT.lang() === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"]; };
+
+  // ------------------------------------------------------------ mode: pay (a link is set) or reserve
+  function link(){ return PAY.links[price] || PAY.links[price === "12" ? "19" : "12"] || ""; }
+  function setMode(){
+    var l = link();
+    if (l && !PAY.links[price]) { price = price === "12" ? "19" : "12"; rep.setPrice(price); }   // only one price has a link
+    var pay = !!l;
+    document.querySelectorAll("[data-mode]").forEach(function(el){ el.hidden = el.dataset.mode !== (pay ? "pay" : "reserve"); });
+    $("repPrice").textContent = $("lockPrice").textContent = "€" + price;
+    if (pay) $("buyBtn").href = l;
+    $("testOpen").hidden = pay || !rep.testing();
+    if (!pay && rep.sent("reserve")) reservedState();
+  }
+  function reservedState(){ $("repDone").hidden = false; $("repBtn").disabled = true; $("lockReserve").disabled = true; }
+
+  // ------------------------------------------------------------ unlocking
+  function sha(text){
+    var b = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", b).then(function(h){
+      return Array.from(new Uint8Array(h)).map(function(x){ return x.toString(16).padStart(2, "0"); }).join("");
+    });
+  }
+  function tryKey(word, fromPayment){
+    return sha(word.trim()).then(function(h){
+      if (PAY.keys.indexOf(h) < 0) return false;
+      unlocked = true;
+      try { localStorage.setItem(OPEN_KEY, h.slice(0, 12)); } catch (e) {}
+      if (fromPayment) rep.count("paid");
+      render();
+      return true;
+    });
+  }
+
+  // ------------------------------------------------------------ keeping the data in this browser only
+  function save(){
+    if (!hours || isSample) return;
+    var keys = Array.from(hours.keys()).sort(function(a, b){ return a - b; });
+    var k0 = keys[0], n = keys[keys.length - 1] - k0 + 1, imp = new Array(n).fill(-1), exp = new Array(n).fill(0);
+    keys.forEach(function(k){ var v = hours.get(k); imp[k - k0] = Math.round(v[0] * 1000); exp[k - k0] = Math.round(v[1] * 1000); });
+    try { localStorage.setItem(DATA_KEY, JSON.stringify({ k0: k0, imp: imp, exp: exp })); } catch (e) {}
+  }
+  function restore(){
+    try {
+      var d = JSON.parse(localStorage.getItem(DATA_KEY) || "null"); if (!d) return false;
+      hours = new Map();
+      d.imp.forEach(function(v, i){ if (v >= 0) hours.set(d.k0 + i, [v / 1000, d.exp[i] / 1000]); });
+      return hours.size > 0;
+    } catch (e) { return false; }
+  }
+  function opts(){
+    var c = $("cur").value, o = { current: c, gasM3: +$("gas").value || 0 };
+    if (c === "own") o.current = { kwh: +$("ownKwh").value || 0.3, feed: +$("ownFeed").value };
+    return o;
+  }
+  function keepOpts(){
+    try { localStorage.setItem(OPT_KEY, JSON.stringify({ cur: $("cur").value, gas: $("gas").value, kwh: $("ownKwh").value, feed: $("ownFeed").value })); } catch (e) {}
+  }
+  function loadOpts(){
+    try {
+      var o = JSON.parse(localStorage.getItem(OPT_KEY) || "null"); if (!o) return;
+      if (o.cur) $("cur").value = o.cur; if (o.gas) $("gas").value = o.gas;
+      if (o.kwh) $("ownKwh").value = o.kwh; if (o.feed) $("ownFeed").value = o.feed;
+    } catch (e) {}
+  }
+
+  // ------------------------------------------------------------ reading a file
+  var ERR = {
+    empty: function(){ return T("In dit bestand staan geen meterwaarden die we kunnen lezen.", "This file has no meter values we can read."); },
+    columns: function(){ return T("We vinden geen kolom met de tijd en een kolom met kWh van het net (afname, levering of import). Is het een CSV met een kopregel?", "We can't find a time column and a column with kWh from the grid (import, delivery or usage). Is it a CSV with a header row?"); },
+    daily: function(){ return T("Dit bestand heeft één regel per dag. Het rapport heeft kwartier- of uurwaarden nodig: kies in de app van je P1-meterlezer 'per 15 minuten' (bijvoorbeeld HomeWizard: 15 minuten, laatste 365 dagen).", "This file has one row per day. The report needs 15-minute or hourly values: in your P1 reader's app choose 'per 15 minutes' (for example HomeWizard: 15 minutes, last 365 days)."); },
+    coarse: function(e){ return T("De regels liggen " + e.minutes + " minuten uit elkaar. Het rapport heeft uur- of kwartierwaarden nodig.", "The rows are " + e.minutes + " minutes apart. The report needs hourly or 15-minute values."); },
+    short: function(e){ return T("We vonden maar " + e.days + " volledige dagen. Er zijn er minstens 28 nodig; een heel jaar is het beste.", "We only found " + e.days + " full days. At least 28 are needed; a full year is best."); }
+  };
+  function showErr(e){
+    var f = e && e.code && ERR[e.code];
+    $("err").textContent = f ? f(e.extra) : T("Dit bestand konden we niet lezen.", "We couldn't read this file.");
+    $("err").hidden = false;
+    if (!f && window.console) console.error(e);
+  }
+  function readText(text, sample){
+    $("err").hidden = true;
+    try {
+      var p = ZTReport.parse(text);
+      hours = p.hours; isSample = !!sample;
+      run();
+      if (!sample) { save(); rep.count("upload"); $("forget").hidden = false; }
+      $("res").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) { showErr(e); }
+  }
+  function readFile(f){
+    if (!f) return;
+    if (f.size > 40e6) { showErr({ code: "empty" }); return; }
+    var r = new FileReader();
+    r.onload = function(){ readText(String(r.result), false); };
+    r.readAsText(f);
+  }
+
+  // ------------------------------------------------------------ the sums and the page
+  function run(){
+    if (!hours || !D) return;
+    try {
+      var y = ZTReport.buildYear(hours, D, PRICES);
+      R = ZTReport.report(y, D, opts());
+      render();
+    } catch (e) { showErr(e); R = null; $("res").hidden = true; }
+  }
+
+  function kpi(icon, cls, label, value, note){
+    return '<div class="card"><span class="k"><i data-i="' + icon + '" class="' + cls + '"></i>' + label + '</span><div class="v">' + value + '</div>' + (note ? "<p>" + note + "</p>" : "") + "</div>";
+  }
+  var yr = function(){ return "<small>" + T("/jaar", "/year") + "</small>"; };
+
+  function render(){
+    if (!R) return;
+    var r = R, inf = r.info, open = unlocked || isSample, M = MONTHS();
+    $("res").hidden = false;
+    $("sampleNote").hidden = !isSample;
+    var read = T("Gelezen: ", "Read: ") + date(inf.first) + " – " + date(inf.last) + ", " + num(inf.realDays) + T(" dagen. ", " days. ") +
+      T("Per jaar: ", "Per year: ") + num(inf.imp) + T(" kWh afgenomen, ", " kWh taken from the grid, ") + num(inf.exp) + T(" kWh terug geleverd.", " kWh sent back.");
+    if (inf.missing.length) read += " " + T("Aangevuld met een typische maand (geen of te weinig data): ", "Filled with a typical month (no or too little data): ") + inf.missing.map(function(m){ return M[m - 1]; }).join(", ") + ".";
+    read += " " + (inf.realPriceShare > 0.5 ? T("Dynamische prijzen: de echte uurprijzen van die dagen (" + Math.round(inf.realPriceShare * 100) + "% van de uren).", "Dynamic prices: the real hourly prices of those days (" + Math.round(inf.realPriceShare * 100) + "% of hours).")
+      : T("Dynamische prijzen: typische uurprijzen (gemiddeld €" + num(D.switch.market_avg, 2) + " per kWh vóór belasting).", "Dynamic prices: typical hourly prices (average €" + num(D.switch.market_avg, 2) + " per kWh before tax)."));
+    $("read").textContent = read; $("read").hidden = isSample;
+
+    var nFound = (r.switchGain >= 10 ? 1 : 0) + (r.battery.verdict !== "no" ? 1 : 0) + r.habits.length;
+    $("free").innerHTML = '<h2 class="sec"><i data-i="trenddown" class="t-coral"></i>' + T("Wat 2027 jou kost", "What 2027 costs you") + "</h2>" +
+      '<div class="kp">' +
+      kpi("trenddown", "t-coral", T("Einde salderen kost je", "End of net metering costs you"), eur(r.lost) + yr(),
+        T("met " + oname(r.currentOffer) + (r.currentOffer.typical ? " (een gewoon vast contract)" : "") + ": de " + num(inf.exp) + " kWh die je terug levert, telt niet meer weg tegen wat je koopt.",
+          "with " + oname(r.currentOffer) + (r.currentOffer.typical ? " (a typical fixed contract)" : "") + ": the " + num(inf.exp) + " kWh you send back no longer offsets what you buy.")) +
+      kpi("euro", "t-amber", T("Je stroom en gas in 2027", "Your power and gas in 2027"), eur(r.current.total) + yr(),
+        T("met je huidige contract, zonder netbeheer en belastingkorting (overal gelijk).", "on your current contract, without grid costs and tax refund (the same everywhere).")) +
+      kpi("check", "t-teal", T("Besparingen gevonden", "Savings found"), num(nFound) + " <small>" + T("onderwerpen", "areas") + "</small>",
+        T("contract, batterij en gewoontes; de bedragen staan in je rapport.", "contract, battery and habits; the amounts are in your report.")) +
+      "</div>";
+    $("lock").hidden = open;
+    $("lockFound").textContent = r.refund ? T("Je rapport vindt minder dan €50 per jaar: dan krijg je je geld terug.", "Your report finds less than €50 a year: you'd get your money back.")
+      : T("Je rapport is klaar en vindt besparingen in " + nFound + " onderwerpen.", "Your report is ready and finds savings in " + nFound + " areas.");
+    $("full").innerHTML = open ? full(r) : "";
+    ZT.paintIcons($("res"));
+  }
+
+  function full(r){
+    var h = "", b = r.battery, best = r.best;
+    // Summary
+    h += '<div class="part"><h3><i data-i="euro" class="t-teal"></i>' + T("Samen gevonden: ", "Found altogether: ") + eur(r.total) + T(" per jaar", " a year") + "</h3>" +
+      '<div class="kp">' +
+      kpi("doc", "t-teal", T("Beter contract", "Better contract"), eur(r.switchGain) + yr()) +
+      kpi("battery", "t-amber", T("Batterij (na afschrijving)", "Battery (after its cost)"), eur(r.batteryGain) + yr()) +
+      kpi("washer", "t-teal", T("3 gewoontes", "3 habits"), eur(r.habitsGain) + yr()) + "</div>" +
+      (r.refund ? '<p class="note amber">' + T("Dit is minder dan €50 per jaar. Dan krijg je je geld terug: mail binnen 30 dagen naar " + MAIL + ", vanaf het adres waarmee je betaalde.", "That is less than €50 a year, so you get your money back: email " + MAIL + " within 30 days, from the address you paid with.") + "</p>" : "") +
+      "</div>";
+    // Contract
+    var top = r.rows.slice(0, 6);
+    h += '<div class="part" id="p-contract"><h3><i data-i="doc" class="t-teal"></i>' + T("Goedkoopste contract voor jouw uren", "Cheapest contract for your hours") + "</h3>";
+    h += "<p>" + (r.switchGain >= 10
+      ? T("<b>" + oname(best.offer) + "</b> is voor jou het goedkoopst in 2027: " + eur(best.total) + " per jaar, " + eur(r.switchGain) + " minder dan " + oname(r.currentOffer) + ".",
+          "<b>" + oname(best.offer) + "</b> is cheapest for you in 2027: " + eur(best.total) + " a year, " + eur(r.switchGain) + " less than " + oname(r.currentOffer) + ".")
+      : T("Je huidige contract is al ongeveer het goedkoopste voor jouw uren. Overstappen levert minder dan €10 per jaar op.", "Your current contract is already about the cheapest for your hours. Switching saves less than €10 a year.")) + "</p>";
+    if (best.offer.kind === "dynamic") h += "<p>" + T("Dynamisch wint omdat je veel gebruikt op goedkope uren of je zon slim inzet. Wil je zekerheid? Het beste vaste contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").",
+      "Dynamic wins because you use a lot at cheap hours or use your sun well. Prefer certainty? The best fixed contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").") + "</p>";
+    if (best.offer.bonus) h += "<p>" + T("Welkomstkorting in het eerste jaar: " + eur(best.offer.bonus) + " (verandert vaak, check bij de leverancier).", "Welcome discount in the first year: " + eur(best.offer.bonus) + " (changes often, check with the supplier).") + "</p>";
+    h += '<table class="tab"><thead><tr><th>' + T("Contract", "Contract") + '</th><th class="n">' + T("Stroom", "Power") + "</th>" + (r.gasM3 ? '<th class="n">' + T("Gas", "Gas") + "</th>" : "") + '<th class="n">' + T("Vaste kosten", "Fixed fees") + '</th><th class="n">' + T("Per jaar", "A year") + "</th></tr></thead><tbody>";
+    top.forEach(function(x, i){
+      h += '<tr class="' + (i === 0 ? "me" : "") + '"><td>' + oname(x.offer) + '</td><td class="n">' + eur(x.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(x.gas) + "</td>" : "") + '<td class="n">' + eur(x.fees) + '</td><td class="n">' + eur(x.total) + "</td></tr>";
+    });
+    var c = r.current;
+    h += '<tr class="cur"><td>' + T("Nu: ", "Now: ") + oname(r.currentOffer) + '</td><td class="n">' + eur(c.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(c.gas) + "</td>" : "") + '<td class="n">' + eur(c.fees) + '</td><td class="n">' + eur(c.total) + "</td></tr></tbody></table>";
+    h += '<p class="hint" style="margin-top:10px">' + T("Prijzen van " + D.switch.checked + ", incl. btw, energiebelasting 2027 en terugleverkosten. Netbeheer en belastingkorting zijn weggelaten: die zijn overal gelijk.", "Prices from " + D.switch.checked + ", incl. VAT, 2027 energy tax and feed-in fees. Grid costs and the tax refund are left out: they are the same everywhere.") + "</p></div>";
+    // Battery
+    var badge = { yes: ["yes", T("Loont", "Pays off")], maybe: ["maybe", T("Net aan", "Only just")], no: ["no", T("Loont niet", "Doesn't pay off")] }[b.verdict];
+    var bb = b.best, bn = esc(bb.battery.name);
+    h += '<div class="part" id="p-battery"><h3><i data-i="battery" class="t-amber"></i>' + T("Thuisbatterij", "Home battery") + ' <span class="badge ' + badge[0] + '">' + badge[1] + "</span></h3>";
+    if (b.verdict === "no") {
+      h += "<p>" + T("Geen van de batterijen verdient zich voor jou terug binnen zijn levensduur. De beste (" + bn + ") levert " + eur(Math.max(0, bb.gain)) + " per jaar op, voor " + eur(bb.battery.price) + ". Koop er nu geen; kijk in januari 2028 opnieuw met je echte 2027-cijfers.",
+        "None of the batteries pays back for you within its life. The best (" + bn + ") brings " + eur(Math.max(0, bb.gain)) + " a year, for " + eur(bb.battery.price) + ". Don't buy one now; look again in January 2028 with your real 2027 numbers.") + "</p>";
+    } else {
+      h += "<p>" + T("Beste keuze: <b>" + bn + "</b> (" + num(bb.battery.kwh, 1) + " kWh) met " + oname(bb.offer) + ". Die levert " + eur(bb.gain) + " per jaar op tegenover het beste contract zonder batterij, en is in ongeveer " + num(bb.payback, 1) + " jaar terugverdiend (levensduur ~" + bb.battery.life_years + " jaar).",
+        "Best choice: <b>" + bn + "</b> (" + num(bb.battery.kwh, 1) + " kWh) with " + oname(bb.offer) + ". It brings " + eur(bb.gain) + " a year compared with the best contract without a battery, and pays back in about " + num(bb.payback, 1) + " years (life ~" + bb.battery.life_years + " years).") + "</p>";
+    }
+    h += '<table class="tab"><thead><tr><th>' + T("Batterij", "Battery") + "</th><th>" + T("Met contract", "With contract") + '</th><th class="n">' + T("Prijs", "Price") + '</th><th class="n">' + T("Levert op", "Brings") + '</th><th class="n">' + T("Terug in", "Pays back") + "</th></tr></thead><tbody>";
+    var seen = {};
+    b.options.slice().sort(function(x, y){ return (x.payback || 999) - (y.payback || 999); }).forEach(function(o){
+      if (seen[o.battery.key]) return; seen[o.battery.key] = 1;
+      h += '<tr class="' + (o === bb ? "me" : "") + '"><td>' + esc(o.battery.name) + "</td><td>" + KN(o.offer.kind) + '</td><td class="n">' + eur(o.battery.price) + '</td><td class="n">' + eur(Math.max(0, o.gain)) + T("/jr", "/yr") + '</td><td class="n">' + (o.payback && o.payback < 50 ? num(o.payback, 1) + T(" jr", " yrs") : "–") + "</td></tr>";
+    });
+    h += '</tbody></table><p class="hint" style="margin-top:10px">' + T("Elk uur van je jaar opnieuw afgespeeld met de batterij: zon opslaan in plaats van terug leveren, en op dynamisch ook laden op goedkope uren. Prijzen van " + D.battery_checked + ", vaste batterijen incl. installatie. Voorbeelden, geen reclame.",
+      "Every hour of your year replayed with the battery: storing sun instead of sending it back, and on dynamic also charging at cheap hours. Prices from " + D.battery_checked + ", installed batteries incl. installation. Examples, not ads.") + "</p></div>";
+    // Habits
+    h += '<div class="part" id="p-habits"><h3><i data-i="washer" class="t-teal"></i>' + T("Jouw 3 waardevolste gewoontes", "Your 3 most valuable habits") + "</h3>";
+    if (!r.habits.length) h += "<p>" + T("Je gebruikt je stroom al slim: we vinden geen gewoonte die meer dan €5 per jaar oplevert.", "You already use power smartly: we find no habit worth more than €5 a year.") + "</p>";
+    else {
+      h += '<div class="habit">';
+      r.habits.forEach(function(x){
+        var t = {
+          sun: function(){ return [T("Gebruik je eigen zon", "Use your own sun"), T("Op " + num(x.kwh / 365, 1) + " kWh per dag die je 's avonds koopt, scheen eerder die dag je eigen zon die je terug leverde. Zet de was, droger of vaatwasser overdag aan.", "For about " + num(x.kwh / 365, 1) + " kWh a day that you buy in the evening, your own sun was being sent back earlier that day. Run the washer, dryer or dishwasher in the daytime.")]; },
+          cheap: function(){ return [T("Verschuif naar de goedkoopste uren", "Move to the cheapest hours"), T("Met " + oname(x.offer || r.best.offer) + ": zet elke dag ~1,5 kWh (een was of vaatwasser) van de duurste naar de goedkoopste uren. ZonTijd's gratis dagelijkse bericht zegt welke.", "With " + oname(x.offer || r.best.offer) + ": move ~1.5 kWh a day (a wash or the dishwasher) from the priciest to the cheapest hours. ZonTijd's free daily message tells you which.")]; },
+          car: function(){ return [T("Laad de auto 's nachts", "Charge the car at night"), T("We zien ~" + num(x.kwh) + " kWh per jaar aan grote laadbeurten op dure uren. Laad op de goedkoopste uren voor 07:00 (stel een laadtijd in op je laadpaal of auto).", "We see ~" + num(x.kwh) + " kWh a year of big charging at expensive hours. Charge at the cheapest hours before 07:00 (set a charging time on your charger or car).")]; },
+          base: function(){ return [T("Verlaag je sluipverbruik", "Cut your always-on use"), T("Je huis gebruikt 's nachts ~" + x.watts + " W, elk uur. Een kwart minder (oude vriezer, router, apparaten op stand-by, een stekkerdoos met schakelaar) scheelt dit per jaar.", "Your home draws ~" + x.watts + " W all night, every hour. A quarter less (old freezer, router, devices on standby, a switched power strip) saves this a year.")]; }
+        }[x.key]();
+        h += '<div class="card"><b>' + t[0] + '</b><div class="v">' + eur(x.value) + yr() + "</div><p>" + t[1] + "</p></div>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    // Promise + tools
+    h += '<div class="part"><h3><i data-i="shield" class="t-teal"></i>' + T("Je belofte", "Your promise") + "</h3><p>" +
+      T("Minder dan €50 per jaar gevonden? Mail binnen 30 dagen naar " + MAIL + " (vanaf het adres waarmee je betaalde) en je krijgt je geld terug. In januari 2028 kun je hier gratis opnieuw rekenen met je echte 2027-export: je code werkt dan nog steeds in deze browser.",
+        "Found less than €50 a year? Email " + MAIL + " within 30 days (from the address you paid with) and you get your money back. In January 2028 you can recalculate here for free with your real 2027 export: your code still works in this browser.") +
+      "</p><p>" + T("Dit zijn schattingen op basis van jouw verleden, geen financieel advies. Je gebruik en de prijzen in 2027 kunnen anders uitvallen.", "These are estimates based on your past, not financial advice. Your use and the prices in 2027 may turn out differently.") + "</p>" +
+      '<div class="tools"><button type="button" class="btn primary sm" onclick="window.print()"><i data-i="doc"></i><span>' + T("Bewaar als PDF", "Save as PDF") + "</span></button></div></div>";
+    return h;
+  }
+
+  // ------------------------------------------------------------ wiring
+  function fillOffers(){
+    var sel = $("cur"), v = sel.value;
+    var groups = [["fixed1", T("Vast 1 jaar", "Fixed 1 year")], ["fixed3", T("Vast 3 jaar", "Fixed 3 years")], ["variable", T("Variabel", "Variable")], ["dynamic", T("Dynamisch", "Dynamic")]];
+    var h = '<option value="unknown">' + T("Weet ik niet (gewoon vast contract)", "Don't know (typical fixed contract)") + "</option>" +
+      '<option value="own">' + T("Mijn eigen vaste prijs", "My own fixed price") + "</option>";
+    groups.forEach(function(g){
+      h += '<optgroup label="' + g[1] + '">' + D.offers.filter(function(o){ return o.kind === g[0]; }).map(function(o){
+        return '<option value="' + o.key + '">' + esc(o.supplier) + " " + KN(o.kind) + "</option>"; }).join("") + "</optgroup>";
+    });
+    sel.innerHTML = h; sel.value = v || "unknown"; if (!sel.value) sel.value = "unknown";
+    $("ownBox").hidden = sel.value !== "own";
+  }
+  ["cur", "gas", "ownKwh", "ownFeed"].forEach(function(id){
+    $(id).addEventListener("change", function(){ $("ownBox").hidden = $("cur").value !== "own"; keepOpts(); run(); });
+  });
+  $("file").addEventListener("change", function(e){ readFile(e.target.files[0]); e.target.value = ""; });
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function(k){ drop.addEventListener(k, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function(k){ drop.addEventListener(k, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function(e){ readFile(e.dataTransfer.files[0]); });
+  $("sample").addEventListener("click", function(){ readText(ZTReport.sampleCsv(new Date().getFullYear()), true); });
+  $("forget").addEventListener("click", function(){
+    try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(OPT_KEY); } catch (e) {}
+    hours = null; R = null; $("res").hidden = true; $("read").hidden = true; $("forget").hidden = true;
+  });
+  $("repBtn").addEventListener("click", function(){
+    rep.count("reserve");
+    if (link()) $("make").scrollIntoView({ behavior: "smooth" }); else reservedState();
+  });
+  $("lockReserve").addEventListener("click", function(){ rep.count("reserve"); reservedState(); });
+  $("buyBtn").addEventListener("click", function(){ rep.count("reserve"); save(); });
+  $("codeForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var w = $("code").value; if (!w.trim()) return;
+    tryKey(w, false).then(function(ok){
+      $("codeMsg").hidden = false;
+      $("codeMsg").textContent = ok ? T("Geopend.", "Opened.") : T("Deze code kennen we niet.", "We don't know this code.");
+    });
+  });
+  $("testOpen").addEventListener("click", function(){ unlocked = true; render(); });
+
   rep.count("report");
-  $("repBtn").addEventListener("click", function(){ rep.count("reserve"); $("repDone").hidden = false; $("repBtn").disabled = true; });
+  ZT.onLang(function(){ if (D) { fillOffers(); render(); } });
+  Promise.all([
+    fetch("../check/data.json").then(function(r){ return r.json(); }),
+    fetch("prices.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+    fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+  ]).then(function(a){
+    D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
+    setMode(); fillOffers(); loadOpts(); $("ownBox").hidden = $("cur").value !== "own";
+    // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
+    var m = location.search.match(/[?&]paid=([^&]+)/);
+    var after = m ? tryKey(decodeURIComponent(m[1]), true) : Promise.resolve(false);
+    if (m) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]paid=[^&]+/, "").replace(/^&/, "?") + location.hash);
+    if (restore()) { $("forget").hidden = false; run(); }
+    after.then(function(ok){ if (ok && R) $("res").scrollIntoView({ behavior: "smooth" }); });
+  }).catch(function(e){ showErr(e); });
 })();
 </script>
 </body>

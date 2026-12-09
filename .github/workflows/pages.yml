@@ -28,7 +28,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,6 +61,16 @@ jobs:
           mkdir -p site/check
           python web/check_data.py site/check/data.json
           cp web/check/index.html web/check/calc.js web/check/brands.json site/check/
+      # The 2027 report (/rapport/) runs in the buyer's browser too: real hourly prices for the
+      # replay, and the payment settings from the repository (none set = the free Reserve button).
+      - name: 2027 report prices and payment settings
+        env:
+          REPORT_LINK_12: ${{ vars.REPORT_LINK_12 }}
+          REPORT_LINK_19: ${{ vars.REPORT_LINK_19 }}
+          REPORT_KEY: ${{ secrets.REPORT_KEY }}
+        run: |
+          python web/rapport_prices.py site/rapport/prices.json
+          python web/rapport_pay.py site/rapport/pay.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

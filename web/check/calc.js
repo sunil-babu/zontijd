@@ -504,6 +504,7 @@
     check, tariff, typicalMarket, typicalMonth, fitYear, yearTotals, simulate, planGridCharging,
     heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, battery, contract, ev, verdict,
     rates, HOUSE_SHAPE, monthly, offerBuy, offerSell, offerGas, offerCost, switchCheck, APPLIANCES, FOLLOW, PLUS_FEE,
+    MONTH_SHARE, USE_MONTH, MONTH_DAYS,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTCalc = api;

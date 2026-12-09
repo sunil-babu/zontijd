@@ -8,6 +8,7 @@
   // Report test (see interest.py): anonymous counts to a public ntfy topic, once per browser per kind.
   // Half the browsers see €12, half €19 for the 2027 report. ?test on any URL = never count this browser.
   var INTEREST_TOPIC = "zontijd-interest-3b385324";
+  var CONTACT = "zontijdrapport@gmail.com";   // public contact address (questions, refunds)
 
   var P = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -79,10 +80,11 @@
   function footer() {
     return '<div class="wrap"><span>' + L("ZonTijd · Onafhankelijke inzichten in je energie", "ZonTijd · Independent home energy insights") + "</span>" +
       '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
+      '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Deze website bewaart niets: je antwoorden blijven in je eigen browser. Om interesse te meten telt de check alleen anoniem bezoek, gebruik en reserveringen (zonder antwoorden of persoonsgegevens). Laat je ZonTijd door iemand regelen, dan staat alleen je code (ongeveer-locatie, contract, apparaten en je ntfy-onderwerp) in zijn of haar privé-kopie, nooit in de openbare code. Stoppen: laat het weten, of verwijder je eigen kopie, en zeg je ntfy-onderwerp op. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
-        "This website stores nothing: your answers stay in your own browser. To measure interest, the check only counts visits, use and reservations anonymously (no answers or personal details). If someone runs ZonTijd for you, only your code (rough location, contract, appliances and your ntfy topic) is kept in their private copy, never in the public code. To stop: tell them, or delete your own copy, and unsubscribe from your ntfy topic. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
+        "Deze website bewaart niets: je antwoorden blijven in je eigen browser. Om interesse te meten telt de site alleen anoniem bezoek, gebruik, reserveringen en aankopen (zonder antwoorden of persoonsgegevens). Het 2027-rapport leest je meterbestand in je eigen browser; het wordt nergens heen gestuurd. Betalen gaat via de betaaldienst; ZonTijd ziet dan alleen je naam en e-mailadres, voor de bon en een eventuele terugbetaling. Laat je ZonTijd door iemand regelen, dan staat alleen je code (ongeveer-locatie, contract, apparaten en je ntfy-onderwerp) in zijn of haar privé-kopie, nooit in de openbare code. Stoppen: laat het weten, of verwijder je eigen kopie, en zeg je ntfy-onderwerp op. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
+        "This website stores nothing: your answers stay in your own browser. To measure interest, the site only counts visits, use, reservations and purchases anonymously (no answers or personal details). The 2027 report reads your meter file in your own browser; it is never sent anywhere. Payment goes through the payment provider; ZonTijd then only sees your name and email address, for the receipt and any refund. If someone runs ZonTijd for you, only your code (rough location, contract, appliances and your ntfy topic) is kept in their private copy, never in the public code. To stop: tell them, or delete your own copy, and unsubscribe from your ntfy topic. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
       "</p></div>";
   }
 
@@ -141,6 +143,7 @@
     keep();
     return {
       price: function () { return st.p; },
+      setPrice: function (p) { st.p = p; keep(); },   // when only one price can be bought
       sent: function (kind) { return !!st.sent[kind]; },
       testing: function () { return !!st.off; },
       count: function (kind) {
@@ -172,7 +175,7 @@
   }
 
   window.ZT = {
-    icon: icon, paintIcons: paintIcons, rep: rep, T: function (nl, en) { return T(nl, en); },
+    icon: icon, paintIcons: paintIcons, rep: rep, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
     lang: function () { return LANG; }, setLang: setLang,
     onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
   };

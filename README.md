@@ -461,6 +461,31 @@ Settings (optional, in `~/.zontijd-env`): `MY_OFFER` (your contract in the table
 Update `OFFERS` at the top of `overstap.py` every few months; the date is in `CHECKED`. The
 website check (`/check/`) uses the same table, so the update reaches it on the next deploy.
 
+### The 2027 report (paid, /rapport/)
+
+A one-off report at https://sunil-babu.github.io/zontijd/rapport/. The buyer drops in a year of
+their own meter data (CSV: a P1 reader's 15-minute export, for example HomeWizard's, Home
+Assistant, or a supplier's hourly export). Their browser replays every hour under the 2027 rules
+with real day-ahead prices and shows: what the end of net metering costs, the cheapest of the
+~25 offers in `overstap.py`, whether a battery from `battery.py` pays off and which size, and the
+3 habits worth most. Nothing is uploaded. Files: `web/rapport/` (page + `report.js`),
+`web/rapport_prices.py` (hourly prices, written at deploy), `web/rapport_pay.py` (payment settings).
+
+Before you upload, the page shows a free preview (what 2027 costs you). The full report opens after
+paying. Until a payment link is set, the page keeps the free **Reserve** button (the €12/€19 interest test).
+
+To switch payments on (Settings > Secrets and variables > Actions):
+1. Variable `REPORT_LINK_19`: your payment link (Stripe Payment Link or Mollie payment link) for €19.
+   Optionally also `REPORT_LINK_12` to keep testing both prices.
+2. Secret `REPORT_KEY`: an unlock word you make up. Several, comma separated, is fine (one for friends).
+3. In the payment link, set the address after payment to
+   `https://sunil-babu.github.io/zontijd/rapport/?paid=<your REPORT_KEY>`.
+4. Run the "Demo page" workflow (or push to main) to publish.
+
+The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
+round it. For €12–19 that is fine. Refunds (less than €50 a year found) go by email to
+zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
+
 ## Check that everything works
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`
