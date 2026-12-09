@@ -83,8 +83,8 @@
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek en gebruik (zonder antwoorden of persoonsgegevens).",
-        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits and use anonymously (no answers or personal details).") +
+        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres.",
+        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider.") +
       ' <a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a> · " +
       '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a><br>" + L(
         "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
@@ -151,6 +151,7 @@
     keep();
     return {
       price: function () { return st.p; },
+      setPrice: function (p) { st.p = p; keep(); },   // when only one price can be bought
       sent: function (kind) { return !!st.sent[kind]; },
       testing: function () { return !!st.off; },
       count: function (kind) {

@@ -1,0 +1,447 @@
+/* ZonTijd 2027 report: reads a year of the buyer's own meter data and replays it under the 2027
+   rules (no net metering). Pure functions, no page code, so the same file runs in the browser
+   and in the tests (node). Everything happens on the buyer's device; nothing is sent anywhere.
+
+   Steps:  parse(text)            CSV export (P1 reader, Home Assistant, supplier) -> hourly kWh
+           buildYear(hours, ...)  one year of days; months without data filled with a typical
+                                  month fitted to the months that do have data
+           report(year, D, opts)  cheapest of ~25 contracts, battery yes/no and size, 3 habits,
+                                  what the end of net metering costs, total found (EUR/year)
+   Prices: real Dutch day-ahead prices per hour where prices.json has them, else typical prices.
+   The contract and battery maths are calc.js (the /check/ page), same tables as the phone. */
+(function (root) {
+  "use strict";
+  const C = typeof module !== "undefined" && module.exports ? require("../check/calc.js") : root.ZTCalc;
+  const H = 3600000, DAY = 24 * H;
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  const median = (a) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+  class ReportError extends Error {
+    constructor(code, extra) { super(code); this.code = code; this.extra = extra || {}; }
+  }
+
+  // ------------------------------------------------------------ Dutch clock time
+
+  /* Summer time in the Netherlands: last Sunday of March 01:00 UTC to last Sunday of October 01:00 UTC. */
+  function lastSunday(y, month) {
+    const d = new Date(Date.UTC(y, month + 1, 0));
+    return Date.UTC(y, month, d.getUTCDate() - d.getUTCDay(), 1);
+  }
+  function offsetAt(utc) {
+    const y = new Date(utc).getUTCFullYear();
+    return utc >= lastSunday(y, 2) && utc < lastSunday(y, 9) ? 2 * H : H;
+  }
+  /* "local" = Dutch wall-clock time written as if it were UTC (so hours and days are easy sums). */
+  function localToUtc(local) {
+    const u = local - H;
+    return offsetAt(u) === 2 * H ? local - 2 * H : u;
+  }
+  function utcToLocal(utc) { return utc + offsetAt(utc); }
+
+  // ------------------------------------------------------------ parsing
+
+  const MONTHS = { jan: 1, feb: 2, mrt: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
+
+  /* A time in a cell -> local ms, or null. Knows ISO (with or without zone), 2025-01-31 13:00,
+     31-01-2025 13:00, 31/01/2025, 31 jan 2025 13:00 and unix seconds / milliseconds. */
+  function parseTime(s) {
+    s = String(s).trim().replace(/^"|"$/g, "");
+    if (!s) return null;
+    if (/^\d{10}(\.\d+)?$/.test(s)) return utcToLocal(Math.floor(parseFloat(s)) * 1000);
+    if (/^\d{13}$/.test(s)) return utcToLocal(parseInt(s, 10));
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+    if (m) {
+      const local = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+      if (!m[7]) return local;
+      if (/z/i.test(m[7])) return utcToLocal(local);
+      const sign = m[7][0] === "-" ? -1 : 1, hh = +m[7].slice(1, 3), mm = +m[7].slice(-2);
+      return utcToLocal(local - sign * (hh * 60 + mm) * 60000);
+    }
+    m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+    m = s.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/i);
+    if (m && MONTHS[m[2].toLowerCase()]) return Date.UTC(+m[3], MONTHS[m[2].toLowerCase()] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+    return null;
+  }
+
+  function splitLine(line, delim) {
+    const out = [];
+    let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+      else if (ch === delim && !q) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  const SKIP = /gas|water|max|volt|amp|stroomsterkte|vermogen|power|tarief|tariff|price|prijs|cost|kost|eur|€|temp|solar|zon|opbrengst|produc|opwek|generat|status|unit|eenheid|l1|l2|l3/;
+  const EXPORT = /export|terug|return|inject|feed|to.?grid|sent|out\b/;
+  const IMPORT = /import|lever|afname|verbruik|consum|usage|delivered|from.?grid|bought|bezogen|normaal|dal|piek|\bt[12]\b|kwh|\bin\b|energy/;
+
+  /* Which column is what. Returns {time, date, clock, imp: [i], exp: [i], wh: {i: true}}. */
+  function columns(head, first) {
+    const h = head.map((x) => x.toLowerCase().replace(/^"|"$/g, ""));
+    const out = { time: -1, clock: -1, imp: [], exp: [], wh: {} };
+    for (let i = 0; i < h.length; i++) {
+      if (out.time < 0 && /time|tijd|date|datum|timestamp|periode|period|moment|start|van\b|from\b/.test(h[i]) && first[i] != null && parseTime(first[i]) != null) out.time = i;
+    }
+    if (out.time < 0) out.time = first.findIndex((c) => parseTime(c) != null);
+    if (out.time < 0) return out;
+    // A date column with the clock time in the next column ("Datum;Tijd;...").
+    const nx = out.time + 1;
+    if (/tijd|time/.test(h[nx] || "") && /^\d{1,2}:\d{2}/.test(first[nx] || "")) out.clock = nx;
+    for (let i = 0; i < h.length; i++) {
+      if (i === out.time || i === out.clock || !h[i] || SKIP.test(h[i])) continue;
+      if (/(^|[^k])wh\b/.test(h[i])) out.wh[i] = true;
+      if (EXPORT.test(h[i])) out.exp.push(i);
+      else if (IMPORT.test(h[i])) out.imp.push(i);
+    }
+    return out;
+  }
+
+  /* CSV text -> {hours: Map(localHour -> [import kWh, export kWh]), step, cumulative, names}. */
+  function parse(text) {
+    const lines = String(text).replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 3) throw new ReportError("empty");
+    let hi = -1, delim = ",", col = null;
+    for (let i = 0; i < Math.min(lines.length - 1, 40) && hi < 0; i++) {
+      const counts = [",", ";", "\t"].map((d) => splitLine(lines[i], d).length);
+      const d = [",", ";", "\t"][counts.indexOf(Math.max(...counts))];
+      if (Math.max(...counts) < 2 || !/[a-z]/i.test(lines[i])) continue;
+      const head = splitLine(lines[i], d), first = splitLine(lines[i + 1], d);
+      const c = columns(head, first);
+      if (c.time >= 0 && c.imp.length) { hi = i; delim = d; col = c; }
+    }
+    if (hi < 0) throw new ReportError("columns");
+    const head = splitLine(lines[hi], delim);
+    const body = lines.slice(hi + 1).map((l) => splitLine(l, delim));
+    const decComma = delim !== "," && body.slice(0, 50).some((r) => col.imp.some((i) => /^-?\d+,\d+$/.test(r[i] || "")));
+    const num = (s) => {
+      if (s == null) return NaN;
+      s = String(s).replace(/^"|"$/g, "").trim();
+      if (decComma) s = s.replace(/\./g, "").replace(",", ".");
+      return s === "" ? NaN : Number(s);
+    };
+    const rows = [];
+    body.forEach((r) => {
+      let t = parseTime(col.clock >= 0 ? r[col.time] + " " + r[col.clock] : r[col.time]);
+      if (t == null) return;
+      const v = (idx) => {
+        let s = 0, ok = false;
+        idx.forEach((i) => { const x = num(r[i]); if (isFinite(x)) { s += col.wh[i] ? x / 1000 : x; ok = true; } });
+        return ok ? s : NaN;
+      };
+      const imp = v(col.imp), exp = col.exp.length ? v(col.exp) : 0;
+      if (isFinite(imp)) rows.push([t, imp, isFinite(exp) ? exp : 0]);
+    });
+    if (rows.length < 3) throw new ReportError("empty");
+    rows.sort((a, b) => a[0] - b[0]);
+    const steps = [];
+    for (let i = 1; i < rows.length; i++) if (rows[i][0] > rows[i - 1][0]) steps.push(rows[i][0] - rows[i - 1][0]);
+    const step = median(steps);
+    if (step >= 20 * H) throw new ReportError("daily");
+    if (step > H) throw new ReportError("coarse", { minutes: Math.round(step / 60000) });
+    // Meter readings (always going up) or kWh per interval?
+    const d = [];
+    for (let i = 1; i < rows.length; i++) d.push(rows[i][1] - rows[i - 1][1]);
+    const down = d.filter((x) => x < -1e-9).length / Math.max(1, d.length);
+    const cumulative = down < 0.02 && median(rows.map((r) => r[1])) > 10 * Math.max(1e-6, median(d.map(Math.abs)));
+    const hours = new Map();
+    const add = (t, imp, exp) => {
+      const k = Math.floor(t / H);
+      const cur = hours.get(k) || [0, 0];
+      cur[0] += imp; cur[1] += exp;
+      hours.set(k, cur);
+    };
+    if (cumulative) {
+      for (let i = 0; i + 1 < rows.length; i++) {
+        const gap = rows[i + 1][0] - rows[i][0];
+        if (gap <= 0) continue;
+        if (gap > Math.max(2 * step, H)) continue;            // missing data: leave the hours out
+        add(rows[i][0], Math.max(0, rows[i + 1][1] - rows[i][1]), Math.max(0, rows[i + 1][2] - rows[i][2]));
+      }
+    } else {
+      rows.forEach((r) => add(r[0], Math.max(0, r[1]), Math.max(0, r[2])));
+    }
+    return {
+      hours, step, cumulative,
+      names: { imp: col.imp.map((i) => head[i]), exp: col.exp.map((i) => head[i]) },
+    };
+  }
+
+  // ------------------------------------------------------------ prices
+
+  /* prices.json -> function(utc ms) giving EUR/kWh excl. VAT, or null when unknown. */
+  function priceLookup(P) {
+    if (!P || !P.p || !P.p.length) return () => null;
+    const start = P.start * 1000;
+    return (utc) => {
+      const i = Math.round((utc - start) / H);
+      const v = i >= 0 && i < P.p.length ? P.p[i] : null;
+      return v == null ? null : v / 1000;
+    };
+  }
+
+  /* Typical market price for an hour of a month, scaled to the average the switch check assumes. */
+  function typicalPrices(D) {
+    const out = {};
+    for (let m = 1; m <= 12; m++) {
+      const raw = C.typicalMarket(m).slice(0, 24);
+      const k = D.switch.market_avg / (sum(raw) / raw.length);
+      out[m] = raw.map((x) => x * k);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ one year of days
+
+  /* hours (from parse) -> {days: [{m, w, real, date, h: [[imp, exp, market] x24]}], info}.
+     Uses the last 365 days. A month with 5+ full days is replayed hour by hour (its days weighted up
+     to the whole month); a month without enough data gets four typical days fitted to the rest. */
+  function buildYear(hours, D, P) {
+    const keys = Array.from(hours.keys()).sort((a, b) => a - b);
+    if (!keys.length) throw new ReportError("empty");
+    const lastDay = Math.floor(keys[keys.length - 1] / 24);
+    const firstDay = Math.max(Math.floor(keys[0] / 24), lastDay - 364);
+    const price = priceLookup(P), typ = typicalPrices(D);
+    const byMonth = {};
+    let realPrices = 0, allHours = 0;
+    for (let day = firstDay; day <= lastDay; day++) {
+      const hs = [];
+      let have = 0, impSum = 0;
+      for (let h = 0; h < 24; h++) {
+        const v = hours.get(day * 24 + h);
+        if (v) { have++; impSum += v[0]; }
+        hs.push(v ? [v[0], v[1]] : null);
+      }
+      if (have < 22) continue;   // a day with a gap of more than 2 hours: leave it out
+      const date = new Date(day * DAY);
+      const m = date.getUTCMonth() + 1;
+      const fill = impSum / have;
+      const rows = hs.map((v, h) => {
+        const [imp, exp] = v || [fill, 0];
+        let mk = price(localToUtc(day * DAY + h * H));
+        allHours++;
+        if (mk == null) mk = typ[m][h]; else realPrices++;
+        return [imp, exp, mk];
+      });
+      (byMonth[m] = byMonth[m] || []).push({ m, real: true, date: day * DAY, h: rows });
+    }
+    const realDays = sum(Object.values(byMonth).map((a) => a.length));
+    if (realDays < 28) throw new ReportError("short", { days: realDays });
+    const realMonths = Object.keys(byMonth).map(Number).filter((m) => byMonth[m].length >= 5);
+    const days = [];
+    let obsImp = 0, obsExp = 0;
+    realMonths.forEach((m) => {
+      const w = C.MONTH_DAYS[m - 1] / byMonth[m].length;
+      byMonth[m].forEach((d) => {
+        d.w = w;
+        days.push(d);
+        obsImp += w * sum(d.h.map((x) => x[0]));
+        obsExp += w * sum(d.h.map((x) => x[1]));
+      });
+    });
+    const missing = [];
+    for (let m = 1; m <= 12; m++) if (!realMonths.includes(m)) missing.push(m);
+    if (missing.length) {
+      const useW = (m) => C.USE_MONTH[m - 1] * C.MONTH_DAYS[m - 1];
+      const impShare = sum(realMonths.map(useW)) / sum(C.MONTH_DAYS.map((d, i) => useW(i + 1)));
+      const expShare = sum(realMonths.map((m) => C.MONTH_SHARE[m - 1]));
+      const yImp = obsImp / impShare, yExp = expShare > 0 ? obsExp / expShare : 0;
+      const [useDay, sol] = C.fitYear(yImp, yExp, yExp * 1.6);
+      missing.forEach((m) => {
+        const u = C.typicalMonth(m, useDay, sol);
+        for (let k = 0; k < 4; k++) {
+          days.push({ m, real: false, w: C.MONTH_DAYS[m - 1] / 4,
+            h: u.slice(k * 24, k * 24 + 24).map((v, h) => [v[0], v[1], typ[m][h]]) });
+        }
+      });
+    }
+    days.sort((a, b) => a.m - b.m || (a.date || 0) - (b.date || 0));
+    const imp = sum(days.map((d) => d.w * sum(d.h.map((x) => x[0]))));
+    const exp = sum(days.map((d) => d.w * sum(d.h.map((x) => x[1]))));
+    return {
+      days,
+      info: { first: firstDay * DAY, last: lastDay * DAY, realDays, realMonths, missing, imp, exp,
+        realPriceShare: allHours ? realPrices / allHours : 0 },
+    };
+  }
+
+  // ------------------------------------------------------------ the report
+
+  function flat(days) {
+    const out = [];
+    days.forEach((d) => d.h.forEach((x) => out.push([x[0], x[1], x[2], d.w])));
+    return out;
+  }
+
+  /* The contract you have now, as an offer: one of the table, or your own fixed price. */
+  function currentOffer(opts, D, rows) {
+    if (opts.current && opts.current.kwh > 0) {
+      return { key: "own", supplier: "", kind: "fixed1", kwh: opts.current.kwh,
+        feed: opts.current.feed != null ? opts.current.feed : 0.01,
+        gas: opts.current.gas || (opts.gasPrice || 1.70), fee_e: null, fee_g: null, bonus: 0, own: true };
+    }
+    const o = D.offers.find((x) => x.key === opts.current);
+    if (o) return o;
+    // Don't know: the middle fixed 1-year offer stands in.
+    const fixed = rows.filter((r) => r.offer.kind === "fixed1").sort((a, b) => a.total - b.total);
+    return Object.assign({}, fixed[Math.floor(fixed.length / 2)].offer, { typical: true });
+  }
+
+  function batteryFor(year, D, o) {
+    const res = D.batteries.map((b) => ({ b, saving: 0 }));
+    const groups = {};
+    year.days.forEach((d) => { const k = d.m + (d.real ? "r" : "t"); (groups[k] = groups[k] || []).push(d); });
+    Object.values(groups).forEach((g) => {
+      const usage = [], p = { buy: [], sell: [] };
+      g.forEach((d) => d.h.forEach((x) => {
+        usage.push([x[0], x[1]]);
+        p.buy.push(C.offerBuy(o, x[2], D));
+        p.sell.push(C.offerSell(o, x[2], D));
+      }));
+      res.forEach((r) => { r.saving += C.simulate(usage, p, r.b) * g[0].w; });
+    });
+    return res;
+  }
+
+  /* Habits worth money for this home, valued with the offer o you'd pick. The price-timing habits
+     (cheapest hours, car at night) only count on a dynamic offer, where hours differ in price. */
+  function habits(year, D, o) {
+    const dyn = o;
+    const out = [];
+    const buy = (x, of) => C.offerBuy(of || o, x[2], D), sell = (x, of) => C.offerSell(of || o, x[2], D);
+    // 1. Use spare sun: move some evening use (washing, dishes, car) into hours you send power back.
+    let sunKwh = 0, sunVal = 0;
+    year.days.forEach((d) => {
+      const spare = sum(d.h.slice(10, 17).map((x) => x[1]));
+      const eve = d.h.slice(17, 23);
+      const move = Math.min(spare, 0.3 * sum(eve.map((x) => x[0])), 2);
+      if (move <= 0) return;
+      const vBuy = sum(eve.map((x) => buy(x))) / eve.length;
+      const vSell = sum(d.h.slice(10, 17).map((x) => sell(x))) / 7;
+      sunKwh += d.w * move;
+      sunVal += d.w * move * Math.max(0, vBuy - vSell);
+    });
+    out.push({ key: "sun", value: sunVal, kwh: sunKwh });
+    // 2. Cheapest hours (dynamic): move ~1.5 kWh a day from the priciest hours to the cheapest.
+    let cheapVal = 0;
+    year.days.forEach((d) => {
+      const idx = d.h.map((x, i) => i);
+      const byPrice = idx.slice().sort((a, b) => buy(d.h[b], dyn) - buy(d.h[a], dyn));
+      const top = byPrice.slice(0, 3), low = byPrice.slice(-3);
+      const move = Math.min(1.5, sum(top.map((i) => d.h[i][0])));
+      const gap = sum(top.map((i) => buy(d.h[i], dyn))) / 3 - sum(low.map((i) => buy(d.h[i], dyn))) / 3;
+      cheapVal += d.w * move * Math.max(0, gap);
+    });
+    out.push({ key: "cheap", value: cheapVal, offer: dyn });
+    // 3. Always-on use: what the home draws at night, every night.
+    const nights = year.days.filter((d) => d.real).map((d) => Math.min(...d.h.slice(1, 6).map((x) => x[0])));
+    const base = median(nights);
+    let avgBuy = 0, impTot = 0;
+    year.days.forEach((d) => d.h.forEach((x) => { avgBuy += d.w * x[0] * buy(x); impTot += d.w * x[0]; }));
+    avgBuy = impTot ? avgBuy / impTot : 0.3;
+    if (base > 0.12) out.push({ key: "base", value: base / 4 * 8760 * avgBuy, watts: Math.round(base * 1000) });
+    // 4. A car (or other big load): hours drawing more than 3 kWh, moved to the cheapest night hours.
+    let evHours = 0, evKwh = 0, evVal = 0;
+    year.days.filter((d) => d.real).forEach((d) => {
+      const night = Math.min(...d.h.slice(0, 7).map((x) => buy(x, dyn)));
+      d.h.forEach((x, i) => {
+        if (x[0] < 3 || i < 7) return;
+        evHours += d.w; evKwh += d.w * (x[0] - 0.5);
+        evVal += d.w * (x[0] - 0.5) * Math.max(0, buy(x, dyn) - night);
+      });
+    });
+    if (evHours >= 20) out.push({ key: "car", value: evVal, kwh: evKwh, offer: dyn });
+    // The car habit is the cheapest-hours habit for the biggest load: don't count both.
+    if (out.some((x) => x.key === "car" && x.value >= 5)) out.splice(out.findIndex((x) => x.key === "cheap"), 1);
+    return out.filter((x) => x.value >= 5).sort((a, b) => b.value - a.value).slice(0, 3);
+  }
+
+  /* opts: {current: offer key | "unknown" | {kwh, feed}, gasM3, gasPrice}. Money in EUR incl. VAT a year. */
+  function report(year, D, opts) {
+    opts = opts || {};
+    const hours = flat(year.days);
+    const gasM3 = opts.gasM3 || 0;
+    const rows = D.offers.map((o) => C.offerCost(o, hours, gasM3, D)).sort((a, b) => a.total - b.total);
+    const cur = currentOffer(opts, D, rows);
+    const current = C.offerCost(cur, hours, gasM3, D);
+    if (cur.own && opts.gasPrice) { current.total += gasM3 * (opts.gasPrice - cur.gas); current.gas = gasM3 * opts.gasPrice; }
+    const best = rows[0];
+    const bestFixed = rows.find((r) => r.offer.kind !== "dynamic");
+    const bestDyn = rows.find((r) => r.offer.kind === "dynamic");
+    // End of net metering, with your contract: what the solar you send back was worth before
+    // (offset against what you buy, up to what you buy) against what it earns in 2027.
+    let lost = 0, impT = 0, expT = 0;
+    hours.forEach((x) => {
+      impT += x[3] * x[0]; expT += x[3] * x[1];
+      lost += x[3] * x[1] * (C.offerBuy(cur, x[2], D) - C.offerSell(cur, x[2], D));
+    });
+    lost *= expT > 0 ? Math.min(1, impT / expT) : 0;
+    // Battery: on the cheapest fixed and the cheapest dynamic offer, against the best without battery.
+    const options = [];
+    [bestFixed, bestDyn].filter(Boolean).forEach((r) => {
+      batteryFor(year, D, r.offer).forEach((x) => {
+        const gain = best.total - (r.total - x.saving);
+        const payback = gain > 0 ? x.b.price / gain : null;
+        options.push({ battery: x.b, offer: r.offer, saving: x.saving, gain, payback,
+          paysOff: payback != null && payback <= x.b.life_years,
+          yearly: gain - x.b.price / x.b.life_years });
+      });
+    });
+    const good = options.filter((x) => x.paysOff);
+    const bat = {
+      options,
+      best: good.length ? good.reduce((a, b) => (b.payback < a.payback ? b : a)) : options.reduce((a, b) => (b.gain > a.gain ? b : a)),
+    };
+    // Pays back well within its life = yes; only just (last 30% of its life) = maybe.
+    bat.verdict = !good.length ? "no" : bat.best.payback <= 0.7 * bat.best.battery.life_years ? "yes" : "maybe";
+    const hab = habits(year, D, best.offer);
+    const switchGain = Math.max(0, current.total - best.total);
+    const batteryGain = bat.verdict !== "no" ? Math.max(0, bat.best.yearly) : 0;
+    const habitsGain = sum(hab.map((x) => x.value));
+    const total = switchGain + batteryGain + habitsGain;
+    return {
+      info: year.info, rows, current, currentOffer: cur, best, bestFixed, bestDyn, lost,
+      battery: bat, habits: hab, switchGain, batteryGain, habitsGain, total,
+      refund: total < 50, gasM3,
+    };
+  }
+
+  // ------------------------------------------------------------ a sample year (for "try an example")
+
+  /* A made-up home (about 3,300 kWh bought, 4 kWp of solar, an electric car twice a week) as a
+     HomeWizard-style CSV: meter readings every 15 minutes for the last full year. */
+  function sampleCsv(endYear) {
+    const y = endYear || 2026;
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const [useDay, sol] = [8.2, 3900];
+    let imp = 12345.678, exp = 6789.012;
+    const lines = ["time,Import T1 kWh,Import T2 kWh,Export T1 kWh,Export T2 kWh"];
+    const pad = (n) => String(n).padStart(2, "0");
+    const start = Date.UTC(y - 1, 11, 1), end = Date.UTC(y, 10, 30, 23, 45);
+    let dayRows = null;
+    for (let t = start; t <= end; t += 15 * 60000) {
+      const dt = new Date(t), m = dt.getUTCMonth() + 1, h = dt.getUTCHours(), q = dt.getUTCMinutes() / 15;
+      if (h === 0 && q === 0) {
+        const sunny = rnd() < 0.45 ? 0 : 1;
+        dayRows = C.typicalMonth(m, useDay * (0.85 + rnd() * 0.3), sol).slice(sunny * 24, sunny * 24 + 24);
+        const car = dt.getUTCDay() === 2 || dt.getUTCDay() === 5;
+        if (car) dayRows = dayRows.map((v, i) => (i >= 18 && i < 21 ? [v[0] + 3.5, v[1]] : v));
+      }
+      const v = dayRows[h];
+      lines.push(`${dt.getUTCFullYear()}-${pad(m)}-${pad(dt.getUTCDate())} ${pad(h)}:${pad(q * 15)},` +
+        `${(imp * 0.4).toFixed(3)},${(imp * 0.6).toFixed(3)},${(exp * 0.4).toFixed(3)},${(exp * 0.6).toFixed(3)}`);
+      imp += v[0] / 4; exp += v[1] / 4;
+    }
+    return lines.join("\n");
+  }
+
+  const api = { parse, parseTime, buildYear, report, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.ZTReport = api;
+})(this);
