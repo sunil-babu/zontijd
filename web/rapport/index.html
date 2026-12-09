@@ -7,7 +7,7 @@
 <meta name="description" content="Vanaf 2027 stopt salderen. Loont een thuisbatterij voor jou, welke maat, en welk van ~25 contracten is dan het goedkoopst? Berekend met je eigen meterdata, in je eigen browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261209d">
+<link rel="stylesheet" href="../assets/zt.css?v=20261209e">
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start;padding-bottom:clamp(36px,5vw,60px)}
 .offer{padding:clamp(22px,3vw,34px)}
@@ -34,9 +34,9 @@
 .sample .v{font-size:clamp(24px,2.6vw,30px);font-weight:800;margin:8px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .sample p{color:var(--ink2);font-size:14.5px;line-height:1.55}
 .ex{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
-.drop{border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--surface);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
+.drop{display:block;border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--surface);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
 .drop.over,.drop:hover{background:var(--teal-soft)}
-.drop .ico{width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
+.drop .ico{display:block;width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
 .drop b{display:block;font-size:18px;margin-bottom:6px}
 .make{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
 .make .side{display:flex;flex-direction:column;gap:18px}
@@ -60,10 +60,12 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .part h3 .ico{width:22px;height:22px}
 .part p{color:var(--ink2);line-height:1.65;max-width:75ch}
 .part p+p{margin-top:8px}
+.tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:14px}
+.tabwrap .tab{margin-top:0}
 .tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:14px}
 .tab th{text-align:left;font-weight:600;color:var(--ink2);font-size:13.5px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
 .tab td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}
-.tab td.n,.tab th.n{text-align:right}
+.tab td.n,.tab th.n{text-align:right;white-space:nowrap}
 .tab tr.me td{font-weight:700}
 .tab tr.cur td{color:var(--ink2);font-style:italic}
 .habit{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:6px}
@@ -88,6 +90,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .paid .row2{justify-content:flex-start}
 .tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 @media (max-width:900px){.make,.lockcard{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.tab{font-size:14px}.tab th,.tab td{padding-right:6px}.tab .sm-hide{display:none}.drop{padding:22px 16px}.drop b{font-size:17px}}
 @media print{.nav,.foot,.hero,.make,#how,#faq,#exampleBand,.tools,.lockcard,.promo{display:none!important}.res{margin-top:0}body{background:#fff}.card{box-shadow:none}}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.sample{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -492,12 +495,12 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     if (best.offer.kind === "dynamic") h += "<p>" + T("Dynamisch wint omdat je veel gebruikt op goedkope uren of je zon slim inzet. Wil je zekerheid? Het beste vaste contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").",
       "Dynamic wins because you use a lot at cheap hours or use your sun well. Prefer certainty? The best fixed contract is " + oname(r.bestFixed.offer) + " (" + eur(r.bestFixed.total) + ").") + "</p>";
     if (best.offer.bonus) h += "<p>" + T("Welkomstkorting in het eerste jaar: " + eur(best.offer.bonus) + " (verandert vaak, check bij de leverancier).", "Welcome discount in the first year: " + eur(best.offer.bonus) + " (changes often, check with the supplier).") + "</p>";
-    h += '<table class="tab"><thead><tr><th>' + T("Contract", "Contract") + '</th><th class="n">' + T("Stroom", "Power") + "</th>" + (r.gasM3 ? '<th class="n">' + T("Gas", "Gas") + "</th>" : "") + '<th class="n">' + T("Vaste kosten", "Fixed fees") + '</th><th class="n">' + T("Per jaar", "A year") + "</th></tr></thead><tbody>";
+    h += '<div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Contract", "Contract") + '</th><th class="n">' + T("Stroom", "Power") + "</th>" + (r.gasM3 ? '<th class="n">' + T("Gas", "Gas") + "</th>" : "") + '<th class="n sm-hide">' + T("Vaste kosten", "Fixed fees") + '</th><th class="n">' + T("Per jaar", "A year") + "</th></tr></thead><tbody>";
     top.forEach(function(x, i){
-      h += '<tr class="' + (i === 0 ? "me" : "") + '"><td>' + oname(x.offer) + '</td><td class="n">' + eur(x.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(x.gas) + "</td>" : "") + '<td class="n">' + eur(x.fees) + '</td><td class="n">' + eur(x.total) + "</td></tr>";
+      h += '<tr class="' + (i === 0 ? "me" : "") + '"><td>' + oname(x.offer) + '</td><td class="n">' + eur(x.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(x.gas) + "</td>" : "") + '<td class="n sm-hide">' + eur(x.fees) + '</td><td class="n">' + eur(x.total) + "</td></tr>";
     });
     var c = r.current;
-    h += '<tr class="cur"><td>' + T("Nu: ", "Now: ") + oname(r.currentOffer) + '</td><td class="n">' + eur(c.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(c.gas) + "</td>" : "") + '<td class="n">' + eur(c.fees) + '</td><td class="n">' + eur(c.total) + "</td></tr></tbody></table>";
+    h += '<tr class="cur"><td>' + T("Nu: ", "Now: ") + oname(r.currentOffer) + '</td><td class="n">' + eur(c.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(c.gas) + "</td>" : "") + '<td class="n sm-hide">' + eur(c.fees) + '</td><td class="n">' + eur(c.total) + "</td></tr></tbody></table></div>";
     h += '<p class="hint" style="margin-top:10px">' + T("Prijzen van " + D.switch.checked + ", incl. btw, energiebelasting 2027 en terugleverkosten. Netbeheer en belastingkorting zijn weggelaten: die zijn overal gelijk.", "Prices from " + D.switch.checked + ", incl. VAT, 2027 energy tax and feed-in fees. Grid costs and the tax refund are left out: they are the same everywhere.") + "</p></div>";
     // Battery
     var badge = { yes: ["yes", T("Loont", "Pays off")], maybe: ["maybe", T("Net aan", "Only just")], no: ["no", T("Loont niet", "Doesn't pay off")] }[b.verdict];
@@ -510,13 +513,13 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       h += "<p>" + T("Beste keuze: <b>" + bn + "</b> (" + num(bb.battery.kwh, 1) + " kWh) met " + oname(bb.offer) + ". Die levert " + eur(bb.gain) + " per jaar op tegenover het beste contract zonder batterij, en is in ongeveer " + num(bb.payback, 1) + " jaar terugverdiend (levensduur ~" + bb.battery.life_years + " jaar).",
         "Best choice: <b>" + bn + "</b> (" + num(bb.battery.kwh, 1) + " kWh) with " + oname(bb.offer) + ". It brings " + eur(bb.gain) + " a year compared with the best contract without a battery, and pays back in about " + num(bb.payback, 1) + " years (life ~" + bb.battery.life_years + " years).") + "</p>";
     }
-    h += '<table class="tab"><thead><tr><th>' + T("Batterij", "Battery") + "</th><th>" + T("Met contract", "With contract") + '</th><th class="n">' + T("Prijs", "Price") + '</th><th class="n">' + T("Levert op", "Brings") + '</th><th class="n">' + T("Terug in", "Pays back") + "</th></tr></thead><tbody>";
+    h += '<div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Batterij", "Battery") + '</th><th class="sm-hide">' + T("Met contract", "With contract") + '</th><th class="n">' + T("Prijs", "Price") + '</th><th class="n">' + T("Levert op", "Brings") + '</th><th class="n">' + T("Terug in", "Pays back") + "</th></tr></thead><tbody>";
     var seen = {};
     b.options.slice().sort(function(x, y){ return (x.payback || 999) - (y.payback || 999); }).forEach(function(o){
       if (seen[o.battery.key]) return; seen[o.battery.key] = 1;
-      h += '<tr class="' + (o === bb ? "me" : "") + '"><td>' + esc(o.battery.name) + "</td><td>" + KN(o.offer.kind) + '</td><td class="n">' + eur(o.battery.price) + '</td><td class="n">' + eur(Math.max(0, o.gain)) + T("/jr", "/yr") + '</td><td class="n">' + (o.payback && o.payback < 50 ? num(o.payback, 1) + T(" jr", " yrs") : "–") + "</td></tr>";
+      h += '<tr class="' + (o === bb ? "me" : "") + '"><td>' + esc(o.battery.name) + '</td><td class="sm-hide">' + KN(o.offer.kind) + '</td><td class="n">' + eur(o.battery.price) + '</td><td class="n">' + eur(Math.max(0, o.gain)) + T("/jr", "/yr") + '</td><td class="n">' + (o.payback && o.payback < 50 ? num(o.payback, 1) + T(" jr", " yrs") : "–") + "</td></tr>";
     });
-    h += '</tbody></table><p class="hint" style="margin-top:10px">' + T("Elk uur van je jaar opnieuw afgespeeld met de batterij: zon opslaan in plaats van terug leveren, en op dynamisch ook laden op goedkope uren. Prijzen van " + D.battery_checked + ", vaste batterijen incl. installatie. Voorbeelden, geen reclame.",
+    h += '</tbody></table></div><p class="hint" style="margin-top:10px">' + T("Elk uur van je jaar opnieuw afgespeeld met de batterij: zon opslaan in plaats van terug leveren, en op dynamisch ook laden op goedkope uren. Prijzen van " + D.battery_checked + ", vaste batterijen incl. installatie. Voorbeelden, geen reclame.",
       "Every hour of your year replayed with the battery: storing sun instead of sending it back, and on dynamic also charging at cheap hours. Prices from " + D.battery_checked + ", installed batteries incl. installation. Examples, not ads.") + "</p></div>";
     // Habits
     h += '<div class="part" id="p-habits"><h3><i data-i="washer" class="t-teal"></i>' + T("Jouw 3 waardevolste gewoontes", "Your 3 most valuable habits") + "</h3>";
