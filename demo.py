@@ -78,6 +78,11 @@ def fake_home(today: date, seed: int = 7) -> dict:
     return {"usage": usage, "solar": solar, "prices": prices, "ev": ev, "store": store, "heat": heat}
 
 
+# Manrope from this site (web/assets), not from Google Fonts: no visitor IP goes to Google.
+FONT = ("<style>@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;"
+        "src:url(../assets/manrope.woff2) format('woff2')}</style>")
+
+
 def make_demo(now: datetime | None = None) -> str:
     now = now or datetime.now(z.TZ)
     home = fake_home(now.date())
@@ -87,7 +92,8 @@ def make_demo(now: datetime | None = None) -> str:
                                  home["solar"], "Enphase", home["heat"])
         page = dashboard.render(data, now, links=LINKS, banner=BANNER)
     page = page.replace("</main>", FOOT + "</main>", 1)
-    return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='../assets/favicon.svg'><title>", 1)
+    return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='../assets/favicon.svg'>"
+                        + FONT + "<title>", 1)
 
 
 def main(argv: list[str]) -> int:
