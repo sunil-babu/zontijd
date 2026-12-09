@@ -46,6 +46,18 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(mark, check.OK)
         self.assertIn("1234 W", text)
 
+    def test_ocpp_charger_line(self):
+        import json as js
+        import tempfile
+        import time as tm
+        with mock.patch.dict(os.environ, {"CHARGER": "ocpp"}), tempfile.NamedTemporaryFile("w", suffix=".json") as fh:
+            js.dump({"connected": True, "last_seen": tm.time(), "vendor": "Alfen", "model": "Eve",
+                     "status": "Charging", "paused": False}, fh)
+            fh.flush()
+            self.assertEqual(check.check_ocpp(fh.name), (check.OK, "OCPP charger Alfen Eve: Charging"))
+        with mock.patch.dict(os.environ, {"CHARGER": "zaptec"}):
+            self.assertEqual(check.check_ocpp()[0], check.SKIP)
+
     def test_an_error_becomes_a_fail_line(self):
         def boom():
             raise OSError("timed out")

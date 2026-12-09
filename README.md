@@ -153,6 +153,36 @@ journalctl -u zontijd-live -f   # watch it work
 Replace `pi`, the IP and the topic with your own. To test on any computer first:
 `P1_HOST=192.168.1.50 NTFY_TOPIC=your-topic python3 live_surplus.py`
 
+### Other chargers: Alfen, Wallbox, Peblar, ABB and more (OCPP, fully local)
+
+Most chargers speak **OCPP**, an open standard. Normally the charger talks OCPP to a company's
+cloud. Point it at the phone instead and ZonTijd gets the same car alerts and smart charging
+as with Zaptec, without any cloud: the data stays in your home. Supports OCPP 1.6J and 2.0.1,
+one charger.
+
+1. In Termux: `sh ~/zontijd/setup_ocpp.sh`. It shows the URL to use, for example
+   `ws://192.168.1.217:9000/`, and waits until the charger connects.
+2. Set that URL as the OCPP / back office URL in the charger's installer app or web page.
+   Choose OCPP 1.6 JSON, security profile 0 (no TLS). The charger adds its own ID to the end.
+   - **Alfen Eve**: MyEve app (or ACE Service Installer), Advanced, Back Office, manual settings.
+   - **Wallbox**: myWallbox app, the charger, Settings, OCPP. Leave the password empty.
+   - **Peblar**: the charger's web page, Settings, OCPP / back office.
+   - **ABB Terra AC**: TerraConfig app, OCPP settings. On ABB, keep "automatic measurand
+     detection" off on older firmware.
+   - Others (Schneider, Autel, EN+, Etrel, ...): look for "OCPP", "central system",
+     "back office" or "supervision URL" in the installer settings.
+3. Give the phone a fixed IP in your router, otherwise the charger loses it.
+
+Pause and resume work with a 0 A charging profile, so the charging session stays open (no RFID
+card needed). Every pause ends by itself at the last safe moment to start charging, so even if
+the phone dies, a charger that honours this starts charging in time. To charge right now, run
+`sh ~/zontijd/ev.sh off`. Optional in `~/.zontijd-env`: `OCPP_PASSWORD` (if the charger
+supports a back office password), `OCPP_PORT` (9000), `OCPP_ID` (only accept this charger).
+The charger's own cloud app may stop working while it talks to the phone.
+Back to Zaptec: `sh ~/zontijd/setup_ocpp.sh zaptec`.
+
+Not yet: **Easee** and **Tesla Wall Connector**. They only work through their own cloud.
+
 ### Home Connect appliances (Bosch, Siemens, Neff, Gaggenau)
 
 ZonTijd can watch Wi-Fi appliances that use the Home Connect app. It only reads; it never
@@ -509,7 +539,7 @@ zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
 
 On the phone, in Termux: `sh ~/zontijd/check.sh`
 
-It prints ✅ / ❌ for the live script, its log, the P1 meter, Enphase, Zaptec, smart charging, Home Connect,
+It prints ✅ / ❌ for the live script, its log, the P1 meter, Enphase, Zaptec or the OCPP charger, smart charging, Home Connect,
 prices, ntfy and the phone's heartbeat, the dashboard, the last GitHub daily run, and whether
 the phone's code is up to date. It only reads; it changes nothing.
 

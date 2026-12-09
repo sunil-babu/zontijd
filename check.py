@@ -158,14 +158,44 @@ def check_floor() -> tuple[str, str]:
     return OK, f"Floor heating: floor {f['floor']} °C, set {f['floor_set']} °C, {'heating' if f['floor_heating'] else 'idle'}"
 
 
+def charger_kind() -> str:
+    """CHARGER from ~/.zontijd-env (zaptec, ocpp or none), as live_surplus.py picks it."""
+    import chargers
+    if not os.environ.get("CHARGER"):
+        try:
+            with open(os.path.expanduser("~/.zontijd-env"), encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("CHARGER="):
+                        os.environ["CHARGER"] = line.split("=", 1)[1].strip()
+        except OSError:
+            pass
+    return chargers.kind()
+
+
+def check_ocpp(status_file: str | None = None) -> tuple[str, str]:
+    import ocpp_server
+    if charger_kind() != "ocpp":
+        return SKIP, "OCPP charger not set up (optional, for Alfen/Wallbox/Peblar/ABB: sh ~/zontijd/setup_ocpp.sh)"
+    try:
+        with open(status_file or ocpp_server.STATUS_FILE, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        return FAIL, "OCPP charger never connected. Set its OCPP URL to ws://<phone IP>:9000/ (see setup_ocpp.sh)"
+    seen = time.time() - float(st.get("last_seen") or 0)
+    name = f"{st.get('vendor', '')} {st.get('model', '')}".strip() or st.get("id", "charger")
+    if not st.get("connected") or seen > ocpp_server.STALE_S:
+        return FAIL, f"OCPP charger {name} last heard {ago(seen)}. Is the phone's IP still the same?"
+    extra = " (paused by ZonTijd)" if st.get("paused") else ""
+    return OK, f"OCPP charger {name}: {st.get('status') or 'connected'}{extra}"
+
+
 def check_smart() -> tuple[str, str]:
     import smart_charge
-    import zaptec
-    if not zaptec.load_credentials():
-        return SKIP, "Smart charging needs Zaptec"
+    if charger_kind() == "none":
+        return SKIP, "Smart charging needs a connected charger (Zaptec or OCPP)"
     mode = smart_charge.read_mode()
     text = {"on": "on (ZonTijd starts and pauses charging)", "dry": "dry run (only says what it would do)",
-            "off": "off (alerts only)"}[mode]
+            "off": "off (alerts only)"}.get(mode, mode)
     return OK, f"Smart charging: {text}. Change: sh ~/zontijd/ev.sh on|dry|off"
 
 
@@ -277,7 +307,7 @@ def check_code() -> tuple[str, str]:
 
 CHECKS = [
     ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
-    ("zaptec", check_zaptec), ("smart", check_smart), ("homeconnect", check_homeconnect),
+    ("zaptec", check_zaptec), ("ocpp", check_ocpp), ("smart", check_smart), ("homeconnect", check_homeconnect),
     ("gas", check_gas), ("boiler", check_boiler), ("floor", check_floor), ("prices", check_prices), ("ntfy", check_ntfy),
     ("dashboard", check_dashboard), ("cloud", check_cloud), ("pages", check_live), ("github", check_github), ("code", check_code),
 ]

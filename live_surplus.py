@@ -236,22 +236,27 @@ def main() -> int:
     prices: dict = {}
     prices_loaded_at = 0.0
 
+    import chargers
     import smart_charge
     import zaptec
-    creds = zaptec.load_credentials()
-    zclient = zaptec.ZaptecClient(*creds) if creds else None
+    try:
+        zclient = chargers.connect(log=lambda t: print(t, flush=True))   # Zaptec, OCPP charger or None
+    except Exception as exc:
+        print(f"Charger not started: {exc}", file=sys.stderr, flush=True)
+        zclient = None
     zwatch = zaptec.ZaptecWatcher(ev_hours, ev_kwh, min_saving, int(float(env("PLUG_REMINDER_HOUR", "21"))))
-    zpoll = float(env("ZAPTEC_POLL_SECONDS", "120"))
+    zpoll = zclient.poll_s if zclient else 120.0
     zlast = 0.0
     p1_10min: deque[float] = deque(maxlen=max(1, int(600 / poll)))
     smart = None
     if zclient:
-        print("Zaptec connected: using charger status for car alerts", flush=True)
+        print(f"{zclient.name} connected: using charger status for car alerts", flush=True)
 
         def zsend(cmd: int) -> None:
-            zclient.command(zclient.charger_id(), cmd)
+            zclient.command(cmd)
 
         def znotify(text: str) -> None:
+            text = zclient.localize(text)
             print(f"{datetime.now():%H:%M} {text}", flush=True)
             send_ntfy(topic, "ZonTijd: car", text, server)
 
@@ -502,8 +507,7 @@ def main() -> int:
             if zclient and time.monotonic() - zlast >= zpoll:
                 zlast = time.monotonic()
                 now = datetime.now(z.TZ)
-                cid = zclient.charger_id()
-                st = zclient.state(cid) if cid else None
+                st = zclient.state()
                 tariff = z.tariff_from_env(now.date())
                 try:
                     zprices = fresh_prices(now)
@@ -514,6 +518,7 @@ def main() -> int:
                 if st:
                     zmsg = zwatch.update(st["mode"], now, zprices or {}, tariff, z.TZ)
                     if zmsg:
+                        zmsg = zclient.localize(zmsg)
                         print(f"{now:%H:%M} {zmsg}", flush=True)
                         send_ntfy(topic, "ZonTijd: car", zmsg, server)
                 avg = sum(p1_10min) / len(p1_10min) if len(p1_10min) == p1_10min.maxlen else None
