@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""ZonTijd interest test: counts who would reserve the €19 (or €12) personal 2027 report.
+
+The /check/ page posts anonymous events to a public ntfy topic (INTEREST_TOPIC):
+  "visit p=19"    someone opened the check (once per browser)
+  "check p=19"    they changed an answer, so they really used it (once per browser)
+  "reserve p=19"  they pressed "Reserve" on the report card (once per browser)
+p is the price that browser was shown (half see €12, half €19). Nothing personal is sent.
+
+ntfy only keeps messages for 12 hours, so a GitHub workflow (interest.yml) runs this every
+hour, adds the new events to a small JSON file on the "stats" branch, and once a day sends you
+the totals. Run by hand:
+  python interest.py stats/interest.json            # poll and update the file
+  python interest.py stats/interest.json --report   # also send the summary now
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+INTEREST_TOPIC = "zontijd-interest-3b385324"   # same name as in web/check/index.html
+NEWS_TOPIC = "zontijd-nieuws-8b81eeb5"         # launch news, people subscribe in the ntfy app
+PRICES = ("12", "19")
+KINDS = ("visit", "check", "reserve")
+GO_RATE = 0.02            # go if at least 2% of real checks reserve
+TEST_DAYS = 7
+REPORT_UTC_HOUR = 8       # first run after 09:00 Dutch winter time sends the day's summary
+SEEN_KEEP_S = 26 * 3600   # longer than ntfy's 12 h cache, so nothing is counted twice
+EVENT = re.compile(r"^(visit|check|reserve) p=(12|19)$")
+UA = {"User-Agent": "ZonTijd/1.0"}
+
+
+def empty(now: float) -> dict:
+    return {"start": now, "seen": {}, "counts": {p: {k: 0 for k in KINDS} for p in PRICES}, "days": {}}
+
+
+def merge(store: dict, rows: list[dict], now: float) -> int:
+    """Add events not counted before. Returns how many were new."""
+    new = 0
+    for r in rows:
+        mid, msg = r.get("id"), (r.get("message") or "").strip()
+        m = EVENT.match(msg)
+        if not mid or not m or mid in store["seen"]:
+            continue
+        kind, price = m.groups()
+        store["seen"][mid] = r.get("time", now)
+        store["counts"][price][kind] += 1
+        day = datetime.fromtimestamp(r.get("time", now), timezone.utc).strftime("%Y-%m-%d")
+        d = store["days"].setdefault(day, {k: 0 for k in KINDS})
+        d[kind] += 1
+        new += 1
+    store["seen"] = {k: t for k, t in store["seen"].items() if now - t < SEEN_KEEP_S}
+    return new
+
+
+def rate(c: dict) -> float:
+    return c["reserve"] / c["check"] if c["check"] else 0.0
+
+
+def summary(store: dict, now: float) -> str:
+    day = int((now - store["start"]) // 86400) + 1
+    tot = {k: sum(store["counts"][p][k] for p in PRICES) for k in KINDS}
+    lines = [f"Day {min(day, TEST_DAYS)} of {TEST_DAYS}" + (" (test finished)" if day > TEST_DAYS else "") + ".",
+             f"Visitors {tot['visit']}, real checks {tot['check']}, reservations {tot['reserve']} "
+             f"({rate(tot):.1%} of checks; go bar {GO_RATE:.0%})."]
+    for p in PRICES:
+        c = store["counts"][p]
+        lines.append(f"€{p}: {c['check']} checks, {c['reserve']} reserved ({rate(c):.1%}).")
+    if tot["check"] < 50:
+        lines.append("Too few checks to decide yet: share /check/ in a forum or with friends.")
+    elif rate(tot) >= GO_RATE:
+        lines.append("Above the bar: worth registering with KVK and adding payments.")
+    else:
+        lines.append("Below the bar so far: keep ZonTijd free, or change the offer.")
+    return "\n".join(lines)
+
+
+def fetch(topic: str, since: str = "12h") -> list[dict]:
+    url = f"https://ntfy.sh/{urllib.parse.quote(topic)}/json?poll=1&since={since}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as resp:
+        rows = [json.loads(x) for x in resp.read().decode("utf-8").splitlines() if x.strip()]
+    return [r for r in rows if r.get("event") == "message"]
+
+
+def send(topic: str, text: str) -> None:
+    req = urllib.request.Request(f"https://ntfy.sh/{urllib.parse.quote(topic)}", data=text.encode("utf-8"),
+                                 headers={**UA, "Title": "ZonTijd report test", "Tags": "bar_chart"}, method="POST")
+    urllib.request.urlopen(req, timeout=30).read()
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print(__doc__)
+        return 2
+    path, report = argv[0], "--report" in argv
+    now = time.time()
+    try:
+        with open(path, encoding="utf-8") as f:
+            store = json.load(f)
+    except FileNotFoundError:
+        store = empty(now)
+    new = merge(store, fetch(INTEREST_TOPIC), now)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(store, f, indent=1, sort_keys=True)
+    text = summary(store, now)
+    print(f"{new} new events.\n{text}")
+    today = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+    due = datetime.fromtimestamp(now, timezone.utc).hour >= REPORT_UTC_HOUR and store.get("reported") != today
+    if report or due:
+        store["reported"] = today
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(store, f, indent=1, sort_keys=True)
+        topic = os.environ.get("NTFY_TOPIC", "")
+        if topic:
+            send(topic, text)
+            print("Summary sent.")
+        else:
+            print("NTFY_TOPIC not set, summary not sent.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
