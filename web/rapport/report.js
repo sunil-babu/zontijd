@@ -278,18 +278,66 @@
     return out;
   }
 
-  /* The contract you have now, as an offer: one of the table, or your own fixed price. */
-  function currentOffer(opts, D, rows) {
-    if (opts.current && opts.current.kwh > 0) {
-      return { key: "own", supplier: "", kind: "fixed1", kwh: opts.current.kwh,
-        feed: opts.current.feed != null ? opts.current.feed : 0.01,
-        gas: opts.current.gas || (opts.gasPrice || 1.70), fee_e: null, fee_g: null, bonus: 0, own: true };
+  /* Your own rates (all optional except the price): {type: "fixed" | "tou" | "dynamic",
+       kwh (fixed), low, high, lowFrom, lowTo (day/night: cheap hours lowFrom..lowTo),
+       markup (dynamic: supplier's markup per kWh on top of market price, tax and VAT),
+       feed (fixed / day-night: what you get per kWh sent back in 2027, net of any fee;
+             dynamic: added to the market price per kWh sent back, so a fee is negative),
+       gas (EUR per m3), fees (fixed supplier fees per month for power and gas, no grid costs)}.
+     Becomes an offer with its own buy/sell per hour, so every sum below can use it. */
+  function ownOffer(c, D, rows) {
+    const type = c.type || "fixed";
+    const fixed = rows.filter((r) => r.offer.kind === "fixed1").map((r) => r.offer).sort((a, b) => a.gas - b.gas);
+    const typicalGas = fixed.length ? fixed[Math.floor(fixed.length / 2)].gas : 1.70;
+    const vat = 1 + D.vat;
+    const from = c.lowFrom != null ? c.lowFrom : 23, to = c.lowTo != null ? c.lowTo : 7;
+    const low = (h) => (from < to ? h >= from && h < to : h >= from || h < to);
+    const feed = c.feed != null && isFinite(c.feed) ? c.feed : (type === "dynamic" ? 0 : 0.01);
+    let buyAt, sellAt;
+    if (type === "dynamic") {
+      const markup = c.markup != null && isFinite(c.markup) ? c.markup : 0.02;
+      buyAt = (m) => m * vat + D.switch.tax + markup;
+      sellAt = (m) => m * vat + feed;
+    } else if (type === "tou") {
+      buyAt = (m, h) => (low(h) ? c.low : c.high);
+      sellAt = () => feed;
+    } else {
+      buyAt = () => c.kwh;
+      sellAt = () => feed;
     }
+    return { key: "own", own: true, type, supplier: "", kind: type === "dynamic" ? "dynamic" : "fixed1",
+      buyAt, sellAt, gas: c.gas > 0 ? c.gas : typicalGas, gasGuessed: !(c.gas > 0),
+      fees: c.fees >= 0 && c.fees !== "" && c.fees != null && isFinite(c.fees) ? +c.fees : null, bonus: 0 };
+  }
+  function validOwn(c) {
+    if (!c || typeof c !== "object") return false;
+    const t = c.type || "fixed";
+    if (t === "tou") return c.low > 0 && c.high > 0;
+    if (t === "dynamic") return true;
+    return c.kwh > 0;
+  }
+
+  /* The contract you have now: your own rates, one of the table, or a typical fixed one. */
+  function currentOffer(opts, D, rows) {
+    if (validOwn(opts.current)) return ownOffer(opts.current, D, rows);
     const o = D.offers.find((x) => x.key === opts.current);
     if (o) return o;
     // Don't know: the middle fixed 1-year offer stands in.
     const fixed = rows.filter((r) => r.offer.kind === "fixed1").sort((a, b) => a.total - b.total);
     return Object.assign({}, fixed[Math.floor(fixed.length / 2)].offer, { typical: true });
+  }
+
+  const buyOf = (o, x, i, D) => (o.buyAt ? o.buyAt(x[2], i % 24) : C.offerBuy(o, x[2], D));
+  const sellOf = (o, x, i, D) => (o.sellAt ? o.sellAt(x[2], i % 24) : C.offerSell(o, x[2], D));
+
+  /* Yearly cost of the contract you have now (hours are whole days, so i % 24 is the clock hour). */
+  function currentCost(o, hours, gasM3, D) {
+    if (!o.own) return C.offerCost(o, hours, gasM3, D);
+    let elec = 0;
+    hours.forEach((x, i) => { elec += x[3] * (x[0] * buyOf(o, x, i, D) - x[1] * sellOf(o, x, i, D)); });
+    const gas = gasM3 > 0 ? gasM3 * o.gas : 0;
+    const fees = 12 * (o.fees != null ? o.fees : D.switch.fee_guess * (gasM3 > 0 ? 2 : 1));
+    return { offer: o, elec, gas, fees, total: elec + gas + fees, firstYear: elec + gas + fees, feesGuessed: o.fees == null };
   }
 
   function batteryFor(year, D, o) {
@@ -361,24 +409,23 @@
     return out.filter((x) => x.value >= 5).sort((a, b) => b.value - a.value).slice(0, 3);
   }
 
-  /* opts: {current: offer key | "unknown" | {kwh, feed}, gasM3, gasPrice}. Money in EUR incl. VAT a year. */
+  /* opts: {current: offer key | "unknown" | own rates (see ownOffer), gasM3}. Money in EUR incl. VAT a year. */
   function report(year, D, opts) {
     opts = opts || {};
     const hours = flat(year.days);
     const gasM3 = opts.gasM3 || 0;
     const rows = D.offers.map((o) => C.offerCost(o, hours, gasM3, D)).sort((a, b) => a.total - b.total);
     const cur = currentOffer(opts, D, rows);
-    const current = C.offerCost(cur, hours, gasM3, D);
-    if (cur.own && opts.gasPrice) { current.total += gasM3 * (opts.gasPrice - cur.gas); current.gas = gasM3 * opts.gasPrice; }
+    const current = currentCost(cur, hours, gasM3, D);
     const best = rows[0];
     const bestFixed = rows.find((r) => r.offer.kind !== "dynamic");
     const bestDyn = rows.find((r) => r.offer.kind === "dynamic");
     // End of net metering, with your contract: what the solar you send back was worth before
     // (offset against what you buy, up to what you buy) against what it earns in 2027.
     let lost = 0, impT = 0, expT = 0;
-    hours.forEach((x) => {
+    hours.forEach((x, i) => {
       impT += x[3] * x[0]; expT += x[3] * x[1];
-      lost += x[3] * x[1] * (C.offerBuy(cur, x[2], D) - C.offerSell(cur, x[2], D));
+      lost += x[3] * x[1] * (buyOf(cur, x, i, D) - sellOf(cur, x, i, D));
     });
     lost *= expT > 0 ? Math.min(1, impT / expT) : 0;
     // Battery: on the cheapest fixed and the cheapest dynamic offer, against the best without battery.
@@ -441,7 +488,7 @@
     return lines.join("\n");
   }
 
-  const api = { parse, parseTime, buildYear, report, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  const api = { parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTReport = api;
 })(this);
