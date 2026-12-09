@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl" data-base="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plus Live instellen · ZonTijd</title>
+<meta name="description" content="Stap voor stap: ZonTijd Plus Live op een oude Android-telefoon of een Raspberry Pi, met je eigen P1-lezer. Met oplossingen als iets niet werkt.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261209e">
+<style>
+.need{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.need .card{padding:20px 22px}
+.need .ico{color:var(--teal);width:28px;height:28px;stroke-width:1.6;margin-bottom:12px}
+.need h3{font-size:17px;margin-bottom:6px}
+.need p{color:var(--ink2);font-size:14.5px;line-height:1.6}
+.pick{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 26px}
+.pick button{font:inherit;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.pick button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:18px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
+.steps>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;display:grid;place-items:center;font-size:16px}
+.steps h3{font-size:18px;margin:5px 0 6px}
+.steps p,.steps li li{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.steps ul{margin:6px 0 0;padding-left:20px}
+.cmds{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;max-width:640px}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:12px;padding:6px 6px 6px 14px}
+.cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;overflow-wrap:anywhere;color:var(--ink)}
+.cmd button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.cmd button.done{background:var(--teal-soft);border-color:transparent}
+.tip{font-size:14.5px;color:var(--ink2);margin-top:8px}
+.trouble h3{font-size:19px;margin:26px 0 10px}
+.trouble details{border-bottom:1px solid var(--line);padding:12px 0}
+.trouble summary{cursor:pointer;font-weight:600;font-size:16px}
+.trouble details p,.trouble details li{color:var(--ink2);font-size:15px;line-height:1.65}
+.trouble details ol,.trouble details ul{padding-left:20px;margin:8px 0}
+.trouble details p{margin-top:8px}
+@media (max-width:980px){.need{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.need{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.steps>li::before{width:30px;height:30px;font-size:14px}}
+@media print{.pick{display:none}[data-dev]{display:block!important}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Plus Live instellen · ZonTijd" data-title-en="Set up Plus Live · ZonTijd"></span>
+<header class="nav" data-page="plus"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow">Plus Live</p>
+  <h1 data-l="nl">Plus Live instellen</h1><h1 data-l="en">Set up Plus Live</h1>
+  <p class="lead" data-l="nl">Een oude Android-telefoon of een Raspberry Pi leest bij jou thuis je P1-meter en stuurt seintjes naar je eigen telefoon. Kies hieronder je apparaat en volg de stappen. Duurt ongeveer 20 minuten.</p>
+  <p class="lead" data-l="en">An old Android phone or a Raspberry Pi reads your P1 meter at home and sends alerts to your own phone. Pick your device below and follow the steps. Takes about 20 minutes.</p>
+</div>
+
+<section class="band" style="padding-top:0">
+  <h2 class="sec" data-l="nl">Wat je nodig hebt</h2><h2 class="sec" data-l="en">What you need</h2>
+  <div class="need">
+    <div class="card"><i data-i="plug"></i><h3 data-l="nl">Een P1-lezer</h3><h3 data-l="en">A P1 reader</h3>
+      <p data-l="nl">Een open lezer zoals de SlimmeLezer+ (ongeveer €40, ESPHome) of een HomeWizard P1. Hij gaat in de P1-poort van je slimme meter.</p>
+      <p data-l="en">An open reader such as the SlimmeLezer+ (about €40, ESPHome) or a HomeWizard P1. It plugs into your smart meter's P1 port.</p></div>
+    <div class="card"><i data-i="phone"></i><h3 data-l="nl">Een oude telefoon of een Pi</h3><h3 data-l="en">An old phone or a Pi</h3>
+      <p data-l="nl">Android 7 of nieuwer, altijd aan de lader en op wifi. Of een Raspberry Pi 3B+, 4, 5 of Zero 2 W met voeding en een SD-kaart van 16 GB.</p>
+      <p data-l="en">Android 7 or newer, always on the charger and on Wi-Fi. Or a Raspberry Pi 3B+, 4, 5 or Zero 2 W with power supply and a 16 GB SD card.</p></div>
+    <div class="card"><i data-i="lock"></i><h3 data-l="nl">Je persoonlijke link</h3><h3 data-l="en">Your personal link</h3>
+      <p data-l="nl">Die krijg je na het afsluiten van Plus Live. Staat op <a href="../mijn/">Mijn Plus</a> en in je welkomstmail.</p>
+      <p data-l="en">You get it after subscribing to Plus Live. It's on <a href="../mijn/">My Plus</a> and in your welcome email.</p></div>
+    <div class="card"><i data-i="bell"></i><h3 data-l="nl">De ntfy-app</h3><h3 data-l="en">The ntfy app</h3>
+      <p data-l="nl">Gratis, op je eigen telefoon (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>). Abonneer je op het onderwerp dat op Mijn Plus staat.</p>
+      <p data-l="en">Free, on your own phone (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>). Subscribe to the topic shown on My Plus.</p></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Eerst: je P1-lezer op wifi</h2><h2 class="sec" data-l="en">First: your P1 reader on Wi-Fi</h2>
+  <ol class="steps">
+    <li><div><h3 data-l="nl">Steek de lezer in de P1-poort</h3><h3 data-l="en">Plug the reader into the P1 port</h3>
+      <p data-l="nl">De poort zit op je slimme meter, vaak achter een klepje (RJ12-stekker). De lezer krijgt stroom van de meter; bij sommige meters is een USB-voeding nodig.</p>
+      <p data-l="en">The port is on your smart meter, often behind a flap (RJ12 plug). The reader gets power from the meter; some meters need a USB power supply.</p></div></li>
+    <li><div><h3 data-l="nl">Zet hem op je wifi</h3><h3 data-l="en">Put it on your Wi-Fi</h3>
+      <p data-l="nl">SlimmeLezer+: zoek met je telefoon het wifi-netwerk van de lezer, verbind en kies je eigen wifi in het scherm dat opent. HomeWizard: via de HomeWizard Energy-app, en zet daar <b>Lokale API</b> aan (Instellingen › Meters › je P1-meter).</p>
+      <p data-l="en">SlimmeLezer+: on your phone, find the reader's Wi-Fi network, connect and pick your home Wi-Fi in the page that opens. HomeWizard: use the HomeWizard Energy app and switch on <b>Local API</b> there (Settings › Meters › your P1 meter).</p></div></li>
+    <li><div><h3 data-l="nl">Gebruik je gewone wifi, niet het gastnetwerk</h3><h3 data-l="en">Use your normal Wi-Fi, not the guest network</h3>
+      <p data-l="nl">De lezer en je telefoon of Pi moeten op hetzelfde netwerk zitten. Tip: geef de lezer in je router een vast adres (DHCP-reservering), dan blijft hij vindbaar.</p>
+      <p data-l="en">The reader and your phone or Pi must be on the same network. Tip: give the reader a fixed address in your router (DHCP reservation) so it stays findable.</p></div></li>
+  </ol>
+</section>
+
+<section class="band" id="device">
+  <h2 class="sec" data-l="nl">Kies je apparaat</h2><h2 class="sec" data-l="en">Pick your device</h2>
+  <div class="pick" role="group">
+    <button type="button" data-pick="android" aria-pressed="true"><i data-i="phone"></i><span data-l="nl">Oude Android-telefoon</span><span data-l="en">Old Android phone</span></button>
+    <button type="button" data-pick="pi" aria-pressed="false"><i data-i="home"></i>Raspberry Pi</button>
+  </div>
+
+  <div data-dev="android" id="android">
+    <h3 style="font-size:22px;margin-bottom:16px" data-l="nl">Oude Android-telefoon</h3><h3 style="font-size:22px;margin-bottom:16px" data-l="en">Old Android phone</h3>
+    <ol class="steps">
+      <li><div><h3 data-l="nl">Zet de telefoon klaar</h3><h3 data-l="en">Get the phone ready</h3>
+        <p data-l="nl">Reset hem eventueel, verbind met je wifi en leg hem bij de lader. Een simkaart is niet nodig.</p>
+        <p data-l="en">Reset it if you like, connect it to your Wi-Fi and put it on the charger. No SIM card needed.</p></div></li>
+      <li><div><h3 data-l="nl">Installeer F-Droid, Termux en Termux:Boot</h3><h3 data-l="en">Install F-Droid, Termux and Termux:Boot</h3>
+        <p data-l="nl">Open <a href="https://f-droid.org">f-droid.org</a> op de telefoon, installeer de F-Droid-app en installeer daarin <b>Termux</b> en <b>Termux:Boot</b>. Niet de Termux uit de Play Store: die is verouderd.</p>
+        <p data-l="en">Open <a href="https://f-droid.org">f-droid.org</a> on the phone, install the F-Droid app and in it install <b>Termux</b> and <b>Termux:Boot</b>. Not the Termux from the Play Store: it is outdated.</p></div></li>
+      <li><div><h3 data-l="nl">Open Termux:Boot één keer</h3><h3 data-l="en">Open Termux:Boot once</h3>
+        <p data-l="nl">Tik het icoon aan en sluit het weer. Daarmee mag ZonTijd na een herstart vanzelf starten.</p>
+        <p data-l="en">Tap its icon and close it again. That lets ZonTijd start by itself after a restart.</p></div></li>
+      <li><div><h3 data-l="nl">Zet batterijbesparing uit</h3><h3 data-l="en">Switch off battery saving</h3>
+        <p data-l="nl">Anders stopt Android ZonTijd na een tijdje. Doe dit voor <b>Termux</b> én <b>Termux:Boot</b>:</p>
+        <p data-l="en">Otherwise Android stops ZonTijd after a while. Do this for <b>Termux</b> and <b>Termux:Boot</b>:</p>
+        <ul data-l="nl"><li>Instellingen › Apps › Termux › Batterij › <b>Onbeperkt</b></li><li>Samsung ook: Instellingen › Batterij › Limieten achtergrondgebruik › <b>Apps die nooit in slaapstand gaan</b> › voeg beide toe</li><li>Andere merken: zoek je toestel op <a href="https://dontkillmyapp.com">dontkillmyapp.com</a></li></ul>
+        <ul data-l="en"><li>Settings › Apps › Termux › Battery › <b>Unrestricted</b></li><li>Samsung also: Settings › Battery › Background usage limits › <b>Never sleeping apps</b> › add both</li><li>Other brands: look up your phone on <a href="https://dontkillmyapp.com">dontkillmyapp.com</a></li></ul></div></li>
+      <li><div><h3 data-l="nl">Typ in Termux deze regels, één voor één</h3><h3 data-l="en">In Termux, type these lines one at a time</h3>
+        <p data-l="nl">Na elke regel Enter en wachten tot hij klaar is. Vraagt hij iets met Y/n, druk dan Enter.</p>
+        <p data-l="en">Press Enter after each line and wait until it's done. If it asks something with Y/n, press Enter.</p>
+        <div class="cmds">
+          <div class="cmd"><code>pkg update -y</code></div>
+          <div class="cmd"><code>pkg install -y git python</code></div>
+          <div class="cmd"><code>git clone https://github.com/sunil-babu/zontijd</code></div>
+          <div class="cmd"><code>sh zontijd/start.sh</code></div>
+        </div></div></li>
+      <li><div><h3 data-l="nl">Beantwoord de vier vragen</h3><h3 data-l="en">Answer the four questions</h3>
+        <p data-l="nl">Plak je persoonlijke link (lang drukken in Termux › Paste), kies je lezer uit de lijst, typ je woonplaats en zonnepanelen, en je contract. Elke stap wordt meteen getest. Aan het eind krijg je een testbericht en de controle.</p>
+        <p data-l="en">Paste your personal link (long-press in Termux › Paste), pick your reader from the list, type your town and solar panels, and your contract. Each step is tested straight away. At the end you get a test message and the check.</p></div></li>
+      <li><div><h3 data-l="nl">Laat de telefoon liggen</h3><h3 data-l="en">Leave the phone be</h3>
+        <p data-l="nl">Aan de lader, op wifi, Termux mag op de achtergrond. In de meldingen staat "Termux: wake lock held"; dat hoort zo. Herstart de telefoon één keer om te zien dat ZonTijd vanzelf terugkomt (na ~1 minuut).</p>
+        <p data-l="en">On the charger, on Wi-Fi, Termux can stay in the background. The notification says "Termux: wake lock held"; that's how it should be. Restart the phone once to see ZonTijd come back by itself (after ~1 minute).</p></div></li>
+    </ol>
+  </div>
+
+  <div data-dev="pi" id="pi" hidden>
+    <h3 style="font-size:22px;margin-bottom:16px">Raspberry Pi</h3>
+    <ol class="steps">
+      <li><div><h3 data-l="nl">Zet Raspberry Pi OS op de SD-kaart</h3><h3 data-l="en">Put Raspberry Pi OS on the SD card</h3>
+        <p data-l="nl">Installeer op je computer <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>. Kies je Pi, dan <b>Raspberry Pi OS Lite (64-bit)</b>, dan je SD-kaart. Vul bij de instellingen in:</p>
+        <p data-l="en">On your computer, install <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>. Choose your Pi, then <b>Raspberry Pi OS Lite (64-bit)</b>, then your SD card. In the settings, fill in:</p>
+        <ul data-l="nl"><li>hostnaam: <b>zontijd</b></li><li>een gebruikersnaam en wachtwoord (onthouden!)</li><li>je wifi-naam en wachtwoord, land NL</li><li>Services: <b>SSH aan</b>, met wachtwoord</li></ul>
+        <ul data-l="en"><li>hostname: <b>zontijd</b></li><li>a username and password (remember them!)</li><li>your Wi-Fi name and password, country NL</li><li>Services: <b>SSH on</b>, with password</li></ul></div></li>
+      <li><div><h3 data-l="nl">Start de Pi</h3><h3 data-l="en">Start the Pi</h3>
+        <p data-l="nl">SD-kaart erin, voeding erop, 3 minuten wachten. De eerste start duurt het langst.</p>
+        <p data-l="en">SD card in, power on, wait 3 minutes. The first start takes longest.</p></div></li>
+      <li><div><h3 data-l="nl">Log in vanaf je computer</h3><h3 data-l="en">Log in from your computer</h3>
+        <p data-l="nl">Open Terminal (Mac) of PowerShell (Windows) en typ, met jouw gebruikersnaam in plaats van <b>jan</b>:</p>
+        <p data-l="en">Open Terminal (Mac) or PowerShell (Windows) and type, with your username instead of <b>jan</b>:</p>
+        <div class="cmds"><div class="cmd"><code>ssh jan@zontijd.local</code></div></div>
+        <p class="tip" data-l="nl">Typ "yes" bij de vraag over de vingerafdruk, en dan je wachtwoord (je ziet geen tekens; dat hoort zo).</p>
+        <p class="tip" data-l="en">Type "yes" when asked about the fingerprint, then your password (no characters appear; that's normal).</p></div></li>
+      <li><div><h3 data-l="nl">Typ deze regels, één voor één</h3><h3 data-l="en">Type these lines one at a time</h3>
+        <div class="cmds">
+          <div class="cmd"><code>sudo apt update</code></div>
+          <div class="cmd"><code>sudo apt install -y git python3</code></div>
+          <div class="cmd"><code>git clone https://github.com/sunil-babu/zontijd</code></div>
+          <div class="cmd"><code>sh zontijd/start.sh</code></div>
+        </div></div></li>
+      <li><div><h3 data-l="nl">Beantwoord de vier vragen</h3><h3 data-l="en">Answer the four questions</h3>
+        <p data-l="nl">Plak je persoonlijke link, kies je lezer, typ je woonplaats en zonnepanelen, en je contract. Het script vraagt één keer je Pi-wachtwoord om de dienst <b>zontijd</b> aan te maken, die bij elke start meekomt.</p>
+        <p data-l="en">Paste your personal link, pick your reader, type your town and solar panels, and your contract. The script asks your Pi password once to create the <b>zontijd</b> service, which starts on every boot.</p></div></li>
+      <li><div><h3 data-l="nl">Klaar: je mag uitloggen</h3><h3 data-l="en">Done: you can log out</h3>
+        <p data-l="nl">Typ <code>exit</code>. De Pi mag ergens bij de router liggen. Test één keer met de stekker eruit en erin: na ~2 minuten draait ZonTijd weer.</p>
+        <p data-l="en">Type <code>exit</code>. The Pi can sit anywhere near the router. Test once by unplugging and plugging it back in: after ~2 minutes ZonTijd runs again.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Is alles goed? De controle</h2><h2 class="sec" data-l="en">Is everything fine? The check</h2>
+  <p class="muted" data-l="nl" style="max-width:62ch">Eén regel test elk onderdeel en zegt bij een probleem wat je moet doen. Op de telefoon in Termux, op de Pi na het inloggen:</p>
+  <p class="muted" data-l="en" style="max-width:62ch">One line tests every part and says what to do if something is wrong. On the phone in Termux, on the Pi after logging in:</p>
+  <div class="cmds"><div class="cmd"><code>sh zontijd/check.sh</code></div></div>
+  <p class="tip" data-l="nl">✅ = goed, ⚠️ = let op, ❌ = probleem met de oplossing erachter, ➖ = niet ingesteld (mag).</p>
+  <p class="tip" data-l="en">✅ = fine, ⚠️ = heads-up, ❌ = problem, with the fix after it, ➖ = not set up (that's fine).</p>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Laadpaal koppelen (optioneel)</h2><h2 class="sec" data-l="en">Connect your charger (optional)</h2>
+  <div class="grid2">
+    <div><h3 style="font-size:18px;margin-bottom:6px">Zaptec</h3>
+      <p class="muted" data-l="nl">Met je Zaptec-login (die blijft op je apparaat):</p><p class="muted" data-l="en">With your Zaptec login (it stays on your device):</p>
+      <div class="cmds"><div class="cmd"><code>sh zontijd/setup_zaptec.sh</code></div></div></div>
+    <div><h3 style="font-size:18px;margin-bottom:6px" data-l="nl">Alfen, Wallbox, Peblar, ABB en andere OCPP-laders</h3><h3 style="font-size:18px;margin-bottom:6px" data-l="en">Alfen, Wallbox, Peblar, ABB and other OCPP chargers</h3>
+      <p class="muted" data-l="nl">Het script toont een adres (ws://…:9000/) dat je in de app of het webscherm van je lader invult als "OCPP-server" of "backoffice". Daarna wacht het tot de lader verbindt.</p>
+      <p class="muted" data-l="en">The script shows an address (ws://…:9000/) to enter in your charger's app or web page as "OCPP server" or "back office". It then waits for the charger to connect.</p>
+      <div class="cmds"><div class="cmd"><code>sh zontijd/setup_ocpp.sh</code></div></div></div>
+  </div>
+</section>
+
+<section class="band trouble" id="hulp">
+  <h2 class="sec" data-l="nl">Lukt het niet? Oplossingen</h2><h2 class="sec" data-l="en">Not working? Fixes</h2>
+  <div data-l="nl">
+    <h3>Voor telefoon en Pi</h3>
+    <details><summary>De lezer wordt niet gevonden</summary><ol>
+      <li>Brandt het lampje van de lezer? Zit hij goed in de P1-poort?</li>
+      <li>Zitten lezer en telefoon/Pi op hetzelfde wifi-netwerk? Niet het gastnetwerk, en bij een mesh-systeem hetzelfde netwerk.</li>
+      <li>HomeWizard: staat <b>Lokale API</b> aan in de HomeWizard Energy-app?</li>
+      <li>SlimmeLezer+/ESPHome: opent <code>http://&lt;adres van de lezer&gt;</code> in je browser een pagina met waarden? Zo niet, zet <code>web_server:</code> aan in de ESPHome-instellingen.</li>
+      <li>Zoek opnieuw: <code>python3 zontijd/find_reader.py</code> (telefoon: <code>python zontijd/find_reader.py</code>). Zie je het adres in je router-app, typ het dan zelf in bij <code>sh zontijd/start.sh</code>.</li>
+    </ol></details>
+    <details><summary>Ik krijg geen meldingen</summary><ol>
+      <li>Open de ntfy-app op je eigen telefoon: ben je geabonneerd op precies het onderwerp van <a href="../mijn/">Mijn Plus</a> (hoofdletters tellen)?</li>
+      <li>Druk op Mijn Plus op <b>Stuur testbericht</b>. Komt dat wel aan, dan werkt ntfy en ligt het aan het apparaat thuis: draai de controle.</li>
+      <li>Android: zet ook de ntfy-app op batterij <b>Onbeperkt</b>, en in ntfy bij het onderwerp "Directe bezorging" aan.</li>
+      <li>iPhone: sta meldingen toe voor ntfy in Instellingen › Meldingen.</li>
+    </ol></details>
+    <details><summary>Mijn link wordt niet geaccepteerd</summary><ol>
+      <li>Kopieer de hele link van <a href="../mijn/">Mijn Plus</a>, inclusief alles na het #-teken.</li>
+      <li>Plus Live nodig: met gewoon Plus werkt het apparaat thuis niet. Overstappen kan via Mijn Plus › Betaling en facturen.</li>
+      <li>Oude link? Vraag op Mijn Plus een nieuwe aan; oude links stoppen na een paar nieuwe.</li>
+      <li>Status bekijken: <code>python3 zontijd/licence.py</code> (telefoon: <code>python zontijd/licence.py</code>).</li>
+    </ol></details>
+    <details><summary>De laadpaal verbindt niet</summary><ol>
+      <li>Zaptec: klopt je e-mail en wachtwoord? Draai <code>sh zontijd/setup_zaptec.sh</code> opnieuw.</li>
+      <li>OCPP: zitten lader en telefoon/Pi op hetzelfde netwerk? Klopt het adres tot en met <code>:9000/</code>? Kies "OCPP 1.6 JSON", zonder TLS/beveiliging.</li>
+      <li>Is je lader al aan een andere backoffice gekoppeld (bijvoorbeeld van je werkgever)? Dan kan er maar één tegelijk.</li>
+      <li>Terug naar geen lader: <code>sh zontijd/setup_ocpp.sh none</code>.</li>
+    </ol></details>
+    <details><summary>Het logboek lezen</summary><p>De laatste 30 regels:</p>
+      <div class="cmds"><div class="cmd"><code>tail -n 30 ~/zontijd-live.log</code></div></div>
+      <p>Staat er "Traceback" of steeds "failed"? Stuur een schermafbeelding naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p></details>
+    <details><summary>Bijwerken en herstarten</summary><p>ZonTijd werkt zichzelf elke nacht om 04:00 bij. Meteen bijwerken:</p>
+      <div class="cmds"><div class="cmd"><code>cd ~/zontijd</code></div><div class="cmd"><code>git pull</code></div><div class="cmd"><code>sh restart.sh</code></div></div>
+      <p>Een antwoord wijzigen (nieuwe link, ander adres van de lezer)? Draai <code>sh ~/zontijd/start.sh</code> opnieuw; Enter houdt het oude antwoord.</p></details>
+    <h3>Alleen telefoon</h3>
+    <details><summary>Android stopt Termux steeds</summary><ol>
+      <li>Batterij op <b>Onbeperkt</b> voor Termux en Termux:Boot (zie stap 4), en bij Samsung in "Apps die nooit in slaapstand gaan".</li>
+      <li>Haal Termux niet weg uit "recente apps" met vegen.</li>
+      <li>Staat in de meldingen "wake lock held"? Zo niet: trek de Termux-melding open en tik <b>Acquire wakelock</b>.</li>
+      <li>Kijk op <a href="https://dontkillmyapp.com">dontkillmyapp.com</a> voor jouw merk.</li>
+    </ol></details>
+    <details><summary>Na een herstart start ZonTijd niet</summary><p>Open Termux:Boot één keer (stap 3) en zet het op batterij Onbeperkt. Starten met de hand: <code>sh zontijd/restart.sh</code>.</p></details>
+    <details><summary>"Repository under maintenance" of fouten bij pkg</summary><p>Je hebt waarschijnlijk Termux uit de Play Store. Verwijder het en installeer Termux via F-Droid. Of kies een andere server: <code>termux-change-repo</code>.</p></details>
+    <h3>Alleen Raspberry Pi</h3>
+    <details><summary>zontijd.local wordt niet gevonden</summary><p>Zoek in je router-app het adres van "zontijd" (bijv. 192.168.1.50) en gebruik dat: <code>ssh jan@192.168.1.50</code>. Wacht bij de eerste start gerust 5 minuten.</p></details>
+    <details><summary>De dienst bekijken of herstarten</summary>
+      <div class="cmds"><div class="cmd"><code>systemctl status zontijd</code></div><div class="cmd"><code>sudo systemctl restart zontijd</code></div></div></details>
+    <details><summary>Wachtwoord vergeten of SD-kaart kapot</summary><p>Zet Raspberry Pi OS opnieuw op de kaart (stap 1) en volg de stappen opnieuw. Je persoonlijke link werkt nog gewoon.</p></details>
+  </div>
+  <div data-l="en">
+    <h3>Phone and Pi</h3>
+    <details><summary>The reader isn't found</summary><ol>
+      <li>Is the reader's light on? Is it firmly in the P1 port?</li>
+      <li>Are the reader and the phone/Pi on the same Wi-Fi network? Not the guest network; with mesh Wi-Fi, the same network.</li>
+      <li>HomeWizard: is <b>Local API</b> on in the HomeWizard Energy app?</li>
+      <li>SlimmeLezer+/ESPHome: does <code>http://&lt;reader address&gt;</code> open a page with values in your browser? If not, switch on <code>web_server:</code> in the ESPHome config.</li>
+      <li>Search again: <code>python3 zontijd/find_reader.py</code> (phone: <code>python zontijd/find_reader.py</code>). If you see the address in your router's app, type it yourself in <code>sh zontijd/start.sh</code>.</li>
+    </ol></details>
+    <details><summary>I get no notifications</summary><ol>
+      <li>Open the ntfy app on your own phone: are you subscribed to exactly the topic on <a href="../mijn/">My Plus</a> (capitals count)?</li>
+      <li>Press <b>Send test message</b> on My Plus. If that arrives, ntfy works and the home device is the problem: run the check.</li>
+      <li>Android: put the ntfy app on battery <b>Unrestricted</b> too, and switch on "Instant delivery" for the topic in ntfy.</li>
+      <li>iPhone: allow notifications for ntfy in Settings › Notifications.</li>
+    </ol></details>
+    <details><summary>My link isn't accepted</summary><ol>
+      <li>Copy the whole link from <a href="../mijn/">My Plus</a>, including everything after the # sign.</li>
+      <li>You need Plus Live: with plain Plus the home device doesn't run. Switch via My Plus › Payment and invoices.</li>
+      <li>Old link? Ask for a new one on My Plus; old links stop after a few new ones.</li>
+      <li>See the status: <code>python3 zontijd/licence.py</code> (phone: <code>python zontijd/licence.py</code>).</li>
+    </ol></details>
+    <details><summary>The charger doesn't connect</summary><ol>
+      <li>Zaptec: are your email and password right? Run <code>sh zontijd/setup_zaptec.sh</code> again.</li>
+      <li>OCPP: are the charger and phone/Pi on the same network? Is the address right up to <code>:9000/</code>? Choose "OCPP 1.6 JSON", without TLS/security.</li>
+      <li>Is your charger already linked to another back office (for example your employer's)? Only one can be connected at a time.</li>
+      <li>Back to no charger: <code>sh zontijd/setup_ocpp.sh none</code>.</li>
+    </ol></details>
+    <details><summary>Read the log</summary><p>The last 30 lines:</p>
+      <div class="cmds"><div class="cmd"><code>tail -n 30 ~/zontijd-live.log</code></div></div>
+      <p>See "Traceback" or "failed" again and again? Send a screenshot to <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>.</p></details>
+    <details><summary>Update and restart</summary><p>ZonTijd updates itself every night at 04:00. To update now:</p>
+      <div class="cmds"><div class="cmd"><code>cd ~/zontijd</code></div><div class="cmd"><code>git pull</code></div><div class="cmd"><code>sh restart.sh</code></div></div>
+      <p>Change an answer (new link, new reader address)? Run <code>sh ~/zontijd/start.sh</code> again; Enter keeps the old answer.</p></details>
+    <h3>Phone only</h3>
+    <details><summary>Android keeps stopping Termux</summary><ol>
+      <li>Battery <b>Unrestricted</b> for Termux and Termux:Boot (see step 4), and on Samsung in "Never sleeping apps".</li>
+      <li>Don't swipe Termux away from "recent apps".</li>
+      <li>Does the notification say "wake lock held"? If not, pull down the Termux notification and tap <b>Acquire wakelock</b>.</li>
+      <li>See <a href="https://dontkillmyapp.com">dontkillmyapp.com</a> for your brand.</li>
+    </ol></details>
+    <details><summary>ZonTijd doesn't start after a restart</summary><p>Open Termux:Boot once (step 3) and set it to battery Unrestricted. Start by hand: <code>sh zontijd/restart.sh</code>.</p></details>
+    <details><summary>"Repository under maintenance" or pkg errors</summary><p>You probably have Termux from the Play Store. Remove it and install Termux from F-Droid. Or pick another server: <code>termux-change-repo</code>.</p></details>
+    <h3>Raspberry Pi only</h3>
+    <details><summary>zontijd.local isn't found</summary><p>Find the address of "zontijd" in your router's app (e.g. 192.168.1.50) and use that: <code>ssh jan@192.168.1.50</code>. On the first start, give it 5 minutes.</p></details>
+    <details><summary>See or restart the service</summary>
+      <div class="cmds"><div class="cmd"><code>systemctl status zontijd</code></div><div class="cmd"><code>sudo systemctl restart zontijd</code></div></div></details>
+    <details><summary>Forgot the password, or the SD card broke</summary><p>Put Raspberry Pi OS on the card again (step 1) and follow the steps again. Your personal link still works.</p></details>
+  </div>
+</section>
+</main>
+<footer class="foot"></footer>
+<script src="../../assets/zt.js?v=20261209e"></script>
+<script>
+(function(){
+  "use strict";
+  // One copy button per command line (people copy these from a phone).
+  document.querySelectorAll(".cmd").forEach(function(row){
+    var b = document.createElement("button"); b.type = "button";
+    b.innerHTML = ZT.T("Kopieer", "Copy");
+    b.addEventListener("click", function(){
+      var text = row.querySelector("code").textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function(){
+        b.textContent = ZT.T("Gekopieerd", "Copied"); b.classList.add("done");
+        setTimeout(function(){ b.textContent = ZT.T("Kopieer", "Copy"); b.classList.remove("done"); }, 1800);
+      }).catch(function(){ var r = document.createRange(); r.selectNodeContents(row.querySelector("code")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+    });
+    row.appendChild(b);
+  });
+  ZT.onLang(function(){ document.querySelectorAll(".cmd button").forEach(function(b){ if (!b.classList.contains("done")) b.textContent = ZT.T("Kopieer", "Copy"); }); });
+  function pick(dev){
+    document.querySelectorAll("[data-pick]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.pick === dev)); });
+    document.querySelectorAll("[data-dev]").forEach(function(d){ d.hidden = d.dataset.dev !== dev; });
+  }
+  document.querySelectorAll("[data-pick]").forEach(function(b){ b.addEventListener("click", function(){ pick(b.dataset.pick); history.replaceState(null, "", "#" + b.dataset.pick); }); });
+  if (location.hash === "#pi") pick("pi");
+})();
+</script>
+</body>
+</html>

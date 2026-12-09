@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -52,11 +53,65 @@ def check_running() -> tuple[str, str]:
                 continue
             if os.path.basename(argv[0]).startswith(b"python") and any(a.endswith(b"live_surplus.py") for a in argv):
                 pids.append(pid)
+    fix = restart_hint()
     if not pids:
-        return FAIL, "Live script is not running. Fix: sh ~/zontijd/setup_termux.sh <P1-IP> <topic>"
+        return FAIL, f"Live script is not running. Fix: {fix}"
     if len(pids) > 1:
-        return WARN, f"Live script runs {len(pids)} times (expect 1). Re-run setup_termux.sh to tidy up"
+        return WARN, f"Live script runs {len(pids)} times (expect 1). Fix: {fix}"
     return OK, "Live script is running"
+
+
+def is_termux() -> bool:
+    return "com.termux" in os.environ.get("PREFIX", "") or os.path.isdir("/data/data/com.termux")
+
+
+def plus_live() -> bool:
+    """Installed with start.sh for a Plus Live subscription (not Sunil's or a friend's own setup)."""
+    return bool(os.environ.get("PLUS_LINK"))
+
+
+def restart_hint() -> str:
+    if not is_termux():
+        return "sudo systemctl restart zontijd"
+    return "sh ~/zontijd/start.sh" if plus_live() else "sh ~/zontijd/setup_termux.sh <P1-IP> <topic>"
+
+
+def load_env_file(path: str = os.path.expanduser("~/.zontijd-env")) -> None:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                k, _, v = line.strip().partition("=")
+                if k and v and not k.startswith("#") and not os.environ.get(k):
+                    os.environ[k] = v.strip()
+    except OSError:
+        pass
+
+
+def check_autostart() -> tuple[str, str]:
+    if is_termux():
+        if not os.path.exists(BOOT):
+            return FAIL, f"No auto-start script. Fix: {restart_hint()}"
+        return OK, "Auto-start script present (needs the Termux:Boot app, opened once)"
+    if not shutil.which("systemctl"):
+        return SKIP, "Auto-start: no systemd on this machine"
+    on = subprocess.run(["systemctl", "is-enabled", "zontijd"], capture_output=True, text=True).stdout.strip()
+    active = subprocess.run(["systemctl", "is-active", "zontijd"], capture_output=True, text=True).stdout.strip()
+    if on != "enabled":
+        return FAIL, "Service 'zontijd' doesn't start at boot. Fix: sh ~/zontijd/start.sh"
+    return (OK if active == "active" else FAIL), f"Service 'zontijd' {active}" + ("" if active == "active" else
+                                                                                ". Fix: sudo systemctl restart zontijd")
+
+
+def check_plus_live() -> tuple[str, str]:
+    if not plus_live():
+        return SKIP, "Plus Live: no personal link (own or friends' setup, nothing to check)"
+    import licence
+    r = licence.check(force=True)
+    if r["state"] == "active":
+        return OK, "Plus Live subscription active"
+    if r["state"] == "offline":
+        return WARN, f"Can't reach the Plus service ({str(r.get('error'))[:80]}); keeps running 7 days on the last answer"
+    return FAIL, "Plus Live not active (ended, Plus without Live, or old link). Fix: zontijd.nl/plus/mijn/ then sh ~/zontijd/start.sh"
 
 
 def check_log(path: str = LOG) -> tuple[str, str]:
@@ -77,9 +132,13 @@ def check_log(path: str = LOG) -> tuple[str, str]:
 def check_p1() -> tuple[str, str]:
     host = os.environ.get("P1_HOST", "")
     if not host:
-        return FAIL, "P1_HOST not set in the boot script"
+        return FAIL, f"P1_HOST not set. Fix: {restart_hint()}"
     import live_surplus
-    w = float(live_surplus.read_meter(host)["active_power_w"])
+    try:
+        w = float(live_surplus.read_meter(host)["active_power_w"])
+    except Exception as exc:
+        return FAIL, (f"P1 reader at {host} not answering ({str(exc)[:60]}). Fix: is it powered and on Wi-Fi? "
+                      "Find it: python find_reader.py (new address? run start.sh again)")
     word = "exporting" if w < 0 else "using"
     return OK, f"P1 meter at {host}: {word} {abs(w):.0f} W"
 
@@ -274,6 +333,8 @@ def repo_slug() -> str:
 
 
 def check_github() -> tuple[str, str]:
+    if plus_live():
+        return SKIP, "Daily plan: sent by this device at 14:00 (Plus Live)"
     url = f"https://api.github.com/repos/{repo_slug()}/actions/workflows/daily.yml/runs?per_page=5"
     req = urllib.request.Request(url, headers={"User-Agent": "zontijd-check", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=20) as r:
@@ -301,12 +362,12 @@ def check_code() -> tuple[str, str]:
     except Exception as exc:
         return WARN, f"Couldn't compare with GitHub: {exc}"
     if behind and behind != "0":
-        return WARN, f"Phone code is {behind} update(s) behind. Fix: run the update line"
-    return OK, "Phone code is up to date"
+        return WARN, f"Code is {behind} update(s) behind (updates itself at 04:00). Now: cd ~/zontijd; git pull; then {restart_hint()}"
+    return OK, "Code is up to date"
 
 
 CHECKS = [
-    ("live", check_running), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
+    ("plus", check_plus_live), ("live", check_running), ("autostart", check_autostart), ("log", check_log), ("p1", check_p1), ("enphase", check_enphase),
     ("zaptec", check_zaptec), ("ocpp", check_ocpp), ("smart", check_smart), ("homeconnect", check_homeconnect),
     ("gas", check_gas), ("boiler", check_boiler), ("floor", check_floor), ("prices", check_prices), ("ntfy", check_ntfy),
     ("dashboard", check_dashboard), ("cloud", check_cloud), ("pages", check_live), ("github", check_github), ("code", check_code),
@@ -323,6 +384,7 @@ def run_one(fn) -> tuple[str, str]:
 
 def main() -> int:
     load_boot_env()
+    load_env_file()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     print("ZonTijd check (read-only) ...")
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -333,7 +395,8 @@ def main() -> int:
     warns = sum(m == WARN for m, _ in results)
     print()
     print("All good 👍" if not fails and not warns else
-          f"{fails} problem(s), {warns} warning(s). Send this screen to Claude if unsure.")
+          f"{fails} problem(s), {warns} warning(s). " + ("Stuck? Send a screenshot of this to zontijdrapport@gmail.com."
+                                                         if plus_live() else "Send this screen to Claude if unsure."))
     return 1 if fails else 0
 
 

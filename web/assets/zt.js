@@ -38,6 +38,7 @@
     euro: '<path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/>',
     bolt: '<path d="M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z"/>',
     plug: '<path d="M9 2.5v5M15 2.5v5M6 7.5h12v4a6 6 0 0 1-12 0zM12 17.5v4"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
     wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'
   };
@@ -84,8 +85,8 @@
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres.",
-        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider.") +
+        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht en je ntfy-onderwerp) tot je stopt.",
+        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. With Plus we keep only what you send (a year summary and your ntfy topic) until you stop.") +
       ' <a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a> · " +
       '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a><br>" + L(
         "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",

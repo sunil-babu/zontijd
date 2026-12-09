@@ -225,6 +225,15 @@ def main() -> int:
         print("Set P1_HOST and NTFY_TOPIC first (see the top of this file).", file=sys.stderr)
         return 1
     server = env("NTFY_SERVER", "https://ntfy.sh")
+    # Plus Live installs (PLUS_LINK set by start.sh): only run while the subscription is active.
+    import licence
+    lic = licence.check()
+    if lic["say"]:
+        send_ntfy(topic, "ZonTijd Plus Live", lic["say"], server)
+    if not lic["on"]:
+        print("Plus Live is not active; checking again in 6 hours (python licence.py shows why).", flush=True)
+        time.sleep(6 * 3600)
+        return 0
     poll = float(env("POLL_SECONDS", "30"))
     window = max(1, int(float(env("AVERAGE_MINUTES", "5")) * 60 / poll))
     watcher = SurplusWatcher(float(env("SMALL_W", "1000")), float(env("BIG_W", "3000")),
@@ -391,6 +400,12 @@ def main() -> int:
         """Heartbeat, plan/answer sync and the evening question. Never lets an error stop the watcher."""
         nonlocal last_hb, last_sys_poll
         now_m = time.monotonic()
+        if os.environ.get("PLUS_LINK"):
+            lic = licence.check()                 # cached; asks the Plus service once a day
+            if lic["say"]:
+                send_ntfy(topic, "ZonTijd Plus Live", lic["say"], server)
+            if not lic["on"]:
+                raise SystemExit(0)               # the start loop runs us again; we then wait 6 hours
         if now_m - last_hb >= 1800:
             last_hb = now_m
             z.post_sys("hb ok" if now_m - last_ok < p1_down_s else "hb p1-error")

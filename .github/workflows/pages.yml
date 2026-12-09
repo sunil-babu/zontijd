@@ -57,7 +57,7 @@ jobs:
       # holds the subsidy table and costs from loonhet.py and the battery list from battery.py.
       - name: Starter guide, questionnaire and home check
         run: |
-          cp -r web/assets web/start web/setup web/plus web/rapport web/privacy web/voorwaarden site/
+          cp -r web/assets web/start web/setup web/alles web/plus web/rapport web/privacy web/voorwaarden site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
           mkdir -p site/check
           python web/check_data.py site/check/data.json
@@ -71,6 +71,11 @@ jobs:
         run: |
           python web/rapport_prices.py site/rapport/prices.json
           python web/rapport_pay.py site/rapport/pay.json
+      # Plus sign-up: where the Plus Worker lives (none set = Plus stays "planned", no buy buttons).
+      - name: Plus settings
+        env:
+          PLUS_API: ${{ vars.PLUS_API }}
+        run: python -c "import json,os,sys; u=os.environ.get('PLUS_API','').strip(); json.dump({'api': u if u.startswith('https://') else ''}, open('site/plus/config.json','w'))"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

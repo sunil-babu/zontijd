@@ -1,0 +1,33 @@
+name: ZonTijd Plus
+
+# Daily Plus alerts for website subscribers (plus_cloud.py). Does nothing until PLUS_API (variable)
+# and PLUS_JOB_TOKEN (secret) are set by the one-time setup (sh setup_plus.sh). The log shows
+# counts only, never a subscriber's topic or data.
+on:
+  schedule:
+    - cron: "5 9 * * *"     # 10:05 Dutch winter time
+    - cron: "35 12 * * *"   # back-up: GitHub sometimes skips a scheduled run; a second run sends nothing twice
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plus
+  cancel-in-progress: false
+
+jobs:
+  plus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Plus alerts for every subscriber
+        run: python plus_cloud.py
+        env:
+          PLUS_API: ${{ vars.PLUS_API }}
+          PLUS_JOB_TOKEN: ${{ secrets.PLUS_JOB_TOKEN }}
+          NTFY_TOKEN: ${{ secrets.PLUS_NTFY_TOKEN }}
