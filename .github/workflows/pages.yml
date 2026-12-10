@@ -76,7 +76,8 @@ jobs:
       - name: Plus settings
         env:
           PLUS_API: ${{ vars.PLUS_API }}
-        run: python -c "import json,os,sys; u=os.environ.get('PLUS_API','').strip(); json.dump({'api': u if u.startswith('https://') else ''}, open('site/plus/config.json','w'))"
+        run: |
+          python -c "import json,os; u=os.environ.get('PLUS_API','').strip(); json.dump({'api': u if u.startswith('https://') else ''}, open('site/plus/config.json','w'))"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

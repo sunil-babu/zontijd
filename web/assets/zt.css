@@ -49,13 +49,13 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 
 /* ---------- top bar */
 .nav{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-.nav .wrap{display:flex;align-items:center;gap:16px;min-height:72px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);min-width:0}
+.nav .wrap{display:flex;align-items:center;gap:16px;min-height:72px;max-width:max(var(--wrap),1440px)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);min-width:0;flex:0 1 auto;overflow:hidden}
 .logo{width:42px;height:42px;border-radius:50%;background:var(--amber-soft);display:grid;place-items:center;flex:none;color:var(--ink)}
 .logo .ico{width:24px;height:24px;stroke-width:1.9}
-.brand b{font-size:22px;font-weight:700;letter-spacing:-.02em}
-.brand small{font-size:13.5px;color:var(--ink2);border-left:1px solid var(--line);padding-left:12px;white-space:nowrap}
-.links{display:flex;align-items:center;gap:4px;margin-left:auto}
+.brand b{font-size:22px;font-weight:700;letter-spacing:-.02em;flex:none}
+.brand small{font-size:13.5px;color:var(--ink2);border-left:1px solid var(--line);padding-left:12px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.links{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
 .links a{text-decoration:none;font-size:15.5px;font-weight:500;padding:9px 16px;border-radius:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s}
 .links a:hover{background:var(--sunken)}
 .links a[aria-current=page]{background:var(--chip)}
@@ -65,7 +65,7 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex:none}
 .lang button{font:600 12.5px var(--font);border:0;background:transparent;color:var(--ink2);padding:5px 10px;border-radius:999px;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink)}
-@media (max-width:1340px){.brand small{display:none}}
+@media (max-width:1460px){.brand small{display:none}}
 @media (max-width:1180px){.links{gap:0}.links a{padding:8px 11px;font-size:15px}}
 @media (max-width:960px){
   .nav .wrap{flex-wrap:wrap;gap:6px 10px;min-height:0;padding-top:10px}
