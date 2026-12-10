@@ -84,14 +84,14 @@
       '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
-      '<p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
+      '<div class="legal"><p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
         "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht en je ntfy-onderwerp) tot je stopt.",
         "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. With Plus we keep only what you send (a year summary and your ntfy topic) until you stop.") +
-      ' <a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a> · " +
-      '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a><br>" + L(
+      "</p>" + '<p class="privacy">' + L(
         "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
         "All amounts are estimates, not financial advice. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
-      "</p></div>";
+      "</p>" + '<p class="legal-links"><a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a>" +
+      '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a></p></div></div>";
   }
 
   function feedbackDialog() {
