@@ -5,8 +5,9 @@
    Steps:  parse(text)            CSV export (P1 reader, Home Assistant, supplier) -> hourly kWh
            buildYear(hours, ...)  one year of days; months without data filled with a typical
                                   month fitted to the months that do have data
-           report(year, D, opts)  cheapest of ~25 contracts, battery yes/no and size, 3 habits,
-                                  what the end of net metering costs, total found (EUR/year)
+           report(year, D, opts)  cheapest of ~25 contracts, gas contract, battery yes/no and size,
+                                  hybrid / all-electric heat pump, 3 habits, what the end of net
+                                  metering costs, total found (EUR/year)
    Prices: real Dutch day-ahead prices per hour where prices.json has them, else typical prices.
    The contract and battery maths are calc.js (the /check/ page), same tables as the phone. */
 (function (root) {
@@ -270,6 +271,35 @@
     };
   }
 
+  // ------------------------------------------------------------ a year from the yearly bill (no file)
+
+  /* No meter file: three numbers from the yearly bill (kWh bought, kWh sent back, gas) and whether
+     there is solar and an electric car. Builds four typical days a month fitted to those totals, the
+     same way buildYear fills a month without data. Good for a first idea; a year of hourly data is
+     what makes the report exact. b: {imp, exp, solar (bool), ev (bool)}. */
+  function billYear(b, D) {
+    const imp = +b.imp || 0, exp = b.solar ? +b.exp || 0 : 0;
+    if (!(imp >= 300) || imp > 100000 || exp < 0 || exp > 100000) throw new ReportError("bill");
+    if (b.solar && !(exp > 0)) throw new ReportError("billexp");
+    const typ = typicalPrices(D);
+    // A car: about a third of what you buy (at most 3,000 kWh), charged in the evening on 2 of 4 days.
+    const evKwh = b.ev ? Math.min(3000, imp * 0.35) : 0;
+    const [useDay, sol] = C.fitYear(imp - evKwh, exp, exp * 1.6);
+    const days = [];
+    for (let m = 1; m <= 12; m++) {
+      const u = C.typicalMonth(m, useDay, sol);
+      for (let k = 0; k < 4; k++) {
+        const car = evKwh > 0 && k % 2 === 0 ? (evKwh / 365) * 2 / 3 : 0;
+        days.push({ m, real: false, bill: true, w: C.MONTH_DAYS[m - 1] / 4,
+          h: u.slice(k * 24, k * 24 + 24).map((v, h) => [v[0] + (h >= 18 && h < 21 ? car : 0), v[1], typ[m][h]]) });
+      }
+    }
+    const yImp = sum(days.map((d) => d.w * sum(d.h.map((x) => x[0]))));
+    const yExp = sum(days.map((d) => d.w * sum(d.h.map((x) => x[1]))));
+    return { days, info: { bill: true, first: null, last: null, realDays: 0, realMonths: [], missing: [],
+      imp: yImp, exp: yExp, realPriceShare: 0, ev: !!b.ev, solar: !!b.solar } };
+  }
+
   // ------------------------------------------------------------ the report
 
   function flat(days) {
@@ -395,7 +425,7 @@
     if (base > 0.12) out.push({ key: "base", value: base / 4 * 8760 * avgBuy, watts: Math.round(base * 1000) });
     // 4. A car (or other big load): hours drawing more than 3 kWh, moved to the cheapest night hours.
     let evHours = 0, evKwh = 0, evVal = 0;
-    year.days.filter((d) => d.real).forEach((d) => {
+    year.days.filter((d) => d.real || d.bill).forEach((d) => {
       const night = Math.min(...d.h.slice(0, 7).map((x) => buy(x, dyn)));
       d.h.forEach((x, i) => {
         if (x[0] < 3 || i < 7) return;
@@ -409,7 +439,47 @@
     return out.filter((x) => x.value >= 5).sort((a, b) => b.value - a.value).slice(0, 3);
   }
 
-  /* opts: {current: offer key | "unknown" | own rates (see ownOffer), gasM3}. Money in EUR incl. VAT a year. */
+  /* Gas on its own: your gas price now against every supplier's gas price (incl. their fixed gas fee).
+     extra = what taking gas from the cheapest gas supplier adds on top of the best power+gas contract
+     (in the Netherlands power and gas may come from different suppliers). */
+  function gasCheck(gasM3, nowPrice, best, D) {
+    if (!(gasM3 > 0)) return null;
+    const fee = (o) => 12 * (o.fee_g != null ? o.fee_g : D.switch.fee_guess);
+    const rows = D.offers.map((o) => { const price = C.offerGas(o, D); return { offer: o, price, cost: gasM3 * price + fee(o) }; })
+      .sort((a, b) => a.cost - b.cost);
+    const cheap = rows[0];
+    const fixed = rows.find((x) => x.offer.kind !== "dynamic" && x.offer.kind !== "variable");
+    const inBest = rows.find((x) => x.offer.key === best.offer.key);
+    return { m3: gasM3, nowPrice, nowCost: gasM3 * nowPrice + 12 * D.switch.fee_guess, cheap, fixed, rows,
+      gain: Math.max(0, gasM3 * (nowPrice - cheap.price)),
+      extra: inBest ? Math.max(0, inBest.cost - cheap.cost) : 0 };
+  }
+
+  /* Average price of a kWh bought in the heating months (October to March) on offer o: a heat pump
+     mostly runs then, and without net metering every kWh it uses is bought at that price. */
+  function winterPrice(year, D, o) {
+    let p = 0, w = 0;
+    year.days.forEach((d) => {
+      if (d.m > 3 && d.m < 10) return;
+      d.h.forEach((x, h) => { p += d.w * C.offerBuy(o, x[2], D); w += d.w; });
+    });
+    return w ? p / w : 0.3;
+  }
+
+  /* Hybrid and all-electric heat pump on your gas use, with the gas and power prices of the best
+     contract for you (a heat pump only pays off against gas you'd pay a fair price for).
+     heat: what heats the house now ("gas" | "hybrid" | "allelectric"). Uses the /check/ maths. */
+  function heatPumps(year, D, gasM3, best, heat) {
+    if (!(gasM3 > 0) || !D.costs || !D.costs.hybrid || heat === "allelectric") return [];
+    const elecPrice = winterPrice(year, D, best.offer);
+    const gasPrice = C.offerGas(best.offer, D);
+    return C.heating({ gasM3, gasPrice, elecPrice, heatPump: heat === "hybrid" ? "hybrid" : "none" }, D, 2027)
+      .map((r) => Object.assign(r, { verdict: C.verdict(r), elecPrice, gasPrice,
+        yearly: r.saving - r.net / r.life }));
+  }
+
+  /* opts: {current: offer key | "unknown" | own rates (see ownOffer), gasM3, gasPrice (your gas price now,
+     optional), heat ("gas" | "hybrid" | "allelectric")}. Money in EUR incl. VAT a year. */
   function report(year, D, opts) {
     opts = opts || {};
     const hours = flat(year.days);
@@ -417,6 +487,14 @@
     const rows = D.offers.map((o) => C.offerCost(o, hours, gasM3, D)).sort((a, b) => a.total - b.total);
     const cur = currentOffer(opts, D, rows);
     const current = currentCost(cur, hours, gasM3, D);
+    // Your own gas price now (if given) beats a guess: own rates without gas, a table offer, or "don't know".
+    if (gasM3 > 0 && opts.gasPrice > 0 && !(cur.own && !cur.gasGuessed)) {
+      current.gas = gasM3 * opts.gasPrice;
+      current.total = current.elec + current.gas + current.fees;
+      current.firstYear = current.total;
+      if (cur.own) cur.gasGuessed = false;
+    }
+    const gasNow = gasM3 > 0 ? current.gas / gasM3 : 0;
     const best = rows[0];
     const bestFixed = rows.find((r) => r.offer.kind !== "dynamic");
     const bestDyn = rows.find((r) => r.offer.kind === "dynamic");
@@ -450,10 +528,17 @@
     const switchGain = Math.max(0, current.total - best.total);
     const batteryGain = bat.verdict !== "no" ? Math.max(0, bat.best.yearly) : 0;
     const habitsGain = sum(hab.map((x) => x.value));
-    const total = switchGain + batteryGain + habitsGain;
+    const gas = gasCheck(gasM3, gasNow, best, D);
+    const gasGain = gas && gas.extra >= 10 ? gas.extra : 0;
+    const heat = heatPumps(year, D, gasM3, best, opts.heat);
+    const goodHeat = heat.filter((x) => x.verdict !== "no" && x.yearly > 0);
+    const heatBest = goodHeat.length ? goodHeat.reduce((a, b) => (b.yearly > a.yearly ? b : a)) : null;
+    const heatGain = heatBest ? heatBest.yearly : 0;     // one heat pump, never both
+    const total = switchGain + gasGain + batteryGain + habitsGain + heatGain;
     return {
       info: year.info, rows, current, currentOffer: cur, best, bestFixed, bestDyn, lost,
       battery: bat, habits: hab, switchGain, batteryGain, habitsGain, total,
+      gas, gasGain, heat, heatBest, heatGain, heatNow: opts.heat || "gas",
       refund: total < 50, gasM3,
     };
   }
@@ -522,7 +607,7 @@
     return out;
   }
 
-  const api = { summary, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  const api = { summary, billYear, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTReport = api;
 })(this);

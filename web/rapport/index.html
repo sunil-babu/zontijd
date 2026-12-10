@@ -43,6 +43,16 @@
 .row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px;justify-content:center}
 .err{margin-top:16px}
 .read{margin-top:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px}
+.tabs button{border:0;background:none;border-radius:10px;padding:10px 8px;font:inherit;font-weight:600;font-size:15px;color:var(--ink2);cursor:pointer;line-height:1.25}
+.tabs button small{display:block;font-weight:500;font-size:12.5px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--teal-soft);color:var(--ink)}
+.bill{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:clamp(18px,2.5vw,26px)}
+.bill .checks{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:15px}
+.bill .checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.bill .checks input{width:20px;height:20px;accent-color:var(--teal)}
+.howget{margin-top:14px}
+.howget ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:1.6;font-size:15px}
 details.help{margin-top:14px;font-size:15px}
 details.help summary{cursor:pointer;font-weight:600}
 details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:1.6}
@@ -123,18 +133,19 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     <span data-mode="reserve"><span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span></span>
     <span data-mode="pay" hidden><span class="tag" data-l="nl">Nieuw · nu beschikbaar</span><span class="tag" data-l="en">New · available now</span></span>
     <h2 data-l="nl">Wat je krijgt</h2><h2 data-l="en">What you get</h2>
-    <p class="muted" data-l="nl">Upload de uur-export van je P1-meter of de app van je energieleverancier, en zie in 5 minuten:</p>
-    <p class="muted" data-l="en">Upload the hourly export from your P1 meter or your energy supplier's app, and see in 5 minutes:</p>
+    <p class="muted" data-l="nl">Begin met 3 getallen van je jaarafrekening, of upload voor precieze bedragen een jaar meterdata (P1-meter of leverancier), en zie in 5 minuten:</p>
+    <p class="muted" data-l="en">Start with 3 numbers from your yearly bill, or for exact amounts upload a year of meter data (P1 meter or supplier), and see in 5 minutes:</p>
     <ul class="list">
       <li><i data-i="trenddown"></i><span data-l="nl">wat het einde van salderen jóu in 2027 kost</span><span data-l="en">what the end of net metering costs you in 2027</span></li>
       <li><i data-i="battery"></i><span data-l="nl">of een thuisbatterij voor jou loont, en welke maat (stekker of vast)</span><span data-l="en">whether a home battery pays off for you, and which size (plug-in or installed)</span></li>
       <li><i data-i="doc"></i><span data-l="nl">welk van ~25 contracten in 2027 het goedkoopst is, incl. terugleverkosten</span><span data-l="en">which of ~25 contracts is cheapest in 2027, incl. feed-in costs</span></li>
+      <li><i data-i="flame"></i><span data-l="nl">of je gascontract goedkoper kan, en of een hybride of volledig elektrische warmtepomp loont</span><span data-l="en">whether your gas contract can be cheaper, and whether a hybrid or all-electric heat pump pays off</span></li>
       <li><i data-i="washer"></i><span data-l="nl">de 3 gewoontes die jou het meeste opleveren</span><span data-l="en">the 3 habits worth the most to you</span></li>
       <li><i data-i="shield"></i><span data-l="nl">geld terug als het minder dan €50 per jaar vindt</span><span data-l="en">money back if it finds less than €50 a year</span></li>
       <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
     </ul>
     <div class="buy">
-      <span class="pr"><span id="repPrice">€19</span><small data-l="nl">eenmalig, geen abonnement</small><small data-l="en">once, no subscription</small></span>
+      <span class="pr"><span id="repPrice">€9,99</span><small data-l="nl">eenmalig, geen abonnement</small><small data-l="en">once, no subscription</small></span>
       <button type="button" class="btn primary" id="repBtn"><span data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span></span><span data-mode="pay" hidden><span data-l="nl">Maak mijn rapport</span><span data-l="en">Make my report</span></span><i data-i="arrow"></i></button>
     </div>
     <p class="hint" data-mode="reserve"><span data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Je kunt je bestand hieronder al proberen: je ziet gratis wat het einde van salderen je kost.</span><span data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). You can already try your file below: you'll see for free what the end of net metering costs you.</span></p>
@@ -164,6 +175,22 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   <h2 class="sec" data-l="nl">Maak je rapport</h2><h2 class="sec" data-l="en">Make your report</h2>
   <div class="make">
     <div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabBill" aria-selected="true"><span data-l="nl">Snel: je jaarafrekening</span><span data-l="en">Quick: your yearly bill</span><small data-l="nl">3 getallen, geen bestand</small><small data-l="en">3 numbers, no file</small></button>
+        <button type="button" role="tab" id="tabFile" aria-selected="false"><span data-l="nl">Precies: een jaar meterdata</span><span data-l="en">Exact: a year of meter data</span><small data-l="nl">CSV-bestand, meest nauwkeurig</small><small data-l="en">CSV file, most accurate</small></button>
+      </div>
+      <form class="bill" id="billBox" novalidate>
+        <p class="muted" style="margin:0" data-l="nl">Pak je laatste jaarafrekening erbij (stroom en gas, meestal in de app of op de website van je leverancier).</p>
+        <p class="muted" style="margin:0" data-l="en">Get your last yearly bill (power and gas, usually in your supplier's app or website).</p>
+        <label class="f"><span data-l="nl">Stroom van het net per jaar (kWh)</span><span data-l="en">Power from the grid per year (kWh)</span><input class="in" id="billImp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"><small data-l="nl">Op je afrekening: "levering" of "verbruik" (normaal + dal samen).</small><small data-l="en">On your bill: "levering" or "verbruik" (normal + off-peak together).</small></label>
+        <div class="checks"><label><input type="checkbox" id="billSolar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label><label><input type="checkbox" id="billEv"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
+        <label class="f" id="billExpBox" hidden><span data-l="nl">Teruggeleverd aan het net per jaar (kWh)</span><span data-l="en">Sent back to the grid per year (kWh)</span><input class="in" id="billExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"><small data-l="nl">Op je afrekening: "teruglevering" (normaal + dal samen).</small><small data-l="en">On your bill: "teruglevering" (normal + off-peak together).</small></label>
+        <label class="f"><span data-l="nl">Gas per jaar (m³, 0 = geen gas)</span><span data-l="en">Gas per year (m³, 0 = no gas)</span><input class="in" id="billGas" type="number" inputmode="numeric" min="0" step="1" placeholder="1200"></label>
+        <button class="btn primary" id="billGo"><span data-l="nl">Bereken mijn 2027</span><span data-l="en">Work out my 2027</span><i data-i="arrow"></i></button>
+        <p class="hint" style="margin:0" data-l="nl">Een snelle schatting: we verdelen je jaartotalen over typische uren. Voor precieze bedragen (batterij, dynamisch contract) upload je een jaar meterdata bij "Precies".</p>
+        <p class="hint" style="margin:0" data-l="en">A quick estimate: we spread your yearly totals over typical hours. For exact amounts (battery, dynamic contract) upload a year of meter data under "Exact".</p>
+      </form>
+      <div id="fileBox" hidden>
       <label class="drop" id="drop" for="file">
         <i data-i="doc"></i>
         <b data-l="nl">Sleep je CSV-bestand hierheen, of tik om te kiezen</b><b data-l="en">Drop your CSV file here, or tap to choose</b>
@@ -171,22 +198,18 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         <span class="hint" data-l="en">15-minute or hourly values, ideally a full year. Stays on your device.</span>
         <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr">
       </label>
+      <div class="howget">
+        <label class="f"><span data-l="nl">Waar haal je je bestand vandaan? Kies je leverancier, netbeheerder of meter</span><span data-l="en">Where do you get your file? Pick your supplier, grid operator or meter</span>
+          <select class="in" id="src"></select></label>
+        <div id="srcSteps"></div>
+      </div>
+      </div>
       <div class="row2">
         <button type="button" class="btn ghost sm" id="sample"><span data-l="nl">Probeer met een voorbeeldjaar</span><span data-l="en">Try an example year</span></button>
         <button type="button" class="btn ghost sm" id="forget" hidden><span data-l="nl">Wis mijn gegevens</span><span data-l="en">Delete my data</span></button>
       </div>
       <p class="note coral err" id="err" hidden></p>
       <p class="note teal read" id="read" hidden></p>
-      <details class="help"><summary><span data-l="nl">Waar vind ik mijn export?</span><span data-l="en">Where do I find my export?</span></summary>
-        <ol>
-          <li data-l="nl">P1-meterlezer met app (bijvoorbeeld HomeWizard): open je P1-meter in de app, kies exporteren als CSV, <b>per 15 minuten</b> en de <b>laatste 365 dagen</b>. Zie de <a href="https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files">uitleg van HomeWizard</a>.</li>
-          <li data-l="en">P1 meter reader with an app (for example HomeWizard): open your P1 meter in the app, choose export as CSV, <b>per 15 minutes</b> and the <b>last 365 days</b>. See <a href="https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files">HomeWizard's guide</a>.</li>
-          <li data-l="nl">Energieleverancier: in je online omgeving kun je vaak je verbruik per uur downloaden. Een Excel-bestand? Sla het op als CSV.</li>
-          <li data-l="en">Energy supplier: in your online account you can often download usage per hour. An Excel file? Save it as CSV.</li>
-          <li data-l="nl">Home Assistant, P1 Monitor en vergelijkbaar: een CSV met tijd en de meterstanden (of kWh per uur) voor afname en teruglevering.</li>
-          <li data-l="en">Home Assistant, P1 Monitor and similar: a CSV with the time and meter readings (or kWh per hour) for import and export.</li>
-        </ol>
-      </details>
     </div>
     <div class="side">
       <label class="f"><span data-l="nl">Je huidige stroomcontract</span><span data-l="en">Your current electricity contract</span>
@@ -215,6 +238,13 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         <p class="hint" data-l="en">Everything stays in your browser. Your rates are in your contract or your supplier's app.</p>
       </div>
       <label class="f"><span data-l="nl">Gas per jaar (m³, 0 = geen gas)</span><span data-l="en">Gas per year (m³, 0 = no gas)</span><input class="in" id="gas" type="number" min="0" step="50" value="0"><small data-l="nl">Telt mee bij welk contract het goedkoopst is.</small><small data-l="en">Counts towards which contract is cheapest.</small></label>
+      <label class="f" id="gasPriceBox"><span data-l="nl">Je gasprijs nu per m³ (optioneel)</span><span data-l="en">Your gas price now per m³ (optional)</span><input class="in" id="gasPrice" type="number" inputmode="decimal" step="0.001" min="0.3" max="5" placeholder="1.70"><small data-l="nl">Incl. belasting en btw, op je contract of in de app. Voor de gascontract-check.</small><small data-l="en">Incl. tax and VAT, on your contract or in the app. For the gas contract check.</small></label>
+      <label class="f"><span data-l="nl">Hoe verwarm je nu?</span><span data-l="en">How do you heat now?</span>
+        <select class="in" id="heat">
+          <option value="gas" data-nl="Cv-ketel op gas" data-en="Gas boiler">Cv-ketel op gas</option>
+          <option value="hybrid" data-nl="Hybride warmtepomp (met cv-ketel)" data-en="Hybrid heat pump (with gas boiler)">Hybride warmtepomp (met cv-ketel)</option>
+          <option value="allelectric" data-nl="Volledig elektrisch (warmtepomp, geen gas)" data-en="All-electric (heat pump, no gas)">Volledig elektrisch (warmtepomp, geen gas)</option>
+        </select><small data-l="nl">Voor de warmtepomp-check (hybride en volledig elektrisch).</small><small data-l="en">For the heat pump check (hybrid and all-electric).</small></label>
     </div>
   </div>
 
@@ -240,15 +270,16 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         <ul>
           <li data-l="nl">het goedkoopste contract voor jouw uren, op naam, en hoeveel je bespaart</li><li data-l="en">the cheapest contract for your hours, named, and how much you save</li>
           <li data-l="nl">batterij: ja of nee, welke maat en terugverdientijd</li><li data-l="en">battery: yes or no, which size and payback time</li>
+          <li data-l="nl">je gascontract en een hybride of volledig elektrische warmtepomp, in euro's</li><li data-l="en">your gas contract and a hybrid or all-electric heat pump, in euros</li>
           <li data-l="nl">je 3 waardevolste gewoontes, in euro's</li><li data-l="en">your 3 most valuable habits, in euros</li>
           <li data-l="nl">geld terug onder €50 per jaar, gratis her-check in januari 2028</li><li data-l="en">money back under €50 a year, free re-check in January 2028</li>
         </ul>
       </div>
       <div class="pay">
-        <span class="pr" id="lockPrice">€19</span>
+        <span class="pr" id="lockPrice">€9,99</span>
         <label class="consent" data-mode="pay" hidden><input type="checkbox" id="consent">
           <span><span data-l="nl">Ik wil het rapport direct na betaling kunnen openen. Ik weet dat mijn herroepingsrecht van 14 dagen vervalt zodra ik het rapport open.</span><span data-l="en">I want to be able to open the report right after paying. I know my 14-day right of withdrawal ends once I open the report.</span></span></label>
-        <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#" aria-disabled="true"><span data-l="nl">Betaal €19 en ga verder</span><span data-l="en">Pay €19 and continue</span><i data-i="arrow"></i></a>
+        <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#" aria-disabled="true"><span data-l="nl">Betaal €9,99 en ga verder</span><span data-l="en">Pay €9.99 and continue</span><i data-i="arrow"></i></a>
         <button type="button" class="btn primary" id="lockReserve" data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
         <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen met iDEAL of kaart. Na betalen kom je hier terug en kies je zelf wanneer je het rapport opent; tot dan kun je je aankoop annuleren. Je gegevens blijven in deze browser.</span><span data-l="en">Pay safely with iDEAL or card. After paying you come back here and choose when to open the report; until then you can cancel your purchase. Your data stays in this browser.</span></span>
         <span class="hint" data-mode="reserve"><span data-l="nl">Betalen kan nog niet. Reserveer, dan weten we dat je het wilt.</span><span data-l="en">Paying isn't possible yet. Reserve, so we know you want it.</span></span>
@@ -308,9 +339,12 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     <details><summary><span data-l="nl">Welke bestanden werken?</span><span data-l="en">Which files work?</span></summary>
       <p data-l="nl">Een CSV met kwartier- of uurwaarden van wat je afneemt en terug levert: de export van een P1-meterlezer (bijvoorbeeld HomeWizard), Home Assistant, of de uur-export van je leverancier. Meterstanden én verbruik per uur kunnen allebei.</p>
       <p data-l="en">A CSV with 15-minute or hourly values of what you take from and send back to the grid: the export of a P1 meter reader (for example HomeWizard), Home Assistant, or your supplier's hourly export. Meter readings and usage per hour both work.</p></details>
+    <details><summary><span data-l="nl">Ik heb geen bestand. Kan het ook zonder?</span><span data-l="en">I don't have a file. Can I do it without?</span></summary>
+      <p data-l="nl">Ja: kies "Snel: je jaarafrekening" en vul in hoeveel kWh je van het net haalde, hoeveel je terugleverde en je gas. We verdelen dat over typische uren. Contract, gas en warmtepomp kloppen dan al goed; voor de batterij en een dynamisch contract telt wánneer jij stroom gebruikt, dus daarvoor is een jaar meterdata (CSV) nauwkeuriger. Kies je leverancier of netbeheerder bij "Precies" voor de stappen.</p>
+      <p data-l="en">Yes: choose "Quick: your yearly bill" and enter how many kWh you took from the grid, how many you sent back, and your gas. We spread that over typical hours. Contract, gas and heat pump are then already about right; for the battery and a dynamic contract it matters when you use power, so a year of meter data (CSV) is more accurate. Pick your supplier or grid operator under "Exact" for the steps.</p></details>
     <details><summary><span data-l="nl">Hoe werkt de geld-terug-belofte?</span><span data-l="en">How does the money-back promise work?</span></summary>
-      <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract, batterij die loont of gewoontes), dan krijg je je geld terug. Mail binnen 30 dagen naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>, vanaf het adres waarmee je betaalde.</p>
-      <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract, a battery that pays off or habits), you get your money back. Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> within 30 days, from the address you paid with.</p></details>
+      <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract of gasprijs, batterij of warmtepomp die loont, of gewoontes), dan krijg je je geld terug. Mail binnen 30 dagen naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>, vanaf het adres waarmee je betaalde.</p>
+      <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract or gas price, a battery or heat pump that pays off, or habits), you get your money back. Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> within 30 days, from the address you paid with.</p></details>
     <details><summary><span data-l="nl">Hoe annuleer ik mijn aankoop?</span><span data-l="en">How do I cancel my purchase?</span></summary>
       <p data-l="nl">Zolang je het rapport nog niet hebt geopend, kun je binnen 14 dagen annuleren: <a href="#" data-cancel>aankoop annuleren</a> (opent een e-mail aan zontijdrapport@gmail.com). Je krijgt je geld binnen 14 dagen terug. Na het openen is het rapport geleverd en vervalt het herroepingsrecht; de €50-geld-terug-belofte blijft gelden.</p>
       <p data-l="en">As long as you haven't opened the report, you can cancel within 14 days: <a href="#" data-cancel>cancel my purchase</a> (opens an email to zontijdrapport@gmail.com). You get your money back within 14 days. Once opened, the report has been delivered and the right of withdrawal ends; the €50 money-back promise still applies.</p></details>
@@ -342,6 +376,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   var MAIL = '<a href="mailto:' + ZT.contact + '">' + ZT.contact + "</a>";
   var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
   var hours = null, isSample = false, R = null, Y = null, PLUS = null, unlocked = false, price = rep.price();
+  var mode = "bill", bill = null;   // "bill": three numbers from the yearly bill; "file": a year of meter data
   var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent";
   var paid = false;
   try { paid = !!localStorage.getItem(PAID_KEY); } catch (e) {}
@@ -355,14 +390,13 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   var MONTHS = function(){ return ZT.lang() === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"]; };
 
   // ------------------------------------------------------------ mode: pay (a link is set) or reserve
-  // Paid sales have one price (€19) for everyone; the €12/€19 split is only for free reservations.
-  function link(){ return PAY.links["19"] || ""; }
+  // One price for everyone: €9.99.
+  function link(){ return PAY.links.report || PAY.links["19"] || ""; }
   function setMode(){
     var l = link();
-    if (l && price !== "19") { price = "19"; rep.setPrice("19"); }
     var pay = !!l;
     document.querySelectorAll("[data-mode]").forEach(function(el){ el.hidden = el.dataset.mode !== (pay ? "pay" : "reserve"); });
-    $("repPrice").textContent = $("lockPrice").textContent = "€" + price;
+    $("repPrice").textContent = $("lockPrice").textContent = T("€9,99", "€9.99");
     if (pay) $("buyBtn").href = l;
     $("testOpen").hidden = pay || !rep.testing();
     showPaid();
@@ -429,11 +463,11 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     } catch (e) { return false; }
   }
   function opts(){
-    var c = $("cur").value, o = { current: c, gasM3: +$("gas").value || 0 };
+    var c = $("cur").value, o = { current: c, gasM3: +$("gas").value || 0, gasPrice: +$("gasPrice").value || 0, heat: $("heat").value };
     if (c === "own") {
       var n = function(id){ var v = $(id).value; return v === "" ? null : +v; }, t = $("ownType").value;
       o.current = { type: t, kwh: n("ownKwh"), high: n("ownHigh"), low: n("ownLow"), lowFrom: n("ownFrom"), lowTo: n("ownTo"),
-        markup: n("ownMarkup"), feed: t === "dynamic" ? -(n("ownFee") || 0) : n("ownFeed"), gas: n("ownGas"), fees: n("ownFees") };
+        markup: n("ownMarkup"), feed: t === "dynamic" ? -(n("ownFee") || 0) : n("ownFeed"), gas: n("ownGas") || (o.gasPrice || null), fees: n("ownFees") };
     }
     return o;
   }
@@ -444,14 +478,17 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     document.querySelectorAll("[data-own]").forEach(function(el){ el.hidden = el.dataset.own.split(" ").indexOf(t) < 0; });
   }
   function keepOpts(){
-    var o = { cur: $("cur").value, gas: $("gas").value };
+    var o = { cur: $("cur").value, gas: $("gas").value, gasPrice: $("gasPrice").value, heat: $("heat").value, mode: mode, bill: bill };
     OWN_IDS.forEach(function(id){ o[id] = $(id).value; });
     try { localStorage.setItem(OPT_KEY, JSON.stringify(o)); } catch (e) {}
   }
   function loadOpts(){
     try {
       var o = JSON.parse(localStorage.getItem(OPT_KEY) || "null"); if (!o) return;
-      if (o.cur) $("cur").value = o.cur; if (o.gas) $("gas").value = o.gas;
+      if (o.cur) $("cur").value = o.cur; if (o.gas) $("gas").value = $("billGas").value = o.gas;
+      if (o.gasPrice) $("gasPrice").value = o.gasPrice; if (o.heat) $("heat").value = o.heat;
+      if (o.bill) { bill = o.bill; $("billImp").value = bill.imp || ""; $("billExp").value = bill.exp || ""; $("billSolar").checked = !!bill.solar; $("billEv").checked = !!bill.ev; showBill(); }
+      if (o.mode === "file" || o.mode === "bill") mode = o.mode;
       OWN_IDS.forEach(function(id){ if (o[id] != null) $(id).value = o[id]; });
       if (o.kwh && o.ownKwh == null) $("ownKwh").value = o.kwh;           // saved before day/night and dynamic existed
       if (o.feed && o.ownFeed == null) $("ownFeed").value = o.feed;
@@ -464,6 +501,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     columns: function(){ return T("We vinden geen kolom met de tijd en een kolom met kWh van het net (afname, levering of import). Is het een CSV met een kopregel?", "We can't find a time column and a column with kWh from the grid (import, delivery or usage). Is it a CSV with a header row?"); },
     daily: function(){ return T("Dit bestand heeft één regel per dag. Het rapport heeft kwartier- of uurwaarden nodig: kies in de app van je P1-meterlezer 'per 15 minuten' (bijvoorbeeld HomeWizard: 15 minuten, laatste 365 dagen).", "This file has one row per day. The report needs 15-minute or hourly values: in your P1 reader's app choose 'per 15 minutes' (for example HomeWizard: 15 minutes, last 365 days)."); },
     coarse: function(e){ return T("De regels liggen " + e.minutes + " minuten uit elkaar. Het rapport heeft uur- of kwartierwaarden nodig.", "The rows are " + e.minutes + " minutes apart. The report needs hourly or 15-minute values."); },
+    bill: function(){ return T("Vul in hoeveel kWh stroom je per jaar van het net haalt (minstens 300), zoals op je jaarafrekening.", "Enter how many kWh of power you take from the grid a year (at least 300), as on your yearly bill."); },
+    billexp: function(){ return T("Vul ook in hoeveel kWh je per jaar teruglevert (\"teruglevering\" op je jaarafrekening), of zet het vinkje bij zonnepanelen uit.", "Also enter how many kWh you send back a year (\"teruglevering\" on your yearly bill), or untick solar panels."); },
     short: function(e){ return T("We vonden maar " + e.days + " volledige dagen. Er zijn er minstens 28 nodig; een heel jaar is het beste.", "We only found " + e.days + " full days. At least 28 are needed; a full year is best."); }
   };
   function showErr(e){
@@ -477,6 +516,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     try {
       var p = ZTReport.parse(text);
       hours = p.hours; isSample = !!sample;
+      if (!sample) setTab("file");
       run();
       showPaid();
       if (!sample) { save(); rep.count("upload"); $("forget").hidden = false; }
@@ -493,13 +533,69 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 
   // ------------------------------------------------------------ the sums and the page
   function run(){
-    if (!hours || !D) return;
+    if (!D) return;
+    var useBill = mode === "bill" && bill && !isSample;
+    if (!useBill && !hours) return;
     try {
-      var y = ZTReport.buildYear(hours, D, PRICES);
+      var y = useBill ? ZTReport.billYear(bill, D) : ZTReport.buildYear(hours, D, PRICES);
       Y = y;
       R = ZTReport.report(y, D, opts());
       render();
     } catch (e) { showErr(e); R = null; $("res").hidden = true; }
+  }
+
+  // ------------------------------------------------------------ quick start: the yearly bill, or exact: a meter file
+  function setTab(m){
+    mode = m;
+    $("tabBill").setAttribute("aria-selected", String(m === "bill")); $("tabFile").setAttribute("aria-selected", String(m === "file"));
+    $("billBox").hidden = m !== "bill"; $("fileBox").hidden = m !== "file";
+    $("gas").closest("label").hidden = m === "bill";   // the bill form has its own gas box (kept in step)
+    $("err").hidden = true;
+  }
+  function showBill(){ $("billExpBox").hidden = !$("billSolar").checked; }
+  function readBill(){
+    return { imp: +$("billImp").value || 0, exp: $("billSolar").checked ? +$("billExp").value || 0 : 0, solar: $("billSolar").checked, ev: $("billEv").checked };
+  }
+
+  /* Where to get a year of hourly data: free routes first, checked Dec 2026 (jeroen.nl/faq/kwartierdata, wattig.nl/meterdata). */
+  var SRC = [
+    ["homewizard", "HomeWizard (P1-meter)", "HomeWizard (P1 meter)", [
+      ["Open de HomeWizard Energy-app, tik op je P1-meter (hoofdaansluiting) en open de grafiek.", "Open the HomeWizard Energy app, tap your P1 meter (main connection) and open the chart."],
+      ["Kies exporteren als CSV, resolutie <b>15 minuten</b>, periode <b>laatste 365 dagen</b>.", "Choose export as CSV, resolution <b>15 minutes</b>, period <b>last 365 days</b>."],
+      ["Exporteren vraagt het Energy+-abonnement (€0,99 per maand, maandelijks opzegbaar). <a href=\"https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files\">Uitleg van HomeWizard</a>.", "Exporting needs the Energy+ subscription (€0.99 a month, cancel monthly). <a href=\"https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files\">HomeWizard's guide</a>."]]],
+    ["frank", "Frank Energie", "Frank Energie", [
+      ["Open de app, ga naar <b>Beheer</b> en kies <b>Gegevens exporteren</b>.", "Open the app, go to <b>Beheer</b> and choose <b>Gegevens exporteren</b> (export data)."],
+      ["Kies een maand en tik op Exporteer. Doe dit voor elke maand: je krijgt een CSV per maand met kwartierwaarden. Gratis.", "Pick a month and tap Export. Repeat per month: you get one CSV per month with 15-minute values. Free."],
+      ["Upload de maanden één voor één is niet nodig: plak ze in één bestand onder elkaar (één kopregel), of upload de nieuwste maanden; ontbrekende maanden vullen we aan.", "No need to upload months one by one: paste them under each other in one file (one header row), or upload the latest months; we fill in missing months."]]],
+    ["vandebron", "Vandebron", "Vandebron", [
+      ["Zet in de Vandebron-app de toestemming voor <b>kwartierdata</b> aan.", "In the Vandebron app, switch on permission for <b>quarter-hour data</b>."],
+      ["Vraag daarna de klantenservice om een export van afname en teruglevering over de laatste 12 maanden. Je krijgt hem per mail.", "Then ask customer service for an export of import and export over the last 12 months. You get it by email."]]],
+    ["vattenfall", "Vattenfall", "Vattenfall", [
+      ["Log in op Mijn Vattenfall: <b>Direct regelen</b> → <b>Meterstanden doorgeven</b> → <b>Bekijk je overzicht</b> → <b>Download overzicht</b>.", "Log in to Mijn Vattenfall: <b>Direct regelen</b> → <b>Meterstanden doorgeven</b> → <b>Bekijk je overzicht</b> → <b>Download overzicht</b>."],
+      ["Dit gaat tot 6 maanden terug. Upload dat; de andere maanden vullen we aan met een typische maand.", "This goes back up to 6 months. Upload it; we fill the other months with a typical month."]]],
+    ["ask", "Tibber, Zonneplan, ANWB, easyEnergy, Energiedirect, Greenchoice, NextEnergy, Powerpeers", "Tibber, Zonneplan, ANWB, easyEnergy, Energiedirect, Greenchoice, NextEnergy, Powerpeers", [
+      ["Deze leveranciers hebben (nog) geen downloadknop, maar sturen het gratis op als je erom vraagt: via chat, WhatsApp of mail in hun app of op hun website.", "These suppliers have no download button (yet), but send it for free when you ask: by chat, WhatsApp or email in their app or website."],
+      ["Vraag letterlijk: <i>\"Mag ik een CSV met mijn afname en teruglevering per uur of per kwartier over de laatste 12 maanden?\"</i>", "Ask: <i>\"Mag ik een CSV met mijn afname en teruglevering per uur of per kwartier over de laatste 12 maanden?\"</i> (Dutch: a CSV of import and export per hour or quarter-hour over the last 12 months)."],
+      ["Krijg je een Excel-bestand (.xlsx)? Open het en sla het op als CSV.", "Got an Excel file (.xlsx)? Open it and save it as CSV."]]],
+    ["grid", "Liander, Stedin, Enexis (netbeheerder)", "Liander, Stedin, Enexis (grid operator)", [
+      ["De netbeheerders hebben geen downloadknop voor huishoudens. Je data per kwartier haal je voor alle netbeheerders op via <b>slimmemeterportal.nl</b>.", "The grid operators have no download button for households. For every grid operator you get your quarter-hour data via <b>slimmemeterportal.nl</b>."],
+      ["Meld je aan met je adres en de laatste 6 cijfers van je meternummer; je krijgt een code per post.", "Sign up with your address and the last 6 digits of your meter number; you get a code by post."],
+      ["Kijken is gratis; de detaildata downloaden kan een betaald PlusAccount vragen (rond €1,50 per maand, opzegbaar). Gratis alternatief: vraag het je leverancier, of gebruik hierboven \"Snel: je jaarafrekening\".", "Viewing is free; downloading the detail data may need a paid PlusAccount (about €1.50 a month, can be cancelled). Free alternative: ask your supplier, or use \"Quick: your yearly bill\" above."]]],
+    ["none", "Eneco, Essent, Budget Thuis, Oxxio", "Eneco, Essent, Budget Thuis, Oxxio", [
+      ["Bij deze leveranciers vonden we geen manier om je uurdata te krijgen. Gebruik slimmemeterportal.nl (werkt voor iedereen) of een P1-meterlezer.", "We found no way to get your hourly data from these suppliers. Use slimmemeterportal.nl (works for everyone) or a P1 meter reader."],
+      ["Of reken nu met je jaarafrekening via \"Snel\": dat geeft al een goede schatting.", "Or use your yearly bill under \"Quick\" now: that already gives a good estimate."]]],
+    ["ha", "Home Assistant, P1 Monitor en vergelijkbaar", "Home Assistant, P1 Monitor and similar", [
+      ["Exporteer een CSV met de tijd en de meterstanden (of kWh per uur) voor afname en teruglevering.", "Export a CSV with the time and meter readings (or kWh per hour) for import and export."],
+      ["Home Assistant: gebruik de langetermijnstatistieken (per uur) van je stroomsensoren; ruwe metingen blijven standaard maar 10 dagen.", "Home Assistant: use the long-term statistics (hourly) of your energy sensors; raw history is kept only 10 days by default."]]]
+  ];
+  function fillSrc(){
+    var sel = $("src"), v = sel.value;
+    sel.innerHTML = '<option value="">' + T("Kies…", "Choose…") + "</option>" + SRC.map(function(x){ return '<option value="' + x[0] + '">' + T(x[1], x[2]) + "</option>"; }).join("");
+    sel.value = v; showSrc();
+  }
+  function showSrc(){
+    var x = SRC.filter(function(s){ return s[0] === $("src").value; })[0];
+    $("srcSteps").innerHTML = x ? "<ol>" + x[3].map(function(st){ return "<li>" + T(st[0], st[1]) + "</li>"; }).join("") + "</ol>" : "";
   }
 
   function kpi(icon, cls, label, value, note){
@@ -525,9 +621,12 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     if (inf.missing.length) read += " " + T("Aangevuld met een typische maand (geen of te weinig data): ", "Filled with a typical month (no or too little data): ") + inf.missing.map(function(m){ return M[m - 1]; }).join(", ") + ".";
     read += " " + (inf.realPriceShare > 0.5 ? T("Dynamische prijzen: de echte uurprijzen van die dagen (" + Math.round(inf.realPriceShare * 100) + "% van de uren).", "Dynamic prices: the real hourly prices of those days (" + Math.round(inf.realPriceShare * 100) + "% of hours).")
       : T("Dynamische prijzen: typische uurprijzen (gemiddeld €" + num(D.switch.market_avg, 2) + " per kWh vóór belasting).", "Dynamic prices: typical hourly prices (average €" + num(D.switch.market_avg, 2) + " per kWh before tax)."));
+    if (inf.bill) read = T("Schatting uit je jaarafrekening: " + num(inf.imp) + " kWh van het net" + (inf.solar ? ", " + num(inf.exp) + " kWh terug geleverd" : "") + (inf.ev ? ", met elektrische auto" : "") + ", verdeeld over typische uren. Upload een jaar meterdata voor precieze bedragen.",
+      "Estimate from your yearly bill: " + num(inf.imp) + " kWh from the grid" + (inf.solar ? ", " + num(inf.exp) + " kWh sent back" : "") + (inf.ev ? ", with an electric car" : "") + ", spread over typical hours. Upload a year of meter data for exact amounts.");
     $("read").textContent = read; $("read").hidden = isSample;
 
-    var nFound = (r.switchGain >= 10 ? 1 : 0) + (r.battery.verdict !== "no" ? 1 : 0) + r.habits.length;
+    var gasFound = r.gas && (r.gas.gain >= 10 || r.gasGain >= 10) ? 1 : 0;
+    var nFound = (r.switchGain >= 10 ? 1 : 0) + gasFound + (r.battery.verdict !== "no" ? 1 : 0) + (r.heatBest ? 1 : 0) + r.habits.length;
     $("free").innerHTML = '<h2 class="sec"><i data-i="trenddown" class="t-coral"></i>' + T("Wat 2027 jou kost", "What 2027 costs you") + "</h2>" +
       '<div class="kp">' +
       kpi("trenddown", "t-coral", T("Einde salderen kost je", "End of net metering costs you"), eur(r.lost) + yr(),
@@ -537,8 +636,10 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         (r.currentOffer.own ? T("met je eigen tarieven", "with your own rates") + ownGuess(r) + ", " : T("met je huidige contract, ", "on your current contract, ")) +
         T("zonder netbeheer en belastingkorting (overal gelijk).", "without grid costs and tax refund (the same everywhere).")) +
       kpi("check", "t-teal", T("Besparingen gevonden", "Savings found"), num(nFound) + " <small>" + T("onderwerpen", "areas") + "</small>",
-        T("contract, batterij en gewoontes; de bedragen staan in je rapport.", "contract, battery and habits; the amounts are in your report.")) +
-      "</div>";
+        T("contract, gas, batterij, warmtepomp en gewoontes; de bedragen staan in je rapport.", "contract, gas, battery, heat pump and habits; the amounts are in your report.")) +
+      "</div>" +
+      (inf.bill && !isSample ? '<p class="note amber">' + T("Dit is een schatting op typische uren. Wanneer jij stroom gebruikt, bepaalt vooral de batterij en het dynamische contract. ", "This is an estimate on typical hours. When you use power mostly decides the battery and the dynamic contract. ") +
+        '<a href="#make" data-tab="file">' + T("Upload een jaar meterdata voor de precieze versie", "Upload a year of meter data for the exact version") + "</a>.</p>" : "");
     $("lock").hidden = open || paid;
     $("lockFound").textContent = r.refund ? T("Je rapport vindt minder dan €50 per jaar: dan krijg je je geld terug.", "Your report finds less than €50 a year: you'd get your money back.")
       : T("Je rapport is klaar en vindt besparingen in " + nFound + " onderwerpen.", "Your report is ready and finds savings in " + nFound + " areas.");
@@ -553,7 +654,9 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     h += '<div class="part"><h3><i data-i="euro" class="t-teal"></i>' + T("Samen gevonden: ", "Found altogether: ") + eur(r.total) + T(" per jaar", " a year") + "</h3>" +
       '<div class="kp">' +
       kpi("doc", "t-teal", T("Beter contract", "Better contract"), eur(r.switchGain) + yr()) +
+      (r.gas ? kpi("flame", "t-coral", T("Gas apart", "Gas separately"), eur(r.gasGain) + yr()) : "") +
       kpi("battery", "t-amber", T("Batterij (na afschrijving)", "Battery (after its cost)"), eur(r.batteryGain) + yr()) +
+      (r.heat.length ? kpi("home", "t-coral", T("Warmtepomp (na afschrijving)", "Heat pump (after its cost)"), eur(r.heatGain) + yr()) : "") +
       kpi("washer", "t-teal", T("3 gewoontes", "3 habits"), eur(r.habitsGain) + yr()) + "</div>" +
       (r.refund ? '<p class="note amber">' + T("Dit is minder dan €50 per jaar. Dan krijg je je geld terug: mail binnen 30 dagen naar " + MAIL + ", vanaf het adres waarmee je betaalde.", "That is less than €50 a year, so you get your money back: email " + MAIL + " within 30 days, from the address you paid with.") + "</p>" : "") +
       "</div>";
@@ -600,6 +703,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     });
     h += '</tbody></table></div><p class="hint" style="margin-top:10px">' + T("Elk uur van je jaar opnieuw afgespeeld met de batterij: zon opslaan in plaats van terug leveren, en op dynamisch ook laden op goedkope uren. Prijzen van " + D.battery_checked + ", vaste batterijen incl. installatie. Voorbeelden, geen reclame.",
       "Every hour of your year replayed with the battery: storing sun instead of sending it back, and on dynamic also charging at cheap hours. Prices from " + D.battery_checked + ", installed batteries incl. installation. Examples, not ads.") + "</p></div>";
+    h += gasPart(r) + heatPart(r);
     // Habits
     h += '<div class="part" id="p-habits"><h3><i data-i="washer" class="t-teal"></i>' + T("Jouw 3 waardevolste gewoontes", "Your 3 most valuable habits") + "</h3>";
     if (!r.habits.length) h += "<p>" + T("Je gebruikt je stroom al slim: we vinden geen gewoonte die meer dan €5 per jaar oplevert.", "You already use power smartly: we find no habit worth more than €5 a year.") + "</p>";
@@ -623,6 +727,45 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         "Found less than €50 a year? Email " + MAIL + " within 30 days (from the address you paid with) and you get your money back. In January 2028 you can recalculate here for free with your real 2027 export: your code still works in this browser.") +
       "</p><p>" + T("Dit zijn schattingen op basis van jouw verleden, geen financieel advies. Je gebruik en de prijzen in 2027 kunnen anders uitvallen.", "These are estimates based on your past, not financial advice. Your use and the prices in 2027 may turn out differently.") + "</p>" +
       '<div class="tools"><button type="button" class="btn primary sm" onclick="window.print()"><i data-i="doc"></i><span>' + T("Bewaar als PDF", "Save as PDF") + "</span></button></div></div>";
+    return h;
+  }
+
+  function gasPart(r){
+    var g = r.gas; if (!g) return "";
+    var h = '<div class="part" id="p-gas"><h3><i data-i="flame" class="t-coral"></i>' + T("Je gascontract", "Your gas contract") + "</h3>";
+    var p3 = function(x){ return "€" + num(x, 3); };
+    h += "<p>" + (g.gain >= 10
+      ? T("Je betaalt nu " + p3(g.nowPrice) + " per m³. Het goedkoopste gas is <b>" + oname(g.cheap.offer) + "</b> voor " + p3(g.cheap.price) + " per m³: op je " + num(g.m3) + " m³ is dat " + eur(g.gain) + " per jaar minder.",
+          "You now pay " + p3(g.nowPrice) + " per m³. The cheapest gas is <b>" + oname(g.cheap.offer) + "</b> at " + p3(g.cheap.price) + " per m³: on your " + num(g.m3) + " m³ that is " + eur(g.gain) + " a year less.")
+      : T("Je gasprijs (" + p3(g.nowPrice) + " per m³) is al lager dan of gelijk aan wat leveranciers nu vragen (vanaf " + p3(g.cheap.price) + "). Houd hem zo lang je contract loopt. Loopt hij af? Reken dan met ongeveer " + p3(g.fixed ? g.fixed.price : g.cheap.price) + " per m³ (goedkoopste vaste prijs nu): dat is " + eur(g.m3 * Math.max(0, (g.fixed ? g.fixed.price : g.cheap.price) - g.nowPrice)) + " per jaar meer.",
+          "Your gas price (" + p3(g.nowPrice) + " per m³) is already at or below what suppliers ask now (from " + p3(g.cheap.price) + "). Keep it while your contract runs. Ending soon? Then count on about " + p3(g.fixed ? g.fixed.price : g.cheap.price) + " per m³ (cheapest fixed price now): " + eur(g.m3 * Math.max(0, (g.fixed ? g.fixed.price : g.cheap.price) - g.nowPrice)) + " a year more.")) + "</p>";
+    if (r.gasGain >= 10) h += "<p>" + T("Stroom en gas mogen bij verschillende leveranciers. Neem je stroom van " + oname(r.best.offer) + " en je gas van " + oname(g.cheap.offer) + ", dan scheelt dat nog " + eur(r.gasGain) + " per jaar extra (incl. vaste kosten).",
+      "Power and gas may come from different suppliers. Take power from " + oname(r.best.offer) + " and gas from " + oname(g.cheap.offer) + " to save another " + eur(r.gasGain) + " a year (incl. fixed fees).") + "</p>";
+    h += '<div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Gas", "Gas") + '</th><th class="n">' + T("Per m³", "Per m³") + '</th><th class="n">' + T("Per jaar", "A year") + "</th></tr></thead><tbody>";
+    g.rows.slice(0, 5).forEach(function(x, i){ h += '<tr class="' + (i === 0 ? "me" : "") + '"><td>' + oname(x.offer) + '</td><td class="n">' + p3(x.price) + '</td><td class="n">' + eur(x.cost) + "</td></tr>"; });
+    h += '<tr class="cur"><td>' + T("Nu", "Now") + '</td><td class="n">' + p3(g.nowPrice) + '</td><td class="n">' + eur(g.nowCost) + "</td></tr></tbody></table></div>";
+    h += '<p class="hint" style="margin-top:10px">' + T("Prijzen van " + D.switch.checked + ", incl. energiebelasting en btw; per jaar incl. vaste leveringskosten gas. Dynamisch gas: gemiddelde prijs, die per dag verandert.", "Prices from " + D.switch.checked + ", incl. energy tax and VAT; a year incl. fixed gas supply fees. Dynamic gas: average price, which changes daily.") + "</p></div>";
+    return h;
+  }
+  function heatPart(r){
+    if (!r.gasM3) return "";
+    var h = '<div class="part" id="p-heat"><h3><i data-i="home" class="t-coral"></i>' + T("Warmtepomp: hybride of volledig elektrisch", "Heat pump: hybrid or all-electric") + "</h3>";
+    if (r.heatNow === "allelectric") return h + "<p>" + T("Je verwarmt al volledig elektrisch: hier is niets te winnen.", "You already heat all-electric: nothing to gain here.") + "</p></div>";
+    if (!r.heat.length) return "";
+    var NAME = { hybrid: T("Hybride warmtepomp", "Hybrid heat pump"), allelectric: T("Volledig elektrisch", "All-electric") };
+    var BADGE = { yes: ["yes", T("Loont", "Pays off")], maybe: ["maybe", T("Net aan", "Only just")], no: ["no", T("Loont niet", "Doesn't pay off")] };
+    var e0 = r.heat[0];
+    h += "<p>" + (r.heatBest
+      ? T("Beste keuze: <b>" + NAME[r.heatBest.key] + "</b>. Na subsidie (ISDE) kost die ~" + eur(r.heatBest.net) + ", bespaart ~" + eur(r.heatBest.saving) + " per jaar en is in ~" + num(r.heatBest.payback, 1) + " jaar terugverdiend (levensduur ~" + r.heatBest.life + " jaar).",
+          "Best choice: <b>" + NAME[r.heatBest.key] + "</b>. After the ISDE subsidy it costs ~" + eur(r.heatBest.net) + ", saves ~" + eur(r.heatBest.saving) + " a year and pays back in ~" + num(r.heatBest.payback, 1) + " years (life ~" + r.heatBest.life + " years).")
+      : T("Bij jouw gasverbruik en prijzen verdient geen warmtepomp zich binnen zijn levensduur terug. Gaat je cv-ketel binnenkort stuk? Kijk dan opnieuw: dan telt alleen de meerprijs.",
+          "At your gas use and prices no heat pump pays back within its life. Is your boiler about to break? Look again then: only the extra cost counts.")) + "</p>";
+    h += '<div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Keuze", "Option") + '</th><th class="n">' + T("Na subsidie", "After subsidy") + '</th><th class="n">' + T("Bespaart", "Saves") + '</th><th class="n">' + T("Terug in", "Pays back") + "</th></tr></thead><tbody>";
+    r.heat.forEach(function(x){
+      h += '<tr class="' + (x === r.heatBest ? "me" : "") + '"><td>' + NAME[x.key] + ' <span class="badge ' + BADGE[x.verdict][0] + '">' + BADGE[x.verdict][1] + '</span></td><td class="n">' + eur(x.net) + '</td><td class="n">' + eur(Math.max(0, x.saving)) + T("/jr", "/yr") + '</td><td class="n">' + (x.payback && x.payback < 50 ? num(x.payback, 1) + T(" jr", " yrs") : "–") + "</td></tr>";
+    });
+    h += '</tbody></table></div><p class="hint" style="margin-top:10px">' + T("Gerekend met je " + num(r.gasM3) + " m³ gas, gas voor €" + num(e0.gasPrice, 2) + " per m³ en stroom in de winter voor €" + num(e0.elecPrice, 2) + " per kWh (" + oname(r.best.offer) + ", zonder salderen). Hybride: ~60% minder gas voor verwarming; volledig elektrisch: geen gas meer, ook niet voor warm water. Typische prijzen incl. installatie; ISDE 2027. Isoleer eerst als je huis label D of slechter heeft.",
+      "Using your " + num(r.gasM3) + " m³ of gas, gas at €" + num(e0.gasPrice, 2) + " per m³ and winter power at €" + num(e0.elecPrice, 2) + " per kWh (" + oname(r.best.offer) + ", no net metering). Hybrid: ~60% less gas for heating; all-electric: no gas at all, hot water included. Typical prices incl. installation; ISDE 2027. Insulate first if your home is label D or worse.") + "</p></div>";
     return h;
   }
 
@@ -666,8 +809,26 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     sel.innerHTML = h; sel.value = v || "unknown"; if (!sel.value) sel.value = "unknown";
     showOwn();
   }
-  ["cur", "gas"].concat(OWN_IDS).forEach(function(id){
-    $(id).addEventListener("change", function(){ showOwn(); keepOpts(); run(); });
+  ["cur", "gas", "gasPrice", "heat"].concat(OWN_IDS).forEach(function(id){
+    $(id).addEventListener("change", function(){ if (id === "gas") $("billGas").value = $("gas").value; showOwn(); keepOpts(); run(); });
+  });
+  $("tabBill").addEventListener("click", function(){ setTab("bill"); keepOpts(); if (bill) run(); });
+  $("tabFile").addEventListener("click", function(){ setTab("file"); keepOpts(); if (hours) run(); });
+  $("billSolar").addEventListener("change", showBill);
+  $("billGas").addEventListener("change", function(){ $("gas").value = $("billGas").value || 0; });
+  $("billBox").addEventListener("submit", function(e){
+    e.preventDefault();
+    $("err").hidden = true;
+    $("gas").value = $("billGas").value || 0;
+    bill = readBill(); isSample = false;
+    try { ZTReport.billYear(bill, D); } catch (er) { showErr(er); return; }
+    keepOpts(); run(); showPaid();
+    if (R) { rep.count("upload"); $("forget").hidden = false; $("res").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  $("src").addEventListener("change", showSrc);
+  document.addEventListener("click", function(e){
+    var a = e.target.closest("[data-tab]"); if (!a) return;
+    e.preventDefault(); setTab(a.dataset.tab); keepOpts(); $("make").scrollIntoView({ behavior: "smooth" });
   });
   $("file").addEventListener("change", function(e){ readFile(e.target.files[0]); e.target.value = ""; });
   var drop = $("drop");
@@ -677,7 +838,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   $("sample").addEventListener("click", function(){ readText(ZTReport.sampleCsv(new Date().getFullYear()), true); });
   $("forget").addEventListener("click", function(){
     try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(OPT_KEY); } catch (e) {}
-    hours = null; R = null; $("res").hidden = true; $("read").hidden = true; $("forget").hidden = true;
+    hours = null; bill = null; R = null; $("res").hidden = true; $("read").hidden = true; $("forget").hidden = true;
+    ["billImp", "billExp", "billGas", "gasPrice"].forEach(function(id){ $(id).value = ""; }); $("billSolar").checked = $("billEv").checked = false; showBill();
   });
   $("repBtn").addEventListener("click", function(){
     rep.count("reserve");
@@ -710,7 +872,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   });
   $("testOpen").addEventListener("click", function(){ unlocked = true; render(); });
 
-  ZT.onLang(function(){ if (D) { fillOffers(); render(); } });
+  ZT.onLang(function(){ fillSrc(); if (D) { fillOffers(); render(); } });
   Promise.all([
     fetch("../check/data.json").then(function(r){ return r.json(); }),
     fetch("prices.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
@@ -718,12 +880,15 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   ]).then(function(a){
     ZTPlus.config().then(function(c){ PLUS = c.api ? c : null; plusBox(); if (location.hash === "#plus" && !$("plus").hidden) $("plus").scrollIntoView({ block: "center" }); });
     D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
-    setMode(); rep.count("report"); fillOffers(); loadOpts(); showOwn();
+    setMode(); rep.count("report"); fillOffers(); fillSrc();
+    var hadFile = restore();
+    if (hadFile) mode = "file";
+    loadOpts(); showOwn(); setTab(mode);
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
     var m = location.search.match(/[?&]paid=([^&]+)/);
     var after = m ? tryKey(decodeURIComponent(m[1]), true) : Promise.resolve(false);
     if (m) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]paid=[^&]+/, "").replace(/^&/, "?") + location.hash);
-    if (restore()) { $("forget").hidden = false; run(); }
+    if (hadFile || bill) { $("forget").hidden = false; run(); }
     showPaid();
     after.then(function(ok){ if (ok) $("paidCard").scrollIntoView({ behavior: "smooth", block: "center" }); });
   }).catch(function(e){ rep.count("report"); showErr(e); });

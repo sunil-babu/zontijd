@@ -512,11 +512,11 @@ with real day-ahead prices and shows: what the end of net metering costs, the ch
 `web/rapport_prices.py` (hourly prices, written at deploy), `web/rapport_pay.py` (payment settings).
 
 Before you upload, the page shows a free preview (what 2027 costs you). The full report opens after
-paying. Until a payment link is set, the page keeps the free **Reserve** button (the €12/€19 interest test).
+paying. Until a payment link is set, the page keeps the free **Reserve** button (€9.99).
 
 To switch payments on (Settings > Secrets and variables > Actions):
-1. Variable `REPORT_LINK_19`: your payment link (Stripe Payment Link or Mollie payment link) for €19.
-   Paid sales use this one price for everyone; €12/€19 stays only for free reservations.
+1. Variable `REPORT_LINK`: your payment link (Stripe Payment Link or Mollie payment link) for €9.99.
+   Paid sales use this one price for everyone (an older `REPORT_LINK_19` still works as a fallback).
 2. Secret `REPORT_KEY`: an unlock word you make up. Several, comma separated, is fine (one for friends).
 3. In the payment link, set the address after payment to
    `https://zontijd.nl/rapport/?paid=<your REPORT_KEY>`.
@@ -532,7 +532,7 @@ the report opens only on "Open my report"; until then "Cancel my purchase" opens
 to zontijdrapport@gmail.com. Refund such a cancellation within 14 days.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
-round it. For €19 that is fine. Refunds (less than €50 a year found) go by email to
+round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
 zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
 
 ## Plus alerts (subsidies, contract, battery, rules)

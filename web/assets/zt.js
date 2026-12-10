@@ -6,7 +6,7 @@
   // Feedback lands in the owner's ntfy app (a separate topic from the daily messages).
   var FEEDBACK_TOPIC = "zontijd-feedback-7f3k9q2m";
   // Report test (see interest.py): anonymous counts to a public ntfy topic, once per browser per kind.
-  // Half the browsers see €12, half €19 for the 2027 report. ?test on any URL = never count this browser.
+  // Counts carry p=10 (the €9.99 report price). ?test on any URL = never count this browser.
   var INTEREST_TOPIC = "zontijd-interest-3b385324";
   var CONTACT = "zontijdrapport@gmail.com";   // public contact address (questions, refunds)
 
@@ -147,7 +147,7 @@
     if (/[?&]test\b/.test(location.search)) st.off = true;
     // Visitors who ask not to be tracked (Do Not Track or Global Privacy Control) are never counted.
     var quiet = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
-    if (!st.p) st.p = Math.random() < 0.5 ? "12" : "19";
+    st.p = "10";   // the 2027 report: one price, €9.99, for everyone (the €12/€19 test ended 10 Dec 2026)
     st.sent = st.sent || {};
     function keep() { try { localStorage.setItem("zt-rep", JSON.stringify(st)); } catch (e) {} }
     keep();
