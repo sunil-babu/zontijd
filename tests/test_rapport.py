@@ -29,7 +29,7 @@ class PaySettings(unittest.TestCase):
     def test_links_and_hashed_words(self):
         c = rapport_pay.config({"REPORT_LINK_19": " https://buy.stripe.com/abc ", "REPORT_LINK_12": "https://buy.stripe.com/twelve",
                                 "REPORT_KEY": "zon2027, vriend"})
-        self.assertEqual(c["links"], {"19": "https://buy.stripe.com/abc"})   # one price for paid sales
+        self.assertEqual(c["links"], {"report": "https://buy.stripe.com/abc"})   # one price for paid sales
         self.assertEqual(c["keys"], [hashlib.sha256(b"zon2027").hexdigest(), hashlib.sha256(b"vriend").hexdigest()])
         self.assertNotIn("zon2027", json.dumps(c))
 
@@ -57,7 +57,7 @@ class Page(unittest.TestCase):
             self.assertIn(must, html)
         with open(os.path.join(ROOT, ".github", "workflows", "pages.yml"), encoding="utf-8") as f:
             wf = f.read()
-        for must in ("web/rapport", "rapport_prices.py", "rapport_pay.py", "secrets.REPORT_KEY", "vars.REPORT_LINK_19"):
+        for must in ("web/rapport", "rapport_prices.py", "rapport_pay.py", "secrets.REPORT_KEY", "vars.REPORT_LINK"):
             self.assertIn(must, wf)
 
 
@@ -91,7 +91,7 @@ class ReadAndReplay(unittest.TestCase):
           const r=R.report(y,D,{current:'vandebron_f1',gasM3:700});
           return {cum:p.cumulative, step:p.step, n:p.hours.size, days:y.info.realDays, missing:y.info.missing,
             imp:y.info.imp, exp:y.info.exp, rows:r.rows.length, sorted:r.rows.every((x,i)=>!i||r.rows[i-1].total<=x.total),
-            total:r.total, parts:r.switchGain+r.batteryGain+r.habitsGain, habits:r.habits.length, lost:r.lost,
+            total:r.total, parts:r.switchGain+r.gasGain+r.batteryGain+r.habitsGain+r.heatGain, habits:r.habits.length, lost:r.lost,
             verdict:r.battery.verdict, opts:r.battery.options.length, best:r.best.offer.key, refund:r.refund};""")
         self.assertTrue(out["cum"])
         self.assertEqual(out["step"], 15 * 60000)
@@ -106,6 +106,59 @@ class ReadAndReplay(unittest.TestCase):
         self.assertEqual(out["opts"], 2 * len(check_data.data()["batteries"]))
         self.assertIn(out["verdict"], ("yes", "maybe", "no"))
         self.assertFalse(out["refund"])
+
+    def test_gas_contract_and_heat_pumps(self):
+        out = self.js("""
+          const y=R.buildYear(R.parse(R.sampleCsv(2026)).hours,D,null);
+          const a=R.report(y,D,{current:'vandebron_f1',gasM3:1500,gasPrice:2.10,heat:'gas'});
+          const b=R.report(y,D,{current:'vandebron_f1',gasM3:1500,heat:'hybrid'});
+          const c=R.report(y,D,{current:'vandebron_f1',gasM3:1500,heat:'allelectric'});
+          const n=R.report(y,D,{current:'vandebron_f1',gasM3:0});
+          return {gain:a.gas.gain, now:a.gas.nowPrice, cheap:a.gas.cheap.price, cur:a.current.gas,
+            keys:a.heat.map(x=>x.key), hb:a.heatBest&&a.heatBest.key, hg:a.heatGain,
+            hmax:Math.max(...a.heat.filter(x=>x.verdict!=='no').map(x=>x.yearly)),
+            bkeys:b.heat.map(x=>x.key), ckeys:c.heat.length, cg:c.heatGain, ngas:n.gas, nheat:n.heat.length,
+            sorted:a.gas.rows.every((x,i)=>!i||a.gas.rows[i-1].cost<=x.cost)};""")
+        self.assertAlmostEqual(out["now"], 2.10)
+        self.assertAlmostEqual(out["cur"], 1500 * 2.10)
+        self.assertAlmostEqual(out["gain"], 1500 * (2.10 - out["cheap"]))
+        self.assertTrue(out["sorted"])
+        self.assertEqual(out["keys"], ["hybrid", "allelectric"])
+        self.assertIn(out["hb"], ("hybrid", "allelectric"))
+        self.assertAlmostEqual(out["hg"], out["hmax"])   # the one that leaves most a year after its cost; never both
+        self.assertGreater(out["hg"], 0)
+        self.assertEqual(out["bkeys"], ["allelectric"])  # already hybrid: only all-electric is left
+        self.assertEqual((out["ckeys"], out["cg"]), (0, 0))
+        self.assertIsNone(out["ngas"])
+        self.assertEqual(out["nheat"], 0)
+
+    def test_yearly_bill_without_file(self):
+        out = self.js("""
+          const y=R.billYear({imp:3300,exp:1900,solar:true,ev:true},D);
+          const r=R.report(y,D,{current:'unknown',gasM3:700});
+          const z=R.billYear({imp:2500,exp:999,solar:false,ev:false},D);
+          let e1=null,e2=null;
+          try{R.billYear({imp:100},D);}catch(e){e1=e.code;}
+          try{R.billYear({imp:3000,solar:true},D);}catch(e){e2=e.code;}
+          return {imp:y.info.imp, exp:y.info.exp, bill:y.info.bill, days:y.days.length, total:r.total,
+            habits:r.habits.map(h=>h.key), zexp:z.info.exp, zimp:z.info.imp, e1, e2,
+            sum:R.summary(y,{gasM3:700}).days.length};""")
+        self.assertTrue(out["bill"])
+        self.assertEqual(out["days"], 48)
+        self.assertAlmostEqual(out["imp"], 3300, delta=60)
+        self.assertAlmostEqual(out["exp"], 1900, delta=60)
+        self.assertAlmostEqual(out["zimp"], 2500, delta=30)
+        self.assertEqual(out["zexp"], 0)                  # no solar: what was typed in "sent back" is ignored
+        self.assertNotIn("base", out["habits"])           # no real nights, so no always-on claim
+        self.assertEqual((out["e1"], out["e2"]), ("bill", "billexp"))
+        self.assertEqual(out["sum"], 24)
+
+    def test_page_keeps_file_upload_and_sources(self):
+        with open(os.path.join(ROOT, "web", "rapport", "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        for must in ('id="tabFile"', 'id="drop"', 'id="billBox"', 'id="src"', "slimmemeterportal", "Liander", "Stedin", "Enexis", "€9,99"):
+            self.assertIn(must, page)
+        self.assertNotRegex(page, r"€19(?!\d)")
 
     def test_supplier_style_hourly_dutch_csv(self):
         lines = ["Export van je verbruik", "Datum;Tijd;Levering (kWh);Teruglevering (kWh);Gas (m3)"]

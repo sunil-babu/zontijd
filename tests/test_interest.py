@@ -28,6 +28,13 @@ class InterestTest(unittest.TestCase):
         self.assertAlmostEqual(I.rate(s["counts"]["12"]), 0.01)
         self.assertIn("1 paid", I.summary(s, 3600.0))
 
+    def test_new_price_counts(self):
+        s = I.empty(0.0)
+        I.merge(s, [{"id": "a", "time": 0, "message": "report p=10"}, {"id": "b", "time": 1, "message": "reserve p=10"}], 2.0)
+        self.assertEqual(s["counts"]["10"]["reserve"], 1)
+        self.assertIn("€9.99: 1 saw it", I.summary(s, 3600.0))
+        self.assertNotIn("€12:", I.summary(s, 3600.0))
+
     def test_seen_ids_expire(self):
         s = I.empty(0.0)
         I.merge(s, [{"id": "a", "time": 0, "message": "visit p=12"}], 0.0)
