@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl" data-base="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mijn Plus · ZonTijd</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261209e">
+<style>
+.mp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.mp .card{padding:24px 26px}
+.mp h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mp h3 .ico{width:22px;height:22px;color:var(--teal)}
+.mp p{color:var(--ink2);font-size:15px;line-height:1.65}
+.mp p+p{margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.copyrow{display:flex;gap:8px;margin-top:12px}
+.copyrow .in{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.facts{list-style:none;padding:0;margin:4px 0 0}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.facts li span{color:var(--ink2)}
+.facts li b{text-align:right}
+.danger{color:var(--coral-ink)}
+.mp .wide{grid-column:1/-1}
+#msg{margin-bottom:18px}
+@media (max-width:860px){.mp{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Mijn Plus · ZonTijd" data-title-en="My Plus · ZonTijd"></span>
+<header class="nav" data-page="plus"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow">ZonTijd Plus</p>
+  <h1 data-l="nl">Mijn Plus</h1><h1 data-l="en">My Plus</h1>
+  <p class="lead" data-l="nl">Hier zet je je seintjes aan, stop je of wis je je gegevens. Alles zonder te mailen.</p>
+  <p class="lead" data-l="en">Switch on your alerts, stop, or delete your data here. No emails needed.</p>
+</div>
+
+<p class="note" id="msg" hidden></p>
+
+<!-- No link on this device yet -->
+<div class="mp" id="login" hidden>
+  <article class="card">
+    <h3><i data-i="lock"></i><span data-l="nl">Plak je persoonlijke link</span><span data-l="en">Paste your personal link</span></h3>
+    <p data-l="nl">Je kreeg hem na het betalen (en per mail, als die aan staat). Hij werkt als een wachtwoord.</p>
+    <p data-l="en">You got it after paying (and by email, if that's on). It works like a password.</p>
+    <form class="copyrow" id="loginForm"><input class="in" id="loginLink" autocomplete="off" placeholder="https://zontijd.nl/plus/mijn/#..."><button class="btn primary sm"><span data-l="nl">Open</span><span data-l="en">Open</span></button></form>
+  </article>
+  <article class="card">
+    <h3><i data-i="chat"></i><span data-l="nl">Link kwijt?</span><span data-l="en">Lost your link?</span></h3>
+    <div id="lostMail" hidden>
+      <p data-l="nl">Vul het e-mailadres in waarmee je betaalde. Kennen we het, dan sturen we een nieuwe link.</p>
+      <p data-l="en">Enter the email address you paid with. If we know it, we send a new link.</p>
+      <form class="copyrow" id="lostForm"><input class="in" id="lostEmail" type="email" autocomplete="email" required><button class="btn ghost sm"><span data-l="nl">Stuur</span><span data-l="en">Send</span></button></form>
+    </div>
+    <p id="lostNoMail" data-l="nl">Mail naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> vanaf het adres waarmee je betaalde; je krijgt een nieuwe link.</p>
+    <p id="lostNoMailEn" data-l="en">Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a> from the address you paid with; you'll get a new link.</p>
+    <p data-l="nl" style="margin-top:12px">Nog geen Plus? <a href="../">Bekijk Gratis of Plus</a>.</p><p data-l="en" style="margin-top:12px">No Plus yet? <a href="../">See Free or Plus</a>.</p>
+  </article>
+</div>
+
+<!-- Signed in -->
+<div class="mp" id="acct" hidden>
+  <article class="card">
+    <h3><i data-i="star"></i><span id="planName">Plus</span></h3>
+    <ul class="facts" id="facts"></ul>
+  </article>
+  <article class="card">
+    <h3><i data-i="lock"></i><span data-l="nl">Je persoonlijke link</span><span data-l="en">Your personal link</span></h3>
+    <p data-l="nl">Bewaar hem goed: met deze link open je Mijn Plus op elk apparaat. Deel hem niet.</p>
+    <p data-l="en">Keep it safe: this link opens My Plus on any device. Don't share it.</p>
+    <div class="copyrow"><input class="in" id="myLink" readonly><button type="button" class="btn ghost sm" id="copyLink"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
+    <div class="row"><a class="textlink" id="mailSelf" href="#"><span data-l="nl">Mail hem naar mezelf</span><span data-l="en">Email it to myself</span></a>
+      <button type="button" class="btn ghost sm" id="forget"><span data-l="nl">Vergeet op dit apparaat</span><span data-l="en">Forget on this device</span></button></div>
+  </article>
+
+  <article class="card">
+    <h3><i data-i="bell"></i><span data-l="nl">Stap 1: seintjes op je telefoon</span><span data-l="en">Step 1: alerts on your phone</span></h3>
+    <p data-l="nl">Installeer de gratis ntfy-app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tik + en abonneer je op dit onderwerp:</p>
+    <p data-l="en">Install the free ntfy app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tap + and subscribe to this topic:</p>
+    <div class="copyrow"><input class="in" id="topic" readonly><button type="button" class="btn ghost sm" id="copyTopic"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
+    <div class="row"><button type="button" class="btn ghost sm" id="test"><span data-l="nl">Stuur testbericht</span><span data-l="en">Send test message</span></button><span class="hint" id="testDone" hidden></span></div>
+  </article>
+  <article class="card" id="stepPlus">
+    <h3><i data-i="doc"></i><span data-l="nl">Stap 2: jouw jaar toevoegen</span><span data-l="en">Step 2: add your year</span></h3>
+    <p data-l="nl">Open het 2027-rapport, laad je meterbestand en vink <b>Plus-seintjes toevoegen</b> aan. We bewaren alleen een jaaroverzicht (een gemiddelde zonnige en grijze dag per maand, je gas en je contract), nooit je meterstanden.</p>
+    <p data-l="en">Open the 2027 report, load your meter file and tick <b>Add Plus alerts</b>. We only keep a year summary (an average sunny and grey day per month, your gas and your contract), never your meter readings.</p>
+    <p id="alertState"></p>
+    <div class="row"><a class="btn primary sm" href="../../rapport/#plus"><span data-l="nl">Naar het rapport</span><span data-l="en">To the report</span><i data-i="arrow"></i></a>
+      <button type="button" class="btn ghost sm" id="delData" hidden><span data-l="nl">Wis mijn jaaroverzicht</span><span data-l="en">Delete my year summary</span></button></div>
+  </article>
+  <article class="card" id="stepLive" hidden>
+    <h3><i data-i="phone"></i><span data-l="nl">Stap 2: je telefoon of Pi thuis</span><span data-l="en">Step 2: your phone or Pi at home</span></h3>
+    <p data-l="nl">Plus Live draait op een oude Android-telefoon of een Raspberry Pi bij jou thuis, met je eigen P1-lezer. Je gegevens blijven daar. Het apparaat vraagt ons alleen of je abonnement nog loopt.</p>
+    <p data-l="en">Plus Live runs on an old Android phone or a Raspberry Pi in your home, with your own P1 reader. Your data stays there. The device only asks us whether your subscription is still running.</p>
+    <p id="deviceState"></p>
+    <div class="row"><a class="btn primary sm" href="../live/"><span data-l="nl">Stap-voor-stap gids</span><span data-l="en">Step-by-step guide</span><i data-i="arrow"></i></a></div>
+  </article>
+
+  <article class="card wide">
+    <h3><i data-i="euro"></i><span data-l="nl">Abonnement</span><span data-l="en">Subscription</span></h3>
+    <div class="row">
+      <button type="button" class="btn ghost sm" id="portal"><span data-l="nl">Betaling en facturen</span><span data-l="en">Payment and invoices</span></button>
+      <button type="button" class="btn ghost sm" id="stopBtn"><span data-l="nl">Abonnement stoppen</span><span data-l="en">Stop subscription</span></button>
+      <button type="button" class="btn ghost sm" id="resumeBtn" hidden><span data-l="nl">Toch doorgaan</span><span data-l="en">Keep going after all</span></button>
+      <button type="button" class="btn ghost sm danger" id="withdrawBtn" hidden><span data-l="nl">Herroepen: geld terug</span><span data-l="en">Withdraw: money back</span></button>
+    </div>
+    <p class="hint" id="subHint" style="margin-top:12px"></p>
+  </article>
+</div>
+</main>
+<footer class="foot"></footer>
+<script src="../../assets/zt.js?v=20261209e"></script>
+<script src="../../assets/plus.js?v=20261209a"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return ZT.T(nl, en); };
+  var ME = null, CFG = null;
+  var day = function(s){ return s ? new Date(s * 1000).toLocaleDateString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "–"; };
+  var PRICE = { plus: { month: "€2,99", year: "€29" }, live: { month: "€4,99", year: "€49" } };
+  function say(text, kind){ $("msg").hidden = !text; $("msg").className = "note " + (kind || "teal"); $("msg").textContent = text || ""; }
+  var ERR = function(code){
+    return ({ unknown_link: T("Deze link kennen we niet (meer). Vraag een nieuwe aan.", "We don't know this link (any more). Ask for a new one."),
+      not_paid: T("De betaling is nog niet rond. Wacht even en ververs de pagina.", "The payment isn't complete yet. Wait a moment and refresh."),
+      claim_expired: T("Deze betaallink is ouder dan een dag. Gebruik je persoonlijke link of vraag een nieuwe aan.", "This payment link is over a day old. Use your personal link or ask for a new one."),
+      withdraw_expired: T("De 14 dagen zijn voorbij. Je kunt wel stoppen per het einde van de periode.", "The 14 days have passed. You can still stop at the end of the period."),
+      not_open: T("Plus is nog niet open.", "Plus isn't open yet."), offline: T("Geen verbinding. Probeer het zo opnieuw.", "No connection. Try again shortly.") })[code]
+      || T("Er ging iets mis (" + code + "). Probeer het opnieuw of mail " + ZT.contact + ".", "Something went wrong (" + code + "). Try again or email " + ZT.contact + ".");
+  };
+
+  function render(){
+    var m = ME; if (!m) return;
+    $("login").hidden = true; $("acct").hidden = false;
+    var live = m.plan === "live";
+    $("planName").textContent = live ? "Plus Live" : "Plus";
+    var st = m.status === "active" ? (m.cancel_at_period_end ? T("stopt op " + day(m.period_end), "ends on " + day(m.period_end)) : T("actief", "active")) : T("niet actief", "not active");
+    var price = PRICE[live ? "live" : "plus"][m.interval === "year" ? "year" : "month"] + (m.interval === "year" ? T(" per jaar", " a year") : T(" per maand", " a month"));
+    var now = Date.now() / 1000;
+    $("facts").innerHTML = [
+      [T("Status", "Status"), st], [T("Prijs", "Price"), price],
+      [m.cancel_at_period_end ? T("Laatste dag", "Last day") : T("Verlengt op", "Renews on"), day(m.period_end)],
+      [T("Herroepen kan tot", "Withdraw until"), m.withdraw_until > now ? day(m.withdraw_until) : T("voorbij", "passed")]
+    ].map(function(r){ return "<li><span>" + r[0] + "</span><b>" + r[1] + "</b></li>"; }).join("");
+    $("myLink").value = ZTPlus.link();
+    $("mailSelf").href = "mailto:?subject=" + encodeURIComponent(T("Mijn ZonTijd Plus-link", "My ZonTijd Plus link")) + "&body=" + encodeURIComponent(ZTPlus.link());
+    $("topic").value = m.topic || "";
+    $("stepPlus").hidden = live; $("stepLive").hidden = !live;
+    $("alertState").innerHTML = m.alerts_on ? "<b>✅ " + T("Seintjes staan aan", "Alerts are on") + "</b> · " + T("jaaroverzicht van ", "year summary from ") + day(m.summary_at)
+      : "<b>" + T("Nog geen jaaroverzicht: seintjes staan uit.", "No year summary yet: alerts are off.") + "</b>";
+    $("delData").hidden = !m.alerts_on;
+    $("deviceState").innerHTML = m.device_seen ? "<b>✅ " + T("Je apparaat meldde zich op ", "Your device checked in on ") + m.device_seen + "</b>" : "<b>" + T("Nog geen apparaat gezien.", "No device seen yet.") + "</b>";
+    $("stopBtn").hidden = m.cancel_at_period_end || m.status !== "active";
+    $("resumeBtn").hidden = !m.cancel_at_period_end;
+    $("withdrawBtn").hidden = !(m.withdraw_until > now);
+    $("subHint").textContent = (m.withdraw_until > now ? T("Spijt? Tot " + day(m.withdraw_until) + " herroep je met één klik: je krijgt alles terug en we wissen je gegevens. ", "Changed your mind? Until " + day(m.withdraw_until) + " you withdraw with one click: full refund and your data is deleted. ") : "") +
+      T("Stoppen gaat in aan het einde van de betaalde periode; daarna wissen we alles over jou.", "Stopping takes effect at the end of the paid period; then we delete everything about you.");
+  }
+
+  function load(){
+    return ZTPlus.call("/api/me").then(function(r){
+      if (r.ok) { ME = r.body; render(); return; }
+      if (r.status === 401) { ZTPlus.setToken(""); say(ERR("unknown_link"), "amber"); }
+      else say(ERR(r.body.error || "offline"), "amber");
+      showLogin();
+    });
+  }
+  function showLogin(){ $("acct").hidden = true; $("login").hidden = false; }
+
+  function act(path, method, confirmText, after){
+    if (confirmText && !confirm(confirmText)) return;
+    ZTPlus.call(path, method).then(function(r){
+      if (!r.ok) { say(ERR(r.body.error || "offline"), "amber"); return; }
+      if (after) after(r.body); else { ME = r.body; render(); }
+    });
+  }
+
+  $("loginForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = $("loginLink").value.trim(), t = v.indexOf("#") >= 0 ? v.split("#")[1] : v;
+    if (t.length < 20) { say(T("Plak de hele link, met alles na het #-teken.", "Paste the whole link, including everything after the # sign."), "amber"); return; }
+    ZTPlus.setToken(t); say(""); load();
+  });
+  $("lostForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    ZTPlus.call("/api/resend", "POST", { email: $("lostEmail").value, lang: ZT.lang() }).then(function(){
+      say(T("Als we dit adres kennen, staat er binnen een paar minuten een nieuwe link in je mail (kijk ook bij spam).", "If we know this address, a new link arrives within a few minutes (check spam too)."));
+    });
+  });
+  function copy(id, btn){
+    var el = $(id); el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy"))).then(function(){
+      btn.classList.add("done"); setTimeout(function(){ btn.classList.remove("done"); }, 1500); say(T("Gekopieerd.", "Copied."));
+    });
+  }
+  $("copyLink").addEventListener("click", function(){ copy("myLink", this); });
+  $("copyTopic").addEventListener("click", function(){ copy("topic", this); });
+  $("forget").addEventListener("click", function(){
+    if (!confirm(T("Link vergeten op dit apparaat? Je abonnement loopt gewoon door. Bewaar je link eerst.", "Forget the link on this device? Your subscription carries on. Save your link first."))) return;
+    ZTPlus.setToken(""); ME = null; showLogin(); say(T("Vergeten op dit apparaat.", "Forgotten on this device."));
+  });
+  $("test").addEventListener("click", function(){
+    fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: ME.topic, title: "ZonTijd Plus", message: T("👋 Testbericht: je seintjes komen hier aan.", "👋 Test message: your alerts arrive here."), tags: ["star"] }) })
+      .then(function(){ $("testDone").hidden = false; $("testDone").textContent = T("Verstuurd. Zie je niets? Check het onderwerp in de app.", "Sent. Nothing? Check the topic in the app."); });
+  });
+  $("delData").addEventListener("click", function(){ act("/api/plus", "DELETE", T("Je jaaroverzicht wissen? Je seintjes stoppen tot je het opnieuw toevoegt. Je abonnement loopt door.", "Delete your year summary? Alerts stop until you add it again. Your subscription carries on.")); });
+  $("portal").addEventListener("click", function(){ act("/api/portal", "POST", null, function(b){ location.href = b.url; }); });
+  $("stopBtn").addEventListener("click", function(){
+    var renewedYear = ME.interval === "year" && ME.withdraw_until && Date.now() / 1000 - ME.withdraw_until > 351 * 86400;
+    act("/api/cancel", "POST", renewedYear ? T("Abonnement nu stoppen? Je krijgt de ongebruikte hele maanden terug en we wissen je gegevens.", "Stop the subscription now? You get the unused whole months back and we delete your data.")
+      : T("Abonnement stoppen per " + day(ME.period_end) + "? Tot dan blijft alles werken.", "Stop the subscription on " + day(ME.period_end) + "? Everything works until then."), function(b){
+      if (!b.stopped) { ME = b; render(); return; }
+      ZTPlus.setToken(""); ME = null; showLogin();
+      say(T("Gestopt. " + (b.refunded_cents ? "€" + (b.refunded_cents / 100).toFixed(2).replace(".", ",") + " komt terug op je rekening of kaart. " : "") + "We hebben je gegevens gewist.",
+        "Stopped. " + (b.refunded_cents ? "€" + (b.refunded_cents / 100).toFixed(2) + " goes back to your account or card. " : "") + "We deleted your data."));
+    });
+  });
+  $("resumeBtn").addEventListener("click", function(){ act("/api/resume", "POST"); });
+  $("withdrawBtn").addEventListener("click", function(){
+    act("/api/withdraw", "POST", T("Herroepen? Plus stopt meteen, je krijgt het volledige bedrag terug (binnen 5 tot 10 dagen) en we wissen je gegevens.", "Withdraw? Plus stops now, you get the full amount back (within 5 to 10 days) and we delete your data."), function(b){
+      ZTPlus.setToken(""); ME = null; showLogin();
+      say(T("Herroepen. " + (b.refunded ? "Je geld komt terug op je rekening of kaart. " : "") + "Stripe stuurt je een bevestiging per e-mail.", "Withdrawn. " + (b.refunded ? "Your money goes back to your account or card. " : "") + "Stripe emails you a confirmation."));
+    });
+  });
+
+  ZTPlus.config().then(function(c){
+    CFG = c;
+    $("lostMail").hidden = !c.mail;
+    ["lostNoMail", "lostNoMailEn"].forEach(function(id){ $(id).style.display = c.mail ? "none" : ""; });
+    if (!c.api) { say(ERR("not_open"), "amber"); showLogin(); return; }
+    // Back from paying: swap the checkout id for a personal link, then take it out of the address bar.
+    var s = location.search.match(/[?&]session_id=([^&]+)/);
+    var h = location.hash.replace(/^#/, "");
+    if (h.length >= 20) { ZTPlus.setToken(h); history.replaceState(null, "", location.pathname); }
+    if (s) {
+      history.replaceState(null, "", location.pathname);
+      say(T("Betaling ontvangen. Je persoonlijke link wordt gemaakt …", "Payment received. Making your personal link …"));
+      var tries = 0;
+      (function claim(){
+        ZTPlus.call("/api/claim", "POST", { session_id: decodeURIComponent(s[1]), lang: ZT.lang() }, "-").then(function(r){
+          if (r.ok) {
+            ZTPlus.setToken(r.body.token); ME = r.body; render();
+            say(T("Welkom bij " + (r.body.plan === "live" ? "Plus Live" : "Plus") + "! Bewaar je persoonlijke link hieronder" + (r.body.emailed ? " (hij staat ook in je mail)" : "") + ".",
+              "Welcome to " + (r.body.plan === "live" ? "Plus Live" : "Plus") + "! Save your personal link below" + (r.body.emailed ? " (it's in your email too)" : "") + "."));
+          } else if (r.status === 402 && tries++ < 5) setTimeout(claim, 3000);
+          else { say(ERR(r.body.error || "offline"), "amber"); if (ZTPlus.token()) load(); else showLogin(); }
+        });
+      })();
+      return;
+    }
+    if (ZTPlus.token()) load(); else showLogin();
+  });
+  ZT.onLang(function(){ render(); });
+})();
+</script>
+</body>
+</html>

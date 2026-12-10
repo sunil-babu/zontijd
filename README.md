@@ -550,6 +550,42 @@ amounts change. Add your gemeente's scheme page as the repository variable `GEME
 The phone pulls new code at 04:00 and restarts itself when there is any (`AUTO_UPDATE=off` to stop).
 Switch the alerts off with `PLUS_ALERTS=off` in `~/.zontijd-env`.
 
+## Selling Plus and Plus Live (self-service)
+
+Customers sign up, get their alerts, stop, withdraw and delete their data themselves. Nothing to do
+per customer. All free to run: Cloudflare Workers + KV (free plan), GitHub Actions, ntfy.
+
+| Piece | What it does |
+|---|---|
+| `/plus/` | Buy buttons (Stripe Payment Links), shown only once Plus is set up. Test mode: only with `?test` in the address. |
+| `/plus/mijn/` | My Plus: personal link, ntfy topic + test message, stop, withdraw (14 days, full refund), payment portal, delete data. |
+| `/rapport/` | With a Plus link on the device: "Add Plus alerts" sends a year summary (average sunny/grey day per month, gas, contract). |
+| `/plus/live/` | Plus Live guide: old Android phone and Raspberry Pi, separate steps, troubleshooting. |
+| `plus_worker.js` | Cloudflare Worker: Stripe webhooks (signature checked), personal links (stored hashed), summaries, buttons. Deletes everything when a subscription ends. |
+| `plus_cloud.py` + `plus.yml` | Daily 10:05: reruns the Plus checks (`plus.py`) per subscriber and sends alerts; 1st-of-month receipt. Logs counts only. |
+| `start.sh`, `setup_home.py`, `licence.py`, `find_reader.py` | Plus Live home device: one setup command, finds the P1 reader, checks the subscription once a day. No `PLUS_LINK` = own/friends install, no check. |
+
+**Open it (once, when KVK and Stripe are ready).** On the S22 (or any computer with Python):
+
+```
+cd ~/zontijd
+git pull
+sh setup_plus.sh
+```
+
+It asks a Cloudflare API token ("Edit Cloudflare Workers" template), a Stripe secret key
+(`sk_test_...` first) and optionally a Resend key (emails the personal link; free plan, needs DNS
+records for zontijd.nl at TransIP). It creates the products, four prices (lookup keys `plus_month`,
+`plus_year`, `live_month`, `live_year`), four payment links that return to `/plus/mijn/`, the customer
+portal and the webhook, deploys the Worker `zontijd-plus`, and prints two things for GitHub
+(Settings > Secrets and variables > Actions): variable `PLUS_API` and secret `PLUS_JOB_TOKEN`.
+Then run the "Demo page" workflow once. Try it with card 4242 4242 4242 4242 on
+`zontijd.nl/plus/?test`. To go live, run `sh setup_plus.sh` again with the `sk_live_...` key.
+Past a few hundred subscribers, add a paid ntfy token as secret `PLUS_NTFY_TOKEN`.
+
+In the Stripe dashboard, once: turn on iDEAL and SEPA Direct Debit (Settings > Payment methods) and
+"Email customers about successful payments" (receipts).
+
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 
 Instead of a HomeWizard P1 meter you can use any open P1 reader. Put one line in `~/.zontijd-env`:

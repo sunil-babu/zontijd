@@ -43,10 +43,14 @@ RULES = {
 # Rule news that changes no number in ZonTijd but matters for your choices. Sent once each.
 RULE_NEWS = [
     ("2026-12-battery-tax",
-     "🔋 From 1 Jan 2027 suppliers may stop charging energy tax twice on power a home battery stores "
+     {"nl": "🔋 Vanaf 1 januari 2027 mogen leveranciers stoppen met dubbel energiebelasting rekenen op stroom die een "
+            "thuisbatterij opslaat en terug het net op stuurt (Rijksoverheid, 7 dec 2026). Dat telt alleen als een batterij "
+            "met het net handelt; de batterijcheck van ZonTijd rekent met opslaan van je eigen zonnestroom, dus je cijfers "
+            "veranderen niet. Vraag je leverancier of ze het toepassen voordat je een handelende batterij koopt.",
+      "en": "🔋 From 1 Jan 2027 suppliers may stop charging energy tax twice on power a home battery stores "
      "and sends back to the grid (Rijksoverheid, 7 Dec 2026). Only matters if a battery trades with the "
      "grid; ZonTijd's battery check assumes it only stores your own solar, so your numbers don't change. "
-     "Ask your supplier whether they apply it before buying a trading battery."),
+     "Ask your supplier whether they apply it before buying a trading battery."}),
 ]
 
 # How much must move before you hear about it.
@@ -61,8 +65,33 @@ CHECK_HOUR = 10        # local time for the daily check
 REPO = os.path.dirname(os.path.abspath(__file__))
 
 
+def nl() -> bool:
+    """Dutch messages? LANGUAGE=nl (the web subscribers' choice is passed in the same way)."""
+    return z.env_str("LANGUAGE", "en").lower().startswith("nl")
+
+
+def tr(en: str, nl_text: str) -> str:
+    return nl_text if nl() else en
+
+
+def web() -> bool:
+    """Running for a website subscriber (plus_cloud.py), not on a phone with its own logs."""
+    return z.env_str("PLUS_WHERE") == "web"
+
+
 def eur(x: float) -> str:
-    return f"€{x:,.0f}"
+    s = f"€{x:,.0f}"
+    return s.replace(",", ".") if nl() else s
+
+
+def yrs(x: float) -> str:
+    s = f"{x:.1f}"
+    return s.replace(".", ",") if nl() else s
+
+
+def rate(x: float, d: int = 4) -> str:
+    s = f"€{x:.{d}f}"
+    return s.replace(".", ",") if nl() else s
 
 
 def rules_for(year: int) -> dict:
@@ -135,24 +164,27 @@ def changes(base: dict, now: dict) -> tuple[list[tuple[str, str]], dict]:
             continue
         why = []
         if n["subsidy"] - b["subsidy"] >= MIN_SUBSIDY:
-            why.append(f"subsidy {eur(b['subsidy'])} → {eur(n['subsidy'])}")
+            why.append(tr("subsidy", "subsidie") + f" {eur(b['subsidy'])} → {eur(n['subsidy'])}")
         if n["cost"] < b["cost"] - MIN_SUBSIDY:
-            why.append(f"price {eur(b['cost'])} → {eur(n['cost'])}")
+            why.append(tr("price", "prijs") + f" {eur(b['cost'])} → {eur(n['cost'])}")
         better = (n["payback"] is not None and (b["payback"] is None or b["payback"] - n["payback"] >= MIN_YEARS))
         if better or why:
-            was = f"{b['payback']:.1f}" if b["payback"] else "never"
-            now_pb = f"{n['payback']:.1f} years" if n["payback"] else "not at all"
-            ok = " ✅ pays off within its life now" if n["pays_off"] and not b["pays_off"] else ""
-            lines.append(f"🎯 {n['name']}: pays back in {now_pb} (was {was}){ok}"
-                         + (f". Why: {', '.join(why)}." if why else ". Your own use changed it."))
+            was = yrs(b["payback"]) if b["payback"] else tr("never", "nooit")
+            now_pb = yrs(n["payback"]) + tr(" years", " jaar") if n["payback"] else tr("not at all", "helemaal niet")
+            ok = tr(" ✅ pays off within its life now", " ✅ verdient zich nu binnen zijn levensduur terug") \
+                if n["pays_off"] and not b["pays_off"] else ""
+            lines.append(f"🎯 {n['name']}: " + tr("pays back in", "terug in") + f" {now_pb} (" + tr("was", "was") + f" {was}){ok}"
+                         + (tr(". Why: ", ". Waarom: ") + ", ".join(why) + "." if why
+                            else tr(". Your own use changed it.", ". Je eigen verbruik veranderde het.")))
             nb["upgrades"][key] = n
         elif n["payback"] is None or (b["payback"] is not None and n["payback"] > b["payback"]) \
                 or n["subsidy"] < b["subsidy"]:
             nb["upgrades"][key] = n          # worse: start counting from here
     if lines:
-        out.append(("ZonTijd Plus: subsidy and upgrades",
-                    "\n".join(["Rechecked for your house:"] + lines +
-                               ["Full check: python loonhet.py on the phone, or the dashboard. Always get a quote."])))
+        more = (tr("Full check: zontijd.nl/check/. Always get a quote.", "Hele check: zontijd.nl/check/. Vraag altijd een offerte.")
+                if web() else "Full check: python loonhet.py on the phone, or the dashboard. Always get a quote.")
+        out.append((tr("ZonTijd Plus: subsidy and upgrades", "ZonTijd Plus: subsidie en verbeteringen"),
+                    "\n".join([tr("Rechecked for your house:", "Opnieuw doorgerekend voor jouw huis:")] + lines + [more])))
 
     # Battery
     b, n = base.get("battery"), now.get("battery")
@@ -161,17 +193,19 @@ def changes(base: dict, now: dict) -> tuple[list[tuple[str, str]], dict]:
         price_drop = b["cost"] - n["cost"] if b["name"] == n["name"] else 0
         faster = n["payback"] is not None and (b["payback"] is None or b["payback"] - n["payback"] >= MIN_YEARS)
         if faster or price_drop >= MIN_PRICE:
-            bits = [f"🔋 Best battery for you: {n['name']} at {eur(n['cost'])}, saves ~{eur(n['saving'])} a year"]
+            bits = [tr(f"🔋 Best battery for you: {n['name']} at {eur(n['cost'])}, saves ~{eur(n['saving'])} a year",
+                       f"🔋 Beste batterij voor jou: {n['name']} voor {eur(n['cost'])}, bespaart ~{eur(n['saving'])} per jaar")]
             if n["payback"]:
-                bits.append(f"pays back in {n['payback']:.1f} years (was "
-                            f"{b['payback']:.1f})" if b["payback"] else f"pays back in {n['payback']:.1f} years (was never)")
+                was = yrs(b["payback"]) if b["payback"] else tr("never", "nooit")
+                bits.append(tr(f"pays back in {yrs(n['payback'])} years (was {was})",
+                               f"terug in {yrs(n['payback'])} jaar (was {was})"))
             if price_drop >= MIN_PRICE:
-                bits.append(f"price dropped {eur(price_drop)}")
+                bits.append(tr(f"price dropped {eur(price_drop)}", f"prijs {eur(price_drop)} lager"))
             elif b["name"] != n["name"]:
-                bits.append(f"before: {b['name']} at {eur(b['cost'])}")
+                bits.append(tr(f"before: {b['name']} at {eur(b['cost'])}", f"eerst: {b['name']} voor {eur(b['cost'])}"))
             if n["pays_off"] and n["payback"] <= 8:
-                bits.append("worth a serious look now")
-            out.append(("ZonTijd Plus: battery", ", ".join(bits) + "."))
+                bits.append(tr("worth a serious look now", "nu serieus het bekijken waard"))
+            out.append((tr("ZonTijd Plus: battery", "ZonTijd Plus: batterij"), ", ".join(bits) + "."))
             nb["battery"] = n
         elif n["payback"] is None or (b["payback"] is not None and n["payback"] > b["payback"]):
             nb["battery"] = n
@@ -182,11 +216,17 @@ def changes(base: dict, now: dict) -> tuple[list[tuple[str, str]], dict]:
     if b and n:
         if n["gain"] >= 75 and (n["gain"] - max(b["gain"], 0) >= MIN_SWITCH or
                                 (n["best_key"] != b["best_key"] and b["gain"] < 75)):
-            out.append(("ZonTijd Plus: cheaper contract",
-                        f"🔁 {n['best']} would now save you about {eur(n['gain'])} a year on your real usage "
-                        f"(you pay ~{eur(n['current'])}). When you last heard it was {eur(max(b['gain'], 0))}"
-                        f"{' with ' + b['best'] if b['best_key'] != n['best_key'] else ''}. "
-                        "Details: python overstap.py on the phone. Check the offer before you sign."))
+            other = b["best_key"] != n["best_key"]
+            details = (tr("Details: zontijd.nl/rapport/. Check the offer before you sign.",
+                          "Details: zontijd.nl/rapport/. Check het aanbod voordat je tekent.") if web()
+                       else "Details: python overstap.py on the phone. Check the offer before you sign.")
+            out.append((tr("ZonTijd Plus: cheaper contract", "ZonTijd Plus: goedkoper contract"),
+                        tr(f"🔁 {n['best']} would now save you about {eur(n['gain'])} a year on your real usage "
+                           f"(you pay ~{eur(n['current'])}). When you last heard it was {eur(max(b['gain'], 0))}"
+                           f"{' with ' + b['best'] if other else ''}. ",
+                           f"🔁 {n['best']} scheelt je nu zo'n {eur(n['gain'])} per jaar op je echte verbruik "
+                           f"(je betaalt ~{eur(n['current'])}). Vorige keer was dat {eur(max(b['gain'], 0))}"
+                           f"{' met ' + b['best'] if other else ''}. ") + details))
             nb["switch"] = n
         elif n["gain"] < b["gain"]:
             nb["switch"] = n
@@ -196,47 +236,65 @@ def changes(base: dict, now: dict) -> tuple[list[tuple[str, str]], dict]:
     kwh_in = now.get("import_kwh") or base.get("import_kwh") or 0
     kwh_out = now.get("export_kwh") or base.get("export_kwh") or 0
     gas = now.get("gas_m3") or base.get("gas_m3") or 0
-    use = {"elec_tax": ("energy tax on power", kwh_in, "kWh", +1), "gas_tax": ("energy tax on gas", gas, "m³", +1),
-           "purchase_fee": ("your purchase fee", kwh_in, "kWh", +1), "feed_in_fee": ("your feed-in fee", kwh_out, "kWh", +1)}
+    use = {"elec_tax": (tr("energy tax on power", "energiebelasting op stroom"), kwh_in, "kWh", +1),
+           "gas_tax": (tr("energy tax on gas", "energiebelasting op gas"), gas, "m³", +1),
+           "purchase_fee": (tr("your purchase fee", "je inkoopvergoeding"), kwh_in, "kWh", +1),
+           "feed_in_fee": (tr("your feed-in fee", "je terugleverkosten"), kwh_out, "kWh", +1)}
     lines = []
     for k, (label, amount, unit, _) in use.items():
         if k not in br or k not in nr or abs(nr[k] - br[k]) < 0.0005:
             continue
         cost = (nr[k] - br[k]) * amount
         if amount and abs(cost) >= MIN_RULE_EUR:
-            lines.append(f"📜 {label.capitalize()}: €{br[k]:.4f} → €{nr[k]:.4f} per {unit}. For your "
-                         f"{amount:,.0f} {unit} a year that's {'+' if cost > 0 else '−'}{eur(abs(cost))} a year.")
+            sign = "+" if cost > 0 else "−"
+            lines.append(f"📜 {label[0].upper() + label[1:]}: {rate(br[k])} → {rate(nr[k])} " + tr("per", "per") + f" {unit}. "
+                         + tr(f"For your {amount:,.0f} {unit} a year that's {sign}{eur(abs(cost))} a year.",
+                              f"Bij jouw {amount:,.0f} {unit} per jaar is dat {sign}{eur(abs(cost))} per jaar.".replace(",", ".")))
     if lines:
-        out.append(("ZonTijd Plus: rule change", "\n".join(lines)))
+        out.append((tr("ZonTijd Plus: rule change", "ZonTijd Plus: nieuwe regels"), "\n".join(lines)))
     return out, nb
 
 
-def welcome(now: dict) -> str:
+def welcome(now: dict, today: date | None = None) -> str:
     """The first message: what Plus is watching for you, with today's numbers."""
-    lines = ["⭐ ZonTijd Plus alerts are on for your house. You'll hear when one of these moves:"]
+    today = today or date.today()
+    lines = [tr("⭐ ZonTijd Plus alerts are on for your house. You'll hear when one of these moves:",
+                "⭐ ZonTijd Plus-seintjes staan aan voor jouw huis. Je hoort het als een van deze verandert:")]
     ups = [u for u in now["upgrades"].values() if u["payback"]]
     if ups:
         top = min(ups, key=lambda u: u["payback"])
-        lines.append(f"🎯 Subsidies and upgrades: best now is {top['name']}, {top['payback']:.1f} years "
-                     f"after {eur(top['subsidy'])} subsidy.")
+        lines.append(tr(f"🎯 Subsidies and upgrades: best now is {top['name']}, {yrs(top['payback'])} years "
+                        f"after {eur(top['subsidy'])} subsidy.",
+                        f"🎯 Subsidie en verbeteringen: nu het beste is {top['name']}, {yrs(top['payback'])} jaar "
+                        f"na {eur(top['subsidy'])} subsidie."))
     if now.get("battery"):
         bt = now["battery"]
-        pb = f"{bt['payback']:.1f} years" if bt["payback"] else "doesn't pay back"
-        lines.append(f"🔋 Battery: {bt['name']} at {eur(bt['cost'])}, {pb}.")
+        pb = (yrs(bt["payback"]) + tr(" years", " jaar")) if bt["payback"] else tr("doesn't pay back", "verdient zich niet terug")
+        lines.append(tr(f"🔋 Battery: {bt['name']} at {eur(bt['cost'])}, {pb}.",
+                        f"🔋 Batterij: {bt['name']} voor {eur(bt['cost'])}, {pb}."))
     if now.get("switch"):
-        s = now["switch"]
-        lines.append(f"🔁 Contract: cheapest for you is {s['best']}" +
-                     (f", {eur(s['gain'])} a year less than yours." if s["gain"] > 0 else ", which is yours."))
+        sw = now["switch"]
+        lines.append(tr(f"🔁 Contract: cheapest for you is {sw['best']}", f"🔁 Contract: het goedkoopst voor jou is {sw['best']}") +
+                     (tr(f", {eur(sw['gain'])} a year less than yours.", f", {eur(sw['gain'])} per jaar minder dan het jouwe.")
+                      if sw["gain"] > 0 else tr(", which is yours.", ", en dat heb je al.")))
     r, kwh, gas = now["rules"], now.get("import_kwh") or 0, now.get("gas_m3") or 0
-    this, nxt = rules_for(date.today().year), rules_for(date.today().year + 1)
+    this, nxt = rules_for(today.year), rules_for(today.year + 1)
     if nxt != this and (kwh or gas):
         d = (nxt["elec_tax"] - this["elec_tax"]) * kwh + (nxt["gas_tax"] - this["gas_tax"]) * gas
-        lines.append(f"📜 Rules: energy tax next year power €{this['elec_tax']:.3f} → €{nxt['elec_tax']:.3f}/kWh, "
-                     f"gas €{this['gas_tax']:.3f} → €{nxt['gas_tax']:.3f}/m³: {'+' if d > 0 else '−'}{eur(abs(d))} "
-                     "a year for you.")
+        sign = "+" if d > 0 else "−"
+        lines.append(tr(f"📜 Rules: energy tax next year power {rate(this['elec_tax'], 3)} → {rate(nxt['elec_tax'], 3)}/kWh, "
+                        f"gas {rate(this['gas_tax'], 3)} → {rate(nxt['gas_tax'], 3)}/m³: {sign}{eur(abs(d))} a year for you.",
+                        f"📜 Regels: energiebelasting volgend jaar stroom {rate(this['elec_tax'], 3)} → {rate(nxt['elec_tax'], 3)}/kWh, "
+                        f"gas {rate(this['gas_tax'], 3)} → {rate(nxt['gas_tax'], 3)}/m³: {sign}{eur(abs(d))} per jaar voor jou."))
+    elif "feed_in_fee" in r:
+        lines.append(f"📜 Rules: energy tax {rate(r['elec_tax'])}/kWh, feed-in fee {rate(r['feed_in_fee'])}/kWh.")
     else:
-        lines.append(f"📜 Rules: energy tax €{r['elec_tax']:.4f}/kWh, feed-in fee €{r['feed_in_fee']:.4f}/kWh.")
-    lines.append("Plus a monthly “ZonTijd saved you” receipt on the 1st. Nothing to do.")
+        lines.append(tr(f"📜 Rules: energy tax {rate(r['elec_tax'])}/kWh.", f"📜 Regels: energiebelasting {rate(r['elec_tax'])}/kWh."))
+    if web():
+        lines.append(tr("On the 1st of each month: a short receipt of what Plus checked and found. Nothing to do.",
+                        "Op de 1e van elke maand: een korte bon van wat Plus controleerde en vond. Je hoeft niets te doen."))
+    else:
+        lines.append("Plus a monthly “ZonTijd saved you” receipt on the 1st. Nothing to do.")
     return "\n".join(lines)
 
 
@@ -247,7 +305,7 @@ def run(state: dict, send, today: date | None = None, snap: dict | None = None) 
     sent = 0
     base = state.get("plus_base")
     if not base:
-        send("ZonTijd Plus", welcome(now))
+        send("ZonTijd Plus", welcome(now, today))
         state["plus_base"] = now
         sent += 1
     else:
@@ -258,7 +316,9 @@ def run(state: dict, send, today: date | None = None, snap: dict | None = None) 
     done = set(state.get("plus_news", []))
     for key, text in RULE_NEWS:
         if key not in done:
-            send("ZonTijd Plus: rule change", text)
+            if isinstance(text, dict):
+                text = text["nl" if nl() else "en"]
+            send(tr("ZonTijd Plus: rule change", "ZonTijd Plus: nieuwe regels"), text)
             done.add(key)
             sent += 1
     state["plus_news"] = sorted(done)
@@ -294,7 +354,8 @@ def receipt(year: int, month: int, prices: dict | None = None, tariff=None, ev: 
         return ""
     bits = []
     if m["ev_kwh"]:
-        bits.append(f"car {eur(m['ev']) if m['ev'] >= 10 else f'€{m['ev']:.2f}'}")
+        car = eur(m["ev"]) if m["ev"] >= 10 else f"€{m['ev']:.2f}"     # Python 3.11 safe (Raspberry Pi OS)
+        bits.append(f"car {car}")
     if m["laundry_days"]:
         bits.append(f"laundry €{m['laundry']:.2f}")
     if m["dish_runs"]:

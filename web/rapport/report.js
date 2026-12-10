@@ -488,7 +488,41 @@
     return lines.join("\n");
   }
 
-  const api = { parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  // ------------------------------------------------------------ the Plus year summary
+
+  /* What "Add Plus alerts" sends: per month an average sunny day and an average grey day (24 hours of
+     kWh in and out, rounded), how many days each stands for, plus gas and your contract. No dates, no
+     single days, no meter readings: about 6 KB. extra: {house_m2, insulated: ["roof", ...]}. */
+  function summary(year, opts, extra) {
+    opts = opts || {}; extra = extra || {};
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    const days = [];
+    for (let m = 1; m <= 12; m++) {
+      const ds = year.days.filter((d) => d.m === m).map((d) => ({ d, exp: sum(d.h.map((x) => x[1])) })).sort((a, b) => b.exp - a.exp);
+      if (!ds.length) continue;
+      const half = ds.length >= 2 ? Math.ceil(ds.length / 2) : 1;
+      [ds.slice(0, half), ds.slice(half)].filter((g) => g.length).forEach((g) => {
+        const w = sum(g.map((x) => x.d.w));
+        const avg = (k) => Array.from({ length: 24 }, (_, h) => r3(sum(g.map((x) => x.d.w * x.d.h[h][k])) / w));
+        days.push({ m, w: Math.round(w * 100) / 100, imp: avg(0), exp: avg(1) });
+      });
+    }
+    let current = opts.current || "unknown";
+    if (current && typeof current === "object") {
+      const keep = {};
+      ["type", "kwh", "high", "low", "lowFrom", "lowTo", "markup", "feed", "gas", "fees"].forEach((k) => {
+        if (k === "type") keep.type = current.type || "fixed";
+        else if (current[k] != null && isFinite(current[k])) keep[k] = +current[k];
+      });
+      current = keep;
+    } else current = String(current).replace(/[^a-z0-9_]/g, "").slice(0, 40) || "unknown";
+    const out = { v: 1, days, gasM3: Math.max(0, Math.round(+opts.gasM3 || 0)), current };
+    if (extra.house_m2 > 0) out.house_m2 = Math.min(2000, Math.max(10, Math.round(+extra.house_m2)));
+    if (Array.isArray(extra.insulated) && extra.insulated.length) out.insulated = extra.insulated.filter((x) => ["roof", "wall", "floor", "glass"].includes(x));
+    return out;
+  }
+
+  const api = { summary, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTReport = api;
 })(this);

@@ -2,6 +2,7 @@
 # Connect ZonTijd live alerts to your Zaptec account (status alerts; smart charging is switched with ev.sh).
 # Usage: sh ~/zontijd/setup_zaptec.sh
 cd ~/zontijd || exit 1
+PY=$(command -v python3 || command -v python)
 printf "Zaptec email: "; read -r ZUSER
 printf "Zaptec password (hidden): "; stty -echo; read -r ZPASS; stty echo; echo
 
@@ -10,7 +11,7 @@ printf '%s\n%s\n' "$ZUSER" "$ZPASS" > ~/.zontijd-zaptec
 chmod 600 ~/.zontijd-zaptec
 
 echo "Testing login ..."
-if python -c "
+if "$PY" -c "
 import zaptec
 c = zaptec.ZaptecClient(*zaptec.load_credentials())
 for ch in c.chargers():
@@ -21,8 +22,5 @@ for ch in c.chargers():
 fi
 
 echo "Restarting ZonTijd live ..."
-pkill -f boot/zontijd.sh 2>/dev/null; pkill -f live_surplus.py 2>/dev/null
-nohup ~/.termux/boot/zontijd.sh > /dev/null 2>&1 &
-sleep 8
-tail -n 3 ~/zontijd-live.log
+sh ~/zontijd/restart.sh
 echo "Done."
