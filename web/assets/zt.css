@@ -165,11 +165,15 @@ details.more[open]>summary::before{transform:rotate(90deg)}
 /* ---------- footer, feedback */
 .foot{border-top:1px solid var(--line);margin-top:clamp(40px,6vw,72px);padding:24px 0 32px;color:var(--ink2);font-size:14px}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:center}
-.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+.foot nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 18px;min-width:0}
 .foot a{color:var(--ink2);text-underline-offset:3px}
 .foot button.link{font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .foot button.link:hover{text-decoration:underline;text-underline-offset:3px}
-.privacy{color:var(--ink2);font-size:13.5px;line-height:1.55;max-width:90ch;width:100%}
+.legal{flex-basis:100%;border-top:1px solid var(--line);margin-top:10px;padding-top:16px;display:grid;grid-template-columns:3fr 2fr;gap:12px 48px;align-items:start}
+.privacy{color:var(--ink2);font-size:13.5px;line-height:1.6;margin:0}
+.legal-links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;font-size:13.5px}
+@media (max-width:800px){.legal{grid-template-columns:1fr}}
+@media (max-width:700px){.foot nav{justify-content:flex-start}}
 dialog.fb{border:0;border-radius:var(--r);padding:0;width:min(480px,calc(100vw - 32px));background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(19,33,58,.25)}
 dialog.fb::backdrop{background:rgba(19,33,58,.35)}
 dialog.fb form{padding:26px;display:flex;flex-direction:column;gap:16px}
