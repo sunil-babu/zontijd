@@ -226,7 +226,7 @@
   $("resumeBtn").addEventListener("click", function(){ act("/api/resume", "POST"); });
   $("withdrawBtn").addEventListener("click", function(){
     act("/api/withdraw", "POST", T("Herroepen? Plus stopt meteen, je krijgt het volledige bedrag terug (binnen 5 tot 10 dagen) en we wissen je gegevens.", "Withdraw? Plus stops now, you get the full amount back (within 5 to 10 days) and we delete your data."), function(b){
-      var by = (ME && ME.provider === "polar") ? "Polar" : "Stripe";
+      var by = (ME && ME.provider === "creem") ? "Creem" : "Stripe";
       if (b.kept_until) { say(T("Herroepen: het extra jaar is eraf en je geld komt terug. Je loopt nog tot " + day(b.kept_until) + ".", "Withdrawn: the extra year is gone and your money comes back. You carry on until " + day(b.kept_until) + ".")); load(); return; }
       ZTPlus.setToken(""); ME = null; showLogin();
       say(T("Herroepen. " + (b.refunded ? "Je geld komt terug op je rekening of kaart. " : "") + by + " stuurt je een bevestiging per e-mail.", "Withdrawn. " + (b.refunded ? "Your money goes back to your account or card. " : "") + by + " emails you a confirmation."));
@@ -239,7 +239,7 @@
     ["lostNoMail", "lostNoMailEn"].forEach(function(id){ $(id).style.display = c.mail ? "none" : ""; });
     if (!c.api) { say(ERR("not_open"), "amber"); showLogin(); return; }
     // Back from paying: swap the checkout id for a personal link, then take it out of the address bar.
-    var s = location.search.match(/[?&]session_id=([^&]+)/);
+    var s = location.search.match(/[?&](?:session_id|checkout_id)=([^&]+)/);
     var h = location.hash.replace(/^#/, "");
     if (h.length >= 20) { ZTPlus.setToken(h); history.replaceState(null, "", location.pathname); }
     if (s) {

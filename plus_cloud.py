@@ -369,7 +369,7 @@ def demo_summary() -> dict:
     return {"v": 1, "days": days, "gasM3": 900, "current": "unknown", "house_m2": 110}
 
 
-# ---------------------------------------------------------------- one-time setup (Polar or Stripe + Cloudflare)
+# ---------------------------------------------------------------- one-time setup (Creem or Stripe + Cloudflare)
 
 CONFIG = os.path.expanduser("~/.zontijd-plus")
 WORKER = "zontijd-plus"
@@ -484,13 +484,11 @@ def setup() -> int:
             cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
     print("ZonTijd Plus setup. Keys are typed hidden and kept only in Cloudflare and ~/.zontijd-plus.")
     cf = getpass.getpass("1/3 Cloudflare API token ('Edit Cloudflare Workers'), Enter = the saved one: ").strip() or cfg.get("cf", "")
-    sk = getpass.getpass("2/3 Polar access token (polar_oat_..., from sandbox.polar.sh to try or polar.sh to sell),\n"
+    sk = getpass.getpass("2/3 Creem API key (creem_test_... to try, creem_... to sell),\n"
                          "    or a Stripe secret key (sk_test_/sk_live_): ").strip()
-    polar_mode = ""
-    if sk.startswith("polar_"):
-        polar_mode = "sandbox" if (input("    Is this a sandbox.polar.sh (test) token? [y/n] ").strip().lower() or "y").startswith("y") else "live"
-    if not cf or not (polar_mode or sk.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_"))):
-        print("   Need both: a Cloudflare token and a Polar token (polar_oat_...) or Stripe key (sk_test_/sk_live_).")
+    use_creem = sk.startswith("creem_")
+    if not cf or not (use_creem or sk.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_"))):
+        print("   Need both: a Cloudflare token and a Creem key (creem_...) or Stripe key (sk_test_/sk_live_).")
         return 1
     rs = getpass.getpass("3/3 Resend API key to email the personal link (Enter = skip): ").strip() or cfg.get("resend", "")
     site = os.environ.get("PLUS_SITE", cfg.get("site", "https://zontijd.nl")).rstrip("/")
@@ -505,17 +503,24 @@ def setup() -> int:
     sub = cloud.workers_subdomain(cf, account)
     url = f"https://{WORKER}.{sub}.workers.dev"
     job = cfg.get("job") or secrets.token_urlsafe(32)
-    if polar_mode:
-        import polar_setup
-        print("Polar ...")
-        st = polar_setup.plus(sk, polar_mode, site, url)
+    if use_creem:
+        import creem_setup
+        print("Creem ...")
+        st = creem_setup.plus(sk, site)
         public = st["links"]
+        print(f"In Creem ({st['mode']} mode): Developers > Webhooks > Add webhook, URL:")
+        print(f"  {url}/creem")
+        whs = getpass.getpass("   Paste its signing secret here: ").strip()
+        if not whs:
+            print("   Need the webhook secret, otherwise payments can't reach the Worker.")
+            return 1
+        owner = input(f"   ntfy topic for refunds to do by hand (Enter = {cfg.get('owner_topic') or 'skip'}): ").strip() \
+            or cfg.get("owner_topic", "")
         print("Worker ...")
-        deploy(cf, account, kv, {"POLAR_TOKEN": sk, "POLAR_WEBHOOK_SECRET": st["webhook_secret"], "JOB_TOKEN": job,
-                                 "RESEND_KEY": rs},
-               {"SITE": site, "POLAR_MODE": polar_mode, "LINKS": json.dumps(public), "MODE": st["mode"],
-                "MAIL_FROM": mail_from if rs else ""})
-        cfg.update({"links_polar_" + st["mode"]: json.dumps(public)})
+        deploy(cf, account, kv, {"CREEM_KEY": sk, "CREEM_WEBHOOK_SECRET": whs, "JOB_TOKEN": job, "RESEND_KEY": rs},
+               {"SITE": site, "CREEM_MODE": st["mode"], "LINKS": json.dumps(public), "MODE": st["mode"],
+                "PRODUCTS": json.dumps(st["products"]), "OWNER_TOPIC": owner, "MAIL_FROM": mail_from if rs else ""})
+        cfg.update({"links_creem_" + st["mode"]: json.dumps(public), "owner_topic": owner})
     else:
         print("Stripe ...")
         st = stripe_setup(sk, site, url, cfg)
@@ -536,7 +541,8 @@ def setup() -> int:
     print(job)
     print("Then run the 'Demo page' workflow once, so the site shows the buttons.")
     if st["mode"] == "test":
-        print("Test mode: the buttons only show on zontijd.nl/plus/?test . Pay with card 4242 4242 4242 4242.")
+        print("Test mode: the buttons only show on zontijd.nl/plus/?test . Pay with card "
+              + ("4111 1111 1111 1111." if use_creem else "4242 4242 4242 4242."))
         print("When it works, run this again with a live key to sell for real.")
     return 0
 
