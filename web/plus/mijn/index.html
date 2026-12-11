@@ -129,6 +129,7 @@
     return ({ unknown_link: T("Deze link kennen we niet (meer). Vraag een nieuwe aan.", "We don't know this link (any more). Ask for a new one."),
       not_paid: T("De betaling is nog niet rond. Wacht even en ververs de pagina.", "The payment isn't complete yet. Wait a moment and refresh."),
       claim_expired: T("Deze betaallink is ouder dan een dag. Gebruik je persoonlijke link of vraag een nieuwe aan.", "This payment link is over a day old. Use your personal link or ask for a new one."),
+      pass_ends_by_itself: T("Je jaar loopt vanzelf af; je hoeft niets op te zeggen.", "Your year ends by itself; nothing to cancel."),
       withdraw_expired: T("De 14 dagen zijn voorbij. Je kunt wel stoppen per het einde van de periode.", "The 14 days have passed. You can still stop at the end of the period."),
       not_open: T("Plus is nog niet open.", "Plus isn't open yet."), offline: T("Geen verbinding. Probeer het zo opnieuw.", "No connection. Try again shortly.") })[code]
       || T("Er ging iets mis (" + code + "). Probeer het opnieuw of mail " + ZT.contact + ".", "Something went wrong (" + code + "). Try again or email " + ZT.contact + ".");
@@ -140,7 +141,8 @@
     var live = m.plan === "live";
     $("planName").textContent = live ? "Plus Live" : "Plus";
     var st = m.status === "active" ? (m.cancel_at_period_end ? T("stopt op " + day(m.period_end), "ends on " + day(m.period_end)) : T("actief", "active")) : T("niet actief", "not active");
-    var price = PRICE[live ? "live" : "plus"][m.interval === "year" ? "year" : "month"] + (m.interval === "year" ? T(" per jaar", " a year") : T(" per maand", " a month"));
+    var price = PRICE[live ? "live" : "plus"][m.interval === "year" ? "year" : "month"] +
+      (m.once ? T(" voor 1 jaar, eenmalig", " for 1 year, one payment") : m.interval === "year" ? T(" per jaar", " a year") : T(" per maand", " a month"));
     var now = Date.now() / 1000;
     $("facts").innerHTML = [
       [T("Status", "Status"), st], [T("Prijs", "Price"), price],
@@ -155,11 +157,12 @@
       : "<b>" + T("Nog geen jaaroverzicht: seintjes staan uit.", "No year summary yet: alerts are off.") + "</b>";
     $("delData").hidden = !m.alerts_on;
     $("deviceState").innerHTML = m.device_seen ? "<b>✅ " + T("Je apparaat meldde zich op ", "Your device checked in on ") + m.device_seen + "</b>" : "<b>" + T("Nog geen apparaat gezien.", "No device seen yet.") + "</b>";
-    $("stopBtn").hidden = m.cancel_at_period_end || m.status !== "active";
-    $("resumeBtn").hidden = !m.cancel_at_period_end;
+    $("stopBtn").hidden = m.once || m.cancel_at_period_end || m.status !== "active";
+    $("resumeBtn").hidden = m.once || !m.cancel_at_period_end;
     $("withdrawBtn").hidden = !(m.withdraw_until > now);
     $("subHint").textContent = (m.withdraw_until > now ? T("Spijt? Tot " + day(m.withdraw_until) + " herroep je met één klik: je krijgt alles terug en we wissen je gegevens. ", "Changed your mind? Until " + day(m.withdraw_until) + " you withdraw with one click: full refund and your data is deleted. ") : "") +
-      T("Stoppen gaat in aan het einde van de betaalde periode; daarna wissen we alles over jou.", "Stopping takes effect at the end of the paid period; then we delete everything about you.");
+      (m.once ? T("Je jaar loopt op " + day(m.period_end) + " vanzelf af; je hoeft niets op te zeggen. Daarna wissen we alles over jou. Wil je door, koop dan nog een jaar.", "Your year ends by itself on " + day(m.period_end) + "; nothing to cancel. Then we delete everything about you. To carry on, buy another year.")
+      : T("Stoppen gaat in aan het einde van de betaalde periode; daarna wissen we alles over jou.", "Stopping takes effect at the end of the paid period; then we delete everything about you."));
   }
 
   function load(){
@@ -223,8 +226,10 @@
   $("resumeBtn").addEventListener("click", function(){ act("/api/resume", "POST"); });
   $("withdrawBtn").addEventListener("click", function(){
     act("/api/withdraw", "POST", T("Herroepen? Plus stopt meteen, je krijgt het volledige bedrag terug (binnen 5 tot 10 dagen) en we wissen je gegevens.", "Withdraw? Plus stops now, you get the full amount back (within 5 to 10 days) and we delete your data."), function(b){
+      var by = (ME && ME.provider === "polar") ? "Polar" : "Stripe";
+      if (b.kept_until) { say(T("Herroepen: het extra jaar is eraf en je geld komt terug. Je loopt nog tot " + day(b.kept_until) + ".", "Withdrawn: the extra year is gone and your money comes back. You carry on until " + day(b.kept_until) + ".")); load(); return; }
       ZTPlus.setToken(""); ME = null; showLogin();
-      say(T("Herroepen. " + (b.refunded ? "Je geld komt terug op je rekening of kaart. " : "") + "Stripe stuurt je een bevestiging per e-mail.", "Withdrawn. " + (b.refunded ? "Your money goes back to your account or card. " : "") + "Stripe emails you a confirmation."));
+      say(T("Herroepen. " + (b.refunded ? "Je geld komt terug op je rekening of kaart. " : "") + by + " stuurt je een bevestiging per e-mail.", "Withdrawn. " + (b.refunded ? "Your money goes back to your account or card. " : "") + by + " emails you a confirmation."));
     });
   });
 

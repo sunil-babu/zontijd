@@ -369,7 +369,7 @@ def demo_summary() -> dict:
     return {"v": 1, "days": days, "gasM3": 900, "current": "unknown", "house_m2": 110}
 
 
-# ---------------------------------------------------------------- one-time setup (Stripe + Cloudflare)
+# ---------------------------------------------------------------- one-time setup (Polar or Stripe + Cloudflare)
 
 CONFIG = os.path.expanduser("~/.zontijd-plus")
 WORKER = "zontijd-plus"
@@ -484,9 +484,13 @@ def setup() -> int:
             cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
     print("ZonTijd Plus setup. Keys are typed hidden and kept only in Cloudflare and ~/.zontijd-plus.")
     cf = getpass.getpass("1/3 Cloudflare API token ('Edit Cloudflare Workers'), Enter = the saved one: ").strip() or cfg.get("cf", "")
-    sk = getpass.getpass("2/3 Stripe secret key (sk_test_... to try, sk_live_... to sell): ").strip()
-    if not cf or not sk.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_")):
-        print("   Need both: a Cloudflare token and a Stripe key starting with sk_test_ or sk_live_.")
+    sk = getpass.getpass("2/3 Polar access token (polar_oat_..., from sandbox.polar.sh to try or polar.sh to sell),\n"
+                         "    or a Stripe secret key (sk_test_/sk_live_): ").strip()
+    polar_mode = ""
+    if sk.startswith("polar_"):
+        polar_mode = "sandbox" if (input("    Is this a sandbox.polar.sh (test) token? [y/n] ").strip().lower() or "y").startswith("y") else "live"
+    if not cf or not (polar_mode or sk.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_"))):
+        print("   Need both: a Cloudflare token and a Polar token (polar_oat_...) or Stripe key (sk_test_/sk_live_).")
         return 1
     rs = getpass.getpass("3/3 Resend API key to email the personal link (Enter = skip): ").strip() or cfg.get("resend", "")
     site = os.environ.get("PLUS_SITE", cfg.get("site", "https://zontijd.nl")).rstrip("/")
@@ -501,16 +505,29 @@ def setup() -> int:
     sub = cloud.workers_subdomain(cf, account)
     url = f"https://{WORKER}.{sub}.workers.dev"
     job = cfg.get("job") or secrets.token_urlsafe(32)
-    print("Stripe ...")
-    st = stripe_setup(sk, site, url, cfg)
-    public = {k: v["url"] for k, v in st["links"].items()}
-    print("Worker ...")
-    deploy(cf, account, kv, {"STRIPE_SECRET": sk, "STRIPE_WEBHOOK_SECRET": st["webhook_secret"], "JOB_TOKEN": job,
-                             "RESEND_KEY": rs},
-           {"SITE": site, "PORTAL_CONFIG": st["portal"], "LINKS": json.dumps(public), "MODE": st["mode"],
-            "MAIL_FROM": mail_from if rs else ""})
+    if polar_mode:
+        import polar_setup
+        print("Polar ...")
+        st = polar_setup.plus(sk, polar_mode, site, url)
+        public = st["links"]
+        print("Worker ...")
+        deploy(cf, account, kv, {"POLAR_TOKEN": sk, "POLAR_WEBHOOK_SECRET": st["webhook_secret"], "JOB_TOKEN": job,
+                                 "RESEND_KEY": rs},
+               {"SITE": site, "POLAR_MODE": polar_mode, "LINKS": json.dumps(public), "MODE": st["mode"],
+                "MAIL_FROM": mail_from if rs else ""})
+        cfg.update({"links_polar_" + st["mode"]: json.dumps(public)})
+    else:
+        print("Stripe ...")
+        st = stripe_setup(sk, site, url, cfg)
+        public = {k: v["url"] for k, v in st["links"].items()}
+        print("Worker ...")
+        deploy(cf, account, kv, {"STRIPE_SECRET": sk, "STRIPE_WEBHOOK_SECRET": st["webhook_secret"], "JOB_TOKEN": job,
+                                 "RESEND_KEY": rs},
+               {"SITE": site, "PORTAL_CONFIG": st["portal"], "LINKS": json.dumps(public), "MODE": st["mode"],
+                "MAIL_FROM": mail_from if rs else ""})
+        cfg.update({"links_" + st["mode"]: json.dumps(st["links"]), "portal_" + st["mode"]: st["portal"]})
     cfg.update({"cf": cf, "account": account, "kv": kv, "url": url, "job": job, "site": site, "resend": rs,
-                "mail_from": mail_from, "links_" + st["mode"]: json.dumps(st["links"]), "portal_" + st["mode"]: st["portal"]})
+                "mail_from": mail_from})
     cloud.save_config(cfg, CONFIG)
     print()
     print(f"Done ({st['mode']} mode). Now in GitHub, repo zontijd, Settings > Secrets and variables > Actions:")
@@ -520,6 +537,7 @@ def setup() -> int:
     print("Then run the 'Demo page' workflow once, so the site shows the buttons.")
     if st["mode"] == "test":
         print("Test mode: the buttons only show on zontijd.nl/plus/?test . Pay with card 4242 4242 4242 4242.")
+        print("When it works, run this again with a live key to sell for real.")
     return 0
 
 
