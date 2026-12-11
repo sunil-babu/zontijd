@@ -172,6 +172,14 @@ class MessagesTest(unittest.TestCase):
             self.assertEqual(live_surplus.surplus_value_note(lambda n: {hour: 0.04}, now.replace(year=2026)), "")
             self.assertEqual(live_surplus.surplus_value_note(lambda n: {}, now), "")
 
+    def test_car_note(self):
+        with mock.patch.dict(os.environ, {"NET_METERING": "auto"}):
+            dec = datetime(2026, 12, 11, 11, tzinfo=z.TZ)
+            self.assertIn("night charge", live_surplus.car_note(dec, 1200, 3000))
+            jan = datetime(2027, 1, 11, 11, tzinfo=z.TZ)
+            self.assertIn("not yet", live_surplus.car_note(jan, 1200, 3000))
+            self.assertEqual(live_surplus.car_note(jan, 3500, 3000), "")
+
 
 class EnphaseTest(unittest.TestCase):
     def test_settings_file_round_trip(self):
