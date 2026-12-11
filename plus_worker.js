@@ -1,20 +1,25 @@
 // ZonTijd Plus and Plus Live: self-service subscriptions on Cloudflare's free Workers plan.
 //
 // What it does, so the owner has nothing to do per customer:
-//   - Stripe tells it (webhook, signature checked) when someone subscribes, changes or cancels.
-//   - Back from paying, the customer's browser swaps the Stripe checkout id for a personal link
+//   - The payment service tells it (webhook, signature checked) when someone subscribes, changes or
+//     cancels. Polar (merchant of record: it is the seller, handles VAT, receipts and refunds) is the
+//     default; Stripe still works when the Worker has Stripe keys instead of a Polar token.
+//   - Back from paying, the customer's browser swaps the checkout id for a personal link
 //     (a random token; only its SHA-256 is stored, so a leaked database can't log anyone in).
 //   - Plus: the customer's browser uploads a small YEAR SUMMARY (average day per month, gas, contract)
 //     and their ntfy topic. Never raw meter data. The daily GitHub job (plus_cloud.py) reads the
 //     active subscribers with JOB_TOKEN, reruns the checks and sends the alerts.
 //   - Plus Live: the home device (old phone or Raspberry Pi) asks /api/me once a day whether the
 //     subscription is still active. Live data never comes here.
+//   - No credit card? With Polar a "year pass" (plus_once / live_once) is a one-time iDEAL payment for
+//     365 days that never renews. Buying another one adds a year.
 //   - Cancel, withdraw (14 days, full refund) and "delete my data" are buttons, all automatic.
-//     When a subscription ends, everything about that customer here is deleted.
+//     When a subscription or year pass ends, everything about that customer here is deleted.
 //
-// Bindings (set by plus_cloud.py setup): PLUS (KV), STRIPE_SECRET, STRIPE_WEBHOOK_SECRET, JOB_TOKEN
+// Bindings (set by plus_cloud.py setup): PLUS (KV), JOB_TOKEN, and either
+//   POLAR_TOKEN + POLAR_WEBHOOK_SECRET (+ POLAR_MODE sandbox/live), or STRIPE_SECRET + STRIPE_WEBHOOK_SECRET
 // (secrets); LINKS (the payment links, JSON) and MODE (test/live); optional RESEND_KEY + MAIL_FROM
-// (email the personal link), SITE, ORIGINS, PORTAL_CONFIG.
+// (email the personal link), SITE, ORIGINS, PORTAL_CONFIG (Stripe only).
 // Nothing set = "not open yet" (503) on every route.
 
 const STRIPE = "https://api.stripe.com/v1";
@@ -98,6 +103,124 @@ async function stripe(env, method, path, body) {
   return out;
 }
 
+// ------------------------------------------------------------------ Polar (merchant of record)
+
+const POLAR_API = { live: "https://api.polar.sh/v1", sandbox: "https://sandbox-api.polar.sh/v1" };
+const POLAR_VERSION = "2026-10";
+const YEAR = 365 * 86400;
+
+const usesPolar = (env) => !!env.POLAR_TOKEN;
+const ready = (env) => !!(env.PLUS && env.JOB_TOKEN &&
+  ((env.POLAR_TOKEN && env.POLAR_WEBHOOK_SECRET) || (env.STRIPE_SECRET && env.STRIPE_WEBHOOK_SECRET)));
+const payMode = (env) => usesPolar(env) ? (env.POLAR_MODE === "live" ? "live" : "test")
+  : (String(env.STRIPE_SECRET || "").includes("_live_") ? "live" : "test");
+
+function b64decode(s) {
+  try { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); } catch (e) { return null; }
+}
+function b64encode(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+
+// Standard Webhooks (what Polar signs with): HMAC-SHA256 over "<id>.<timestamp>.<body>", base64, in
+// "webhook-signature: v1,<sig> v1,<sig>". Secrets made since 8 Sep 2026 are "whsec_<base64 key>"; older
+// Polar secrets use the UTF-8 bytes of the whole secret as the key. Both are tried.
+export async function verifyPolar(raw, headers, secret, tolerance = 300, at = now()) {
+  const id = headers.get("webhook-id"), ts = headers.get("webhook-timestamp"), sig = headers.get("webhook-signature");
+  if (!id || !ts || !sig || !secret) return false;
+  const t = Number(ts);
+  if (!t || Math.abs(at - t) > tolerance) return false;
+  const keys = [enc.encode(secret)];
+  if (secret.startsWith("whsec_")) { const k = b64decode(secret.slice(6)); if (k && k.length) keys.unshift(k); }
+  const given = sig.split(" ").map((p) => p.split(",")).filter((p) => p[0] === "v1" && p[1]).map((p) => p[1]);
+  for (const k of keys) {
+    const key = await crypto.subtle.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const want = b64encode(await crypto.subtle.sign("HMAC", key, enc.encode(`${id}.${t}.${raw}`)));
+    if (given.some((g) => same(g, want))) return true;
+  }
+  return false;
+}
+
+async function polar(env, method, path, body) {
+  const base = POLAR_API[env.POLAR_MODE === "live" ? "live" : "sandbox"];
+  const r = await fetch(base + path, {
+    method,
+    headers: { Authorization: `Bearer ${env.POLAR_TOKEN}`, "Polar-Version": POLAR_VERSION, Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 204) return {};
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`polar ${r.status}: ${(out && (out.detail && JSON.stringify(out.detail).slice(0, 200) || out.error)) || "error"}`);
+  return out;
+}
+const iso = (x) => { const t = x ? Date.parse(x) : NaN; return isNaN(t) ? null : Math.floor(t / 1000); };
+
+// Which ZonTijd product: the "zontijd" metadata (plus_month, live_year, plus_once, ...) that setup puts
+// on the product and on the checkout link (Polar copies link metadata to the checkout, order and
+// subscription). Without it: Live if the name says so, interval from the product.
+export function polarPlan(o) {
+  const meta = (o && o.metadata) || {}, prod = (o && o.product) || {}, pm = prod.metadata || {};
+  const key = String(meta.zontijd || pm.zontijd || "");
+  const once = key ? key.endsWith("_once") : (prod.recurring_interval == null && !o.subscription_id && !o.recurring_interval);
+  const plan = key ? (key.startsWith("live") ? "live" : "plus") : (/live/i.test(prod.name || "") ? "live" : "plus");
+  const interval = once ? "year" : (o.recurring_interval || prod.recurring_interval || (key.endsWith("year") ? "year" : "month"));
+  return { plan, interval, once };
+}
+
+async function upsertPolarSub(env, sub, extra = {}) {
+  const customer = sub.customer_id || (sub.customer && sub.customer.id);
+  if (!customer) return null;
+  const sid = await sidOf(customer);
+  const rec = (await bySid(env, sid)) || { created: now(), customer, topic: "zontijd-plus-" + randomHex(5), ths: [] };
+  const { plan, interval } = polarPlan(sub);
+  Object.assign(rec, {
+    provider: "polar", once: false, subscription: sub.id, status: sub.status, plan, interval,
+    period_end: iso(sub.current_period_end) || rec.period_end || null,
+    cancel_at_period_end: !!sub.cancel_at_period_end,
+    started: rec.started || iso(sub.started_at) || iso(sub.created_at) || now(),
+  }, extra);
+  await save(env, sid, rec);
+  return { sid, rec };
+}
+
+// A year pass (one-time payment, iDEAL possible). `keys` (checkout and order id) make it idempotent: the webhook and the
+// browser's claim both arrive for the same purchase, and it must only add one year.
+async function upsertPolarOnce(env, { customer, keys, order, paidAt, o }, extra = {}) {
+  keys = (keys || []).filter(Boolean);
+  if (!customer || !keys.length) return null;
+  const sid = await sidOf(customer);
+  const rec = (await bySid(env, sid)) || { created: now(), customer, topic: "zontijd-plus-" + randomHex(5), ths: [] };
+  const { plan } = polarPlan(o);
+  rec.passes = rec.passes || [];
+  if (!keys.some((k) => rec.passes.includes(k))) {
+    const from = rec.once && rec.period_end > now() ? rec.period_end : (paidAt || now());
+    Object.assign(rec, { provider: "polar", once: true, subscription: null, status: "active", plan, interval: "year",
+      period_end: from + YEAR, cancel_at_period_end: true, started: rec.once ? rec.started : (paidAt || now()),
+      paid_at: paidAt || now() });
+  }
+  rec.passes = [...new Set([...rec.passes, ...keys])].slice(-20);
+  if (order) rec.order = order;
+  Object.assign(rec, extra);
+  await save(env, sid, rec);
+  return { sid, rec };
+}
+
+// The newest paid order of this subscription or pass (for refunds).
+async function polarOrder(env, rec) {
+  if (rec.order && !rec.subscription) {
+    try { return await polar(env, "GET", `/orders/${rec.order}`); } catch (e) { /* fall through to the list */ }
+  }
+  const q = rec.subscription ? `subscription_id=${rec.subscription}` : `customer_id=${rec.customer}&product_billing_type=one_time`;
+  const list = await polar(env, "GET", `/orders/?${q}&sorting=-created_at&limit=5`);
+  return ((list && list.items) || []).find((o) => o.paid !== false && o.status !== "pending") || null;
+}
+const refundable = (o) => Math.max(0, ((o && (o.net_amount != null ? o.net_amount : o.subtotal_amount)) || 0) - ((o && o.refunded_amount) || 0));
+
+async function polarRefund(env, order, amount, why) {
+  if (!order || amount <= 0) return 0;
+  await polar(env, "POST", "/refunds/", { order_id: order.id, reason: "customer_request", amount, metadata: { zontijd: why } });
+  return amount;
+}
+
 // Plus or Plus Live, from the price's lookup key (set by plus_cloud.py setup: plus_month, live_year, ...).
 export function planOf(sub) {
   const item = sub && sub.items && sub.items.data && sub.items.data[0];
@@ -124,11 +247,14 @@ async function byToken(env, token) {
   return rec ? { sid, rec } : null;
 }
 async function save(env, sid, rec) { rec.updated = now(); await put(env, "s:" + sid, rec); }
+// A year pass whose year is over (subscriptions end through the payment service's own events).
+const passOver = (rec) => !!(rec && rec.once && rec.period_end && rec.period_end < now());
 
 async function forget(env, sid, rec) {
   const keys = ["s:" + sid, ...(rec.ths || []).map((h) => "t:" + h)];
   if (rec.session) keys.push("cs:" + rec.session);
   if (rec.eh) keys.push("e:" + rec.eh);
+  for (const c of rec.claims || []) keys.push("cs:" + c);
   await Promise.all(keys.map((k) => env.PLUS.delete(k)));
 }
 
@@ -213,7 +339,7 @@ export function validSummary(s) {
 const validTopic = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(t);
 
 function publicView(rec) {
-  const paidAt = rec.started || rec.created;
+  const paidAt = rec.paid_at || rec.started || rec.created;
   return {
     status: ACTIVE.includes(rec.status) ? "active" : rec.status || "pending",
     plan: rec.plan || "plus", interval: rec.interval || "month",
@@ -221,6 +347,7 @@ function publicView(rec) {
     withdraw_until: paidAt ? paidAt + WITHDRAW_DAYS * 86400 : null,
     topic: rec.topic, alerts_on: !!(rec.summary && rec.topic), summary_at: rec.summary_at || null,
     lang: rec.lang || "nl", device_seen: rec.device_seen || null,
+    once: !!rec.once, provider: rec.provider || "stripe",
   };
 }
 
@@ -265,9 +392,97 @@ async function webhook(req, env) {
   return new Response("ok", { headers: BASE });
 }
 
+async function emailNewLink(env, got, email, lang) {
+  if (!env.RESEND_KEY || !email || !got) return;
+  got.rec.eh = await sha256(email.trim().toLowerCase());
+  await env.PLUS.put("e:" + got.rec.eh, got.sid);
+  const token = await newLink(env, got.sid, got.rec);
+  await mailLink(env, email, token, lang);
+}
+const polarLang = (o) => (String((o && (o.locale || (o.metadata && o.metadata.lang))) || "").startsWith("en") ? "en" : "nl");
+
+async function polarWebhook(req, env) {
+  const raw = await req.text();
+  if (!(await verifyPolar(raw, req.headers, env.POLAR_WEBHOOK_SECRET))) {
+    return new Response("bad signature", { status: 400, headers: BASE });
+  }
+  const ev = JSON.parse(raw);
+  const o = ev.data || {};
+  const type = ev.type || "";
+  if (type === "subscription.revoked") {
+    const sid = await sidOf(o.customer_id);
+    const rec = await bySid(env, sid);
+    if (rec && (!rec.subscription || rec.subscription === o.id) && !rec.once) await forget(env, sid, rec);
+  } else if (type.startsWith("subscription.")) {
+    if (ACTIVE.includes(o.status)) await upsertPolarSub(env, o);
+    else if (o.status !== "incomplete") {
+      const sid = await sidOf(o.customer_id);
+      const rec = await bySid(env, sid);
+      if (rec && rec.subscription === o.id) {   // unpaid / ended: alerts stop, data goes at "revoked"
+        Object.assign(rec, { status: o.status, summary: null, summary_at: null, state: null });
+        await save(env, sid, rec);
+      }
+    }
+  } else if (type === "order.paid") {
+    const email = o.customer && o.customer.email;
+    if (!o.subscription_id) {
+      if (!polarPlan(o).once) return new Response("ok", { headers: BASE });   // not ours (e.g. the 2027 report)
+      const got = await upsertPolarOnce(env, { customer: o.customer_id, keys: [o.checkout_id, o.id], order: o.id,
+        paidAt: iso(o.created_at), o }, { lang: polarLang(o) });
+      if (o.checkout_id) await put(env, "cs:" + o.checkout_id, { sid: got.sid, at: now() });
+      await emailNewLink(env, got, email, polarLang(o));
+    } else if (o.billing_reason === "subscription_create") {
+      const sub = await polar(env, "GET", `/subscriptions/${o.subscription_id}`);
+      const got = await upsertPolarSub(env, sub, { lang: polarLang(o) });
+      if (got && o.checkout_id) await put(env, "cs:" + o.checkout_id, { sid: got.sid, at: now() });
+      await emailNewLink(env, got, email, polarLang(o));
+    }
+  } else if (type === "order.refunded" && !o.subscription_id && o.status === "refunded") {
+    // A year pass refunded in full (also by hand in the Polar dashboard): it ends.
+    const sid = await sidOf(o.customer_id);
+    const rec = await bySid(env, sid);
+    if (rec && rec.once && rec.order === o.id) await forget(env, sid, rec);
+  }
+  return new Response("ok", { headers: BASE });
+}
+
+const POLAR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+async function claimPolar(req, env, id, lang) {
+  let co;
+  try { co = await polar(env, "GET", `/checkouts/${id}`); }
+  catch (e) { return fail(req, env, "unknown_session", 404); }
+  if (co.status !== "succeeded" && co.status !== "confirmed") return fail(req, env, "not_paid", 402);
+  if (now() - (iso(co.created_at) || 0) > CLAIM_HOURS * 3600) return fail(req, env, "claim_expired", 410);
+  let got;
+  if (co.subscription_id) {
+    const sub = await polar(env, "GET", `/subscriptions/${co.subscription_id}`);
+    if (!ACTIVE.includes(sub.status)) return fail(req, env, "not_paid", 402);
+    got = await upsertPolarSub(env, sub, { session: id, lang });
+  } else {
+    if (co.status !== "succeeded") return fail(req, env, "not_paid", 402);
+    const list = await polar(env, "GET", `/orders/?checkout_id=${id}&limit=1`).catch(() => ({}));
+    const order = (list.items || [])[0];
+    const o = { ...co, ...(order || {}), metadata: { ...(co.metadata || {}), ...((order && order.metadata) || {}) },
+      product: (order && order.product) || co.product };
+    if (!polarPlan(o).once) return fail(req, env, "not_plus", 400);
+    got = await upsertPolarOnce(env, { customer: co.customer_id, keys: [id, order && order.id], order: order && order.id,
+      paidAt: iso(co.created_at), o }, { lang });
+  }
+  if (!got) return fail(req, env, "no_customer", 400);
+  got.rec.claims = [...new Set([...(got.rec.claims || []), id])].slice(-10);
+  await put(env, "cs:" + id, { sid: got.sid, at: now() });
+  const token = await newLink(env, got.sid, got.rec);
+  return json(req, env, { token, ...publicView(got.rec), emailed: !!env.RESEND_KEY });
+}
+
 async function claim(req, env) {
   const body = await req.json().catch(() => ({}));
   const id = String(body.session_id || "");
+  if (usesPolar(env)) {
+    if (!POLAR_ID.test(id)) return fail(req, env, "bad_session", 400);
+    return claimPolar(req, env, id, body.lang === "en" ? "en" : "nl");
+  }
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return fail(req, env, "bad_session", 400);
   // Ask Stripe ourselves: the redirect can arrive before the webhook does.
   let session;
@@ -309,6 +524,11 @@ async function account(req, env, url) {
   if (!me) return fail(req, env, "unknown_link", 401);
   const { sid, rec } = me;
   const path = url.pathname;
+  if (passOver(rec)) { await forget(env, sid, rec); return fail(req, env, "unknown_link", 401); }
+  if (rec.provider === "polar") {
+    const r = await polarAccount(req, env, path, sid, rec);
+    if (r) return r;
+  }
 
   if (path === "/api/me" && req.method === "GET") {
     if (url.searchParams.get("device") === "1") {          // the home device's daily check
@@ -384,6 +604,55 @@ async function account(req, env, url) {
   return fail(req, env, "not_found", 404);
 }
 
+// The payment buttons on My Plus, for Polar customers. Returns null for routes that work the same for
+// both services (me, the year summary).
+async function polarAccount(req, env, path, sid, rec) {
+  if (path === "/api/portal" && req.method === "POST") {
+    const p = await polar(env, "POST", "/customer-sessions/", { customer_id: rec.customer, return_url: `${site(env)}/plus/mijn/` });
+    return json(req, env, { url: p.customer_portal_url });
+  }
+  if (path === "/api/cancel" && req.method === "POST") {
+    if (rec.once) return fail(req, env, "pass_ends_by_itself", 409);   // a year pass never renews
+    // Dutch law: a yearly plan that renewed by itself may be stopped any time. After the first year we
+    // stop it now and refund the unused whole months.
+    if (rec.interval === "year" && now() - (rec.started || rec.created) > YEAR) {
+      const order = await polarOrder(env, rec);
+      const months = Math.max(0, Math.floor(((rec.period_end || now()) - now()) / (30.44 * 86400)));
+      const amount = await polarRefund(env, order, Math.floor(refundable(order) * Math.min(12, months) / 12), "renewed_year_stop");
+      await polar(env, "DELETE", `/subscriptions/${rec.subscription}`);
+      await forget(env, sid, rec);
+      return json(req, env, { stopped: true, refunded_cents: amount });
+    }
+    const sub = await polar(env, "PATCH", `/subscriptions/${rec.subscription}`, { cancel_at_period_end: true });
+    rec.cancel_at_period_end = true; rec.period_end = iso(sub.current_period_end) || rec.period_end;
+    await save(env, sid, rec);
+    return json(req, env, publicView(rec));
+  }
+  if (path === "/api/resume" && req.method === "POST") {
+    if (rec.once) return fail(req, env, "pass_ends_by_itself", 409);
+    await polar(env, "PATCH", `/subscriptions/${rec.subscription}`, { cancel_at_period_end: false });
+    rec.cancel_at_period_end = false;
+    await save(env, sid, rec);
+    return json(req, env, publicView(rec));
+  }
+  if (path === "/api/withdraw" && req.method === "POST") {    // 14 days, full refund of the last payment
+    const paid = rec.paid_at || rec.started || rec.created;
+    if (now() - paid > WITHDRAW_DAYS * 86400) return fail(req, env, "withdraw_expired", 409);
+    const order = await polarOrder(env, rec);
+    const refunded = (await polarRefund(env, order, refundable(order), "withdrawal")) > 0;
+    if (rec.once && rec.period_end - YEAR > now()) {
+      // A second year pass bought while the first still ran: only that extra year goes.
+      Object.assign(rec, { period_end: rec.period_end - YEAR, paid_at: null, order: null });
+      await save(env, sid, rec);
+      return json(req, env, { withdrawn: true, refunded, kept_until: rec.period_end });
+    }
+    if (rec.subscription) await polar(env, "DELETE", `/subscriptions/${rec.subscription}`);
+    await forget(env, sid, rec);
+    return json(req, env, { withdrawn: true, refunded });
+  }
+  return null;
+}
+
 async function job(req, env, url) {
   if (!env.JOB_TOKEN || !same(bearer(req), env.JOB_TOKEN)) return fail(req, env, "forbidden", 403);
   if (url.pathname === "/api/job/subscribers" && req.method === "GET") {
@@ -391,6 +660,7 @@ async function job(req, env, url) {
     const subs = [];
     for (const k of list.keys) {
       const rec = await get(env, k.name);
+      if (passOver(rec)) { await forget(env, k.name.slice(2), rec); continue; }
       if (rec && ACTIVE.includes(rec.status) && rec.summary && rec.topic) {
         subs.push({ sid: k.name.slice(2), plan: rec.plan || "plus", topic: rec.topic, lang: rec.lang || "nl",
           summary: rec.summary, state: rec.state || {}, started: rec.started || rec.created });
@@ -420,13 +690,15 @@ export default {
     if (url.pathname === "/config") {       // public: which payment links the website shows
       let links = {};
       try { links = JSON.parse(env.LINKS || "{}"); } catch (e) {}
-      const open = !!(env.PLUS && env.STRIPE_SECRET && env.STRIPE_WEBHOOK_SECRET && env.JOB_TOKEN && Object.keys(links).length);
-      return json(req, env, { open, mode: env.MODE || "test", links: open ? links : {}, mail: !!env.RESEND_KEY });
+      const open = ready(env) && Object.keys(links).length > 0;
+      return json(req, env, { open, mode: env.MODE || payMode(env), provider: usesPolar(env) ? "polar" : "stripe",
+        links: open ? links : {}, mail: !!env.RESEND_KEY });
     }
-    if (!env.PLUS || !env.STRIPE_SECRET || !env.STRIPE_WEBHOOK_SECRET || !env.JOB_TOKEN) return fail(req, env, "not_open", 503);
+    if (!ready(env)) return fail(req, env, "not_open", 503);
     try {
-      if (url.pathname === "/" || url.pathname === "/health") return json(req, env, { ok: true, mail: !!env.RESEND_KEY, mode: env.STRIPE_SECRET.startsWith("sk_live") || env.STRIPE_SECRET.startsWith("rk_live") ? "live" : "test" });
-      if (url.pathname === "/stripe" && req.method === "POST") return await webhook(req, env);
+      if (url.pathname === "/" || url.pathname === "/health") return json(req, env, { ok: true, mail: !!env.RESEND_KEY, mode: payMode(env), provider: usesPolar(env) ? "polar" : "stripe" });
+      if (url.pathname === "/polar" && req.method === "POST" && env.POLAR_WEBHOOK_SECRET) return await polarWebhook(req, env);
+      if (url.pathname === "/stripe" && req.method === "POST" && env.STRIPE_WEBHOOK_SECRET) return await webhook(req, env);
       if (url.pathname === "/api/claim" && req.method === "POST") return await claim(req, env);
       if (url.pathname === "/api/resend" && req.method === "POST") return await resend(req, env);
       if (url.pathname.startsWith("/api/job/")) return await job(req, env, url);

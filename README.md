@@ -514,26 +514,34 @@ with real day-ahead prices and shows: what the end of net metering costs, the ch
 Before you upload, the page shows a free preview (what 2027 costs you). The full report opens after
 paying. Until a payment link is set, the page keeps the free **Reserve** button (€9.99).
 
-To switch payments on (Settings > Secrets and variables > Actions):
-1. Variable `REPORT_LINK`: your payment link (Stripe Payment Link or Mollie payment link) for €9.99.
-   Paid sales use this one price for everyone (an older `REPORT_LINK_19` still works as a fallback).
-2. Secret `REPORT_KEY`: an unlock word you make up. Several, comma separated, is fine (one for friends).
-3. In the payment link, set the address after payment to
-   `https://zontijd.nl/rapport/?paid=<your REPORT_KEY>`.
-4. Put this sentence in the product description, so it is repeated on the buyer's receipt
-   email (the law wants the waiver confirmed in writing): "Je wilde het rapport direct na betaling
-   kunnen openen; je herroepingsrecht van 14 dagen vervalt zodra je het opent. Nog niet geopend?
-   Annuleren kan via zontijdrapport@gmail.com."
-5. Run the "Demo page" workflow (or push to main) to publish.
+**Payments go through [Polar](https://polar.sh)**, the merchant of record: Polar is the seller on
+the receipt, collects the payment (iDEAL, card, Apple/Google Pay), pays the VAT and handles refunds.
+Fee on the free Starter plan: 5% + €0.50 a sale (+1.5% for non-US cards), so about €8.80–9.00 of
+each €9.99. To switch payments on:
+
+1. Sign up at polar.sh (and sandbox.polar.sh to test), make an organization, finish payout setup.
+2. Polar > Settings > Developers > New token, all scopes. Copy it (starts with `polar_oat_`).
+3. On the S22 or any computer with Python: `cd ~/zontijd && git pull && sh setup_report.sh`
+   It makes the product "ZonTijd 2027-rapport" (€9.99 incl. VAT) and a checkout link that returns
+   to `https://zontijd.nl/rapport/?paid=<word>`, and prints the two GitHub settings:
+   variable `REPORT_LINK` and secret `REPORT_KEY` (Settings > Secrets and variables > Actions).
+4. Run the "Demo page" workflow (or push to main) to publish. Sandbox first (card 4242 4242 4242
+   4242), then run `sh setup_report.sh` again and answer `n` for the real link.
+
+By hand instead: create a one-time €9.99 product in Polar, a checkout link with success URL
+`https://zontijd.nl/rapport/?paid=<your word>`, put the link in `REPORT_LINK` and the word in
+`REPORT_KEY` (several words, comma separated, is fine: one for friends). A Stripe or Mollie payment
+link with the same return address also still works.
 
 Withdrawal right (digital content): before paying, the buyer must tick that they want the report
 straight away and that the 14-day right of withdrawal ends when they open it. Back from paying,
 the report opens only on "Open my report"; until then "Cancel my purchase" opens a ready-made email
-to zontijdrapport@gmail.com. Refund such a cancellation within 14 days.
+to zontijdrapport@gmail.com. Refund such a cancellation within 14 days (Polar > Sales > the order >
+Refund). The product description repeats the waiver, so it is on the checkout page.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
-zontijdrapport@gmail.com; refund in the Stripe or Mollie dashboard.
+zontijdrapport@gmail.com; refund in the Polar dashboard.
 
 ## Plus alerts (subsidies, contract, battery, rules)
 
@@ -557,15 +565,16 @@ per customer. All free to run: Cloudflare Workers + KV (free plan), GitHub Actio
 
 | Piece | What it does |
 |---|---|
-| `/plus/` | Buy buttons (Stripe Payment Links), shown only once Plus is set up. Test mode: only with `?test` in the address. |
+| `/plus/` | Buy buttons (Polar checkout links; Stripe Payment Links still work), shown only once Plus is set up. Subscriptions by card; "No credit card? Pay one year with iDEAL" = a one-time year pass. Test mode: only with `?test` in the address. |
 | `/plus/mijn/` | My Plus: personal link, ntfy topic + test message, stop, withdraw (14 days, full refund), payment portal, delete data. |
 | `/rapport/` | With a Plus link on the device: "Add Plus alerts" sends a year summary (average sunny/grey day per month, gas, contract). |
 | `/plus/live/` | Plus Live guide: old Android phone and Raspberry Pi, separate steps, troubleshooting. |
-| `plus_worker.js` | Cloudflare Worker: Stripe webhooks (signature checked), personal links (stored hashed), summaries, buttons. Deletes everything when a subscription ends. |
+| `plus_worker.js` | Cloudflare Worker: Polar (or Stripe) webhooks (signature checked), personal links (stored hashed), summaries, buttons. Deletes everything when a subscription or year pass ends. |
+| `polar_setup.py` | Makes the Polar products, checkout links and webhook (Plus) or the report product + link (`setup_report.sh`). Safe to run again. |
 | `plus_cloud.py` + `plus.yml` | Daily 10:05: reruns the Plus checks (`plus.py`) per subscriber and sends alerts; 1st-of-month receipt. Logs counts only. |
 | `start.sh`, `setup_home.py`, `licence.py`, `find_reader.py` | Plus Live home device: one setup command, finds the P1 reader, checks the subscription once a day. No `PLUS_LINK` = own/friends install, no check. |
 
-**Open it (once, when KVK and Stripe are ready).** On the S22 (or any computer with Python):
+**Open it (once).** On the S22 (or any computer with Python):
 
 ```
 cd ~/zontijd
@@ -573,18 +582,21 @@ git pull
 sh setup_plus.sh
 ```
 
-It asks a Cloudflare API token ("Edit Cloudflare Workers" template), a Stripe secret key
-(`sk_test_...` first) and optionally a Resend key (emails the personal link; free plan, needs DNS
-records for zontijd.nl at TransIP). It creates the products, four prices (lookup keys `plus_month`,
-`plus_year`, `live_month`, `live_year`), four payment links that return to `/plus/mijn/`, the customer
-portal and the webhook, deploys the Worker `zontijd-plus`, and prints two things for GitHub
-(Settings > Secrets and variables > Actions): variable `PLUS_API` and secret `PLUS_JOB_TOKEN`.
-Then run the "Demo page" workflow once. Try it with card 4242 4242 4242 4242 on
-`zontijd.nl/plus/?test`. To go live, run `sh setup_plus.sh` again with the `sk_live_...` key.
+It asks a Cloudflare API token ("Edit Cloudflare Workers" template), a Polar access token
+(`polar_oat_...`, from sandbox.polar.sh first; a Stripe `sk_test_`/`sk_live_` key also works) and
+optionally a Resend key (emails the personal link; free plan, needs DNS records for zontijd.nl at
+TransIP). With Polar it creates six products: subscriptions `plus_month` €2.99, `plus_year` €29,
+`live_month` €4.99, `live_year` €49 (card, Apple/Google Pay; Polar allows iDEAL only for one-time
+payments), and year passes `plus_once` €29 and `live_once` €49 (one-time, iDEAL, end after 365
+days by themselves). Plus one checkout link each that returns to `/plus/mijn/`, and the webhook
+(`/polar`). It deploys the Worker `zontijd-plus` and prints two things for GitHub (Settings >
+Secrets and variables > Actions): variable `PLUS_API` and secret `PLUS_JOB_TOKEN`. Then run the
+"Demo page" workflow once. Try it with card 4242 4242 4242 4242 on `zontijd.nl/plus/?test`. To go
+live, run `sh setup_plus.sh` again with a token from polar.sh.
 Past a few hundred subscribers, add a paid ntfy token as secret `PLUS_NTFY_TOKEN`.
 
-In the Stripe dashboard, once: turn on iDEAL and SEPA Direct Debit (Settings > Payment methods) and
-"Email customers about successful payments" (receipts).
+In Polar, once: Settings > Customer portal on (My Plus's "Payment and invoices" opens it), and
+your support email set to zontijdrapport@gmail.com.
 
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 

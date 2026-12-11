@@ -93,6 +93,67 @@ class WorkerTest(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
+class PolarWorkerTest(unittest.TestCase):
+    """The same Worker with Polar (merchant of record) instead of Stripe, incl. the iDEAL year pass."""
+
+    @classmethod
+    def setUpClass(cls):
+        res = subprocess.run(["node", os.path.join(HERE, "tests", "plus_worker_polar_check.mjs"), os.path.join(HERE, "plus_worker.js")],
+                             capture_output=True, text=True, timeout=60)
+        if res.returncode:
+            raise AssertionError(res.stderr)
+        cls.r = json.loads(res.stdout)
+
+    def test_open_with_polar_only(self):
+        self.assertTrue(self.r["config"]["open"])
+        self.assertEqual(self.r["config"]["provider"], "polar")
+        self.assertEqual(self.r["stripeRouteOff"], 404)
+
+    def test_standard_webhook_signature(self):
+        self.assertEqual(self.r["badSig"], 400)
+        self.assertEqual(self.r["oldSig"], 400)
+        self.assertEqual(self.r["legacySig"], 200)   # secrets from before 8 Sep 2026
+        self.assertEqual(self.r["paidHook"], 200)
+
+    def test_subscription_claim_and_buttons(self):
+        self.assertEqual(self.r["notPaid"], 402)
+        self.assertEqual(self.r["badSession"], 400)
+        self.assertEqual(self.r["claim"]["status"], 200)
+        self.assertTrue(self.r["claim"]["hasToken"])
+        self.assertFalse(self.r["claim"]["once"])
+        self.assertEqual(self.r["recordsAfterSub"], 1)
+        self.assertIn("customer_session_token", self.r["portal"]["url"])
+        self.assertTrue(self.r["stop"]["cancel_at_period_end"])
+        self.assertFalse(self.r["resume"]["cancel_at_period_end"])
+
+    def test_withdraw_refunds_net_amount_and_deletes(self):
+        self.assertTrue(self.r["withdraw"]["refunded"])
+        self.assertIn('"amount":247', self.r["refundCall"])
+        self.assertTrue(self.r["deleteCall"])
+        self.assertEqual(self.r["afterWithdraw"], 401)
+
+    def test_year_pass_adds_one_year_once(self):
+        self.assertEqual(self.r["passClaim"]["status"], 200)
+        self.assertTrue(self.r["passClaim"]["once"])
+        self.assertTrue(self.r["passEndSame"])       # claim + webhook = one year, not two
+        self.assertEqual(self.r["passDays"], 365)
+        self.assertEqual(self.r["passStop"], 409)    # nothing to stop: it never renews
+
+    def test_report_orders_are_ignored(self):
+        self.assertTrue(self.r["reportIgnored"])
+
+    def test_expired_pass_is_deleted(self):
+        self.assertEqual(self.r["upload"], 200)
+        self.assertEqual(self.r["jobSubs"], 1)
+        self.assertEqual(self.r["jobAfterExpiry"], 0)
+        self.assertEqual(self.r["recordsAfterExpiry"], 0)
+        self.assertEqual(self.r["tokensLeft"], 0)
+
+    def test_revoked_subscription_is_deleted(self):
+        self.assertEqual(self.r["revoked"], 1)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
 class BrowserSummaryTest(unittest.TestCase):
     """The summary /rapport/ builds in the browser is what the Worker and the daily run accept."""
 

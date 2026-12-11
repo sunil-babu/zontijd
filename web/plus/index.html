@@ -135,7 +135,8 @@ details.tbl th{color:var(--ink2);font-weight:500}
         <a class="btn primary sm" data-link="plus_year" href="#" aria-disabled="true"><span data-l="nl">€29 per jaar</span><span data-l="en">€29 a year</span><i data-i="arrow"></i></a>
         <a class="btn ghost sm" data-link="plus_month" href="#" aria-disabled="true"><span data-l="nl">€2,99 per maand</span><span data-l="en">€2.99 a month</span></a>
       </div>
-      <p class="hint"><span data-l="nl">iDEAL of kaart via Stripe. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">iDEAL or card via Stripe. Stop any time on <a href="mijn/">My Plus</a>.</span></p>
+      <p class="hint once" data-once hidden><span data-l="nl">Geen creditcard? <a data-link="plus_once" href="#">Betaal één jaar vooruit met iDEAL (€29)</a>. Eenmalig, loopt na een jaar vanzelf af.</span><span data-l="en">No credit card? <a data-link="plus_once" href="#">Pay one year up front with iDEAL (€29)</a>. One payment, ends by itself after a year.</span></p>
+      <p class="hint" data-payvia><span data-l="nl">Abonnement met kaart, Apple Pay of Google Pay. Je koopt via Polar, onze wederverkoper: die regelt de betaling, btw en bon. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">Subscription by card, Apple Pay or Google Pay. You buy through Polar, our reseller: it handles payment, VAT and receipt. Stop any time on <a href="mijn/">My Plus</a>.</span></p>
     </div>
   </article>
   <article class="card plan">
@@ -159,7 +160,8 @@ details.tbl th{color:var(--ink2);font-weight:500}
         <a class="btn primary sm" data-link="live_year" href="#" aria-disabled="true"><span data-l="nl">€49 per jaar</span><span data-l="en">€49 a year</span><i data-i="arrow"></i></a>
         <a class="btn ghost sm" data-link="live_month" href="#" aria-disabled="true"><span data-l="nl">€4,99 per maand</span><span data-l="en">€4.99 a month</span></a>
       </div>
-      <p class="hint"><span data-l="nl">Je hebt een P1-lezer en een oude telefoon of Raspberry Pi nodig. <a href="live/">Bekijk de gids</a>.</span><span data-l="en">You need a P1 reader and an old phone or Raspberry Pi. <a href="live/">See the guide</a>.</span> <span data-l="nl">iDEAL of kaart via Stripe. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">iDEAL or card via Stripe. Stop any time on <a href="mijn/">My Plus</a>.</span></p>
+      <p class="hint once" data-once hidden><span data-l="nl">Geen creditcard? <a data-link="live_once" href="#">Betaal één jaar vooruit met iDEAL (€49)</a>. Eenmalig, loopt na een jaar vanzelf af.</span><span data-l="en">No credit card? <a data-link="live_once" href="#">Pay one year up front with iDEAL (€49)</a>. One payment, ends by itself after a year.</span></p>
+      <p class="hint"><span data-l="nl">Je hebt een P1-lezer en een oude telefoon of Raspberry Pi nodig. <a href="live/">Bekijk de gids</a>.</span><span data-l="en">You need a P1 reader and an old phone or Raspberry Pi. <a href="live/">See the guide</a>.</span> <span data-payvia><span data-l="nl">Abonnement met kaart, Apple Pay of Google Pay, via onze wederverkoper Polar. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">Subscription by card, Apple Pay or Google Pay, through our reseller Polar. Stop any time on <a href="mijn/">My Plus</a>.</span></span></p>
     </div>
   </article>
 </div>
@@ -333,12 +335,13 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
     document.querySelectorAll("[data-open]").forEach(function(el){ el.hidden = false; });
     document.querySelectorAll("[data-buy]").forEach(function(box){
       var plan = box.dataset.buy;
-      if (!c.links[plan + "_month"] && !c.links[plan + "_year"]) return;
+      if (!c.links[plan + "_month"] && !c.links[plan + "_year"] && !c.links[plan + "_once"]) return;
       box.hidden = false;
       var card = box.closest("article"); var old = card.querySelector("[data-interest]"); if (old) old.hidden = true;
       var tick = box.querySelector("[data-consent]");
       box.querySelectorAll("[data-link]").forEach(function(a){
         var url = c.links[a.dataset.link]; if (!url) { a.hidden = true; return; }
+        var once = a.closest("[data-once]"); if (once) once.hidden = false;
         a.href = url + (url.indexOf("?") < 0 ? "?" : "&") + "locale=" + (ZT.lang() === "en" ? "en" : "nl");
         a.addEventListener("click", function(e){
           if (!tick.checked) { e.preventDefault(); tick.focus(); tick.closest("label").classList.add("need"); return; }
@@ -350,7 +353,10 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
     });
     var faq = document.querySelectorAll(".faq details");
     faq.forEach(function(d){ var t = d.querySelector("summary").textContent; if (/Wanneer komt Plus|When is Plus coming/.test(t)) d.hidden = true; });
-    if (c.mode !== "live") { var n = document.createElement("p"); n.className = "note amber"; n.textContent = "TEST MODE: Stripe test links. Pay with card 4242 4242 4242 4242."; document.querySelector(".plans").before(n); }
+    if (c.provider === "stripe") document.querySelectorAll("[data-payvia]").forEach(function(el){
+      el.innerHTML = '<span data-l="nl">iDEAL of kaart via Stripe. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">iDEAL or card via Stripe. Stop any time on <a href="mijn/">My Plus</a>.</span>';
+    });
+    if (c.mode !== "live") { var n = document.createElement("p"); n.className = "note amber"; n.textContent = "TEST MODE: " + (c.provider === "polar" ? "Polar sandbox" : "Stripe test") + " links. Pay with card 4242 4242 4242 4242."; document.querySelector(".plans").before(n); }
   });
 })();
 </script>

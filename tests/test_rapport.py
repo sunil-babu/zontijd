@@ -24,7 +24,12 @@ REPORT = os.path.join(ROOT, "web", "rapport", "report.js")
 
 class PaySettings(unittest.TestCase):
     def test_no_links_means_reserve(self):
-        self.assertEqual(rapport_pay.config({}), {"links": {}, "keys": []})
+        self.assertEqual(rapport_pay.config({}), {"links": {}, "keys": [], "via": ""})
+
+    def test_polar_link_says_polar(self):
+        c = rapport_pay.config({"REPORT_LINK": "https://buy.polar.sh/polar_cl_abc", "REPORT_KEY": "w"})
+        self.assertEqual(c["via"], "polar")
+        self.assertEqual(rapport_pay.config({"REPORT_LINK": "https://evilpolar.sh.example.com/x"})["via"], "")
 
     def test_links_and_hashed_words(self):
         c = rapport_pay.config({"REPORT_LINK_19": " https://buy.stripe.com/abc ", "REPORT_LINK_12": "https://buy.stripe.com/twelve",
