@@ -107,12 +107,14 @@ class SurplusWatcher:
         self.cooldown_s = cooldown_s
         self.last_alert: float | None = None
         self.last_level = 0
+        self.last_export = 0.0
 
     def add(self, power_w: float, now: float) -> str | None:
         self.readings.append(power_w)
         if len(self.readings) < self.readings.maxlen:
             return None
         export = -sum(self.readings) / len(self.readings)   # average export in W
+        self.last_export = export
         level = 2 if export >= self.big_w else 1 if export >= self.small_w else 0
         if level == 0:
             return None
@@ -197,6 +199,25 @@ def surplus_value_note(get_prices, now: datetime) -> str:
     if tariff.dynamic and market < 0:
         return " Prices are negative right now, so sending power back costs you money: use it!"
     return f" Each kWh you use now instead of sending it back saves about €{tariff.self_use_value(market):.2f}."
+
+
+def car_note(now: datetime, export_w: float, big_w: float) -> str:
+    """Why a sunny surplus doesn't say "charge the car" (said once a day by the caller).
+
+    Until 31 Dec 2026 exported solar is netted at the full price (saldering), so it is worth
+    the same as using it, and a car draws far more than the panels give: the rest would come
+    from the grid at the day rate instead of the cheaper night rate. Below BIG_W (winter sun
+    rarely reaches it) the car would mostly run on grid power in any year.
+    """
+    import zontijd as z
+    if z.tariff_from_env(now.date()).net_metering:
+        return ("\n🚗 Car: keep it on the night charge. Until 31 Dec, solar you send back counts "
+                "at the full price, so charging on it now saves nothing and the rest would come "
+                "from the grid at the day rate.")
+    if export_w < big_w:
+        return (f"\n🚗 Car: not yet. The car needs far more than {export_w / 1000:.1f} kW, so most of "
+                f"it would come from the grid. I'll say \"charge the car\" from {big_w / 1000:.1f} kW.")
+    return ""
 
 
 def load_prices(now: datetime) -> dict:
@@ -547,6 +568,13 @@ def main() -> int:
             msg = watcher.add(power, time.monotonic())
             if msg:
                 msg += surplus_value_note(fresh_prices, datetime.now(z.TZ))
+                today = f"{local:%Y-%m-%d}"
+                if state.get("car_note_day") != today:
+                    note = car_note(datetime.now(z.TZ), watcher.last_export, watcher.big_w)
+                    if note:
+                        msg += note
+                        state["car_note_day"] = today
+                        save_state(state)
                 print(f"{datetime.now():%H:%M} {msg}", flush=True)
                 send_ntfy(topic, "ZonTijd: free solar now", msg, server)
             if zclient and time.monotonic() - zlast >= zpoll:
