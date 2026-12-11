@@ -112,6 +112,39 @@ def ensure_products(creem: Creem, wanted: list[tuple], success_url: str) -> dict
     return out
 
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def launch() -> dict | None:
+    """The launch offer from web/launch.json (also what the website shows), or None when it's over."""
+    from datetime import date
+    try:
+        with open(os.path.join(HERE, "web", "launch.json"), encoding="utf-8") as fh:
+            c = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not c.get("pct") or not c.get("until") or date.fromisoformat(c["until"]) < date.today():
+        return None
+    return c
+
+
+def ensure_discount(creem: Creem, kind: str, product_ids: list[str], months: int | None = None) -> dict | None:
+    """The launch discount code (RAPPORT30 / PLUS30 / JAAR30) for these products, ending with the offer.
+    Upserted by external_id, so running setup again changes nothing (or updates products/end date)."""
+    c = launch()
+    if not c or not product_ids:
+        return None
+    body = {"external_id": f"zontijd-launch-{kind}", "name": f"ZonTijd introductie {kind}", "code": c["codes"][kind],
+            "type": "percentage", "percentage": c["pct"], "duration": "repeating" if months else "once",
+            "expiry_date": c["until"] + "T22:59:59Z",          # end of that day, Dutch winter time
+            "applies_to_products": product_ids}
+    if months:
+        body["duration_in_months"] = months
+    d = creem("POST", "/discounts", body)
+    print(f"   launch code {d.get('code', body['code'])}: {c['pct']}% off until {c['until']}")
+    return d
+
+
 def link_of(product: dict, key: str) -> str:
     url = product.get("product_url") or ""
     return url + ("&" if "?" in url else "?") + urllib.parse.urlencode({"metadata[zontijd]": key})
@@ -120,6 +153,8 @@ def link_of(product: dict, key: str) -> str:
 def plus(key: str, site: str) -> dict:
     creem = Creem(key, mode_of(key))
     prods = ensure_products(creem, PLUS, f"{site}/plus/mijn/")
+    ensure_discount(creem, "subs", [p["id"] for k, p in prods.items() if not k.endswith("_once")], months=12)
+    ensure_discount(creem, "once", [p["id"] for k, p in prods.items() if k.endswith("_once")])
     return {"mode": creem.mode, "links": {k: link_of(p, k) for k, p in prods.items()},
             "products": {p["id"]: k for k, p in prods.items()}}
 
@@ -151,7 +186,9 @@ def report() -> int:
     mode = mode_of(key)
     site = os.environ.get("REPORT_SITE", cfg.get("site", "https://zontijd.nl")).rstrip("/")
     word = cfg.get("report_key_" + mode) or ("zt" + secrets.token_urlsafe(9).replace("-", "x").replace("_", "y"))
-    prod = ensure_products(Creem(key, mode), [REPORT], f"{site}/rapport/?paid={word}")["report"]
+    creem = Creem(key, mode)
+    prod = ensure_products(creem, [REPORT], f"{site}/rapport/?paid={word}")["report"]
+    ensure_discount(creem, "report", [prod["id"]])
     cfg.update({"key": key, "report_key_" + mode: word, "site": site})
     save(cfg)
     print()

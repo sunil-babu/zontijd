@@ -59,6 +59,7 @@ jobs:
         run: |
           cp -r web/assets web/start web/setup web/alles web/plus web/rapport web/privacy web/voorwaarden site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
+          cp web/launch.json site/launch.json   # the launch offer (end date inside)
           mkdir -p site/check
           python web/check_data.py site/check/data.json
           cp web/check/index.html web/check/calc.js web/check/brands.json site/check/

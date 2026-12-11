@@ -19,6 +19,10 @@ class FakeCreem(creem_setup.Creem):
     def __call__(self, method, path, body=None):
         if method == "GET" and path.startswith("/products/search"):
             return {"items": list(self.items), "pagination": {"next_page": None}}
+        if method == "POST" and path == "/discounts":
+            self.discounts = getattr(self, "discounts", {})
+            self.discounts[body["external_id"]] = body
+            return {**body, "id": "dis_" + body["code"]}
         if method == "POST" and path == "/products":
             self.n += 1
             p = {**body, "id": f"prod_{self.n}", "status": "active", "mode": self.mode,
@@ -61,6 +65,36 @@ class CreemSetupTest(unittest.TestCase):
             b = creem_setup.ensure_products(fake, [creem_setup.REPORT], "https://zontijd.nl/rapport/?paid=b")
         self.assertNotEqual(a["report"]["id"], b["report"]["id"])
         self.assertEqual(a["report"]["price"], 999)
+
+
+class LaunchOfferTest(unittest.TestCase):
+    def test_codes_match_the_website(self):
+        import json
+        with open(os.path.join(HERE, "web", "launch.json"), encoding="utf-8") as fh:
+            c = json.load(fh)
+        self.assertEqual(c["pct"], 30)
+        self.assertEqual(set(c["codes"]), {"report", "subs", "once"})
+
+    def test_setup_makes_the_discounts_while_the_offer_runs(self):
+        from unittest import mock
+        fake = FakeCreem()
+        offer = {"pct": 30, "until": "2099-01-31", "codes": {"report": "RAPPORT30", "subs": "PLUS30", "once": "JAAR30"}}
+        with mock.patch.object(creem_setup, "launch", return_value=offer), redirect_stdout(StringIO()):
+            prods = creem_setup.ensure_products(fake, creem_setup.PLUS, "https://zontijd.nl/plus/mijn/")
+            creem_setup.ensure_discount(fake, "subs", [p["id"] for k, p in prods.items() if not k.endswith("_once")], months=12)
+            creem_setup.ensure_discount(fake, "once", [p["id"] for k, p in prods.items() if k.endswith("_once")])
+            creem_setup.ensure_discount(fake, "subs", [p["id"] for k, p in prods.items() if not k.endswith("_once")], months=12)
+        subs, once = fake.discounts["zontijd-launch-subs"], fake.discounts["zontijd-launch-once"]
+        self.assertEqual(len(fake.discounts), 2)                  # second run upserts, no duplicate
+        self.assertEqual((subs["code"], subs["duration"], subs["duration_in_months"]), ("PLUS30", "repeating", 12))
+        self.assertEqual(len(subs["applies_to_products"]), 4)
+        self.assertEqual((once["code"], once["duration"], len(once["applies_to_products"])), ("JAAR30", "once", 2))
+        self.assertEqual(once["expiry_date"], "2099-01-31T22:59:59Z")
+
+    def test_no_discount_after_the_end_date(self):
+        from unittest import mock
+        with mock.patch.object(creem_setup, "launch", return_value=None):
+            self.assertIsNone(creem_setup.ensure_discount(FakeCreem(), "report", ["prod_1"]))
 
 
 if __name__ == "__main__":

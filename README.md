@@ -528,6 +528,12 @@ the VAT and handles refunds. Fee: 3.9% + $0.40 a sale, so about €9.25 of each 
 4. Run the "Demo page" workflow (or push to main) to publish. Test with card 4111 1111 1111 1111,
    then run `sh setup_report.sh` again with the live key for the real link.
 
+**Launch offer** (`web/launch.json`: 30% off until 31 Jan 2027). The setup scripts make Creem discount
+codes `RAPPORT30` (report), `PLUS30` (subscriptions, first 12 months) and `JAAR30` (year passes) that
+end on that date; the pages show the launch price with its end date and add the code to the buy
+links. After the date nothing shows. To change it, edit `web/launch.json` and run the setup scripts
+again. Keep it honest: a real end date, no "was" price.
+
 By hand instead: in Creem make a one-time €9.99 product (tax inclusive) with success URL
 `https://zontijd.nl/rapport/?paid=<your word>`, put its product link in `REPORT_LINK` and the word in
 `REPORT_KEY` (several words, comma separated, is fine: one for friends). A Stripe or Mollie payment

@@ -325,12 +325,26 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
 <script src="../assets/zt.js?v=20261209e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
+<script src="../assets/launch.js?v=20261211a"></script>
 <script>
 /* Buy buttons: only once the Plus service is set up (config.json + the Worker's /config); test mode only
    in a browser that opened this page with ?test. Before that, the "interested" buttons stay. */
 (function(){
-  ZTPlus.config().then(function(c){
+  Promise.all([ZTPlus.config(), ZTLaunch.get()]).then(function(a){
+    var c = a[0], L = a[1];
     if (!c.show) return;
+    // Launch offer (web/launch.json): a Creem discount code on the links until the end date.
+    var offer = !!(L.active && c.provider === "creem" && L.codes && L.codes.subs);
+    if (offer) {
+      var b = document.createElement("p"); b.className = "note amber launch-band";
+      var nlDay = ZTLaunch.day(L.until, "nl"), enDay = ZTLaunch.day(L.until, "en");
+      b.innerHTML = '<span data-l="nl"><b>Introductieaanbod: ' + L.pct + '% korting op je eerste jaar.</b> Sluit je t/m ' + nlDay +
+        ' een abonnement af, dan betaal je het eerste jaar ' + L.pct + '% minder (bij een maandabonnement de eerste 12 maanden). Een los jaar met iDEAL kost dan ook ' +
+        L.pct + '% minder. Daarna gelden de prijzen hieronder.</span><span data-l="en"><b>Launch offer: ' + L.pct + '% off your first year.</b> Sign up by ' + enDay +
+        ' and your first year costs ' + L.pct + '% less (on a monthly plan: the first 12 months). A one-off iDEAL year is ' + L.pct +
+        '% less too. After that the prices below apply.</span>';
+      document.querySelector(".plans").before(b);
+    }
     document.querySelectorAll("[data-planned]").forEach(function(el){ el.hidden = true; });
     document.querySelectorAll("[data-open]").forEach(function(el){ el.hidden = false; });
     document.querySelectorAll("[data-buy]").forEach(function(box){
@@ -341,6 +355,7 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
       var tick = box.querySelector("[data-consent]");
       box.querySelectorAll("[data-link]").forEach(function(a){
         var url = c.links[a.dataset.link]; if (!url) { a.hidden = true; return; }
+        if (offer) url = ZTLaunch.withCode(url, /_once$/.test(a.dataset.link) ? L.codes.once : L.codes.subs);
         var once = a.closest("[data-once]"); if (once) once.hidden = false;
         a.href = url + (url.indexOf("?") < 0 ? "?" : "&") + (c.provider === "creem" ? "metadata%5Blang%5D=" : "locale=") + (ZT.lang() === "en" ? "en" : "nl");
         a.addEventListener("click", function(e){
