@@ -88,6 +88,8 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .lockcard ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);line-height:1.7}
 .lockcard .pay{display:flex;flex-direction:column;gap:12px}
 .lockcard .pay .pr{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.launch{display:inline-block;background:var(--amber-soft,#fff3d6);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:700}
+.launch-note{font-size:13.5px;color:var(--ink2)}
 .code{display:flex;gap:8px}
 .code .in{min-height:44px;padding:8px 12px}
 .sample-note{margin-bottom:18px}
@@ -276,7 +278,9 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         </ul>
       </div>
       <div class="pay">
+        <span class="launch" id="lockLaunch" hidden></span>
         <span class="pr" id="lockPrice">€9,99</span>
+        <span class="launch-note" id="lockLaunchNote" hidden></span>
         <label class="consent" data-mode="pay" hidden><input type="checkbox" id="consent">
           <span><span data-l="nl">Ik wil het rapport direct na betaling kunnen openen. Ik weet dat mijn herroepingsrecht van 14 dagen vervalt zodra ik het rapport open.</span><span data-l="en">I want to be able to open the report right after paying. I know my 14-day right of withdrawal ends once I open the report.</span></span></label>
         <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#" aria-disabled="true"><span data-l="nl">Betaal €9,99 en ga verder</span><span data-l="en">Pay €9.99 and continue</span><i data-i="arrow"></i></a>
@@ -385,6 +389,7 @@ Yours is number 7 of 25.
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="report.js?v=20261209c"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
+<script src="../assets/launch.js?v=20261211a"></script>
 <script>
 (function(){
   "use strict";
@@ -408,14 +413,26 @@ Yours is number 7 of 25.
   var MONTHS = function(){ return ZT.lang() === "en" ? ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] : ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"]; };
 
   // ------------------------------------------------------------ mode: pay (a link is set) or reserve
-  // One price for everyone: €9.99.
+  // One price for everyone: €9.99. Launch offer (web/launch.json): an introductory price until the end
+  // date, through a Creem discount code on the link; afterwards the normal price, nothing else shown.
+  var LAUNCH = { active: false };
   function link(){ return PAY.links.report || PAY.links["19"] || ""; }
   function setMode(){
     var l = link();
     var pay = !!l;
     document.querySelectorAll("[data-mode]").forEach(function(el){ el.hidden = el.dataset.mode !== (pay ? "pay" : "reserve"); });
-    $("repPrice").textContent = $("lockPrice").textContent = T("€9,99", "€9.99");
-    if (pay) $("buyBtn").href = l;
+    var offer = !!(pay && LAUNCH.active && PAY.via === "creem" && LAUNCH.codes.report);
+    var euros = offer ? ZTLaunch.price(9.99, LAUNCH.pct) : 9.99;
+    $("repPrice").textContent = $("lockPrice").textContent = ZTLaunch.eur(euros, ZT.lang());
+    $("lockLaunch").hidden = $("lockLaunchNote").hidden = !offer;
+    if (offer) {
+      $("lockLaunch").innerHTML = '<span data-l="nl">Introductieaanbod: ' + LAUNCH.pct + '% korting</span><span data-l="en">Launch offer: ' + LAUNCH.pct + "% off</span>";
+      $("lockLaunchNote").innerHTML = '<span data-l="nl">Introductieprijs t/m ' + ZTLaunch.day(LAUNCH.until, "nl") + ". Daarna €9,99.</span>" +
+        '<span data-l="en">Launch price until ' + ZTLaunch.day(LAUNCH.until, "en") + ". Then €9.99.</span>";
+    }
+    $("buyBtn").innerHTML = '<span data-l="nl">Betaal ' + ZTLaunch.eur(euros, "nl") + ' en ga verder</span><span data-l="en">Pay ' +
+      ZTLaunch.eur(euros, "en") + " and continue</span>" + ZT.icon("arrow");
+    if (pay) $("buyBtn").href = offer ? ZTLaunch.withCode(l, LAUNCH.codes.report) : l;
     $("testOpen").hidden = pay || !rep.testing();
     showPaid();
     if (!pay && rep.sent("reserve")) reservedState();
@@ -890,14 +907,15 @@ Yours is number 7 of 25.
   });
   $("testOpen").addEventListener("click", function(){ unlocked = true; render(); });
 
-  ZT.onLang(function(){ fillSrc(); if (D) { fillOffers(); render(); } });
+  ZT.onLang(function(){ fillSrc(); if (D) { fillOffers(); render(); setMode(); } });
   Promise.all([
     fetch("../check/data.json").then(function(r){ return r.json(); }),
     fetch("prices.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
-    fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+    fetch("pay.json").then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+    ZTLaunch.get()
   ]).then(function(a){
     ZTPlus.config().then(function(c){ PLUS = c.api ? c : null; plusBox(); if (location.hash === "#plus" && !$("plus").hidden) $("plus").scrollIntoView({ block: "center" }); });
-    D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
+    D = a[0]; PRICES = a[1]; PAY = a[2] || PAY; LAUNCH = a[3] || LAUNCH; PAY.links = PAY.links || {}; PAY.keys = PAY.keys || [];
     document.querySelectorAll("[data-via]").forEach(function(el){ el.hidden = el.dataset.via !== PAY.via; });
     setMode(); rep.count("report"); fillOffers(); fillSrc();
     var hadFile = restore();
