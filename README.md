@@ -514,34 +514,34 @@ with real day-ahead prices and shows: what the end of net metering costs, the ch
 Before you upload, the page shows a free preview (what 2027 costs you). The full report opens after
 paying. Until a payment link is set, the page keeps the free **Reserve** button (€9.99).
 
-**Payments go through [Polar](https://polar.sh)**, the merchant of record: Polar is the seller on
-the receipt, collects the payment (iDEAL, card, Apple/Google Pay), pays the VAT and handles refunds.
-Fee on the free Starter plan: 5% + €0.50 a sale (+1.5% for non-US cards), so about €8.80–9.00 of
-each €9.99. To switch payments on:
+**Payments go through [Creem](https://www.creem.io)**, the merchant of record: Creem (Armitage Labs
+OÜ, Estonia) is the seller on the receipt, collects the payment (iDEAL, card, Apple/Google Pay), pays
+the VAT and handles refunds. Fee: 3.9% + $0.40 a sale, so about €9.25 of each €9.99. Payouts on the
+1st and 15th, from €50, cost €7 or 1% (whichever is higher). To switch payments on:
 
-1. Sign up at polar.sh (and sandbox.polar.sh to test), make an organization, finish payout setup.
-2. Polar > Settings > Developers > New token, all scopes. Copy it (starts with `polar_oat_`).
+1. Sign up at creem.io, finish the store and payout setup. Switch on "Test mode" to try first.
+2. Creem > Developers > API keys: copy the key (test mode: starts with `creem_test_`).
 3. On the S22 or any computer with Python: `cd ~/zontijd && git pull && sh setup_report.sh`
-   It makes the product "ZonTijd 2027-rapport" (€9.99 incl. VAT) and a checkout link that returns
-   to `https://zontijd.nl/rapport/?paid=<word>`, and prints the two GitHub settings:
+   It makes the product "ZonTijd 2027-rapport" (€9.99 incl. VAT) that returns to
+   `https://zontijd.nl/rapport/?paid=<word>`, and prints the two GitHub settings:
    variable `REPORT_LINK` and secret `REPORT_KEY` (Settings > Secrets and variables > Actions).
-4. Run the "Demo page" workflow (or push to main) to publish. Sandbox first (card 4242 4242 4242
-   4242), then run `sh setup_report.sh` again and answer `n` for the real link.
+4. Run the "Demo page" workflow (or push to main) to publish. Test with card 4111 1111 1111 1111,
+   then run `sh setup_report.sh` again with the live key for the real link.
 
-By hand instead: create a one-time €9.99 product in Polar, a checkout link with success URL
-`https://zontijd.nl/rapport/?paid=<your word>`, put the link in `REPORT_LINK` and the word in
+By hand instead: in Creem make a one-time €9.99 product (tax inclusive) with success URL
+`https://zontijd.nl/rapport/?paid=<your word>`, put its product link in `REPORT_LINK` and the word in
 `REPORT_KEY` (several words, comma separated, is fine: one for friends). A Stripe or Mollie payment
 link with the same return address also still works.
 
 Withdrawal right (digital content): before paying, the buyer must tick that they want the report
 straight away and that the 14-day right of withdrawal ends when they open it. Back from paying,
 the report opens only on "Open my report"; until then "Cancel my purchase" opens a ready-made email
-to zontijdrapport@gmail.com. Refund such a cancellation within 14 days (Polar > Sales > the order >
+to zontijdrapport@gmail.com. Refund such a cancellation within 14 days (Creem > Transactions > the payment >
 Refund). The product description repeats the waiver, so it is on the checkout page.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
-zontijdrapport@gmail.com; refund in the Polar dashboard.
+zontijdrapport@gmail.com; refund in the Creem dashboard.
 
 ## Plus alerts (subsidies, contract, battery, rules)
 
@@ -565,12 +565,12 @@ per customer. All free to run: Cloudflare Workers + KV (free plan), GitHub Actio
 
 | Piece | What it does |
 |---|---|
-| `/plus/` | Buy buttons (Polar checkout links; Stripe Payment Links still work), shown only once Plus is set up. Subscriptions by card; "No credit card? Pay one year with iDEAL" = a one-time year pass. Test mode: only with `?test` in the address. |
+| `/plus/` | Buy buttons (Creem product links; Stripe Payment Links still work), shown only once Plus is set up. Subscriptions by card; "No credit card? Pay one year with iDEAL" = a one-time year pass. Test mode: only with `?test` in the address. |
 | `/plus/mijn/` | My Plus: personal link, ntfy topic + test message, stop, withdraw (14 days, full refund), payment portal, delete data. |
 | `/rapport/` | With a Plus link on the device: "Add Plus alerts" sends a year summary (average sunny/grey day per month, gas, contract). |
 | `/plus/live/` | Plus Live guide: old Android phone and Raspberry Pi, separate steps, troubleshooting. |
-| `plus_worker.js` | Cloudflare Worker: Polar (or Stripe) webhooks (signature checked), personal links (stored hashed), summaries, buttons. Deletes everything when a subscription or year pass ends. |
-| `polar_setup.py` | Makes the Polar products, checkout links and webhook (Plus) or the report product + link (`setup_report.sh`). Safe to run again. |
+| `plus_worker.js` | Cloudflare Worker: Creem (or Stripe) webhooks (signature checked), personal links (stored hashed), summaries, buttons. Deletes everything when a subscription or year pass ends. |
+| `creem_setup.py` | Makes the Creem products and links (Plus) or the report product + link (`setup_report.sh`). Safe to run again. |
 | `plus_cloud.py` + `plus.yml` | Daily 10:05: reruns the Plus checks (`plus.py`) per subscriber and sends alerts; 1st-of-month receipt. Logs counts only. |
 | `start.sh`, `setup_home.py`, `licence.py`, `find_reader.py` | Plus Live home device: one setup command, finds the P1 reader, checks the subscription once a day. No `PLUS_LINK` = own/friends install, no check. |
 
@@ -582,21 +582,24 @@ git pull
 sh setup_plus.sh
 ```
 
-It asks a Cloudflare API token ("Edit Cloudflare Workers" template), a Polar access token
-(`polar_oat_...`, from sandbox.polar.sh first; a Stripe `sk_test_`/`sk_live_` key also works) and
-optionally a Resend key (emails the personal link; free plan, needs DNS records for zontijd.nl at
-TransIP). With Polar it creates six products: subscriptions `plus_month` €2.99, `plus_year` €29,
-`live_month` €4.99, `live_year` €49 (card, Apple/Google Pay; Polar allows iDEAL only for one-time
-payments), and year passes `plus_once` €29 and `live_once` €49 (one-time, iDEAL, end after 365
-days by themselves). Plus one checkout link each that returns to `/plus/mijn/`, and the webhook
-(`/polar`). It deploys the Worker `zontijd-plus` and prints two things for GitHub (Settings >
-Secrets and variables > Actions): variable `PLUS_API` and secret `PLUS_JOB_TOKEN`. Then run the
-"Demo page" workflow once. Try it with card 4242 4242 4242 4242 on `zontijd.nl/plus/?test`. To go
-live, run `sh setup_plus.sh` again with a token from polar.sh.
+It asks a Cloudflare API token ("Edit Cloudflare Workers" template), a Creem API key
+(`creem_test_...` first; a Stripe `sk_test_`/`sk_live_` key also works) and optionally a Resend key
+(emails the personal link; free plan, needs DNS records for zontijd.nl at TransIP). With Creem it
+creates six products: subscriptions `plus_month` €2.99, `plus_year` €29, `live_month` €4.99,
+`live_year` €49 (card, Apple/Google Pay; Creem allows iDEAL only for one-time payments), and year
+passes `plus_once` €29 and `live_once` €49 (one-time, iDEAL, end after 365 days by themselves). All
+return to `/plus/mijn/`. It then shows the webhook address (`.../creem`): add it in Creem >
+Developers > Webhooks and paste the signing secret back. Optionally give your own ntfy topic: Creem's
+API only refunds whole payments, so when a renewed yearly plan is stopped early you get a message to
+refund the unused months by hand. It deploys the Worker `zontijd-plus` and prints two things for
+GitHub (Settings > Secrets and variables > Actions): variable `PLUS_API` and secret `PLUS_JOB_TOKEN`.
+Then run the "Demo page" workflow once. Try it with card 4111 1111 1111 1111 on
+`zontijd.nl/plus/?test`. To go live, run `sh setup_plus.sh` again with the live key (and add the
+webhook again in live mode).
 Past a few hundred subscribers, add a paid ntfy token as secret `PLUS_NTFY_TOKEN`.
 
-In Polar, once: Settings > Customer portal on (My Plus's "Payment and invoices" opens it), and
-your support email set to zontijdrapport@gmail.com.
+In Creem, once: set the store's support email to zontijdrapport@gmail.com (My Plus's "Payment and
+invoices" opens Creem's customer portal).
 
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 

@@ -4,8 +4,8 @@
 Nothing about payments lives in the code. The deploy (pages.yml) reads three settings from the
 repository (Settings > Secrets and variables > Actions):
 
-  REPORT_LINK     variable: payment link for the €9.99 report. Polar checkout link (made by
-                  sh setup_report.sh; Polar is merchant of record), or a Stripe/Mollie payment link.
+  REPORT_LINK     variable: payment link for the €9.99 report. Creem product link (made by
+                  sh setup_report.sh; Creem is merchant of record), or a Stripe/Mollie payment link.
                   One price for everyone. (REPORT_LINK_19, the old name, still works.)
   REPORT_KEY      secret:   the unlock word. Set the payment link's "after payment" address to
                             https://zontijd.nl/rapport/?paid=<REPORT_KEY>
@@ -39,7 +39,7 @@ def config(env: dict) -> dict:
         links["report"] = url
     words = [w.strip() for w in (env.get("REPORT_KEY") or "").split(",") if w.strip()]
     host = urllib.parse.urlparse(url).hostname or ""
-    via = "polar" if host == "polar.sh" or host.endswith(".polar.sh") else ("stripe" if "stripe" in host else "")
+    via = "creem" if host == "creem.io" or host.endswith(".creem.io") else ("stripe" if "stripe" in host else "")
     return {"links": links, "keys": [hashlib.sha256(w.encode("utf-8")).hexdigest() for w in words], "via": via}
 
 

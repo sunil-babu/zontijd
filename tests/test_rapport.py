@@ -26,10 +26,10 @@ class PaySettings(unittest.TestCase):
     def test_no_links_means_reserve(self):
         self.assertEqual(rapport_pay.config({}), {"links": {}, "keys": [], "via": ""})
 
-    def test_polar_link_says_polar(self):
-        c = rapport_pay.config({"REPORT_LINK": "https://buy.polar.sh/polar_cl_abc", "REPORT_KEY": "w"})
-        self.assertEqual(c["via"], "polar")
-        self.assertEqual(rapport_pay.config({"REPORT_LINK": "https://evilpolar.sh.example.com/x"})["via"], "")
+    def test_creem_link_says_creem(self):
+        c = rapport_pay.config({"REPORT_LINK": "https://www.creem.io/payment/prod_abc", "REPORT_KEY": "w"})
+        self.assertEqual(c["via"], "creem")
+        self.assertEqual(rapport_pay.config({"REPORT_LINK": "https://evilcreem.io.example.com/x"})["via"], "")
 
     def test_links_and_hashed_words(self):
         c = rapport_pay.config({"REPORT_LINK_19": " https://buy.stripe.com/abc ", "REPORT_LINK_12": "https://buy.stripe.com/twelve",
