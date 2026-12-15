@@ -525,6 +525,9 @@ the VAT and handles refunds. Fee: 3.9% + $0.40 a sale, so about €9.25 of each 
    It makes the product "ZonTijd 2027-rapport" (€9.99 incl. VAT) that returns to
    `https://zontijd.nl/rapport/?paid=<word>`, and prints the two GitHub settings:
    variable `REPORT_LINK` and secret `REPORT_KEY` (Settings > Secrets and variables > Actions).
+   Creem replaces the return address's own `?paid=` with its own details (`checkout_id`,
+   `order_id`, `product_id`, `signature`), so the page unlocks on a return for the report's product
+   (taken from `REPORT_LINK`). `REPORT_KEY` is then only needed for codes you give friends.
 4. Run the "Demo page" workflow (or push to main) to publish. Test with card 4111 1111 1111 1111,
    then run `sh setup_report.sh` again with the live key for the real link.
 

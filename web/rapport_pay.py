@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 import urllib.parse
 
@@ -40,7 +41,13 @@ def config(env: dict) -> dict:
     words = [w.strip() for w in (env.get("REPORT_KEY") or "").split(",") if w.strip()]
     host = urllib.parse.urlparse(url).hostname or ""
     via = "creem" if host == "creem.io" or host.endswith(".creem.io") else ("stripe" if "stripe" in host else "")
-    return {"links": links, "keys": [hashlib.sha256(w.encode("utf-8")).hexdigest() for w in words], "via": via}
+    out = {"links": links, "keys": [hashlib.sha256(w.encode("utf-8")).hexdigest() for w in words], "via": via}
+    # Creem sends buyers back with ?product_id=...&order_id=...&signature=... (and drops our own ?paid=),
+    # so the page needs the report's product id, which is the last part of the Creem link.
+    prod = re.search(r"/(prod_[A-Za-z0-9]+)", urllib.parse.urlparse(url).path or "")
+    if via == "creem" and prod:
+        out["product"] = prod.group(1)
+    return out
 
 
 def main(argv: list[str]) -> int:
@@ -51,8 +58,10 @@ def main(argv: list[str]) -> int:
         json.dump(data, fh)
     state = ", ".join(f"€{p}" for p in data["links"]) or "none (Reserve button stays)"
     print(f"Wrote {out}: payment links {state}; {len(data['keys'])} unlock word(s)")
-    if data["links"] and not data["keys"]:
+    if data["links"] and not data["keys"] and not data.get("product"):
         print("Warning: a payment link is set but REPORT_KEY is empty, so buyers can't unlock.", file=sys.stderr)
+    if data.get("product"):
+        print(f"Creem: buyers coming back for {data['product']} unlock the report.")
     return 0
 
 
