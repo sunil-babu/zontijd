@@ -87,6 +87,7 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .lockcard h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
 .lockcard ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);line-height:1.7}
 .lockcard .pay{display:flex;flex-direction:column;gap:12px}
+.lockcard .pay .payhow{font-size:14px;font-weight:600;color:var(--ink-2,#3b4a5a)}
 .lockcard .pay .pr{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1}
 .launch{display:inline-block;background:var(--amber-soft,#fff3d6);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:700}
 .launch-note{font-size:13.5px;color:var(--ink2)}
@@ -147,7 +148,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
     </ul>
     <div class="buy">
-      <span class="pr"><span id="repPrice">€9,99</span><small data-l="nl">eenmalig, geen abonnement</small><small data-l="en">once, no subscription</small></span>
+      <span class="pr"><span id="repPrice">€9,99</span><small data-l="nl">eenmalig, geen abonnement · betaal met iDEAL</small><small data-l="en">once, no subscription · pay with iDEAL</small></span>
       <button type="button" class="btn primary" id="repBtn"><span data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span></span><span data-mode="pay" hidden><span data-l="nl">Maak mijn rapport</span><span data-l="en">Make my report</span></span><i data-i="arrow"></i></button>
     </div>
     <p class="hint" data-mode="reserve"><span data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Je kunt je bestand hieronder al proberen: je ziet gratis wat het einde van salderen je kost.</span><span data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). You can already try your file below: you'll see for free what the end of net metering costs you.</span></p>
@@ -281,11 +282,12 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
         <span class="launch" id="lockLaunch" hidden></span>
         <span class="pr" id="lockPrice">€9,99</span>
         <span class="launch-note" id="lockLaunchNote" hidden></span>
+        <span class="payhow" data-mode="pay" hidden><span data-l="nl">Eenmalig · betaal met iDEAL, kaart, Apple Pay of Google Pay</span><span data-l="en">One payment · pay with iDEAL, card, Apple Pay or Google Pay</span></span>
         <label class="consent" data-mode="pay" hidden><input type="checkbox" id="consent">
           <span><span data-l="nl">Ik wil het rapport direct na betaling kunnen openen. Ik weet dat mijn herroepingsrecht van 14 dagen vervalt zodra ik het rapport open.</span><span data-l="en">I want to be able to open the report right after paying. I know my 14-day right of withdrawal ends once I open the report.</span></span></label>
         <a class="btn primary" id="buyBtn" data-mode="pay" hidden href="#" aria-disabled="true"><span data-l="nl">Betaal €9,99 en ga verder</span><span data-l="en">Pay €9.99 and continue</span><i data-i="arrow"></i></a>
         <button type="button" class="btn primary" id="lockReserve" data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span><i data-i="arrow"></i></button>
-        <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen met iDEAL of kaart. <span data-via="creem">Je koopt via Creem, onze wederverkoper; die regelt de betaling, btw en bon. </span>Na betalen kom je hier terug en kies je zelf wanneer je het rapport opent; tot dan kun je je aankoop annuleren. Je gegevens blijven in deze browser.</span><span data-l="en">Pay safely with iDEAL or card. <span data-via="creem">You buy through Creem, our reseller; it handles payment, VAT and receipt. </span>After paying you come back here and choose when to open the report; until then you can cancel your purchase. Your data stays in this browser.</span></span>
+        <span class="hint" data-mode="pay" hidden><span data-l="nl">Veilig betalen. <span data-via="creem">Je koopt via Creem, onze wederverkoper; die regelt de betaling, btw en bon. </span>Na betalen kom je hier terug en kies je zelf wanneer je het rapport opent; tot dan kun je je aankoop annuleren. Je gegevens blijven in deze browser.</span><span data-l="en">Pay safely. <span data-via="creem">You buy through Creem, our reseller; it handles payment, VAT and receipt. </span>After paying you come back here and choose when to open the report; until then you can cancel your purchase. Your data stays in this browser.</span></span>
         <span class="hint" data-mode="reserve"><span data-l="nl">Betalen kan nog niet. Reserveer, dan weten we dat je het wilt.</span><span data-l="en">Paying isn't possible yet. Reserve, so we know you want it.</span></span>
         <form class="code" id="codeForm"><input class="in" id="code" autocomplete="off" data-ph-nl="Heb je een code?" data-ph-en="Have a code?" placeholder="Heb je een code?"><button class="btn ghost sm"><span data-l="nl">Open</span><span data-l="en">Open</span></button></form>
         <span class="hint" id="codeMsg" hidden></span>
