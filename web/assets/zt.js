@@ -8,6 +8,9 @@
   // Report test (see interest.py): anonymous counts to a public ntfy topic, once per browser per kind.
   // Counts carry p=10 (the €9.99 report price). ?test on any URL = never count this browser.
   var INTEREST_TOPIC = "zontijd-interest-3b385324";
+  // Visitor stats: a GoatCounter site code, filled in at deploy from the GOATCOUNTER repo variable (pages.yml).
+  // Empty = no stats. GoatCounter counts page views without cookies and without storing IP addresses.
+  var STATS = "__GOATCOUNTER__";
   var CONTACT = "zontijdrapport@gmail.com";   // public contact address (questions, refunds)
 
   var P = {
@@ -155,6 +158,14 @@
       setPrice: function (p) { st.p = p; keep(); },   // when only one price can be bought
       sent: function (kind) { return !!st.sent[kind]; },
       testing: function () { return !!st.off; },
+      // One page view to GoatCounter (path, referrer, title, screen width); same opt-outs as the counts.
+      view: function () {
+        var code = /^[a-z0-9-]{2,50}$/.test(STATS) ? STATS : "";
+        if (!code || st.off || quiet || location.hostname === "localhost") return;
+        var q = { p: location.pathname, r: document.referrer, t: document.title, s: [screen.width, screen.height, window.devicePixelRatio || 1].join(","), rnd: String(Math.random()).slice(2, 10) };
+        var url = "https://" + code + ".goatcounter.com/count?" + Object.keys(q).map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&");
+        try { new Image().src = url; } catch (e) {}
+      },
       count: function (kind) {
         if (st.sent[kind]) return;
         st.sent[kind] = 1; keep();
@@ -178,6 +189,7 @@
       if (fb) { dlg = dlg || feedbackDialog(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
     });
     setLang(LANG);
+    rep.view();
     ready = true;
     // Other pages (like the sample dashboard) link here with #feedback to open the form.
     if (location.hash === "#feedback") { dlg = feedbackDialog(); if (dlg.showModal) dlg.showModal(); }

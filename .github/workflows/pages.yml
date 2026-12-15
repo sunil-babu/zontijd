@@ -56,10 +56,16 @@ jobs:
       # savings estimate from the same calc.js). The check runs in the browser (calc.js); data.json
       # holds the subsidy table and costs from loonhet.py and the battery list from battery.py.
       - name: Starter guide, questionnaire and home check
+        env:
+          GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
           cp -r web/assets web/start web/setup web/alles web/plus web/rapport web/privacy web/voorwaarden site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
           cp web/launch.json site/launch.json   # the launch offer (end date inside)
+          # Visitor stats (GoatCounter site code from the GOATCOUNTER repo variable; empty = none).
+          code="$(printf '%s' "$GOATCOUNTER" | tr -cd 'a-z0-9-')"
+          sed -i "s/__GOATCOUNTER__/$code/" site/assets/zt.js
+          echo "Visitor stats: ${code:-off}"
           mkdir -p site/check
           python web/check_data.py site/check/data.json
           cp web/check/index.html web/check/calc.js web/check/brands.json site/check/
