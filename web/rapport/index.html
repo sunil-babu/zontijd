@@ -449,17 +449,28 @@ Yours is number 7 of 25.
   function tryKey(word, fromPayment){
     return sha(word.trim()).then(function(h){
       if (PAY.keys.indexOf(h) < 0) return false;
-      if (fromPayment) {
-        // Paid: the report waits for an explicit "Open my report", so the purchase can still be cancelled.
-        paid = true;
-        try { localStorage.setItem(PAID_KEY, new Date().toISOString()); } catch (e) {}
-        rep.count("paid");
-        showPaid();
-        return true;
-      }
+      if (fromPayment) { markPaid(); return true; }
       openReport();   // a code (friends, re-check): nothing was bought, so it opens straight away
       return true;
     });
+  }
+
+  // Paid: the report waits for an explicit "Open my report", so the purchase can still be cancelled.
+  function markPaid(){
+    paid = true;
+    try { localStorage.setItem(PAID_KEY, new Date().toISOString()); } catch (e) {}
+    rep.count("paid");
+    showPaid();
+  }
+  // Back from Creem: Creem replaces the return address's own ?query with its details (checkout_id,
+  // order_id, customer_id, product_id, signature), so ?paid=<word> never arrives. A return for the report's
+  // own product with an order and a signature counts as paid. Same honesty lock as the word: the report
+  // runs in the browser, so someone handy could fake it; for a one-off report that is fine.
+  function creemReturn(){
+    if (PAY.via !== "creem" || !PAY.product) return false;
+    var q = new URLSearchParams(location.search);
+    return q.get("product_id") === PAY.product && /^ch_\w{6,}$/.test(q.get("checkout_id") || "") &&
+      /^ord_\w{6,}$/.test(q.get("order_id") || "") && /^[0-9a-f]{64}$/.test(q.get("signature") || "");
   }
 
   function openReport(){
@@ -923,8 +934,9 @@ Yours is number 7 of 25.
     loadOpts(); showOwn(); setTab(mode);
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
     var m = location.search.match(/[?&]paid=([^&]+)/);
-    var after = m ? tryKey(decodeURIComponent(m[1]), true) : Promise.resolve(false);
-    if (m) history.replaceState(null, "", location.pathname + location.search.replace(/[?&]paid=[^&]+/, "").replace(/^&/, "?") + location.hash);
+    var fromCreem = creemReturn();
+    var after = m ? tryKey(decodeURIComponent(m[1]), true) : fromCreem ? (markPaid(), Promise.resolve(true)) : Promise.resolve(false);
+    if (m || fromCreem) history.replaceState(null, "", location.pathname + location.hash);
     if (hadFile || bill) { $("forget").hidden = false; run(); }
     showPaid();
     after.then(function(ok){ if (ok) $("paidCard").scrollIntoView({ behavior: "smooth", block: "center" }); });
