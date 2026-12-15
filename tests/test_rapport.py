@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -198,6 +198,48 @@ class ReadAndReplay(unittest.TestCase):
         self.assertEqual(out["first"] * 3600000, int(datetime(2026, 1, 1, 1).timestamp() * 1000) - int(datetime(1970, 1, 1).timestamp() * 1000))
         self.assertAlmostEqual(out["v"][0], 0.3)
         self.assertAlmostEqual(out["v"][1], 0.1)
+
+    @staticmethod
+    def nl(x):
+        """1234.5 -> '1.234,500' (Dutch thousands dot and decimal comma)."""
+        return f"{x:,.3f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+    def test_grid_operator_export(self):
+        # Netbeheerder/mijn-portal export: newest first, empty rows for the rest of today, thousands dots,
+        # a meter reading next to the per-15-minute value, and a new meter (reading drops) halfway.
+        lines = ["Datum;Tijd;Meterstand levering (kWh);Verbruik (kWh);Stand teruglevering (kWh);Teruglevering (kWh)"]
+        lines += [f"2026-12-15;{23 - k // 4:02d}:{45 - 15 * (k % 4):02d}:00;;;;" for k in range(80)]
+        rows, stand, total = [], 22000.0, 0.0
+        for k in range(24 * 4 * 40):
+            if k == 24 * 4 * 20:
+                stand = 2000.0
+            use = 0.05 + (k % 7) * 0.02
+            stand += use
+            total += use
+            t = datetime(2026, 11, 1) + timedelta(minutes=15 * k)
+            rows.append(f"{t:%Y-%m-%d;%H:%M:%S};{self.nl(stand)};{self.nl(use)};{self.nl(500)};0,000")
+        lines += reversed(rows)
+        out = self.js("""const p=R.parse(csv); let s=0; for (const v of p.hours.values()) s+=v[0];
+            return {gas:p.gas, cum:p.cumulative, n:p.hours.size, s:s, names:p.names};""", "\r\n".join(lines))
+        self.assertFalse(out["gas"])
+        self.assertFalse(out["cum"])                               # the per-interval column, not the reading
+        self.assertEqual(out["names"]["imp"], ["Verbruik (kWh)"])
+        self.assertEqual(out["n"], 40 * 24)
+        self.assertAlmostEqual(out["s"], total, places=3)          # the meter swap doesn't matter
+
+    def test_gas_file(self):
+        # Gas export (m³ read from a Windows-1252 file shows as "m\ufffd"): recognised as gas, yearly figure scaled.
+        lines = ["Datum;Tijd;Meterstand levering (m\ufffd);Verbruik (m\ufffd)"]
+        for k in range(24 * 61):
+            t = datetime(2026, 10, 1) + timedelta(hours=k)
+            lines.append(f"{t:%Y-%m-%d;%H:%M:%S};{self.nl(1000 + k * 0.05)};{self.nl(0.02 + (k % 5) * 0.015)}")
+        out = self.js("""const p=R.parse(csv); let s=0; for (const v of p.hours.values()) s+=v[0];
+            return {gas:p.gas, s:s, y:R.gasYear(p.hours)};""", "\n".join(lines))
+        self.assertTrue(out["gas"])
+        self.assertEqual(out["y"]["days"], 61)
+        self.assertTrue(out["y"]["estimated"])
+        # October + November are 0.19 of a typical heating year (shares sum to 1.01)
+        self.assertAlmostEqual(out["y"]["m3"], out["s"] / (0.19 / 1.01), delta=5)
 
     def test_errors(self):
         daily = "time,Import T1 kWh,Export T1 kWh\n" + "\n".join(f"2026-01-{d:02d},{100 + d * 8},{50 + d}" for d in range(1, 29))
