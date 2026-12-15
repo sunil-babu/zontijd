@@ -62,8 +62,7 @@
   function nav(page) {
     var items = [
       ["insights", "demo/", "Inzichten", "Insights"],
-      ["start", "start/", "Zo begin je", "Get started"],
-      ["setup", "setup/", "Vragenlijst", "Questionnaire"],
+      // /start/ and /setup/ (the friends' GitHub setup) stay online but out of the menu: they need GitHub, which puzzles new visitors.
       ["alles", "alles/", "Eén plek", "One place"],
       ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
       ["check", "check/", "Loont het?", "Home check"],
