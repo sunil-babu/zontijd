@@ -80,12 +80,17 @@
 
   const SKIP = /gas|water|max|volt|amp|stroomsterkte|vermogen|power|tarief|tariff|price|prijs|cost|kost|eur|€|temp|solar|zon|opbrengst|produc|opwek|generat|status|unit|eenheid|l1|l2|l3/;
   const EXPORT = /export|terug|return|inject|feed|to.?grid|sent|out\b/;
+  // Gas in m³ ("(m³)", "m3", or "(m?)" when a Windows-1252 file is read as UTF-8, as grid-operator exports are).
+  const GAS = /m³|\bm3\b|\(m[^a-z0-9)]?\)|kubieke/;
+  // A running meter reading next to a per-interval column ("Meterstand levering" + "Verbruik"): use the interval one.
+  const STAND = /stand|reading|cumul|teller|total/;
   const IMPORT = /import|lever|afname|verbruik|consum|usage|delivered|from.?grid|bought|bezogen|normaal|dal|piek|\bt[12]\b|kwh|\bin\b|energy/;
 
-  /* Which column is what. Returns {time, date, clock, imp: [i], exp: [i], wh: {i: true}}. */
+  /* Which column is what. Returns {time, date, clock, imp: [i], exp: [i], wh: {i: true}, gas}. */
   function columns(head, first) {
     const h = head.map((x) => x.toLowerCase().replace(/^"|"$/g, ""));
-    const out = { time: -1, clock: -1, imp: [], exp: [], wh: {} };
+    const out = { time: -1, clock: -1, imp: [], exp: [], wh: {}, gas: false };
+    const gas = [];
     for (let i = 0; i < h.length; i++) {
       if (out.time < 0 && /time|tijd|date|datum|timestamp|periode|period|moment|start|van\b|from\b/.test(h[i]) && first[i] != null && parseTime(first[i]) != null) out.time = i;
     }
@@ -95,11 +100,16 @@
     const nx = out.time + 1;
     if (/tijd|time/.test(h[nx] || "") && /^\d{1,2}:\d{2}/.test(first[nx] || "")) out.clock = nx;
     for (let i = 0; i < h.length; i++) {
-      if (i === out.time || i === out.clock || !h[i] || SKIP.test(h[i])) continue;
+      if (i === out.time || i === out.clock || !h[i]) continue;
+      if (GAS.test(h[i]) && !/kwh/.test(h[i])) { if (!EXPORT.test(h[i])) gas.push(i); continue; }
+      if (SKIP.test(h[i])) continue;
       if (/(^|[^k])wh\b/.test(h[i])) out.wh[i] = true;
       if (EXPORT.test(h[i])) out.exp.push(i);
       else if (IMPORT.test(h[i])) out.imp.push(i);
     }
+    if (!out.imp.length && gas.length) { out.gas = true; out.imp = gas; }
+    const perStep = (a) => { const n = a.filter((i) => !STAND.test(h[i])); return n.length ? n : a; };
+    out.imp = perStep(out.imp); out.exp = perStep(out.exp);
     return out;
   }
 
@@ -119,7 +129,9 @@
     if (hi < 0) throw new ReportError("columns");
     const head = splitLine(lines[hi], delim);
     const body = lines.slice(hi + 1).map((l) => splitLine(l, delim));
-    const decComma = delim !== "," && body.slice(0, 50).some((r) => col.imp.some((i) => /^-?\d+,\d+$/.test(r[i] || "")));
+    // Decimal comma? Look at rows that have a value (exports often start with empty rows for the rest of today).
+    const filled = body.filter((r) => col.imp.some((i) => (r[i] || "").trim() !== "")).slice(0, 50);
+    const decComma = delim !== "," && filled.some((r) => col.imp.some((i) => /^-?\d{1,3}(\.\d{3})*,\d+$|^-?\d+,\d+$/.test(r[i] || "")));
     const num = (s) => {
       if (s == null) return NaN;
       s = String(s).replace(/^"|"$/g, "").trim();
@@ -168,7 +180,7 @@
       rows.forEach((r) => add(r[0], Math.max(0, r[1]), Math.max(0, r[2])));
     }
     return {
-      hours, step, cumulative,
+      hours, step, cumulative, gas: col.gas,
       names: { imp: col.imp.map((i) => head[i]), exp: col.exp.map((i) => head[i]) },
     };
   }
@@ -547,6 +559,31 @@
 
   /* A made-up home (about 3,300 kWh bought, 4 kWp of solar, an electric car twice a week) as a
      HomeWizard-style CSV: meter readings every 15 minutes for the last full year. */
+  /* Gas hours (m³) -> {m3 a year, days of data, estimated}. Less than ~11 months is scaled up with a typical
+     Dutch heating year (share per month), so half a year of summer and autumn still gives a fair yearly figure. */
+  const GAS_SHARE = [0.17, 0.15, 0.13, 0.08, 0.04, 0.025, 0.02, 0.02, 0.03, 0.07, 0.12, 0.155];
+  function gasYear(hours) {
+    const keys = Array.from(hours.keys()).sort((a, b) => a - b);
+    if (!keys.length) throw new ReportError("empty");
+    const last = keys[keys.length - 1], from = last - 365 * 24 + 1;
+    let m3 = 0, share = 0;
+    const seen = new Set();
+    keys.forEach((k) => {
+      if (k < from) return;
+      m3 += hours.get(k)[0];
+      seen.add(Math.floor(k / 24));
+    });
+    const tot = GAS_SHARE.reduce((a, b) => a + b, 0);
+    seen.forEach((day) => {
+      const d = new Date(day * 24 * H), dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+      share += GAS_SHARE[d.getUTCMonth()] / tot / dim;
+    });
+    const days = seen.size;
+    if (days < 28) throw new ReportError("short", { days });
+    const estimated = days < 335;
+    return { m3: Math.round(estimated ? m3 / Math.max(share, 0.05) : m3), days, estimated };
+  }
+
   function sampleCsv(endYear) {
     const y = endYear || 2026;
     let seed = 7;
@@ -607,7 +644,7 @@
     return out;
   }
 
-  const api = { summary, billYear, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  const api = { gasYear, summary, billYear, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTReport = api;
 })(this);

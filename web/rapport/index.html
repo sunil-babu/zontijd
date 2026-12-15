@@ -195,10 +195,10 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       <div id="fileBox" hidden>
       <label class="drop" id="drop" for="file">
         <i data-i="doc"></i>
-        <b data-l="nl">Sleep je CSV-bestand hierheen, of tik om te kiezen</b><b data-l="en">Drop your CSV file here, or tap to choose</b>
-        <span class="hint" data-l="nl">Kwartier- of uurwaarden, het liefst een heel jaar. Blijft op je apparaat.</span>
-        <span class="hint" data-l="en">15-minute or hourly values, ideally a full year. Stays on your device.</span>
-        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr">
+        <b data-l="nl">Sleep je CSV-bestanden hierheen, of tik om te kiezen</b><b data-l="en">Drop your CSV files here, or tap to choose</b>
+        <span class="hint" data-l="nl">Kwartier- of uurwaarden, het liefst een heel jaar. Stroom en gas mag samen (meerdere bestanden tegelijk). Blijft op je apparaat.</span>
+        <span class="hint" data-l="en">15-minute or hourly values, ideally a full year. Power and gas can go together (several files at once). Stays on your device.</span>
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr" multiple>
       </label>
       <div class="howget">
         <label class="f"><span data-l="nl">Waar haal je je bestand vandaan? Kies je leverancier, netbeheerder of meter</span><span data-l="en">Where do you get your file? Pick your supplier, grid operator or meter</span>
@@ -549,6 +549,7 @@ Yours is number 7 of 25.
     coarse: function(e){ return T("De regels liggen " + e.minutes + " minuten uit elkaar. Het rapport heeft uur- of kwartierwaarden nodig.", "The rows are " + e.minutes + " minutes apart. The report needs hourly or 15-minute values."); },
     bill: function(){ return T("Vul in hoeveel kWh stroom je per jaar van het net haalt (minstens 300), zoals op je jaarafrekening.", "Enter how many kWh of power you take from the grid a year (at least 300), as on your yearly bill."); },
     billexp: function(){ return T("Vul ook in hoeveel kWh je per jaar teruglevert (\"teruglevering\" op je jaarafrekening), of zet het vinkje bij zonnepanelen uit.", "Also enter how many kWh you send back a year (\"teruglevering\" on your yearly bill), or untick solar panels."); },
+    gasonly: function(){ return T("Dit is je gasbestand: het gasverbruik staat nu ingevuld. Voeg ook het stroombestand toe (bij je netbeheerder heet het vaak E-...-Kwartier of -Uur). Je kunt beide bestanden tegelijk kiezen.", "This is your gas file: your gas use is now filled in. Add the electricity file too (at grid operators it's often called E-...-Kwartier or -Uur). You can pick both files at once."); },
     short: function(e){ return T("We vonden maar " + e.days + " volledige dagen. Er zijn er minstens 28 nodig; een heel jaar is het beste.", "We only found " + e.days + " full days. At least 28 are needed; a full year is best."); }
   };
   function showErr(e){
@@ -569,12 +570,44 @@ Yours is number 7 of 25.
       $("res").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { showErr(e); }
   }
-  function readFile(f){
-    if (!f) return;
-    if (f.size > 40e6) { showErr({ code: "empty" }); return; }
-    var r = new FileReader();
-    r.onload = function(){ readText(String(r.result), false); };
-    r.readAsText(f);
+  /* One or more files at once: electricity (one or more periods, merged) and/or gas (m³, from the same
+     grid-operator or supplier export). Gas only fills the gas box; the hours come from the electricity file. */
+  var gasRead = "";
+  function readFiles(list){
+    var files = Array.prototype.slice.call(list || []).filter(Boolean);
+    if (!files.length) return;
+    if (files.some(function(f){ return f.size > 40e6; })) { showErr({ code: "empty" }); return; }
+    Promise.all(files.map(function(f){
+      return new Promise(function(ok){ var r = new FileReader(); r.onload = function(){ ok(String(r.result)); }; r.onerror = function(){ ok(""); }; r.readAsText(f); });
+    })).then(function(texts){
+      $("err").hidden = true;
+      var elec = null, gas = null, firstErr = null;
+      texts.forEach(function(t){
+        try {
+          var p = ZTReport.parse(t), into = p.gas ? (gas = gas || new Map()) : (elec = elec || new Map());
+          p.hours.forEach(function(v, k){ if (!into.has(k)) into.set(k, v); });
+        } catch (e) { firstErr = firstErr || e; }
+      });
+      if (gas) {
+        try {
+          var g = ZTReport.gasYear(gas);
+          $("gas").value = $("billGas").value = g.m3; keepOpts();
+          gasRead = " " + T("Gas: " + num(g.m3) + " m³ per jaar" + (g.estimated ? " (geschat uit " + num(g.days) + " dagen, aangevuld met een typisch stookjaar)" : "") + ".",
+            "Gas: " + num(g.m3) + " m³ a year" + (g.estimated ? " (estimated from " + num(g.days) + " days, filled in with a typical heating year)" : "") + ".");
+        } catch (e) { firstErr = firstErr || e; }
+      }
+      if (elec) {
+        hours = elec; isSample = false; setTab("file");
+        run(); showPaid(); save(); rep.count("upload"); $("forget").hidden = false;
+        if (firstErr) showErr(firstErr);
+        $("res").scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (gas && hours && !isSample) {
+        setTab("file"); run(); showPaid();
+        if (firstErr) showErr(firstErr);
+      } else if (gas && !firstErr) {
+        showErr({ code: "gasonly" });
+      } else showErr(firstErr);
+    });
   }
 
   // ------------------------------------------------------------ the sums and the page
@@ -669,6 +702,7 @@ Yours is number 7 of 25.
       : T("Dynamische prijzen: typische uurprijzen (gemiddeld €" + num(D.switch.market_avg, 2) + " per kWh vóór belasting).", "Dynamic prices: typical hourly prices (average €" + num(D.switch.market_avg, 2) + " per kWh before tax)."));
     if (inf.bill) read = T("Schatting uit je jaarafrekening: " + num(inf.imp) + " kWh van het net" + (inf.solar ? ", " + num(inf.exp) + " kWh terug geleverd" : "") + (inf.ev ? ", met elektrische auto" : "") + ", verdeeld over typische uren. Upload een jaar meterdata voor precieze bedragen.",
       "Estimate from your yearly bill: " + num(inf.imp) + " kWh from the grid" + (inf.solar ? ", " + num(inf.exp) + " kWh sent back" : "") + (inf.ev ? ", with an electric car" : "") + ", spread over typical hours. Upload a year of meter data for exact amounts.");
+    if (!inf.bill) read += gasRead;
     $("read").textContent = read; $("read").hidden = isSample;
 
     var gasFound = r.gas && (r.gas.gain >= 10 || r.gasGain >= 10) ? 1 : 0;
@@ -876,15 +910,15 @@ Yours is number 7 of 25.
     var a = e.target.closest("[data-tab]"); if (!a) return;
     e.preventDefault(); setTab(a.dataset.tab); keepOpts(); $("make").scrollIntoView({ behavior: "smooth" });
   });
-  $("file").addEventListener("change", function(e){ readFile(e.target.files[0]); e.target.value = ""; });
+  $("file").addEventListener("change", function(e){ readFiles(e.target.files); e.target.value = ""; });
   var drop = $("drop");
   ["dragenter", "dragover"].forEach(function(k){ drop.addEventListener(k, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function(k){ drop.addEventListener(k, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
-  drop.addEventListener("drop", function(e){ readFile(e.dataTransfer.files[0]); });
+  drop.addEventListener("drop", function(e){ readFiles(e.dataTransfer.files); });
   $("sample").addEventListener("click", function(){ readText(ZTReport.sampleCsv(new Date().getFullYear()), true); });
   $("forget").addEventListener("click", function(){
     try { localStorage.removeItem(DATA_KEY); localStorage.removeItem(OPT_KEY); } catch (e) {}
-    hours = null; bill = null; R = null; $("res").hidden = true; $("read").hidden = true; $("forget").hidden = true;
+    hours = null; bill = null; R = null; gasRead = ""; $("res").hidden = true; $("read").hidden = true; $("forget").hidden = true;
     ["billImp", "billExp", "billGas", "gasPrice"].forEach(function(id){ $(id).value = ""; }); $("billSolar").checked = $("billEv").checked = false; showBill();
   });
   $("repBtn").addEventListener("click", function(){
