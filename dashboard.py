@@ -36,7 +36,8 @@ import zontijd as z
 WEEKS = 8
 # The public website, for the top bar on the phone's own dashboard (ZONTIJD_SITE to change it).
 SITE = os.environ.get("ZONTIJD_SITE", "https://zontijd.nl/")
-SITE_LINKS = [("Insights", "#", True), ("Get started", "start/", False), ("Questionnaire", "setup/", False),
+# Same menu as the website (web/assets/zt.js): the friends' setup pages stay out of it.
+SITE_LINKS = [("Insights", "#", True), ("One place", "alles/", False),
               ("Free or Plus", "plus/", False), ("Home check", "check/", False),
               ("2027 report", "rapport/", False)]
 PLUS_FEE = 2.99   # the planned ZonTijd Plus price a month (or €29 a year)
