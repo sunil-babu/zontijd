@@ -267,6 +267,23 @@ Everything stays on the phone (`~/zontijd-vault.json` and `~/zontijd-vault/`). I
 not to GitHub and not to the online page. **Download everything (zip)** is your backup, and what you
 give the next owner when you move. **Delete the whole vault** removes it all.
 
+### House passport (selling the house)
+
+One printable page about the house's technology, for the estate agent and the buyer: every device
+with brand, model, serial, install date and warranty end, the upkeep due in the next 12 months,
+the service history, which papers are on file, and a year of energy (solar produced, grid in and
+out, gas, cost at current rates). Dutch by default, English with `?lang=en`; prices you paid only
+with `?prices=1`.
+
+- **With the phone:** open `http://<phone>:8765/vault/pack` (or tap **House passport** on the vault
+  page) and press **Print or save as PDF**. Devices come from the vault, energy from the phone's own
+  solar, meter and gas logs (a measured year, or a clearly marked estimate from fewer days).
+- **Without the phone (anyone):** [zontijd.nl/huispaspoort/](https://zontijd.nl/huispaspoort/). Fill in
+  the house, three numbers from the yearly bill and the devices, then save as PDF. It is kept in the
+  browser only; "Keep as a file" saves a JSON in the vault's format, so it can move to a phone later.
+
+Neither version uploads anything. Hand over the vault zip (invoices, manuals, photos) with the keys.
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour

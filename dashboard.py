@@ -1069,6 +1069,13 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                 self._send(vault.export_zip(), "application/zip",
                            {"Content-Disposition": f"attachment; filename=zontijd-vault-{date.today()}.zip"})
                 return
+            if route == "/vault/pack":
+                import housepack
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                page = housepack.render(vault.load(), datetime.now(z.TZ).date(), lang=(query.get("lang") or ["nl"])[0],
+                                        prices=bool(query.get("prices")))
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
+                return
             if route.startswith("/vault/sheet/"):
                 page = vault.render_sheet(vault.load(), route.rsplit("/", 1)[-1], datetime.now(z.TZ).date())
                 if not page:
