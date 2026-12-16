@@ -587,7 +587,7 @@ def brand_bar(links: list[tuple[str, str, bool]] | None = None) -> str:
             items.append(f"<a href='{href}'{here}>{html.escape(label)}{tail}</a>")
         nav = "<nav class='zlinks'>" + "".join(items) + "</nav>"
     return (f"<div class='zbar'><div><span class='zbrand'><span class='zlogo'>{icon('sun')}</span><b>ZonTijd</b>"
-            f"<small>A brighter energy day</small></span>{nav}</div></div>")
+            f"<small>Everything technical in your house — monitored, maintained, never forgotten</small></span>{nav}</div></div>")
 
 
 def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] | None = None,
@@ -1069,6 +1069,13 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                 self._send(vault.export_zip(), "application/zip",
                            {"Content-Disposition": f"attachment; filename=zontijd-vault-{date.today()}.zip"})
                 return
+            if route == "/vault/pack":
+                import housepack
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                page = housepack.render(vault.load(), datetime.now(z.TZ).date(), lang=(query.get("lang") or ["nl"])[0],
+                                        prices=bool(query.get("prices")))
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
+                return
             if route.startswith("/vault/sheet/"):
                 page = vault.render_sheet(vault.load(), route.rsplit("/", 1)[-1], datetime.now(z.TZ).date())
                 if not page:
@@ -1084,6 +1091,30 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                     return
                 with open(fpath, "rb") as fh:
                     self._send(fh.read(), mimetypes.guess_type(fpath)[0] or "application/octet-stream")
+                return
+            if route == "/claim" or route.startswith("/claim/"):
+                import claims
+                import panels
+                q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
+                lang = "en" if q.get("lang") == "en" else "nl"
+                today, bits = datetime.now(z.TZ).date(), urllib.parse.unquote(route).split("/")
+                if route == "/claim/panels.csv":
+                    self._send(claims.panels_csv(panels.load_state()).encode("utf-8"), "text/csv; charset=utf-8",
+                               {"Content-Disposition": f"attachment; filename=zontijd-panels-{today}.csv"})
+                    return
+                if route == "/claim":
+                    page = claims.render_index(vault.load(), panels.load_state(), today)
+                elif len(bits) == 4 and bits[2] == "panel":
+                    page = claims.render_panel(vault.load(), panels.load_state(), bits[3], today, lang)
+                elif len(bits) == 3:
+                    page = claims.render_device(vault.load(), bits[2], today, lang, q.get("fault", "")[:500],
+                                                q.get("since", "")[:10])
+                else:
+                    page = None
+                if not page:
+                    self.send_error(404)
+                    return
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
                 return
             if route not in ("/", "/index.html"):
                 self.send_error(404)

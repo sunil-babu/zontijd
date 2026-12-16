@@ -1,0 +1,209 @@
+/* House passport on the website: the same pack as the phone's /vault/pack (housepack.py), filled in by hand.
+   Everything is kept in this browser (localStorage "zt-pack"); nothing is sent anywhere. The file it saves
+   uses the phone vault's format ({house, devices}), so it can move to a phone later. */
+(function () {
+  "use strict";
+  var KEY = "zt-pack";
+  // kind -> [nl, en, typical warranty years, service every N months] (same values as vault.py CATEGORIES)
+  var KINDS = {
+    boiler: ["Cv-ketel", "Boiler", 2, 12], heat_pump: ["Warmtepomp", "Heat pump", 5, 12],
+    solar_panels: ["Zonnepanelen", "Solar panels", 12, 0], solar_inverter: ["Omvormer", "Solar inverter", 10, 0],
+    battery: ["Thuisbatterij", "Home battery", 10, 0], ev_charger: ["Laadpaal", "EV charger", 2, 0],
+    ventilation: ["Ventilatie (WTW)", "Ventilation (WTW)", 2, 24], floor_heating: ["Vloerverwarming", "Floor heating", 2, 0],
+    energy_meter: ["Energiemeter / P1", "Energy meter / P1", 2, 0], dishwasher: ["Vaatwasser", "Dishwasher", 2, 0],
+    washer: ["Wasmachine", "Washing machine", 2, 0], dryer: ["Droger", "Dryer", 2, 0], fridge: ["Koelkast", "Fridge", 2, 0],
+    oven: ["Oven / kookplaat", "Oven / hob", 2, 0], other: ["Overig", "Other", 2, 0]
+  };
+  var BRAND = { "solar_inverter|enphase": 20, "ev_charger|zaptec": 5 };   // maker's standard warranty
+  var QUICK = ["boiler", "solar_panels", "solar_inverter", "heat_pump", "ventilation", "ev_charger", "battery", "other"];
+  var st = load();
+  var T = function (nl, en) { return ZT.lang() === "en" ? en : nl; };
+
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.devices) return d; } catch (e) {}
+    return { house: {}, devices: [] };
+  }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; }
+  function day(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+  function addMonths(d, n) { var r = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; }
+  function fmt(d) { if (!d) return "";
+    var m = T("jan feb mrt apr mei jun jul aug sep okt nov dec", "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec").split(" ");
+    return d.getDate() + " " + m[d.getMonth()] + " " + d.getFullYear(); }
+  function n0(x) { return Math.round(x).toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL"); }
+  function kind(d) { return KINDS[d.category] ? d.category : "other"; }
+  function kname(d) { return KINDS[kind(d)][ZT.lang() === "en" ? 1 : 0]; }
+
+  function warranty(d) {
+    var own = day(d.warranty_end);
+    if (own) return [own, T("uw papieren", "your papers")];
+    var start = day(d.bought) || day(d.installed);
+    if (!start) return [null, ""];
+    var y = num(d.warranty_years), basis = T("uw papieren", "your papers");
+    if (!y) {
+      var b = (d.brand || "").toLowerCase(), k = kind(d);
+      y = KINDS[k][2]; basis = T("schatting", "estimate");
+      Object.keys(BRAND).forEach(function (key) { var p = key.split("|");
+        if (p[0] === k && b.indexOf(p[1]) >= 0) { y = BRAND[key]; basis = T("standaard van de fabrikant", "maker's standard"); } });
+    }
+    return [addMonths(start, Math.round(y * 12)), basis];
+  }
+  function tasks(d) {
+    var start = day(d.installed) || day(d.bought), out = [], k = kind(d);
+    var svc = num(d.service_months); if (svc == null) svc = KINDS[k][3];
+    if (svc > 0) { var base = day(d.last_service) || start; out.push([T("Onderhoud", "Service"), base ? addMonths(base, svc) : null]); }
+    if (k === "ventilation") { var fb = day(d.last_filters) || start; out.push([T("Nieuwe filters", "New filters"), fb ? addMonths(fb, 6) : null]); }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the form
+  function field(i, key, nl, en, type, wide) {
+    var v = st.devices[i][key] || "";
+    return '<label' + (wide ? ' class="wide"' : "") + '><span>' + T(nl, en) + '</span><input data-d="' + i + '" data-k="' + key +
+      '" type="' + (type || "text") + '" value="' + esc(v) + '"' + (type === "num" ? ' inputmode="decimal"' : "") + "></label>";
+  }
+  function drawDevices() {
+    document.getElementById("quick").innerHTML = QUICK.map(function (k) {
+      return '<button type="button" data-add="' + k + '">+ ' + esc(KINDS[k][ZT.lang() === "en" ? 1 : 0]) + "</button>"; }).join("");
+    document.getElementById("devs").innerHTML = st.devices.map(function (d, i) {
+      var opts = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (k === kind(d) ? " selected" : "") + ">" +
+        esc(KINDS[k][ZT.lang() === "en" ? 1 : 0]) + "</option>"; }).join("");
+      return '<div class="devrow"><button type="button" class="rm" data-rm="' + i + '">' + T("Verwijder", "Remove") + '</button>' +
+        '<div class="form"><label><span>' + T("Soort", "Kind") + '</span><select data-d="' + i + '" data-k="category">' + opts + "</select></label>" +
+        field(i, "name", "Naam", "Name") + field(i, "brand", "Merk", "Brand") + field(i, "model", "Type", "Model") +
+        field(i, "serial", "Serienummer", "Serial number") + field(i, "installed", "Geplaatst", "Installed", "date") +
+        field(i, "warranty_years", "Garantie (jaar, van factuur)", "Warranty (years, from invoice)", "num") +
+        field(i, "warranty_end", "Of: garantie tot", "Or: warranty until", "date") +
+        field(i, "last_service", "Laatste onderhoud", "Last service", "date") +
+        field(i, "seller", "Installateur", "Installer") + field(i, "price", "Prijs (€)", "Price (€)", "num") +
+        field(i, "notes", "Notitie", "Note", "text", true) + "</div></div>";
+    }).join("");
+  }
+  function fillHouse() {
+    document.querySelectorAll("[data-h]").forEach(function (el) { el.value = st.house[el.dataset.h] || ""; });
+  }
+
+  // ---------------------------------------------------------------- the pack
+  function render() {
+    var h = st.house, devs = st.devices.slice().sort(function (a, b) { return kind(a) < kind(b) ? -1 : kind(a) > kind(b) ? 1 : 0; });
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var prices = document.getElementById("prices").checked;
+    var ep = num(h.elec_price) || 0.27, gp = num(h.gas_price) || 1.30;
+    var imp = num(h["import"]), exp = num(h["export"]), gas = num(h.gas), solar = num(h.solar);
+    var where = [h.address, h.postcode].filter(Boolean).join(", ");
+    var facts = [];
+    if (h.energy_label) facts.push(T("Energielabel", "Energy label") + " <b>" + esc(h.energy_label) + "</b>");
+    if (h.built) facts.push(T("Bouwjaar", "Built") + " " + esc(h.built));
+    facts.push(T("Gemaakt op ", "Made on ") + fmt(today));
+    var p = ['<p class="ey">' + T("Huispaspoort", "House passport") + "</p><h1>" + esc(where || T("Huispaspoort", "House passport")) +
+      '</h1><p class="sub">' + T("Techniek, garanties en energie van dit huis", "Technology, warranties and energy of this house") +
+      " · " + facts.join(" · ") + "</p>"];
+    var ws = devs.map(warranty);
+    var ok = ws.filter(function (w) { return w[0] && w[0] >= today; }).length;
+    var cost = (imp ? imp * ep : 0) + (gas ? gas * gp : 0);
+    var tiles = [[devs.length, T("apparaten", "devices")], [ok, T("met garantie", "under warranty")]];
+    if (solar) tiles.push([n0(solar), T("kWh zon per jaar", "kWh solar a year")]);
+    if (cost) tiles.push(["€" + n0(cost), T("energiekosten per jaar", "energy cost a year")]);
+    p.push('<div class="tiles">' + tiles.map(function (t) { return "<div><b>" + t[0] + "</b><span>" + t[1] + "</span></div>"; }).join("") + "</div>");
+
+    var rows = [], src = T("volgens de eigenaar (jaarafrekening)", "from the owner (yearly bill)");
+    if (h.panels) rows.push([T("Zonnepanelen", "Solar panels"), esc(h.panels) + " " + T("panelen", "panels"), ""]);
+    if (solar) rows.push([T("Opgewekt", "Produced"), n0(solar) + " kWh", src]);
+    if (imp != null) rows.push([T("Van het net", "From the grid"), n0(imp) + " kWh", src]);
+    if (exp != null) rows.push([T("Teruggeleverd", "Sent back"), n0(exp) + " kWh", src]);
+    if (imp != null && exp != null && solar) rows.push([T("Totaal stroomverbruik", "Total electricity use"), n0(imp - exp + solar) + " kWh", T("berekend", "worked out")]);
+    if (gas != null) rows.push([T("Gas", "Gas"), n0(gas) + " m³", src]);
+    if (imp) rows.push([T("Stroom (van het net)", "Electricity (from the grid)"), "€" + n0(imp * ep), ""]);
+    if (gas) rows.push([T("Gas", "Gas"), "€" + n0(gas * gp), ""]);
+    if (!rows.length) rows.push([T("Energie", "Energy"), T("nog niet ingevuld", "not filled in yet"), ""]);
+    p.push("<h2>" + T("Energie", "Energy") + '</h2><table class="facts">' + rows.map(function (r) {
+      return "<tr><th>" + r[0] + "</th><td>" + r[1] + '</td><td class="src">' + r[2] + "</td></tr>"; }).join("") + "</table>");
+
+    var head = [T("Apparaat", "Device"), T("Merk en type", "Brand and model"), T("Serienummer", "Serial number"),
+      T("Geplaatst", "Installed"), T("Garantie tot", "Warranty until")].concat(prices ? [T("Prijs", "Price")] : []);
+    p.push("<h2>" + T("Apparaten en garantie", "Devices and warranty") + "</h2>" + (devs.length ? "<table><tr>" +
+      head.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr>" + devs.map(function (d, i) {
+        var w = ws[i], war = !w[0] ? T("onbekend", "unknown") : w[0] < today ? T("verlopen", "ended") + " (" + fmt(w[0]) + ")" :
+          fmt(w[0]) + ' <span class="src">' + w[1] + "</span>";
+        var c = ["<b>" + esc(d.name || kname(d)) + '</b><br><span class="src">' + esc(kname(d)) + "</span>",
+          esc(d.brand && (d.model || "").toLowerCase().indexOf(d.brand.toLowerCase()) === 0 ? d.model : [d.brand, d.model].filter(Boolean).join(" ")), '<span class="mono">' + esc(d.serial) + "</span>",
+          fmt(day(d.installed) || day(d.bought)), war];
+        if (prices) c.push(d.price ? "€" + esc(d.price) : "");
+        return "<tr>" + c.map(function (x) { return "<td>" + x + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>"
+      : '<p class="sub">' + T("Nog geen apparaten.", "No devices yet.") + "</p>"));
+
+    var horizon = new Date(today); horizon.setFullYear(horizon.getFullYear() + 1);
+    var plan = [];
+    devs.forEach(function (d) { tasks(d).forEach(function (t) { if (t[1] && t[1] <= horizon) plan.push([t[1], d.name || kname(d), t[0]]); }); });
+    plan.sort(function (a, b) { return a[0] - b[0]; });
+    p.push("<h2>" + T("Onderhoud komende 12 maanden", "Upkeep in the next 12 months") + "</h2>" + (plan.length ?
+      "<table><tr><th>" + T("Gepland", "Due") + "</th><th>" + T("Apparaat", "Device") + "</th><th>" + T("Wat", "What") + "</th></tr>" +
+      plan.map(function (r) { return "<tr><td" + (r[0] <= today ? ' class="due"' : "") + ">" + (r[0] <= today ? T("nu (gepland ", "now (due ") + fmt(r[0]) + ")" : fmt(r[0])) + "</td><td>" + esc(r[1]) +
+        "</td><td>" + r[2] + "</td></tr>"; }).join("") + "</table>" : '<p class="sub">' + T("Niets gepland.", "Nothing planned.") + "</p>"));
+
+    var hist = devs.filter(function (d) { return day(d.last_service); }).map(function (d) { return [day(d.last_service), d.name || kname(d)]; })
+      .sort(function (a, b) { return b[0] - a[0]; });
+    p.push("<h2>" + T("Laatste onderhoud", "Last service") + "</h2>" + (hist.length ?
+      "<table><tr><th>" + T("Datum", "Date") + "</th><th>" + T("Apparaat", "Device") + "</th></tr>" + hist.map(function (r) {
+        return "<tr><td>" + fmt(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>"
+      : '<p class="sub">' + T("Nog niets vastgelegd.", "Nothing logged yet.") + "</p>"));
+    var notes = devs.filter(function (d) { return d.notes || d.seller; });
+    if (notes.length) p.push("<h2>" + T("Notities", "Notes") + "</h2><table>" + notes.map(function (d) {
+      return "<tr><td>" + esc(d.name || kname(d)) + "</td><td>" + esc([d.seller ? T("Installateur: ", "Installer: ") + d.seller : "", d.notes].filter(Boolean).join(" · ")) + "</td></tr>"; }).join("") + "</table>");
+
+    p.push("<h2>" + T("Bij de overdracht", "At the handover") + "</h2><ul>" + [
+      T("De verkoper geeft facturen, handleidingen en garantiebewijzen mee met de sleutels.", "The seller hands over invoices, manuals and warranty papers with the keys."),
+      T("Garantie van de fabrikant gaat meestal over op de nieuwe eigenaar: check per merk de voorwaarden.", "Maker's warranties usually pass to the new owner: check each brand's terms."),
+      T("Laat de installateur het onderhoud op naam van de nieuwe eigenaar zetten (cv-ketel, ventilatie).", "Ask the installer to put the service contract in the new owner's name (boiler, ventilation)."),
+      T("Zet logins van slimme apparaten (zonnepanelen-app, laadpaal, cv-app) over of laat ze resetten.", "Transfer or reset the logins of smart devices (solar app, charger, boiler app).")
+    ].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>");
+    p.push("<footer>" + T("Gemaakt met ZonTijd (zontijd.nl) door de eigenaar. Energiekosten zijn schattingen tegen €" + ep.toFixed(2) +
+      "/kWh en €" + gp.toFixed(2) + "/m³, zonder vaste kosten en zonder vergoeding voor teruglevering. Garantiedata zijn een schatting " +
+      "tenzij er 'uw papieren' of 'standaard van de fabrikant' staat. Geen taxatie of bouwkundig rapport.",
+      "Made with ZonTijd (zontijd.nl) by the owner. Energy costs are estimates at €" + ep.toFixed(2) + "/kWh and €" + gp.toFixed(2) +
+      "/m³, without fixed charges and without feed-in credit. Warranty dates are estimates unless marked 'your papers' or " +
+      "'maker's standard'. Not a valuation or survey.") + "</footer>");
+    document.getElementById("pack").innerHTML = p.join("");
+  }
+
+  // ---------------------------------------------------------------- events
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (el.dataset.h) st.house[el.dataset.h] = el.value;
+    else if (el.dataset.d != null) st.devices[+el.dataset.d][el.dataset.k] = el.value;
+    else if (el.id !== "prices") return;
+    keep(); render();
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.dataset.k === "category") { keep(); render(); }
+    if (e.target.id === "prices") render();
+    if (e.target.id === "load" && e.target.files[0]) {
+      e.target.files[0].text().then(function (txt) {
+        var d = JSON.parse(txt);
+        if (!d || !Array.isArray(d.devices)) throw new Error("bad file");
+        st = { house: d.house || {}, devices: d.devices }; keep(); fillHouse(); drawDevices(); render();
+      }).catch(function () { alert(T("Dit bestand kan ik niet lezen.", "I can't read this file.")); });
+    }
+  });
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("[data-add]"), rm = e.target.closest("[data-rm]");
+    if (add) { var k = add.dataset.add; st.devices.push({ category: k, name: KINDS[k][ZT.lang() === "en" ? 1 : 0] }); keep(); drawDevices(); render(); }
+    if (rm) { st.devices.splice(+rm.dataset.rm, 1); keep(); drawDevices(); render(); }
+    if (e.target.closest("#print")) { ZT.rep.count("huispaspoort"); window.print(); }
+    if (e.target.closest("#save")) {
+      e.preventDefault();
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], { type: "application/json" }));
+      a.download = "huispaspoort.json"; a.click();
+    }
+    if (e.target.closest("#clear")) {
+      e.preventDefault();
+      if (confirm(T("Alles wissen uit deze browser?", "Clear everything from this browser?"))) {
+        st = { house: {}, devices: [] }; keep(); fillHouse(); drawDevices(); render(); }
+    }
+  });
+  ZT.onLang(function () { drawDevices(); render(); });
+  fillHouse();
+})();

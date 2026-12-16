@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garantieclaim schrijven · ZonTijd</title>
+<meta name="description" content="Gratis: een kant-en-klare garantieclaim voor je omvormer, zonnepanelen, cv-ketel, warmtepomp of apparaat. Alles blijft in je browser.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/zt.css?v=20261210a">
+<style>
+.gw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start;padding-bottom:8px}
+.gw .card{padding:22px 24px}
+.gf{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.gf .wide{grid-column:1/-1}
+.gf textarea.in{min-height:84px;resize:vertical;font:inherit}
+.mail label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px}
+.mail textarea.in{min-height:460px;width:100%;font:inherit;font-size:14.5px;line-height:1.55;resize:vertical}
+.mail .in{width:100%}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts .btn{flex:0 1 auto}
+.tips{background:var(--sunken);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5;margin-bottom:6px}
+.tips p{margin:4px 0}
+.promo-live{margin-top:18px;padding:18px 20px}
+.promo-live h3{margin:0 0 6px;font-size:17px}
+@media (max-width:860px){.gw{grid-template-columns:1fr}.gf{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Garantieclaim schrijven · ZonTijd" data-title-en="Write a warranty claim · ZonTijd"></span>
+<header class="nav" data-page="garantie"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow" data-l="nl">Gratis · niets wordt opgeslagen</p><p class="eyebrow" data-l="en">Free · nothing is stored</p>
+  <h1 data-l="nl">Iets kapot? Je garantieclaim in 2 minuten</h1><h1 data-l="en">Something broken? Your warranty claim in 2 minutes</h1>
+  <p class="lead" data-l="nl">Omvormer, zonnepaneel, cv-ketel, warmtepomp, laadpaal of wasmachine: vul in wat je weet, en je krijgt een nette e-mail voor de installateur of winkel, met de garantie en je rechten erin.</p>
+  <p class="lead" data-l="en">Inverter, solar panel, boiler, heat pump, EV charger or washing machine: fill in what you know and get a clear email for the installer or shop, with the warranty and your rights in it.</p>
+</div>
+
+<div class="gw">
+<div>
+  <form class="card gf" id="gform" onsubmit="return false">
+    <label class="f wide"><span data-l="nl">Wat is kapot?</span><span data-l="en">What is broken?</span>
+      <select class="in" id="cat"></select></label>
+    <label class="f"><span data-l="nl">Merk</span><span data-l="en">Brand</span><input class="in" id="brand" placeholder="Enphase"></label>
+    <label class="f"><span data-l="nl">Type / model</span><span data-l="en">Type / model</span><input class="in" id="model" placeholder="IQ8PLUS"></label>
+    <label class="f wide"><span data-l="nl">Serienummer</span><span data-l="en">Serial number</span><input class="in" id="serial">
+      <small data-l="nl">Staat op het typeplaatje (de sticker) of in de app van het merk.</small><small data-l="en">On the type plate (the sticker) or in the brand's app.</small></label>
+    <label class="f"><span data-l="nl">Gekocht of geïnstalleerd op</span><span data-l="en">Bought or installed on</span><input class="in" id="start" type="date"></label>
+    <label class="f"><span data-l="nl">Garantie (jaar)</span><span data-l="en">Warranty (years)</span><input class="in" id="years" type="number" min="0" max="30" step="0.5">
+      <small id="yearsHint"></small></label>
+    <label class="f"><span data-l="nl">Installateur of winkel</span><span data-l="en">Installer or shop</span><input class="in" id="seller"></label>
+    <label class="f"><span data-l="nl">Hun e-mailadres</span><span data-l="en">Their email</span><input class="in" id="to" type="email"></label>
+    <label class="f wide"><span data-l="nl">Wat is er mis?</span><span data-l="en">What is wrong?</span>
+      <textarea class="in" id="fault" data-ph-nl="bijv. paneel 7 levert al 2 weken een derde minder dan de andere panelen" data-ph-en="e.g. panel 7 has produced a third less than the other panels for 2 weeks"></textarea></label>
+    <label class="f"><span data-l="nl">Sinds wanneer?</span><span data-l="en">Since when?</span><input class="in" id="since" type="date"></label>
+    <label class="f"><span data-l="nl">Adres (optioneel)</span><span data-l="en">Address (optional)</span><input class="in" id="addr"></label>
+  </form>
+
+</div>
+
+<div class="card mail">
+  <div class="tips" id="tips"></div>
+  <label data-l="nl">Onderwerp</label><label data-l="en">Subject</label>
+  <input class="in" id="subj">
+  <label data-l="nl">Bericht (pas aan wat je wilt)</label><label data-l="en">Message (change what you like)</label>
+  <textarea class="in" id="body"></textarea>
+  <div class="acts">
+    <a class="btn primary sm" id="go" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
+    <button class="btn ghost sm" type="button" id="copy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
+  </div>
+  <p class="hint" data-l="nl" style="margin-top:12px">Niets wordt verstuurd of opgeslagen: de tekst wordt in je eigen browser gemaakt. Stuur een foto van het typeplaatje en je factuur mee. Dit is een concept, geen juridisch advies.</p>
+  <p class="hint" data-l="en" style="margin-top:12px">Nothing is sent or stored: the text is made in your own browser. Attach a photo of the type plate and your invoice. This is a draft, not legal advice.</p>
+</div>
+</div>
+<div style="max-width:620px;padding-bottom:56px">
+  <div class="card promo-live" data-l="nl">
+    <h3>Zonnepanelen? Laat ZonTijd het zelf zien</h3>
+    <p class="hint">Met een oude telefoon thuis vergelijkt ZonTijd elke dag je panelen met elkaar (Enphase, Hoymiles, APsystems, SolarEdge via Home Assistant). Levert er één minder, dan krijg je een seintje en staat deze e-mail al klaar, met serienummer, installatiedatum en een grafiek als bewijs.</p>
+    <p><a class="textlink" href="../plus/">Bekijk Plus Live</a> · <a class="textlink" href="../start/">Zo begin je</a></p>
+  </div>
+  <div class="card promo-live" data-l="en">
+    <h3>Solar panels? Let ZonTijd spot it for you</h3>
+    <p class="hint">With an old phone at home, ZonTijd compares your panels with each other every day (Enphase, Hoymiles, APsystems, SolarEdge via Home Assistant). When one gives less, you get a message and this email is ready, with serial number, install date and a chart as proof.</p>
+    <p><a class="textlink" href="../plus/">See Plus Live</a> · <a class="textlink" href="../start/">How to start</a></p>
+  </div>
+</div>
+</main>
+<footer class="foot"></footer>
+<script src="../assets/zt.js?v=20261209e"></script>
+<script src="claim.js?v=20261216a"></script>
+</body>
+</html>

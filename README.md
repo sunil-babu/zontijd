@@ -274,6 +274,23 @@ Everything stays on the phone (`~/zontijd-vault.json` and `~/zontijd-vault/`). I
 not to GitHub and not to the online page. **Download everything (zip)** is your backup, and what you
 give the next owner when you move. **Delete the whole vault** removes it all.
 
+### House passport (selling the house)
+
+One printable page about the house's technology, for the estate agent and the buyer: every device
+with brand, model, serial, install date and warranty end, the upkeep due in the next 12 months,
+the service history, which papers are on file, and a year of energy (solar produced, grid in and
+out, gas, cost at current rates). Dutch by default, English with `?lang=en`; prices you paid only
+with `?prices=1`.
+
+- **With the phone:** open `http://<phone>:8765/vault/pack` (or tap **House passport** on the vault
+  page) and press **Print or save as PDF**. Devices come from the vault, energy from the phone's own
+  solar, meter and gas logs (a measured year, or a clearly marked estimate from fewer days).
+- **Without the phone (anyone):** [zontijd.nl/huispaspoort/](https://zontijd.nl/huispaspoort/). Fill in
+  the house, three numbers from the yearly bill and the devices, then save as PDF. It is kept in the
+  browser only; "Keep as a file" saves a JSON in the vault's format, so it can move to a phone later.
+
+Neither version uploads anything. Hand over the vault zip (invoices, manuals, photos) with the keys.
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour
@@ -461,6 +478,21 @@ Enphase works by itself once `setup_enphase.sh` has run. For other systems add t
 
 Test with `python ~/zontijd/panels.py`. Options: `PANEL_NAMES=<serial>=Chimney,...`,
 `PANEL_DROP=20` (% below normal), `PANEL_CHECK=off`.
+
+### Warranty claim helper
+
+When the panel check finds a weak or silent panel, the message opens `http://<phone>:8765/claim`
+(home Wi-Fi): a ready email to your installer (NL or EN) with the microinverter's serial number,
+install date and warranty from the device vault, the loss in %, an estimate of the kWh lost, and
+the proof (a chart and table of that panel against the middle panel on the same roof, so it isn't
+the weather). Buttons: open in your mail app, copy, save the proof as PDF; `/claim/panels.csv`
+holds every panel's kWh per day. Any other vault device has a claim page too: say what is wrong
+and since when. Nothing is sent until you press send in your own mail app, and nothing leaves the
+phone. Put the installer's email in the device's Seller field (e.g. `Zon BV, info@zonbv.nl`).
+Enphase replacements go through the installer (an RMA), and the email asks for that.
+
+New users without a phone setup: https://zontijd.nl/garantie/ makes the same email in the browser
+from what they type in (nothing stored), and points solar owners to the automatic check.
 
 ### Free-power alerts
 
