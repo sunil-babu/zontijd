@@ -9,10 +9,6 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/zt.css?v=20261210a">
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start;padding-bottom:clamp(36px,5vw,60px)}
-.offer{padding:clamp(22px,3vw,34px)}
-.offer .tag{font-size:13.5px;font-weight:700;color:var(--amber-ink);background:var(--amber-soft);border-radius:999px;padding:4px 12px;display:inline-block}
-.offer h2{font-size:clamp(22px,2.4vw,27px);margin:14px 0 6px}
 .offer ul.list{list-style:none;margin:18px 0 22px;padding:0;display:flex;flex-direction:column;gap:12px}
 .offer ul.list li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.5}
 .offer ul.list .ico{color:var(--teal);stroke-width:2.2;margin-top:2px;width:20px;height:20px}
@@ -22,18 +18,6 @@
 .buy .btn{flex:1 1 220px}
 .offer .hint{margin-top:14px}
 .done{margin-top:14px}
-.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
-.steps li{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
-.steps .n{width:44px;height:44px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);display:grid;place-items:center;font-weight:800;font-size:18px}
-.steps h3{font-size:18px;margin-bottom:4px}
-.steps p{color:var(--ink2);font-size:15.5px;line-height:1.6}
-.sample{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.sample .card{padding:22px}
-.sample .k{color:var(--ink2);font-size:14.5px;display:flex;align-items:center;gap:8px}
-.sample .k .ico{width:19px;height:19px}
-.sample .v{font-size:clamp(24px,2.6vw,30px);font-weight:800;margin:8px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.sample p{color:var(--ink2);font-size:14.5px;line-height:1.55}
-.ex{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:14px}
 .drop{display:block;border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--surface);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
 .drop.over,.drop:hover{background:var(--teal-soft)}
 .drop .ico{display:block;width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
@@ -93,7 +77,6 @@ details.help ol{color:var(--ink2);padding-left:20px;margin:10px 0 0;line-height:
 .launch-note{font-size:13.5px;color:var(--ink2)}
 .code{display:flex;gap:8px}
 .code .in{min-height:44px;padding:8px 12px}
-.sample-note{margin-bottom:18px}
 .own{display:flex;flex-direction:column;gap:16px;background:var(--sunken);border-radius:var(--r-sm);padding:16px}
 .own .grid2{gap:16px}
 .consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
@@ -111,20 +94,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .tools{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 @media (max-width:900px){.make,.lockcard{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.tab{font-size:14px}.tab th,.tab td{padding-right:6px}.tab .sm-hide{display:none}.drop{padding:22px 16px}.drop b{font-size:17px}}
-@media print{.nav,.foot,.intro,#shots,.hero,.make,#how,#faq,#exampleBand,.tools,.lockcard,.promo{display:none!important}.res{margin-top:0}body{background:#fff}.card{box-shadow:none}}
-@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.sample{grid-template-columns:minmax(0,1fr)}}
-.intro{padding:clamp(26px,5vw,56px) 0 clamp(26px,4vw,40px);max-width:860px}
-.intro h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.02em;margin:8px 0 14px}
-.intro .lead{font-size:clamp(17px,1.8vw,19px)}
-.qs{list-style:none;padding:0;margin:22px 0 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.qs li{display:flex;gap:10px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:15.5px;line-height:1.35}
-.qs .ico{flex:none;width:20px;height:20px}
-.cta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
-.intro .cta .btn{flex:1 1 240px;justify-content:center}
-.facts{margin-top:12px;color:var(--ink2);font-size:14.5px;line-height:1.6}
-.mini{list-style:none;padding:0;margin:22px 0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.mini li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35}
-.mini b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);display:grid;place-items:center;font-size:15px}
+@media print{.nav,.foot,.hero2,.flow,#shots,#prijs,#berichten,.make,.make-head,#faq,.tools,.lockcard,.promo{display:none!important}.res{margin-top:0}body{background:#fff}.card{box-shadow:none}}
 .gallery{contain:inline-size;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;align-items:start;grid-auto-columns:minmax(250px,300px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;margin-bottom:12px}
 .gallery figure{margin:0;scroll-snap-align:start;display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:10px;align-content:start}
 .gallery figcaption{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.35}
@@ -134,7 +104,74 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 @media (max-width:900px){#make,#shots{scroll-margin-top:136px}}
 .swipe{margin:-6px 0 10px}
 @media (min-width:1400px){.swipe{display:none}}
-@media (max-width:640px){.qs{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:minmax(0,1fr)}.gallery{grid-auto-columns:76vw}}
+/* ---- 2027 report page, redesign Dec 2026: hero with a real-report preview, one clear start ---- */
+.hero2{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,64px);align-items:center;padding:clamp(28px,6vw,72px) 0 clamp(28px,4vw,48px)}
+.hero2::before{content:"";position:absolute;z-index:-1;inset:-40px 0 auto auto;width:min(640px,100%);height:520px;background:radial-gradient(closest-side,color-mix(in srgb,var(--amber) 22%,transparent),transparent);pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--amber-soft);color:var(--amber-ink);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
+.pill .ico{width:17px;height:17px}
+.hero2 h1{font-size:clamp(34px,5.4vw,58px);line-height:1.04;font-weight:800;letter-spacing:-.035em;margin:18px 0 16px;text-wrap:balance}
+.hero2 h1 em{font-style:normal;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--amber) 38%,transparent) 62%);padding:0 .06em}
+.hero2 .lead{font-size:clamp(17px,1.7vw,19.5px);line-height:1.6;max-width:56ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn.big{font-size:17px;padding:18px 26px;border-radius:16px}
+.hero2 .cta .btn{flex:1 1 230px}
+.trust{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:14.5px;color:var(--ink2)}
+.trust li{display:flex;gap:8px;align-items:center;line-height:1.35}
+.trust .ico{flex:none;width:18px;height:18px;color:var(--teal)}
+.preview{background:var(--surface);border:1px solid var(--ring);border-radius:26px;box-shadow:0 1px 2px rgba(19,33,58,.05),0 24px 60px -18px rgba(19,33,58,.22);padding:clamp(18px,2.4vw,26px);display:flex;flex-direction:column;gap:4px}
+.pv-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:16px}
+.pv-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
+.pv-tag{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--sunken);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.pv-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pv-row:last-of-type{border-bottom:0}
+.pv-ico{width:42px;height:42px;border-radius:13px;background:var(--sunken);display:grid;place-items:center}
+.pv-ico .ico{width:21px;height:21px}
+.pv-row small{display:block;font-size:13px;color:var(--ink2);line-height:1.3}
+.pv-row b{display:block;font-size:15.5px;line-height:1.3}
+.pv-v{font-size:21px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.pv-v small{display:inline;font-size:13px;font-weight:600;color:var(--ink2);margin-left:2px}
+.pv-v.good{color:var(--teal-ink)}.pv-v.no{color:var(--coral-ink);font-size:17px}
+.pv-foot{font-size:12.5px;color:var(--ink3);margin-top:8px;line-height:1.45}
+.flow{list-style:none;padding:0;margin:0 0 clamp(8px,2vw,20px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:f}
+.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start;background:var(--surface);border:1px solid var(--ring);border-radius:var(--r);padding:20px;box-shadow:var(--shadow-sm)}
+.flow li>b{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--navy-ink);display:grid;place-items:center;font-size:17px}
+.flow h3{font-size:17px;margin:0 0 4px}
+.flow p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0}
+.make-head{margin-bottom:18px}
+.make-head .sec{margin:6px 0 6px}
+.kicker{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink)}
+.make{background:var(--surface);border:1px solid var(--ring);border-radius:28px;padding:clamp(16px,3vw,32px);box-shadow:var(--shadow)}
+.make .tabs{background:var(--sunken);border:0}
+.make .tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(--shadow-sm)}
+.make .bill{border:0;padding:4px 0 0;background:none}
+.make .drop{background:var(--sunken)}
+.plans{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+.plans .card{padding:clamp(22px,3vw,34px)}
+.plans h2{font-size:clamp(22px,2.4vw,27px);margin:14px 0 4px}
+.plans .tag{font-size:13px;font-weight:700;color:var(--amber-ink);background:var(--amber-soft);border-radius:999px;padding:5px 12px;display:inline-block}
+.plans .tag.free{color:var(--teal-ink);background:var(--teal-soft)}
+.freeplan .list{list-style:none;margin:18px 0 22px;padding:0;display:flex;flex-direction:column;gap:12px}
+.freeplan .list li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.5}
+.freeplan .list .ico{color:var(--teal);width:20px;height:20px;margin-top:2px}
+.offer{border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--amber-soft) 60%,var(--surface)),var(--surface) 160px)!important}
+/* report results */
+#free .kp .card{position:relative;overflow:hidden}
+#free .kp .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--teal)}
+#free .kp .card:nth-child(1)::before{background:var(--coral)}#free .kp .card:nth-child(2)::before{background:var(--amber)}
+.part{background:var(--surface);border:1px solid var(--ring)!important;border-radius:var(--r);padding:clamp(18px,3vw,28px)!important;margin-top:18px;box-shadow:var(--shadow)}
+.part h3{flex-wrap:nowrap!important;gap:12px!important;font-size:clamp(19px,2.2vw,22px)!important;line-height:1.25}
+.part h3 .ico{flex:none;width:40px!important;height:40px!important;padding:9px;border-radius:12px;background:var(--sunken)}
+.part h3 .badge{margin-left:auto}
+.part .habit .card{background:var(--sunken);box-shadow:none;border:0}
+#full>.part:first-child{background:linear-gradient(135deg,var(--teal-soft),var(--surface) 70%)}
+#full>.part:first-child .card{box-shadow:none;padding:16px 18px}
+#full>.part:first-child .kp{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:0}
+.tab tr.me td{background:var(--teal-soft)}
+.tab tr.me td:first-child{border-radius:10px 0 0 10px;padding-left:10px}
+.tab tr.me td:last-child{border-radius:0 10px 10px 0;padding-right:10px}
+.lockcard{border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 65%)!important}
+@media (max-width:900px){.hero2,.plans{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.hero2::before{inset:-60px 0 auto auto}}
+@media (max-width:520px){.trust{grid-template-columns:minmax(0,1fr)}.pv-v{font-size:18px}.make{border-radius:22px;padding:14px}.flow li{padding:16px}.part h3 .ico{width:36px!important;height:36px!important;padding:8px}}
 </style>
 </head>
 <body>
@@ -142,93 +179,43 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 <header class="nav" data-page="rapport"></header>
 <main class="wrap">
 
-<section class="intro">
-  <p class="eyebrow" data-l="nl">Loont het voor jou? · De regels van 2027</p><p class="eyebrow" data-l="en">Is it worth it for you? · The 2027 rules</p>
-  <h1 data-l="nl">Wat kost 2027 jou, en wat kun je besparen?</h1><h1 data-l="en">What will 2027 cost you, and what can you save?</h1>
-  <p class="lead" data-l="nl">Op 1 januari 2027 stopt salderen. Vul 3 getallen van je jaarafrekening in en zie in 2 minuten, gratis, wat dat jou kost. Daarna zie je precies wat voor jóu loont.</p>
-  <p class="lead" data-l="en">Net metering ends on 1 January 2027. Fill in 3 numbers from your yearly bill and see in 2 minutes, for free, what that costs you. Then see exactly what pays off for you.</p>
-  <div class="cta">
-    <a class="btn primary" href="#make" data-go="bill"><span data-l="nl">Start gratis met 3 getallen</span><span data-l="en">Start free with 3 numbers</span><i data-i="arrow"></i></a>
-    <a class="btn ghost" href="#shots"><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></a>
-  </div>
-  <p class="facts"><span data-l="nl">Gratis: wat 2027 jou kost</span><span data-l="en">Free: what 2027 costs you</span> · <span data-l="nl">Volledig rapport €9,99, eenmalig</span><span data-l="en">Full report €9.99, once</span> · <span data-l="nl">Geld terug als het minder dan €50 per jaar vindt</span><span data-l="en">Money back if it finds less than €50 a year</span></p>
-  <ul class="qs">
-    <li><i data-i="trenddown" class="t-coral"></i><span data-l="nl">Wat kost het einde van salderen mij?</span><span data-l="en">What does the end of net metering cost me?</span></li>
-    <li><i data-i="doc" class="t-teal"></i><span data-l="nl">Welk contract wordt het goedkoopst?</span><span data-l="en">Which contract becomes cheapest?</span></li>
-    <li><i data-i="battery" class="t-amber"></i><span data-l="nl">Loont een thuisbatterij, en welke?</span><span data-l="en">Does a home battery pay off, and which one?</span></li>
-    <li><i data-i="home" class="t-coral"></i><span data-l="nl">Loont een warmtepomp, met subsidie?</span><span data-l="en">Does a heat pump pay off, with subsidy?</span></li>
-  </ul>
-  <ol class="mini">
-    <li><b>1</b><span data-l="nl">Vul 3 getallen in van je jaarafrekening</span><span data-l="en">Fill in 3 numbers from your yearly bill</span></li>
-    <li><b>2</b><span data-l="nl">Zie gratis wat 2027 jou kost</span><span data-l="en">See for free what 2027 costs you</span></li>
-    <li><b>3</b><span data-l="nl">Wil je weten wat loont? Open het hele rapport</span><span data-l="en">Want to know what pays off? Open the full report</span></li>
-  </ol>
-  <span class="disclaimer"><i data-i="shield"></i><span data-l="nl">Onafhankelijk, niet van een leverancier of batterijverkoper. Je gegevens blijven in je browser.</span><span data-l="en">Independent, not from a supplier or battery seller. Your data stays in your browser.</span></span>
-</section>
-
-<section class="band" id="shots">
-  <div class="msgs-head"><h2 class="sec" data-l="nl">Zo ziet het eruit</h2><h2 class="sec" data-l="en">This is what you get</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeld: echt rapport van het huis van de maker (dec 2026), namen van leveranciers en batterijen weggelaten</span><span data-l="en">Example: a real report of the maker's own home (Dec 2026), supplier and battery names left out</span></span></div>
-  <p class="hint swipe" data-l="nl">Veeg voor meer → · tik om te vergroten</p><p class="hint swipe" data-l="en">Swipe for more → · tap to enlarge</p>
-  <div class="gallery">
-    <figure><figcaption><b data-l="nl">1 · Rapport</b><b data-l="en">1 · Report</b><span data-l="nl">Welk contract is voor jou het goedkoopst?</span><span data-l="en">Which contract is cheapest for you?</span></figcaption>
-      <a data-l="nl" href="img/contract-nl.webp"><img src="img/contract-nl.webp" width="354" height="723" loading="lazy" alt="Voorbeeld: goedkoopste contract, €236 per jaar minder"></a><a data-l="en" href="img/contract-en.webp"><img src="img/contract-en.webp" width="354" height="689" loading="lazy" alt="Example: cheapest contract, €236 a year less"></a></figure>
-    <figure><figcaption><b data-l="nl">2 · Rapport</b><b data-l="en">2 · Report</b><span data-l="nl">Loont een thuisbatterij, en welke?</span><span data-l="en">Does a home battery pay off, and which one?</span></figcaption>
-      <a data-l="nl" href="img/battery-nl.webp"><img src="img/battery-nl.webp" width="354" height="608" loading="lazy" alt="Voorbeeld: batterijen vergeleken, beste terug in 5,1 jaar"></a><a data-l="en" href="img/battery-en.webp"><img src="img/battery-en.webp" width="354" height="581" loading="lazy" alt="Example: batteries compared, best pays back in 5.1 years"></a></figure>
-    <figure><figcaption><b data-l="nl">3 · Rapport</b><b data-l="en">3 · Report</b><span data-l="nl">Kan je gas goedkoper?</span><span data-l="en">Can your gas be cheaper?</span></figcaption>
-      <a data-l="nl" href="img/gas-nl.webp"><img src="img/gas-nl.webp" width="354" height="671" loading="lazy" alt="Voorbeeld: goedkoper gascontract, €73 per jaar minder"></a><a data-l="en" href="img/gas-en.webp"><img src="img/gas-en.webp" width="354" height="646" loading="lazy" alt="Example: cheaper gas contract, €73 a year less"></a></figure>
-    <figure><figcaption><b data-l="nl">4 · Rapport</b><b data-l="en">4 · Report</b><span data-l="nl">Loont een warmtepomp, na ISDE-subsidie?</span><span data-l="en">Does a heat pump pay off, after ISDE subsidy?</span></figcaption>
-      <a data-l="nl" href="img/heat-nl.webp"><img src="img/heat-nl.webp" width="354" height="591" loading="lazy" alt="Voorbeeld: warmtepomp loont hier (nog) niet"></a><a data-l="en" href="img/heat-en.webp"><img src="img/heat-en.webp" width="354" height="498" loading="lazy" alt="Example: a heat pump does not pay off here (yet)"></a></figure>
-    <figure><figcaption><b data-l="nl">5 · Gratis app</b><b data-l="en">5 · Free app</b><span data-l="nl">Daarna gratis: elke middag je goedkoopste uren</span><span data-l="en">After that, free: your cheapest hours every afternoon</span></figcaption>
-      <a data-l="nl" href="img/alert-nl.webp"><img src="img/alert-nl.webp" width="354" height="443" loading="lazy" alt="Voorbeeld: dagplan met de beste uren voor wasmachine, droger en auto"></a><a data-l="en" href="img/alert-en.webp"><img src="img/alert-en.webp" width="354" height="443" loading="lazy" alt="Example: daily plan with the best hours for washer, dryer and car"></a></figure>
-  </div>
-  <div class="cta"><a class="btn primary" href="#make" data-go="bill"><span data-l="nl">Bereken mijn 2027, gratis</span><span data-l="en">Work out my 2027, free</span><i data-i="arrow"></i></a><a class="textlink" href="../start/"><span data-l="nl">Of begin met de gratis dagelijkse seintjes</span><span data-l="en">Or start with the free daily alerts</span><i data-i="arrow"></i></a></div>
-</section>
-
-<div class="hero">
-  <article class="card offer" id="offer">
-    <span data-mode="reserve"><span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span></span>
-    <span data-mode="pay" hidden><span class="tag" data-l="nl">Nieuw · nu beschikbaar</span><span class="tag" data-l="en">New · available now</span></span>
-    <h2 data-l="nl">Wat je krijgt</h2><h2 data-l="en">What you get</h2>
-    <p class="muted" data-l="nl">Begin met 3 getallen van je jaarafrekening, of upload voor precieze bedragen een jaar meterdata (P1-meter of leverancier), en zie in 5 minuten:</p>
-    <p class="muted" data-l="en">Start with 3 numbers from your yearly bill, or for exact amounts upload a year of meter data (P1 meter or supplier), and see in 5 minutes:</p>
-    <ul class="list">
-      <li><i data-i="trenddown"></i><span data-l="nl">wat het einde van salderen jóu in 2027 kost</span><span data-l="en">what the end of net metering costs you in 2027</span></li>
-      <li><i data-i="battery"></i><span data-l="nl">of een thuisbatterij voor jou loont, en welke maat (stekker of vast)</span><span data-l="en">whether a home battery pays off for you, and which size (plug-in or installed)</span></li>
-      <li><i data-i="doc"></i><span data-l="nl">welk van ~25 contracten in 2027 het goedkoopst is, incl. terugleverkosten</span><span data-l="en">which of ~25 contracts is cheapest in 2027, incl. feed-in costs</span></li>
-      <li><i data-i="flame"></i><span data-l="nl">of je gascontract goedkoper kan, en of een hybride of volledig elektrische warmtepomp loont</span><span data-l="en">whether your gas contract can be cheaper, and whether a hybrid or all-electric heat pump pays off</span></li>
-      <li><i data-i="washer"></i><span data-l="nl">de 3 gewoontes die jou het meeste opleveren</span><span data-l="en">the 3 habits worth the most to you</span></li>
-      <li><i data-i="shield"></i><span data-l="nl">geld terug als het minder dan €50 per jaar vindt</span><span data-l="en">money back if it finds less than €50 a year</span></li>
-      <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
-    </ul>
-    <div class="buy">
-      <span class="pr"><span id="repPrice">€9,99</span><small data-l="nl">eenmalig, geen abonnement · betaal met iDEAL</small><small data-l="en">once, no subscription · pay with iDEAL</small></span>
-      <button type="button" class="btn primary" id="repBtn"><span data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span></span><span data-mode="pay" hidden><span data-l="nl">Maak mijn rapport</span><span data-l="en">Make my report</span></span><i data-i="arrow"></i></button>
+<section class="hero2">
+  <div class="hero-copy">
+    <span class="pill"><i data-i="sun"></i><span data-l="nl">Salderen stopt op 1 januari 2027</span><span data-l="en">Net metering ends on 1 January 2027</span></span>
+    <h1 data-l="nl">Wat kost 2027 jou, en wat <em>loont</em> er voor jou?</h1><h1 data-l="en">What will 2027 cost you, and what <em>pays off</em> for you?</h1>
+    <p class="lead" data-l="nl">Vul 3 getallen van je jaarafrekening in. Je ziet direct en gratis wat het einde van salderen jou kost, en daarna welk contract, welke batterij en welke warmtepomp voor jóu loont.</p>
+    <p class="lead" data-l="en">Fill in 3 numbers from your yearly bill. You see right away, for free, what the end of net metering costs you, then which contract, battery and heat pump pay off for you.</p>
+    <div class="cta">
+      <a class="btn primary big" href="#make" data-go="bill"><span data-l="nl">Start gratis met 3 getallen</span><span data-l="en">Start free with 3 numbers</span><i data-i="arrow"></i></a>
+      <a class="btn ghost big" href="#shots"><span data-l="nl">Bekijk een echt rapport</span><span data-l="en">See a real report</span></a>
     </div>
-    <p class="hint" data-mode="reserve"><span data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Je kunt je bestand hieronder al proberen: je ziet gratis wat het einde van salderen je kost.</span><span data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). You can already try your file below: you'll see for free what the end of net metering costs you.</span></p>
-    <p class="hint" data-mode="pay" hidden><span data-l="nl">Eerst gratis: upload je bestand en zie wat het einde van salderen je kost. Daarna betaal je één keer om het hele rapport te openen.</span><span data-l="en">Free first: upload your file and see what the end of net metering costs you. Then pay once to open the full report.</span></p>
-    <p class="hint done" id="repDone" hidden><b data-l="nl">Gereserveerd, dank je!</b><b data-l="en">Reserved, thank you!</b>
-      <span data-l="nl">Bericht krijgen als het klaar is? Volg het kanaal <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in de gratis ntfy-app (geen e-mail nodig).</span>
-      <span data-l="en">Want a message when it's ready? Follow the channel <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in the free ntfy app (no email needed).</span></p>
-  </article>
-
-  <div id="how">
-    <h2 class="sec" data-l="nl">Zo werkt het</h2><h2 class="sec" data-l="en">How it works</h2>
-    <ol class="steps">
-      <li><span class="n">1</span><div><h3 data-l="nl">Vul 3 getallen in, of upload meterdata</h3><h3 data-l="en">Fill in 3 numbers, or upload meter data</h3>
-        <p data-l="nl">Snel: stroom in, stroom terug en gas van je jaarafrekening. Precies: een jaar meterdata uit de app van je P1-meterlezer (bijvoorbeeld HomeWizard), je leverancier of netbeheerder.</p>
-        <p data-l="en">Quick: power in, power back and gas from your yearly bill. Exact: a year of meter data from your P1 meter reader app (for example HomeWizard), your supplier or grid operator.</p></div></li>
-      <li><span class="n">2</span><div><h3 data-l="nl">Alles blijft op je eigen apparaat</h3><h3 data-l="en">Everything stays on your device</h3>
-        <p data-l="nl">Alles wordt in je eigen browser uitgerekend. Je meterdata verlaat je apparaat niet en komt nergens op een server.</p>
-        <p data-l="en">Everything is calculated in your own browser. Your meter data never leaves your device and is never stored on a server.</p></div></li>
-      <li><span class="n">3</span><div><h3 data-l="nl">Lees je rapport</h3><h3 data-l="en">Read your report</h3>
-        <p data-l="nl">Elk uur van je jaar opnieuw afgespeeld met de regels van 2027 (zonder salderen) en echte uurprijzen. Bewaar het als PDF.</p>
-        <p data-l="en">Every hour of your year replayed under the 2027 rules (no net metering) with real hourly prices. Save it as a PDF.</p></div></li>
-    </ol>
+    <ul class="trust">
+      <li><i data-i="check"></i><span data-l="nl">Gratis: wat 2027 jou kost</span><span data-l="en">Free: what 2027 costs you</span></li>
+      <li><i data-i="euro"></i><span data-l="nl">Volledig rapport <span class="js-price">€9,99</span>, eenmalig</span><span data-l="en">Full report <span class="js-price">€9.99</span>, once</span></li>
+      <li><i data-i="shield"></i><span data-l="nl">Geld terug onder €50 besparing</span><span data-l="en">Money back under €50 saved</span></li>
+      <li><i data-i="lock"></i><span data-l="nl">Je gegevens blijven in je browser</span><span data-l="en">Your data stays in your browser</span></li>
+    </ul>
   </div>
-</div>
+  <aside class="preview" aria-label="Voorbeeld">
+    <div class="pv-head"><span class="pv-dot"></span><b data-l="nl">Jouw 2027-rapport</b><b data-l="en">Your 2027 report</b><span class="pv-tag" data-l="nl">Voorbeeld · echt huis</span><span class="pv-tag" data-l="en">Example · real home</span></div>
+    <div class="pv-row"><span class="pv-ico t-teal"><i data-i="doc"></i></span><div><small data-l="nl">Goedkoopste contract</small><small data-l="en">Cheapest contract</small><b data-l="nl">Leverancier A, vast 3 jaar</b><b data-l="en">Supplier A, fixed 3 yr</b></div><span class="pv-v good">−€236<small data-l="nl">/jaar</small><small data-l="en">/yr</small></span></div>
+    <div class="pv-row"><span class="pv-ico t-amber"><i data-i="battery"></i></span><div><small data-l="nl">Thuisbatterij 4,6 kWh</small><small data-l="en">Home battery 4.6 kWh</small><b data-l="nl">Loont: terug in 5,1 jaar</b><b data-l="en">Pays off: back in 5.1 years</b></div><span class="pv-v good">+€224<small data-l="nl">/jaar</small><small data-l="en">/yr</small></span></div>
+    <div class="pv-row"><span class="pv-ico t-coral"><i data-i="flame"></i></span><div><small data-l="nl">Gascontract</small><small data-l="en">Gas contract</small><b data-l="nl">Goedkoper gas gevonden</b><b data-l="en">Cheaper gas found</b></div><span class="pv-v good">−€73<small data-l="nl">/jaar</small><small data-l="en">/yr</small></span></div>
+    <div class="pv-row"><span class="pv-ico t-coral"><i data-i="home"></i></span><div><small data-l="nl">Warmtepomp, na ISDE</small><small data-l="en">Heat pump, after ISDE</small><b data-l="nl">Loont hier (nog) niet</b><b data-l="en">Doesn't pay off here (yet)</b></div><span class="pv-v no" data-l="nl">Nee</span><span class="pv-v no" data-l="en">No</span></div>
+    <p class="pv-foot" data-l="nl">Uit het rapport van het huis van de maker, dec 2026. Jouw bedragen zijn anders.</p><p class="pv-foot" data-l="en">From the report of the maker's own home, Dec 2026. Your amounts will differ.</p>
+  </aside>
+</section>
+
+<ol class="flow">
+  <li><b>1</b><div><h3 data-l="nl">Vul 3 getallen in</h3><h3 data-l="en">Fill in 3 numbers</h3><p data-l="nl">Stroom in, stroom terug en gas van je jaarafrekening. Of upload een jaar meterdata voor precieze bedragen.</p><p data-l="en">Power in, power back and gas from your yearly bill. Or upload a year of meter data for exact amounts.</p></div></li>
+  <li><b>2</b><div><h3 data-l="nl">Zie gratis wat 2027 kost</h3><h3 data-l="en">See for free what 2027 costs</h3><p data-l="nl">Elk uur van je jaar opnieuw afgespeeld met de regels van 2027, in je eigen browser.</p><p data-l="en">Every hour of your year replayed under the 2027 rules, in your own browser.</p></div></li>
+  <li><b>3</b><div><h3 data-l="nl">Open wat loont</h3><h3 data-l="en">Open what pays off</h3><p data-l="nl">Contract, batterij, gas, warmtepomp en je 3 beste gewoontes, in euro's. Eenmalig, met geld-terug-belofte.</p><p data-l="en">Contract, battery, gas, heat pump and your 3 best habits, in euros. Once, with a money-back promise.</p></div></li>
+</ol>
 
 <section class="band" id="make">
-  <h2 class="sec" data-l="nl">Maak je rapport</h2><h2 class="sec" data-l="en">Make your report</h2>
+  <div class="make-head"><span class="kicker" data-l="nl">Begin hier · 2 minuten</span><span class="kicker" data-l="en">Start here · 2 minutes</span>
+    <h2 class="sec" data-l="nl">Maak je 2027-check</h2><h2 class="sec" data-l="en">Make your 2027 check</h2>
+    <p class="muted" data-l="nl">Gratis tot je het hele rapport opent. Alles wordt in je eigen browser uitgerekend.</p><p class="muted" data-l="en">Free until you open the full report. Everything is worked out in your own browser.</p></div>
   <div class="make">
     <div>
       <div class="tabs" role="tablist">
@@ -372,22 +359,67 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   </div>
 </section>
 
-<section class="band" id="exampleBand">
-  <p class="ex" data-l="nl">Voorbeeld · verzonnen huis met 4 kWp zonnepanelen</p><p class="ex" data-l="en">Example · made-up home with 4 kWp of solar</p>
-  <div class="sample">
-    <div class="card"><span class="k"><i data-i="trenddown" class="t-coral"></i><span data-l="nl">Einde salderen kost je</span><span data-l="en">End of net metering costs you</span></span>
-      <div class="v">€530<small class="muted" style="font-size:15px;font-weight:500"> <span data-l="nl">/jaar</span><span data-l="en">/year</span></small></div>
-      <p data-l="nl">1.900 kWh zon die je terug levert, is straks bijna niets meer waard.</p><p data-l="en">The 1,900 kWh of solar you send back will soon be worth almost nothing.</p></div>
-    <div class="card"><span class="k"><i data-i="battery" class="t-amber"></i><span data-l="nl">Beste batterij voor dit huis</span><span data-l="en">Best battery for this home</span></span>
-      <div class="v"><span data-l="nl">4,6 kWh</span><span data-l="en">4.6 kWh</span></div>
-      <p data-l="nl">Stekkerbatterij, bespaart ~€190 per jaar, terugverdiend in ~6 jaar. Een grote vaste batterij verdient zich hier níet terug.</p>
-      <p data-l="en">Plug-in battery, saves ~€190 a year, pays back in ~6 years. A big installed battery does not pay back here.</p></div>
-    <div class="card"><span class="k"><i data-i="doc" class="t-teal"></i><span data-l="nl">Goedkoopste contract</span><span data-l="en">Cheapest contract</span></span>
-      <div class="v">−€240<small class="muted" style="font-size:15px;font-weight:500"> <span data-l="nl">/jaar</span><span data-l="en">/year</span></small></div>
-      <p data-l="nl">Dynamisch, met de wasmachine en auto op de goede uren. Op naam: welke leverancier en waarom.</p>
-      <p data-l="en">Dynamic, with the washer and car at the right hours. Named: which supplier and why.</p></div>
+<section class="band" id="shots">
+  <div class="msgs-head"><h2 class="sec" data-l="nl">Zo ziet het eruit</h2><h2 class="sec" data-l="en">This is what you get</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeld: echt rapport van het huis van de maker (dec 2026), namen van leveranciers en batterijen weggelaten</span><span data-l="en">Example: a real report of the maker's own home (Dec 2026), supplier and battery names left out</span></span></div>
+  <p class="hint swipe" data-l="nl">Veeg voor meer → · tik om te vergroten</p><p class="hint swipe" data-l="en">Swipe for more → · tap to enlarge</p>
+  <div class="gallery">
+    <figure><figcaption><b data-l="nl">1 · Rapport</b><b data-l="en">1 · Report</b><span data-l="nl">Welk contract is voor jou het goedkoopst?</span><span data-l="en">Which contract is cheapest for you?</span></figcaption>
+      <a data-l="nl" href="img/contract-nl.webp"><img src="img/contract-nl.webp" width="354" height="723" loading="lazy" alt="Voorbeeld: goedkoopste contract, €236 per jaar minder"></a><a data-l="en" href="img/contract-en.webp"><img src="img/contract-en.webp" width="354" height="689" loading="lazy" alt="Example: cheapest contract, €236 a year less"></a></figure>
+    <figure><figcaption><b data-l="nl">2 · Rapport</b><b data-l="en">2 · Report</b><span data-l="nl">Loont een thuisbatterij, en welke?</span><span data-l="en">Does a home battery pay off, and which one?</span></figcaption>
+      <a data-l="nl" href="img/battery-nl.webp"><img src="img/battery-nl.webp" width="354" height="608" loading="lazy" alt="Voorbeeld: batterijen vergeleken, beste terug in 5,1 jaar"></a><a data-l="en" href="img/battery-en.webp"><img src="img/battery-en.webp" width="354" height="581" loading="lazy" alt="Example: batteries compared, best pays back in 5.1 years"></a></figure>
+    <figure><figcaption><b data-l="nl">3 · Rapport</b><b data-l="en">3 · Report</b><span data-l="nl">Kan je gas goedkoper?</span><span data-l="en">Can your gas be cheaper?</span></figcaption>
+      <a data-l="nl" href="img/gas-nl.webp"><img src="img/gas-nl.webp" width="354" height="671" loading="lazy" alt="Voorbeeld: goedkoper gascontract, €73 per jaar minder"></a><a data-l="en" href="img/gas-en.webp"><img src="img/gas-en.webp" width="354" height="646" loading="lazy" alt="Example: cheaper gas contract, €73 a year less"></a></figure>
+    <figure><figcaption><b data-l="nl">4 · Rapport</b><b data-l="en">4 · Report</b><span data-l="nl">Loont een warmtepomp, na ISDE-subsidie?</span><span data-l="en">Does a heat pump pay off, after ISDE subsidy?</span></figcaption>
+      <a data-l="nl" href="img/heat-nl.webp"><img src="img/heat-nl.webp" width="354" height="591" loading="lazy" alt="Voorbeeld: warmtepomp loont hier (nog) niet"></a><a data-l="en" href="img/heat-en.webp"><img src="img/heat-en.webp" width="354" height="498" loading="lazy" alt="Example: a heat pump does not pay off here (yet)"></a></figure>
+    <figure><figcaption><b data-l="nl">5 · Gratis app</b><b data-l="en">5 · Free app</b><span data-l="nl">Daarna gratis: elke middag je goedkoopste uren</span><span data-l="en">After that, free: your cheapest hours every afternoon</span></figcaption>
+      <a data-l="nl" href="img/alert-nl.webp"><img src="img/alert-nl.webp" width="354" height="443" loading="lazy" alt="Voorbeeld: dagplan met de beste uren voor wasmachine, droger en auto"></a><a data-l="en" href="img/alert-en.webp"><img src="img/alert-en.webp" width="354" height="443" loading="lazy" alt="Example: daily plan with the best hours for washer, dryer and car"></a></figure>
+  </div>
+  <div class="cta"><a class="btn primary" href="#make" data-go="bill"><span data-l="nl">Bereken mijn 2027, gratis</span><span data-l="en">Work out my 2027, free</span><i data-i="arrow"></i></a><a class="textlink" href="../start/"><span data-l="nl">Of begin met de gratis dagelijkse seintjes</span><span data-l="en">Or start with the free daily alerts</span><i data-i="arrow"></i></a></div>
+</section>
+
+<section class="band" id="prijs">
+  <h2 class="sec" data-l="nl">Gratis beginnen, eenmalig betalen</h2><h2 class="sec" data-l="en">Start free, pay once</h2>
+  <div class="plans">
+  <article class="card freeplan">
+    <span class="tag free" data-l="nl">Gratis</span><span class="tag free" data-l="en">Free</span>
+    <h2 data-l="nl">De 2027-check</h2><h2 data-l="en">The 2027 check</h2>
+    <p class="muted" data-l="nl">Zonder account, zonder e-mail.</p><p class="muted" data-l="en">No account, no email.</p>
+    <ul class="list">
+      <li><i data-i="trenddown"></i><span data-l="nl">wat het einde van salderen jou kost</span><span data-l="en">what the end of net metering costs you</span></li>
+      <li><i data-i="euro"></i><span data-l="nl">je stroom en gas in 2027 met je huidige contract</span><span data-l="en">your power and gas in 2027 on your current contract</span></li>
+      <li><i data-i="check"></i><span data-l="nl">op hoeveel punten je kunt besparen</span><span data-l="en">how many ways you can save</span></li>
+    </ul>
+    <a class="btn ghost" href="#make" data-go="bill"><span data-l="nl">Start gratis</span><span data-l="en">Start free</span><i data-i="arrow"></i></a>
+  </article>
+  <article class="card offer" id="offer">
+    <span data-mode="reserve"><span class="tag" data-l="nl">Binnenkort · reserveer nu gratis</span><span class="tag" data-l="en">Coming soon · reserve free now</span></span>
+    <span data-mode="pay" hidden><span class="tag" data-l="nl">Nieuw · nu beschikbaar</span><span class="tag" data-l="en">New · available now</span></span>
+    <h2 data-l="nl">Het volledige rapport</h2><h2 data-l="en">The full report</h2>
+    <p class="muted" data-l="nl">Begin met 3 getallen van je jaarafrekening, of upload voor precieze bedragen een jaar meterdata (P1-meter of leverancier), en zie in 5 minuten:</p>
+    <p class="muted" data-l="en">Start with 3 numbers from your yearly bill, or for exact amounts upload a year of meter data (P1 meter or supplier), and see in 5 minutes:</p>
+    <ul class="list">
+      <li><i data-i="trenddown"></i><span data-l="nl">wat het einde van salderen jóu in 2027 kost</span><span data-l="en">what the end of net metering costs you in 2027</span></li>
+      <li><i data-i="battery"></i><span data-l="nl">of een thuisbatterij voor jou loont, en welke maat (stekker of vast)</span><span data-l="en">whether a home battery pays off for you, and which size (plug-in or installed)</span></li>
+      <li><i data-i="doc"></i><span data-l="nl">welk van ~25 contracten in 2027 het goedkoopst is, incl. terugleverkosten</span><span data-l="en">which of ~25 contracts is cheapest in 2027, incl. feed-in costs</span></li>
+      <li><i data-i="flame"></i><span data-l="nl">of je gascontract goedkoper kan, en of een hybride of volledig elektrische warmtepomp loont</span><span data-l="en">whether your gas contract can be cheaper, and whether a hybrid or all-electric heat pump pays off</span></li>
+      <li><i data-i="washer"></i><span data-l="nl">de 3 gewoontes die jou het meeste opleveren</span><span data-l="en">the 3 habits worth the most to you</span></li>
+      <li><i data-i="shield"></i><span data-l="nl">geld terug als het minder dan €50 per jaar vindt</span><span data-l="en">money back if it finds less than €50 a year</span></li>
+      <li><i data-i="check"></i><span data-l="nl">gratis her-check in januari 2028, na je eerste jaar zonder salderen</span><span data-l="en">a free re-check in January 2028, after your first year without net metering</span></li>
+    </ul>
+    <div class="buy">
+      <span class="pr"><span id="repPrice">€9,99</span><small data-l="nl">eenmalig, geen abonnement · betaal met iDEAL</small><small data-l="en">once, no subscription · pay with iDEAL</small></span>
+      <button type="button" class="btn primary" id="repBtn"><span data-mode="reserve"><span data-l="nl">Reserveer, nu gratis</span><span data-l="en">Reserve, free for now</span></span><span data-mode="pay" hidden><span data-l="nl">Maak mijn rapport</span><span data-l="en">Make my report</span></span><i data-i="arrow"></i></button>
+    </div>
+    <p class="hint" data-mode="reserve"><span data-l="nl">Je betaalt nu niets en geeft geen gegevens op. Het rapport komt er als genoeg mensen reserveren (verwacht begin 2027). Je kunt je bestand hieronder al proberen: je ziet gratis wat het einde van salderen je kost.</span><span data-l="en">You pay nothing now and give no details. The report gets built if enough people reserve (expected early 2027). You can already try your file below: you'll see for free what the end of net metering costs you.</span></p>
+    <p class="hint" data-mode="pay" hidden><span data-l="nl">Eerst gratis: upload je bestand en zie wat het einde van salderen je kost. Daarna betaal je één keer om het hele rapport te openen.</span><span data-l="en">Free first: upload your file and see what the end of net metering costs you. Then pay once to open the full report.</span></p>
+    <p class="hint done" id="repDone" hidden><b data-l="nl">Gereserveerd, dank je!</b><b data-l="en">Reserved, thank you!</b>
+      <span data-l="nl">Bericht krijgen als het klaar is? Volg het kanaal <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in de gratis ntfy-app (geen e-mail nodig).</span>
+      <span data-l="en">Want a message when it's ready? Follow the channel <a href="https://ntfy.sh/zontijd-nieuws-8b81eeb5">zontijd-nieuws-8b81eeb5</a> in the free ntfy app (no email needed).</span></p>
+  </article>
+
   </div>
 </section>
+
 
 <section class="band" id="berichten">
   <div class="msgs-head"><h2 class="sec" data-l="nl">Daarna blijven we opletten</h2><h2 class="sec" data-l="en">After that, we keep watch</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeldberichten: echte opmaak, getallen afgerond, namen weggelaten</span><span data-l="en">Example messages: real format, numbers rounded, names left out</span></span></div>
@@ -479,6 +511,7 @@ Yours is number 7 of 25.
     var offer = !!(pay && LAUNCH.active && PAY.via === "creem" && LAUNCH.codes.report);
     var euros = offer ? ZTLaunch.price(9.99, LAUNCH.pct) : 9.99;
     $("repPrice").textContent = $("lockPrice").textContent = ZTLaunch.eur(euros, ZT.lang());
+    document.querySelectorAll(".js-price").forEach(function(el){ el.textContent = ZTLaunch.eur(euros, el.closest("[data-l]") ? el.closest("[data-l]").dataset.l : ZT.lang()); });
     $("lockLaunch").hidden = $("lockLaunchNote").hidden = !offer;
     if (offer) {
       $("lockLaunch").innerHTML = '<span data-l="nl">Introductieaanbod: ' + LAUNCH.pct + '% korting</span><span data-l="en">Launch offer: ' + LAUNCH.pct + "% off</span>";
