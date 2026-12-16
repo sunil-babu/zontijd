@@ -291,6 +291,36 @@ with `?prices=1`.
 
 Neither version uploads anything. Hand over the vault zip (invoices, manuals, photos) with the keys.
 
+### Cloud backup for the website vault (optional, end-to-end encrypted)
+
+On [zontijd.nl/apparaten/](https://zontijd.nl/apparaten/) and `/huispaspoort/` visitors can turn on a
+cloud backup, so a cleared browser or a dead laptop loses nothing and phone and laptop stay in step.
+
+- **Login:** a 6-digit code by email (Resend). No password. The email address is not stored: the
+  account is an HMAC of it with a secret pepper that only the Worker has.
+- **Encryption:** the browser encrypts every object (AES-256-GCM, key from a 24-character recovery
+  code made in the browser) before upload. The code never leaves the browser, so ZonTijd can't read the
+  backup. On a second device: log in with the same email and type the recovery code.
+- **Storage:** Worker `zontijd-backup` (`backup_worker.js`) with a Cloudflare D1 database in the **EU
+  jurisdiction**, free plan. 50 MB per account, 15 MB per file (bigger files stay in the browser only).
+  D1's free plan holds 500 MB per database: about 100 typical homes. Beyond that, Workers Paid
+  ($5/month) gives 10 GB, or set `QUOTA_MB` lower.
+- **Sync:** one encrypted list (`m-vault`, `m-pack`) plus one encrypted object per photo or paper.
+  Devices merge by id; a removed device stays removed everywhere. "Delete everything in the cloud"
+  removes the account at once; untouched accounts go after 3 years (daily clean-up).
+
+**Turn it on (once):**
+
+1. Resend: [resend.com](https://resend.com) > Domains > Add `zontijd.nl`, put the DNS records it shows
+   in TransIP (DNS tab), wait for "Verified". Then API Keys > Create (Sending access).
+2. Cloudflare: My Profile > API Tokens > Create > template **Edit Cloudflare Workers**, then add the row
+   **Account > D1 > Edit**.
+3. On the phone: `cd ~/zontijd && git pull && sh setup_backup.sh` and paste both keys.
+4. GitHub: Settings > Secrets and variables > Actions > Variables > `BACKUP_API` = the address it prints.
+   Run the **Demo page** workflow once. The "Cloud backup" card then shows on both pages.
+
+Run `setup_backup.sh` again after a `git pull` that changes `backup_worker.js`; everyone keeps their backup.
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour

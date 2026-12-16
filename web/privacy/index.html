@@ -41,9 +41,22 @@
     <li><code>zt-check</code> en <code>zt-plus</code>: je antwoorden in de "Loont het?"-check en op de Plus-pagina</li>
     <li><code>zt-topic</code>: het ntfy-onderwerp dat de vragenlijst voor je maakt</li>
     <li><code>zt-rep</code>: welke prijs je ziet bij het 2027-rapport en welke anonieme tellingen al zijn verstuurd (zie hieronder)</li>
+    <li><code>zt-pack</code>: je huispaspoort (<code>/huispaspoort/</code>)</li>
+    <li><code>zt-backup</code>: alleen als je de cloud-backup aanzet: je e-mailadres, je inlogsleutel en je herstelcode (zie hieronder)</li>
   </ul>
-  <p>De apparatenkluis (<code>/apparaten/</code>) bewaart je apparaten, foto's en papieren in de database van je browser (<code>IndexedDB</code>, naam <code>zontijd-vault</code>). Ook die gaan nergens heen: geen server, geen account. De backup en het agendabestand maakt je browser zelf; jij bepaalt waar ze blijven. Wissen kan met "Alles wissen" op die pagina. Bij je eerste apparaat telt de site één keer anoniem <code>vault</code>, en bij je eerste agendabestand <code>vault-cal</code> (zie hieronder).</p>
+  <p>De apparatenkluis (<code>/apparaten/</code>) bewaart je apparaten, foto's en papieren in de database van je browser (<code>IndexedDB</code>, naam <code>zontijd-vault</code>). Die gaan nergens heen, tenzij je zelf de cloud-backup aanzet (zie hieronder). De zip-backup en het agendabestand maakt je browser zelf; jij bepaalt waar ze blijven. Wissen kan met "Alles wissen" op die pagina. Bij je eerste apparaat telt de site één keer anoniem <code>vault</code>, en bij je eerste agendabestand <code>vault-cal</code> (zie hieronder).</p>
   <p>Een meterbestand dat je bij het 2027-rapport kiest, wordt in je browser gelezen en nergens heen gestuurd. Je wist alles door de sitegegevens van zontijd.nl in je browser te verwijderen.</p>
+
+  <h2 id="cloud">Cloud-backup (optioneel)</h2>
+  <p>Op <code>/apparaten/</code> en <code>/huispaspoort/</code> kun je een cloud-backup aanzetten, zodat je kluis een gewiste browser of kapotte laptop overleeft en op meerdere apparaten werkt. Zo werkt het:</p>
+  <ul>
+    <li><b>Versleuteld voordat het weggaat.</b> Je browser versleutelt alles (AES-256-GCM) met een sleutel uit jouw herstelcode. Die code blijft in je browser en komt nooit bij ZonTijd. Wij kunnen je apparaten, foto's en papieren dus niet lezen. Ben je de herstelcode kwijt, dan kan niemand de cloud-backup nog openen.</li>
+    <li><b>Inloggen met een code per mail.</b> Je e-mailadres gaat naar ons en naar <a href="https://resend.com/legal/privacy-policy">Resend</a> (verstuurt de mail met de code van 6 cijfers). Wij bewaren je e-mailadres niet: je account is een versleutelde afgeleide (HMAC) ervan. Resend bewaart verstuurde mails volgens zijn eigen beleid.</li>
+    <li><b>Wat wij bewaren:</b> de versleutelde gegevens, hun grootte en datum, en gehashte inlogsleutels per apparaat. Geen naam, geen adres, geen IP-adres.</li>
+    <li><b>Waar:</b> een Cloudflare D1-database in de EU-jurisdictie (opslag en verwerking binnen de EU), via een Cloudflare Worker. Zie de <a href="https://www.cloudflare.com/privacypolicy/">privacyverklaring van Cloudflare</a>.</li>
+    <li><b>Wissen:</b> "Alles in de cloud wissen" verwijdert je account en alle gegevens meteen. Een account dat 3 jaar niet is geopend, wissen we vanzelf. Inlogcodes verlopen na 15 minuten.</li>
+    <li><b>Grondslag:</b> uitvoering van de dienst die je zelf aanzet (overeenkomst). Gratis, tot 50 MB per account.</li>
+  </ul>
 
   <h2>Hosting</h2>
   <p>De site staat op GitHub Pages (GitHub, onderdeel van Microsoft). Zoals elke webserver ziet GitHub je IP-adres en houdt het logs bij om de dienst veilig te houden. Wij krijgen die logs niet. Zie de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacyverklaring van GitHub</a>.</p>
@@ -81,7 +94,7 @@
 
   <h2>Je rechten</h2>
   <p>Je mag je gegevens inzien, laten verbeteren of wissen, en bezwaar maken. Mail daarvoor naar <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>. Ben je niet tevreden, dan kun je klagen bij de <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Bijgewerkt op 11 december 2026.</p>
+  <p class="upd">Bijgewerkt op 16 december 2026.</p>
 </div>
 
 <div data-l="en">
@@ -95,9 +108,22 @@
     <li><code>zt-check</code> and <code>zt-plus</code>: your answers in the "Is it worth it?" check and on the Plus page</li>
     <li><code>zt-topic</code>: the ntfy topic the questionnaire makes for you</li>
     <li><code>zt-rep</code>: which price you see for the 2027 report and which anonymous counts were already sent (see below)</li>
+    <li><code>zt-pack</code>: your house passport (<code>/huispaspoort/</code>)</li>
+    <li><code>zt-backup</code>: only if you turn on the cloud backup: your email address, your login key and your recovery code (see below)</li>
   </ul>
-  <p>The device vault (<code>/apparaten/</code>) keeps your devices, photos and papers in your browser's database (<code>IndexedDB</code>, named <code>zontijd-vault</code>). They don't go anywhere either: no server, no account. Your browser makes the backup and the calendar file itself; you decide where they go. Wipe it with "Delete everything" on that page. With your first device the site counts <code>vault</code> once, anonymously, and with your first calendar file <code>vault-cal</code> (see below).</p>
+  <p>The device vault (<code>/apparaten/</code>) keeps your devices, photos and papers in your browser's database (<code>IndexedDB</code>, named <code>zontijd-vault</code>). They don't go anywhere, unless you turn on the cloud backup yourself (see below). Your browser makes the zip backup and the calendar file itself; you decide where they go. Wipe it with "Delete everything" on that page. With your first device the site counts <code>vault</code> once, anonymously, and with your first calendar file <code>vault-cal</code> (see below).</p>
   <p>A meter file you choose for the 2027 report is read in your browser and never sent anywhere. You can wipe everything by clearing the site data for zontijd.nl in your browser.</p>
+
+  <h2 id="cloud-en">Cloud backup (optional)</h2>
+  <p>On <code>/apparaten/</code> and <code>/huispaspoort/</code> you can turn on a cloud backup, so your vault survives a cleared browser or a dead laptop and works on several devices. How it works:</p>
+  <ul>
+    <li><b>Encrypted before it leaves.</b> Your browser encrypts everything (AES-256-GCM) with a key made from your recovery code. That code stays in your browser and never reaches ZonTijd. So we can't read your devices, photos or papers. If you lose the recovery code, nobody can open the cloud backup any more.</li>
+    <li><b>Log in with a code by email.</b> Your email address goes to us and to <a href="https://resend.com/legal/privacy-policy">Resend</a> (which sends the email with the 6-digit code). We don't keep your email address: your account is an encrypted derivative (HMAC) of it. Resend keeps sent emails under its own policy.</li>
+    <li><b>What we keep:</b> the encrypted data, its size and date, and hashed login keys per device. No name, no address, no IP address.</li>
+    <li><b>Where:</b> a Cloudflare D1 database in the EU jurisdiction (stored and processed inside the EU), through a Cloudflare Worker. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</li>
+    <li><b>Deleting:</b> "Delete everything in the cloud" removes your account and all data at once. An account nobody opened for 3 years is deleted by itself. Login codes expire after 15 minutes.</li>
+    <li><b>Legal basis:</b> providing the service you turn on yourself (contract). Free, up to 50 MB per account.</li>
+  </ul>
 
   <h2>Hosting</h2>
   <p>The site runs on GitHub Pages (GitHub, part of Microsoft). Like any web server, GitHub sees your IP address and keeps logs to keep the service secure. We don't get those logs. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
@@ -135,7 +161,7 @@
 
   <h2>Your rights</h2>
   <p>You may see, correct or delete your data, and object. Email <a href="mailto:zontijdrapport@gmail.com">zontijdrapport@gmail.com</a>. If you're not satisfied, you can complain to the Dutch Data Protection Authority, the <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Updated 11 December 2026.</p>
+  <p class="upd">Updated 16 December 2026.</p>
 </div>
 </article>
 </main>

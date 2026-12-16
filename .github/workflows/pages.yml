@@ -85,6 +85,12 @@ jobs:
           PLUS_API: ${{ vars.PLUS_API }}
         run: |
           python -c "import json,os; u=os.environ.get('PLUS_API','').strip(); json.dump({'api': u if u.startswith('https://') else ''}, open('site/plus/config.json','w'))"
+      # Cloud backup for /apparaten/ and /huispaspoort/: where the backup Worker lives (none = no cloud card).
+      - name: Cloud backup settings
+        env:
+          BACKUP_API: ${{ vars.BACKUP_API }}
+        run: |
+          python -c "import json,os; u=os.environ.get('BACKUP_API','').strip().rstrip('/'); json.dump({'api': u if u.startswith('https://') else ''}, open('site/assets/backup.json','w'))"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

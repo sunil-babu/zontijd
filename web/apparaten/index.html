@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Apparatenkluis · ZonTijd</title>
-<meta name="description" content="Al je apparaten, garanties en onderhoud op één plek. Gratis, zonder account: alles blijft in je eigen browser en de herinneringen komen in je eigen agenda.">
+<meta name="description" content="Al je apparaten, garanties en onderhoud op één plek. Gratis, zonder account: alles blijft in je eigen browser (versleutelde cloud-backup als je wilt) en de herinneringen komen in je eigen agenda.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<link rel="stylesheet" href="../assets/zt.css?v=20261216z">
 <style>
 .ticks{margin-top:18px}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
@@ -80,14 +80,14 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <main class="wrap">
 
 <div class="head">
-  <p class="eyebrow"><span data-l="nl">Gratis · Geen account · In je eigen browser</span><span data-l="en">Free · No account · In your own browser</span> <span id="count" class="badge info"></span></p>
+  <p class="eyebrow"><span data-l="nl">Gratis · Geen account nodig · In je eigen browser</span><span data-l="en">Free · No account needed · In your own browser</span> <span id="count" class="badge info"></span></p>
   <h1 data-l="nl">Al je apparaten, garanties en onderhoud op één plek</h1><h1 data-l="en">All your devices, warranties and upkeep in one place</h1>
   <p class="lead" data-l="nl">Zonnepanelen, ketel, warmtepomp, ventilatie, laadpaal en witgoed. ZonTijd rekent uit tot wanneer de garantie loopt en wanneer het onderhoud nodig is, en zet de herinneringen in je eigen agenda. Geen app, geen kastje, klaar in twee minuten.</p>
   <p class="lead" data-l="en">Solar panels, boiler, heat pump, ventilation, charger and appliances. ZonTijd works out when each warranty ends and when upkeep is due, and puts the reminders in your own calendar. No app, no box, done in two minutes.</p>
   <ul class="ticks">
     <li><i data-i="check"></i><span data-l="nl">Foto's van typeplaatje en factuur erbij</span><span data-l="en">Photos of the type plate and invoice kept with it</span></li>
     <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt</span><span data-l="en">A nudge before a warranty ends</span></li>
-    <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat, niet bij ons</span><span data-l="en">Stays on your device, not with us</span></li>
+    <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat. Cloud-backup kan, maar alleen versleuteld</span><span data-l="en">Stays on your device. Cloud backup if you like, encrypted only</span></li>
   </ul>
 </div>
 
@@ -97,6 +97,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <h2 class="sec" id="addtitle">Stap 1 · Wat heb je in huis?</h2>
   <p class="hint" id="empty" style="margin:-12px 0 16px"><span data-l="nl">Tik aan wat je hebt. Daarna vul je per apparaat het merk en de aankoopdatum in (staat op de factuur).</span><span data-l="en">Tap what you have. Then fill in the brand and purchase date for each (it's on the invoice).</span></p>
   <div class="quick" id="quick"></div>
+  <p class="hint" style="margin-top:14px"><span data-l="nl">Al een cloud-backup op een ander apparaat? <a class="textlink" href="#cloud">Open hem hier</a>.</span><span data-l="en">Already have a cloud backup on another device? <a class="textlink" href="#cloud">Open it here</a>.</span></p>
 </section>
 
 <div id="have" hidden>
@@ -111,8 +112,8 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
       <p class="hint" id="calcount"></p>
       <button class="btn primary sm" id="cal" type="button"><i data-i="bell"></i><span data-l="nl">Zet in mijn agenda</span><span data-l="en">Add to my calendar</span></button></div>
     <div class="card"><h3><i data-i="shield"></i><span data-l="nl">Backup</span><span data-l="en">Backup</span></h3>
-      <p data-l="nl">Alles staat alleen in deze browser. Download af en toe een backup (zip met alle foto's), bijvoorbeeld in je cloudmap. Ook handig voor de volgende bewoner.</p>
-      <p data-l="en">Everything is in this browser only. Download a backup now and then (a zip with every photo), for example to your cloud folder. Handy for the next owner too.</p>
+      <p data-l="nl">Een zip met alles en alle foto's, om zelf te bewaren of aan de volgende bewoner te geven. Zet hieronder de cloud-backup aan, dan gaat het ook vanzelf.</p>
+      <p data-l="en">A zip with everything and every photo, to keep yourself or hand to the next owner. Turn on the cloud backup below and it also happens by itself.</p>
       <p class="hint" id="backupnote"></p>
       <button class="btn ghost sm" id="backup" type="button"><i data-i="copy"></i><span data-l="nl">Download backup</span><span data-l="en">Download backup</span></button></div>
     <div class="card"><h3><i data-i="phone"></i><span data-l="nl">Op een ander apparaat</span><span data-l="en">On another device</span></h3>
@@ -152,30 +153,36 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 </section>
 </div>
 
+<section class="band" id="cloudband">
+  <div class="card zb" id="cloud" hidden></div>
+</section>
+
 <section class="band" style="margin-top:clamp(32px,4vw,48px)">
   <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
   <div class="faq" data-l="nl">
     <div>
-      <details><summary>Waar staan mijn gegevens?</summary><p>Alleen in deze browser, op dit apparaat. ZonTijd heeft geen server die ze ontvangt, en er is geen account. Daarom: maak af en toe een backup. Wis je de sitegegevens van zontijd.nl, dan is de kluis weg.</p></details>
+      <details><summary>Waar staan mijn gegevens?</summary><p>In deze browser, op dit apparaat. Wis je de sitegegevens van zontijd.nl, dan is de kluis hier weg. Zet daarom de cloud-backup aan of download af en toe de zip.</p></details>
+      <details><summary>Kan ZonTijd mijn cloud-backup lezen?</summary><p>Nee. Je browser versleutelt alles (AES-256) met jouw herstelcode voordat het de cloud in gaat. Die code komt nooit bij ZonTijd. Opslag bij Cloudflare in de EU. Je e-mailadres wordt niet bewaard, alleen gebruikt om je inlogcode te sturen. Kwijt is kwijt: zonder herstelcode kan niemand de cloud-backup openen.</p></details>
       <details><summary>Klopt de garantiedatum?</summary><p>Zonder papieren is het een schatting: de wettelijke 2 jaar, of de bekende standaard van de fabrikant (bijvoorbeeld Zaptec 5 jaar). Vul bij "Garantie (jaren)" of "Garantie tot" in wat op je factuur of garantiebewijs staat, dan geldt dat. In Nederland moet de verkoper ook na 2 jaar fouten herstellen die binnen de normale levensduur optreden.</p></details>
       <details><summary>Hoe werken de herinneringen?</summary><p>Je krijgt een agendabestand (.ics) dat je in je eigen agenda zet. Op iPhone en in Outlook komen de seintjes 90 en 30 dagen vooraf. Google Agenda gebruikt je eigen standaardmelding. Heb je onderhoud gedaan of iets veranderd? Download de agenda opnieuw; de afspraken worden dan bijgewerkt.</p></details>
     </div>
     <div>
       <details><summary>Kan het ook vanzelf?</summary><p>Met de <a class="textlink" href="../alles/">thuisversie</a> vult ZonTijd zonnepanelen, laadpaal, meter en ketel zelf in en stuurt het meldingen naar je telefoon. Directe koppelingen vanaf deze website komen eraan.</p></details>
       <details><summary>Verhuizen?</summary><p>Download de backup en geef hem aan de nieuwe bewoner. Die opent hem hier met "Backup openen" en heeft meteen alle apparaten, datums en handleidingen.</p></details>
-      <details><summary>Wat kost het?</summary><p>Niets. De kluis is gratis en blijft gratis.</p></details>
+      <details><summary>Wat kost het?</summary><p>Niets. De kluis is gratis en blijft gratis, de cloud-backup ook (tot 50 MB per huis; foto's worden kleiner gemaakt).</p></details>
     </div>
   </div>
   <div class="faq" data-l="en">
     <div>
-      <details><summary>Where is my data?</summary><p>Only in this browser, on this device. ZonTijd has no server that receives it, and there is no account. So make a backup now and then. If you clear the site data for zontijd.nl, the vault is gone.</p></details>
+      <details><summary>Where is my data?</summary><p>In this browser, on this device. If you clear the site data for zontijd.nl, the vault is gone from here. So turn on the cloud backup or download the zip now and then.</p></details>
+      <details><summary>Can ZonTijd read my cloud backup?</summary><p>No. Your browser encrypts everything (AES-256) with your recovery code before it goes to the cloud. That code never reaches ZonTijd. Stored with Cloudflare in the EU. Your email address isn't kept, only used to send your login code. Lost is lost: without the recovery code nobody can open the cloud backup.</p></details>
       <details><summary>Is the warranty date right?</summary><p>Without papers it's an estimate: the legal 2 years, or the maker's known standard (for example Zaptec 5 years). Fill in "Warranty years" or "Warranty ends" from your invoice or warranty card and that counts instead. In the Netherlands the seller must also fix faults within the normal lifetime of a product, even after 2 years.</p></details>
       <details><summary>How do the reminders work?</summary><p>You get a calendar file (.ics) to add to your own calendar. On iPhone and in Outlook the nudges come 90 and 30 days ahead. Google Calendar uses your own default alert. Did a service or changed something? Download the calendar again; the events are updated.</p></details>
     </div>
     <div>
       <details><summary>Can it fill itself in?</summary><p>With the <a class="textlink" href="../alles/">home version</a> ZonTijd fills in solar, charger, meter and boiler by itself and sends alerts to your phone. Direct connections from this website are coming.</p></details>
       <details><summary>Moving house?</summary><p>Download the backup and give it to the next owner. They open it here with "Open a backup" and get every device, date and manual at once.</p></details>
-      <details><summary>What does it cost?</summary><p>Nothing. The vault is free and stays free.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. The vault is free and stays free, the cloud backup too (up to 50 MB per home; photos are made smaller).</p></details>
     </div>
   </div>
 </section>
@@ -184,7 +191,8 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <footer class="foot"></footer>
 <section id="sheet" aria-hidden="true"></section>
 <script src="../assets/zt.js?v=20261216v"></script>
-<script src="vault.js?v=20261216a"></script>
-<script src="app.js?v=20261216a"></script>
+<script src="../assets/backup.js?v=20261216a"></script>
+<script src="vault.js?v=20261216b"></script>
+<script src="app.js?v=20261216b"></script>
 </body>
 </html>

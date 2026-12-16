@@ -7,7 +7,7 @@
 <meta name="description" content="Verkoop je huis met alle techniek op orde: één PDF met apparaten, garanties, onderhoud en energiekosten voor makelaar en koper. Je gegevens blijven in je browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<link rel="stylesheet" href="../assets/zt.css?v=20261216z">
 <style>
 .steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:clamp(28px,4vw,44px)}
 .steps3 div{padding:20px 22px}.steps3 b{display:block;font-size:17px;margin-bottom:6px}
@@ -89,8 +89,12 @@
     <label class="textlink"><span data-l="nl">Bestand openen</span><span data-l="en">Open a file</span><input type="file" id="load" accept="application/json,.json" hidden></label>
     <a class="textlink" href="#" id="clear"><span data-l="nl">Alles wissen</span><span data-l="en">Clear everything</span></a>
   </div>
-  <p class="hint" style="margin-top:12px" data-l="nl">Alles blijft in deze browser op dit apparaat; niets gaat naar ZonTijd. Bewaar een bestand als je later verder wilt op een ander apparaat. Heb je ZonTijd thuis op een oude telefoon? Dan vult die het huispaspoort zelf, met gemeten zon en verbruik: open daar <b>/vault/pack</b>.</p>
-  <p class="hint" style="margin-top:12px" data-l="en">Everything stays in this browser on this device; nothing goes to ZonTijd. Keep a file if you want to continue later on another device. Running ZonTijd at home on an old phone? It fills the house passport by itself, with measured solar and use: open <b>/vault/pack</b> there.</p>
+  <p class="hint" style="margin-top:12px" data-l="nl">Alles blijft in deze browser op dit apparaat. Verder op een ander apparaat? Zet de cloud-backup hieronder aan (versleuteld, ZonTijd kan het niet lezen) of bewaar een bestand. Heb je ZonTijd thuis op een oude telefoon? Dan vult die het huispaspoort zelf, met gemeten zon en verbruik: open daar <b>/vault/pack</b>.</p>
+  <p class="hint" style="margin-top:12px" data-l="en">Everything stays in this browser on this device. Carry on on another device? Turn on the cloud backup below (encrypted, ZonTijd can't read it) or keep a file. Running ZonTijd at home on an old phone? It fills the house passport by itself, with measured solar and use: open <b>/vault/pack</b> there.</p>
+</section>
+
+<section class="band" id="cloudband" style="margin-top:clamp(20px,3vw,32px)">
+  <div class="card zb" id="cloud" hidden></div>
 </section>
 
 <section id="out" style="margin-top:clamp(28px,4vw,44px)">
@@ -101,6 +105,7 @@
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261216a"></script>
-<script src="pack.js?v=20261216a"></script>
+<script src="../assets/backup.js?v=20261216a"></script>
+<script src="pack.js?v=20261216b"></script>
 </body>
 </html>

@@ -363,7 +363,23 @@
     return out;
   }
 
+  // Cloud sync: join this browser's vault with the cloud copy. Devices are matched by id; a device in both
+  // keeps this browser's version when it changed here since the last sync (preferLocal), else the cloud's.
+  // gone = ids removed on any device, so a removed device doesn't come back from the other copy.
+  function mergeVault(local, remote, gone, preferLocal) {
+    var dead = {}, byId = {}, order = [], out = { devices: [], house: {} };
+    (gone || []).forEach(function (id) { dead[id] = 1; });
+    var r = cleanVault(remote), l = cleanVault(local);
+    if (!preferLocal) l = { devices: [], house: {} };
+    r.devices.forEach(function (d) { byId[d.id] = d; order.push(d.id); });
+    l.devices.forEach(function (d) { if (!byId[d.id]) order.push(d.id); byId[d.id] = d; });
+    order.forEach(function (id) { if (!dead[id]) out.devices.push(byId[id]); });
+    out.house = preferLocal && Object.keys(l.house).length ? l.house : r.house;
+    return out;
+  }
+
   return {
+    mergeVault: mergeVault,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
