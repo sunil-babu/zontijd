@@ -19,7 +19,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -410,7 +410,9 @@ def weather_lines(w: dict | None, solar_kwh: float | None, ev_kwh: float, net_me
 
 
 def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float],
-                  solar: dict[datetime, float], t: Tariff, weather: dict | None = None) -> str:
+                  solar: dict[datetime, float], t: Tariff, weather: dict | None = None,
+                  market: dict[datetime, float] | None = None) -> str:
+    """market: real day-ahead prices while still on fixed rates, for the negative-price preview."""
     lines = [f"⚡ ZonTijd for {day:%A %d %b}"]
     if not prices:
         return lines[0] + "\nPrices for tomorrow aren't published yet. I'll try again later."
@@ -442,10 +444,12 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
     lines.append(f"Cheapest hour {cheapest:%H}:00 at €{t.import_price(prices[cheapest]):.2f}/kWh, "
                  f"priciest €{t.import_price(prices[peaks[0]]) if peaks else 0:.2f}/kWh "
                  f"(all-in estimate)")
-    if any(p < 0 for p in prices.values()):
-        neg = [h for h in sorted(prices) if prices[h] < 0]
-        lines.append(f"💸 Negative market prices {neg[0]:%H}:00–{neg[-1] + timedelta(hours=1):%H}:00. Use power then!"
-                     + (" Sending solar back then costs you money." if not t.net_metering and t.dynamic else ""))
+    import freepower
+    lines += freepower.plan_lines(prices, t, day)
+    if market and day < dynamic_from():
+        preview = freepower.preview_line(market, replace(t, dynamic=True), day, dynamic_from())
+        if preview:
+            lines.append(preview)
     tip = solar_window_line(day, prices, solar, t)
     if tip:
         lines.append(tip)
@@ -681,7 +685,14 @@ def main(argv: list[str] | None = None) -> int:
 
     apps = appliances_from_env()
     t = tariff_from_env(day)   # the plan is for tomorrow: 1 Jan / 1 Feb rules apply from that day
-    msg = build_message(day, apps, prices, solar, t, weather)
+    market = None
+    if day < dynamic_from():
+        try:
+            start = datetime.combine(day, datetime.min.time(), TZ)
+            market = fetch_dynamic_prices(start, start + timedelta(days=1) - timedelta(seconds=1))
+        except Exception as exc:   # only a preview line; never block the plan for it
+            print(f"Market prices for the preview unavailable: {exc}", file=sys.stderr)
+    msg = build_message(day, apps, prices, solar, t, weather, market)
     print(msg)
     if not notify(msg):
         print("No notification channel set (NTFY_TOPIC or TELEGRAM_*); printed only.", file=sys.stderr)

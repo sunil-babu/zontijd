@@ -33,6 +33,11 @@ With Enphase set up (setup_enphase.sh) it also logs your solar production every 
 self-consumption numbers and battery estimate (selfuse.py).
 Every day after 10:00 it checks the device vault (vault.py): warranty ends in 90/30 days, service due.
 The vault page is http://<phone>:8765/vault (home Wi-Fi only, never uploaded).
+Panel fault check (panels.py): compares your panels with each other and warns when one gives
+clearly less than its normal share (Enphase, Hoymiles OpenDTU/AhoyDTU, APsystems, Home
+Assistant or your own URL). PANEL_CHECK=off stops it.
+Free-power alerts (freepower.py): on a dynamic contract, a heads-up just before power is free
+or sending solar back costs money. FREE_ALERTS=off stops them.
 Once after an update, on 10 Jan and every quarter it sends the switch check (overstap.py):
 which supplier and contract is cheapest for your own usage. SWITCH_CHECK=off stops it.
 
@@ -411,6 +416,19 @@ def main() -> int:
     except Exception as exc:
         print(f"Locked online page not started: {exc}", file=sys.stderr, flush=True)
     state = load_state()
+    import freepower
+    import panels
+    free_alert = freepower.LiveAlert()
+    free_at = -1e9
+    panel_watch = None
+    if env("PANEL_CHECK", "on") != "off":
+        try:
+            how = panels.source()
+            if how:
+                panel_watch = panels.Watcher(lambda: panels.read_panels(how))
+                print(f"Panel check on ({how}): comparing your panels with each other", flush=True)
+        except Exception as exc:
+            print(f"Panel check not started: {exc}", file=sys.stderr, flush=True)
     plus_busy = threading.Event()
     last_logged_hour = None
     sys_topic = z.sys_topic()
@@ -574,6 +592,23 @@ def main() -> int:
                 report = weekly.make_weekly(weekly.week_start(local.date()) - timedelta(days=7))
                 send_ntfy(topic, "ZonTijd week", report, server, click=dash_url)
                 print(f"{local:%H:%M} weekly summary sent", flush=True)
+            if panel_watch:
+                try:
+                    for m in panel_watch.tick(local, time.monotonic()):
+                        print(f"{local:%H:%M} {m}", flush=True)
+                        send_ntfy(topic, "ZonTijd: solar panels", m, server, click=dash_url)
+                except Exception as exc:
+                    print(f"{local:%H:%M} panel check failed: {exc}", file=sys.stderr, flush=True)
+            if time.monotonic() - free_at >= 300:
+                free_at = time.monotonic()
+                try:
+                    fmsg = free_alert.check(local, fresh_prices(local), z.tariff_from_env(local.date()), state)
+                    if fmsg:
+                        save_state(state)
+                        print(f"{local:%H:%M} {fmsg}", flush=True)
+                        send_ntfy(topic, "ZonTijd: free power", fmsg, server)
+                except Exception as exc:
+                    print(f"{local:%H:%M} free-power check failed: {exc}", file=sys.stderr, flush=True)
             if tracker:
                 try:
                     appliances(power)

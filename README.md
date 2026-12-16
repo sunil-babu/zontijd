@@ -431,6 +431,35 @@ need a token; ZonTijd gets it from Enphase with your login and renews it when it
 Without Enphase, ZonTijd estimates production from Open-Meteo sunshine data if `LAT`, `LON`
 and `KWP` are set on the phone, and still shows what your exported kWh would have saved.
 
+### Panel fault check (any brand that reports per panel)
+
+The phone reads every panel every 15 minutes in daylight and checks each evening at 22:00.
+It compares panels with each other, so clouds and the season never set it off, and each panel
+with its own normal share, so a panel that is always a bit shaded doesn't either. You get
+"🔧 Panel 7 (serial …1234) has produced 22% less than normal for 3 days" or "produced nothing
+today". It needs 2 weeks of history before it judges "less than normal".
+
+Enphase works by itself once `setup_enphase.sh` has run. For other systems add to `~/.zontijd-env`:
+
+| System | Lines |
+|---|---|
+| Hoymiles with OpenDTU | `PANEL_SOURCE=opendtu` and `PANEL_HOST=<ip>` |
+| Hoymiles with AhoyDTU | `PANEL_SOURCE=ahoy` and `PANEL_HOST=<ip>` |
+| APsystems EZ1 (local API on) | `PANEL_SOURCE=apsystems` and `PANEL_HOST=<ip1>,<ip2>` |
+| Anything in Home Assistant (SolarEdge optimizers, SMA/Huawei/GoodWe/Growatt strings, Tigo) | `PANEL_SOURCE=homeassistant`, `HA_URL=http://<ip>:8123`, `HA_TOKEN=<long-lived token>`, `PANEL_SENSORS=sensor.a,sensor.b,...` |
+| Your own script | `PANEL_SOURCE=url` and `PANEL_URL=` a page returning `{"Panel 1": 231, ...}` |
+
+Test with `python ~/zontijd/panels.py`. Options: `PANEL_NAMES=<serial>=Chimney,...`,
+`PANEL_DROP=20` (% below normal), `PANEL_CHECK=off`.
+
+### Free-power alerts
+
+On a dynamic contract the daily plan names hours when power is free (all-in price at or
+below `FREE_BELOW`, default €0.00) or the market price is negative, and the phone sends
+"🆓 Power is free from 13:00 to 15:00, use it now" 15 minutes before (`FREE_LEAD`). From
+2027 it also warns when sending solar back costs money. Before the dynamic contract starts,
+the plan only shows negative market hours as a preview. `FREE_ALERTS=off` stops the phone alerts.
+
 ### Battery check: would a home battery pay off, and which one?
 
 On the 1st of every month from 1 January 2027, the phone sends a battery check for the month
