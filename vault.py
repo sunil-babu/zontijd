@@ -758,6 +758,7 @@ def render_page(data: dict, today: date, message: str = "") -> str:
     parts.append("<div class='vtop'><form method='post' action='/vault'><input type='hidden' name='action' value='scan'>"
                  "<button type='submit'>Fill in from my systems</button></form>"
                  "<a href='/vault/export.zip'>Download everything (zip)</a>"
+                 "<a href='/vault/pack'>House passport (selling)</a>"
                  "<a href='/'>Back to insights</a></div>")
     if upcoming:
         parts.append("<h2>Coming up</h2><div class='card'>" + "".join(f"<p>{_e(t)}</p>" for t in upcoming) + "</div>")
