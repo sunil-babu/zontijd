@@ -587,7 +587,7 @@ def brand_bar(links: list[tuple[str, str, bool]] | None = None) -> str:
             items.append(f"<a href='{href}'{here}>{html.escape(label)}{tail}</a>")
         nav = "<nav class='zlinks'>" + "".join(items) + "</nav>"
     return (f"<div class='zbar'><div><span class='zbrand'><span class='zlogo'>{icon('sun')}</span><b>ZonTijd</b>"
-            f"<small>A brighter energy day</small></span>{nav}</div></div>")
+            f"<small>Everything technical in your house — monitored, maintained, never forgotten</small></span>{nav}</div></div>")
 
 
 def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] | None = None,
