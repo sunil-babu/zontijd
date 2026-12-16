@@ -42,6 +42,7 @@ RECENT_DAYS = 3       # a drop must last this many usable days in a row
 MIN_HISTORY = 10      # usable days needed before "less than normal" can be judged
 STALE_S = 3600        # a panel that hasn't reported for an hour while others have counts as 0 W
 COOLDOWN_DAYS = 7
+SAMPLE_H = 0.25       # one reading per 15 minutes, so a day's sum of watts x 0.25 = watt-hours
 
 
 def env(name: str, default: str = "") -> str:
@@ -252,7 +253,8 @@ def close_day(st: dict) -> dict | None:
     mid = statistics.median(t["sum"].values())
     if mid <= 0:
         return None
-    row = {"date": t["date"], "ratio": {pid: round(s / mid, 4) for pid, s in t["sum"].items()}}
+    row = {"date": t["date"], "ratio": {pid: round(s / mid, 4) for pid, s in t["sum"].items()},
+           "kwh": {pid: round(s * SAMPLE_H / 1000, 3) for pid, s in t["sum"].items()}}   # for warranty claims
     days = [d for d in st.get("days", []) if d["date"] != row["date"]] + [row]
     st["days"] = sorted(days, key=lambda d: d["date"])[-HISTORY_DAYS:]
     return row
@@ -292,7 +294,7 @@ def find_faults(st: dict, today: date) -> list[str]:
                    "compared with your other panels (weather affects them all the same, so it isn't "
                    "the weather). Dirt, a new shadow (a branch, an antenna) or the (micro)inverter "
                    "may need checking. If it lasts, ask your installer: panels and inverters are often "
-                   "under warranty.")
+                   "under warranty (tap for a ready-made claim email).")
         alerted[pid] = today.isoformat()
     return out
 
