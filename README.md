@@ -472,6 +472,21 @@ Enphase works by itself once `setup_enphase.sh` has run. For other systems add t
 Test with `python ~/zontijd/panels.py`. Options: `PANEL_NAMES=<serial>=Chimney,...`,
 `PANEL_DROP=20` (% below normal), `PANEL_CHECK=off`.
 
+### Warranty claim helper
+
+When the panel check finds a weak or silent panel, the message opens `http://<phone>:8765/claim`
+(home Wi-Fi): a ready email to your installer (NL or EN) with the microinverter's serial number,
+install date and warranty from the device vault, the loss in %, an estimate of the kWh lost, and
+the proof (a chart and table of that panel against the middle panel on the same roof, so it isn't
+the weather). Buttons: open in your mail app, copy, save the proof as PDF; `/claim/panels.csv`
+holds every panel's kWh per day. Any other vault device has a claim page too: say what is wrong
+and since when. Nothing is sent until you press send in your own mail app, and nothing leaves the
+phone. Put the installer's email in the device's Seller field (e.g. `Zon BV, info@zonbv.nl`).
+Enphase replacements go through the installer (an RMA), and the email asks for that.
+
+New users without a phone setup: https://zontijd.nl/garantie/ makes the same email in the browser
+from what they type in (nothing stored), and points solar owners to the automatic check.
+
 ### Free-power alerts
 
 On a dynamic contract the daily plan names hours when power is free (all-in price at or

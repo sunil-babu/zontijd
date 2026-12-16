@@ -596,7 +596,8 @@ def main() -> int:
                 try:
                     for m in panel_watch.tick(local, time.monotonic()):
                         print(f"{local:%H:%M} {m}", flush=True)
-                        send_ntfy(topic, "ZonTijd: solar panels", m, server, click=dash_url)
+                        send_ntfy(topic, "ZonTijd: solar panels", m, server,
+                                  click=vault_url.replace("/vault", "/claim") if vault_url else dash_url)
                 except Exception as exc:
                     print(f"{local:%H:%M} panel check failed: {exc}", file=sys.stderr, flush=True)
             if time.monotonic() - free_at >= 300:
