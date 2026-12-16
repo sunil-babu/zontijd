@@ -1069,6 +1069,13 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                 self._send(vault.export_zip(), "application/zip",
                            {"Content-Disposition": f"attachment; filename=zontijd-vault-{date.today()}.zip"})
                 return
+            if route.startswith("/vault/sheet/"):
+                page = vault.render_sheet(vault.load(), route.rsplit("/", 1)[-1], datetime.now(z.TZ).date())
+                if not page:
+                    self.send_error(404)
+                    return
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
+                return
             if route.startswith("/vault/file/"):
                 bits = urllib.parse.unquote(route).split("/")
                 fpath = vault.file_path(bits[3], bits[4]) if len(bits) == 5 else None
