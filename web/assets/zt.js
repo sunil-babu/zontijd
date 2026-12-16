@@ -62,6 +62,12 @@
   var T = function (nl, en) { return LANG === "en" ? en : nl; };
   var L = function (nl, en) { return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
 
+  // Brand promise (Sunil, 16 Dec 2026). Full line in the header on wide screens, short line under the name on phones, footer on every page.
+  var MOTTO_NL = "alle techniek in je huis — bewaakt, onderhouden, nooit vergeten";
+  var MOTTO_EN = "everything technical in your house — monitored, maintained, never forgotten";
+
+  var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+
   function nav(page) {
     var items = [
       ["insights", "demo/", "Inzichten", "Insights"],
@@ -71,8 +77,8 @@
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
-    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b>" +
-      "<small>" + L("Een zonnige energiedag", "A brighter energy day") + "</small></a>" +
+    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L("Bewaakt, onderhouden, nooit vergeten", "Monitored, maintained, never forgotten") + "</em></span>" +
+      "<small>" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</small></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
         return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
           (it[0] === "check" ? icon("ext") : "") + "</a>";
@@ -82,7 +88,7 @@
   }
 
   function footer() {
-    return '<div class="wrap"><span>' + L("ZonTijd · Onafhankelijke inzichten in je energie", "ZonTijd · Independent home energy insights") + "</span>" +
+    return '<div class="wrap"><span>' + L("ZonTijd: " + MOTTO_NL, "ZonTijd: " + MOTTO_EN) + "</span>" +
       '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
