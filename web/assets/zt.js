@@ -1,5 +1,5 @@
 /* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
-   Pages mark the top bar with <header class="nav" data-page="start|setup|alles|plus|check|insights"></header>
+   Pages mark the top bar with <header class="nav" data-page="start|setup|alles|apparaten|plus|check|insights"></header>
    and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
 (function () {
   "use strict";
@@ -73,6 +73,7 @@
       ["insights", "demo/", "Inzichten", "Insights"],
       // /start/ and /setup/ (the friends' GitHub setup) stay online but out of the menu: they need GitHub, which puzzles new visitors.
       ["alles", "alles/", "Eén plek", "One place"],
+      ["apparaten", "apparaten/", "Apparaten", "Devices"],
       ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]

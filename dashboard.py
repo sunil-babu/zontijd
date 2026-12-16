@@ -40,7 +40,7 @@ WEEKS = 8
 # The public website, for the top bar on the phone's own dashboard (ZONTIJD_SITE to change it).
 SITE = os.environ.get("ZONTIJD_SITE", "https://zontijd.nl/")
 # Same menu as the website (web/assets/zt.js): the friends' setup pages stay out of it.
-SITE_LINKS = [("Insights", "#", True), ("One place", "alles/", False),
+SITE_LINKS = [("Insights", "#", True), ("One place", "alles/", False), ("Devices", "apparaten/", False),
               ("Free or Plus", "plus/", False), ("Home check", "check/", False),
               ("2027 report", "rapport/", False)]
 PLUS_FEE = 2.99   # the planned ZonTijd Plus price a month (or €29 a year)
@@ -995,8 +995,8 @@ def make_html(now: datetime | None = None, local: bool = False) -> str:
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
                    feedback.load(), solar, source, weekly.heat_data(), read_dish_runs())
     links = [(label, href if href == "#" else SITE.rstrip("/") + "/" + href, cur) for label, href, cur in SITE_LINKS]
-    if local:
-        links.insert(1, ("Devices", "/vault", False))
+    if local:   # on the phone, Devices opens the phone's own vault instead of the website one
+        links = [("Devices", "/vault", False) if label == "Devices" else (label, href, cur) for label, href, cur in links]
     return render(data, now, links=links)
 
 
