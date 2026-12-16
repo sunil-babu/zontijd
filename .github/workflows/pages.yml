@@ -52,14 +52,14 @@ jobs:
           fi
       # Pages for friends, all sharing web/assets (design, top bar, feedback and privacy note; /privacy/ and /voorwaarden/ hold the full privacy statement and terms):
       # /start/ (how to begin), /setup/ (the questionnaire that makes a friend's code) and
-      # /check/ (the "Is it worth it?" check), /rapport/ (the personal 2027 report) and /plus/ (Free vs the planned Plus, with a monthly
+      # /apparaten/ (the device vault, kept in the visitor's browser), /check/ (the "Is it worth it?" check), /rapport/ (the personal 2027 report) and /plus/ (Free vs the planned Plus, with a monthly
       # savings estimate from the same calc.js). The check runs in the browser (calc.js); data.json
       # holds the subsidy table and costs from loonhet.py and the battery list from battery.py.
       - name: Starter guide, questionnaire and home check
         env:
           GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
-          cp -r web/assets web/start web/setup web/alles web/plus web/rapport web/privacy web/voorwaarden site/
+          cp -r web/assets web/start web/setup web/alles web/apparaten web/plus web/rapport web/privacy web/voorwaarden site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
           cp web/launch.json site/launch.json   # the launch offer (end date inside)
           # Visitor stats (GoatCounter site code from the GOATCOUNTER repo variable; empty = none).

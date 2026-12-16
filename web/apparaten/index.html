@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apparatenkluis · ZonTijd</title>
+<meta name="description" content="Al je apparaten, garanties en onderhoud op één plek. Gratis, zonder account: alles blijft in je eigen browser en de herinneringen komen in je eigen agenda.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/zt.css?v=20261210a">
+<style>
+.ticks{margin-top:18px}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.qpick{display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px 14px;cursor:pointer;box-shadow:var(--shadow-sm);min-width:0}
+.qpick:hover{border-color:#d9d1c2;background:var(--sunken)}
+.qpick .ico{width:20px;height:20px;color:var(--amber);flex:none}
+.qpick span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.qpick.has{background:var(--teal-soft);border-color:transparent}
+.qpick .ico.ok{color:var(--teal);width:18px;height:18px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.steps div{padding:18px 20px}.steps b{display:block;margin-bottom:4px}.steps p{color:var(--ink2);font-size:14.5px;line-height:1.55}
+.panel{padding:22px 24px}
+.coming{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.coming li{display:flex;gap:14px;align-items:flex-start;font-size:15px;line-height:1.55}
+.coming .when{flex:none;min-width:48px;text-align:center;font-weight:700;font-size:13.5px;border-radius:999px;padding:3px 10px;background:var(--amber-soft);color:var(--amber-ink)}
+.coming li.late .when{background:var(--coral-soft);color:var(--coral-ink)}
+.coming li.none{color:var(--ink2)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.tools .card{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.tools h3{font-size:17px;display:flex;align-items:center;gap:10px}.tools h3 .ico{color:var(--teal)}
+.tools p{color:var(--ink2);font-size:14.5px;line-height:1.55}
+.tools .btn{margin-top:auto;align-self:flex-start}
+.hint.warn{color:var(--coral-ink);font-weight:600}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px;align-items:start}
+.vcard:has(details[open]>form[data-form=save]){grid-column:1/-1}
+.vcard{padding:20px 22px;display:flex;flex-direction:column;gap:12px;min-width:0;scroll-margin-top:90px}
+.vhead{display:flex;gap:12px;align-items:center}.vhead h3{font-size:18.5px;overflow-wrap:anywhere}
+.vico{width:42px;height:42px;border-radius:12px;background:var(--amber-soft);color:var(--amber-ink);display:grid;place-items:center;flex:none}
+.vico .ico{width:22px;height:22px}
+.vchips{display:flex;flex-wrap:wrap;gap:6px}.vchips .badge{white-space:normal;line-height:1.35}
+.vcard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0;font-size:14.5px}
+.vcard dt{color:var(--ink2)}.vcard dd{margin:0;overflow-wrap:anywhere}
+.vfiles{display:flex;flex-wrap:wrap;gap:8px}
+.vfile{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--sunken);border:0;border-radius:12px;padding:5px 12px 5px 5px;cursor:pointer;text-decoration:none}
+.vfile .thumb{width:34px;height:34px;border-radius:8px;background:var(--surface);display:grid;place-items:center;overflow:hidden;color:var(--ink2)}
+.vfile .thumb img{width:100%;height:100%;object-fit:cover}
+.vhist{margin:0;padding-left:18px;font-size:14px;color:var(--ink2)}
+.vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px 16px;margin:12px 0 4px}
+.vform label.f{font-size:14px}.vform .in{min-height:46px;padding:10px 14px}
+.vform .wide{grid-column:1/-1}.vform .row{display:flex;gap:10px}
+.vform input[type=file].in{padding:10px;font-size:14px}
+.vacts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;border-top:1px solid var(--line);padding-top:12px}
+.vacts .textlink{font:inherit;font-size:14.5px;font-weight:600;background:none;border:0;padding:0;cursor:pointer;color:var(--teal-ink)}
+.vacts .textlink.danger{color:var(--coral-ink)}
+details.more>summary{font-size:15px;color:var(--teal-ink)}
+.vmsg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;max-width:min(560px,calc(100% - 32px));
+  background:var(--navy);color:var(--navy-ink);border-radius:14px;padding:12px 18px;font-size:15px;box-shadow:var(--shadow)}
+.house{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px 16px}
+.house .wide{grid-column:1/-1}
+.danger-zone{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 22px}
+.danger-zone .btn{color:var(--coral-ink)}
+#sheet{display:none}
+@media (max-width:900px){.steps,.tools{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){.panel,.vcard{padding:18px 16px}.quick{grid-template-columns:repeat(2,minmax(0,1fr))}.qpick{padding:12px 10px;font-size:14px;gap:8px}}
+/* The installer's service sheet: printed on its own, without the rest of the page. */
+@media print{
+  body.printing>*:not(#sheet){display:none!important}
+  body.printing #sheet{display:block;color:#13213a;background:#fff;font:13px/1.45 var(--font);padding:0}
+  #sheet h1{font-size:22px;margin:0 0 2px}#sheet h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6574}
+  #sheet .sub{color:#5d6574;margin:0 0 10px}#sheet table{width:100%;border-collapse:collapse}
+  #sheet td,#sheet th{text-align:left;padding:5px 8px;border-bottom:1px solid #e8e2d7;vertical-align:top}#sheet th{color:#5d6574;font-weight:600}
+  #sheet .facts th{width:34%}#sheet .due{font-weight:700;color:#c2452b}#sheet footer{margin-top:22px;color:#5d6574;font-size:11px}
+}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Apparatenkluis · ZonTijd" data-title-en="Device vault · ZonTijd"></span>
+<header class="nav" data-page="apparaten"></header>
+<main class="wrap">
+
+<div class="head">
+  <p class="eyebrow"><span data-l="nl">Gratis · Geen account · In je eigen browser</span><span data-l="en">Free · No account · In your own browser</span> <span id="count" class="badge info"></span></p>
+  <h1 data-l="nl">Al je apparaten, garanties en onderhoud op één plek</h1><h1 data-l="en">All your devices, warranties and upkeep in one place</h1>
+  <p class="lead" data-l="nl">Zonnepanelen, ketel, warmtepomp, ventilatie, laadpaal en witgoed. ZonTijd rekent uit tot wanneer de garantie loopt en wanneer het onderhoud nodig is, en zet de herinneringen in je eigen agenda. Geen app, geen kastje, klaar in twee minuten.</p>
+  <p class="lead" data-l="en">Solar panels, boiler, heat pump, ventilation, charger and appliances. ZonTijd works out when each warranty ends and when upkeep is due, and puts the reminders in your own calendar. No app, no box, done in two minutes.</p>
+  <ul class="ticks">
+    <li><i data-i="check"></i><span data-l="nl">Foto's van typeplaatje en factuur erbij</span><span data-l="en">Photos of the type plate and invoice kept with it</span></li>
+    <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt</span><span data-l="en">A nudge before a warranty ends</span></li>
+    <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat, niet bij ons</span><span data-l="en">Stays on your device, not with us</span></li>
+  </ul>
+</div>
+
+<p class="note coral" id="nodb" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Open de pagina in een gewoon venster.</span><span data-l="en">This browser can't store anything here (private window?). Open the page in a normal window.</span></p>
+
+<section>
+  <h2 class="sec" id="addtitle">Stap 1 · Wat heb je in huis?</h2>
+  <p class="hint" id="empty" style="margin:-12px 0 16px"><span data-l="nl">Tik aan wat je hebt. Daarna vul je per apparaat het merk en de aankoopdatum in (staat op de factuur).</span><span data-l="en">Tap what you have. Then fill in the brand and purchase date for each (it's on the invoice).</span></p>
+  <div class="quick" id="quick"></div>
+</section>
+
+<div id="have" hidden>
+<section class="band" style="margin-top:clamp(32px,4vw,48px)">
+  <h2 class="sec" data-l="nl">Binnenkort</h2><h2 class="sec" data-l="en">Coming up</h2>
+  <div class="card panel"><ul class="coming" id="coming"></ul></div>
+  <p class="hint" id="missing" style="margin-top:12px" hidden></p>
+  <div class="tools">
+    <div class="card"><h3><i data-i="bell"></i><span data-l="nl">Herinneringen in je agenda</span><span data-l="en">Reminders in your calendar</span></h3>
+      <p data-l="nl">Eén bestand met elke garantiedatum en onderhoudsbeurt, met een seintje 90 en 30 dagen vooraf. Werkt met iPhone, Android, Outlook en Google Agenda.</p>
+      <p data-l="en">One file with every warranty date and service, with a nudge 90 and 30 days ahead. Works with iPhone, Android, Outlook and Google Calendar.</p>
+      <p class="hint" id="calcount"></p>
+      <button class="btn primary sm" id="cal" type="button"><i data-i="bell"></i><span data-l="nl">Zet in mijn agenda</span><span data-l="en">Add to my calendar</span></button></div>
+    <div class="card"><h3><i data-i="shield"></i><span data-l="nl">Backup</span><span data-l="en">Backup</span></h3>
+      <p data-l="nl">Alles staat alleen in deze browser. Download af en toe een backup (zip met alle foto's), bijvoorbeeld in je cloudmap. Ook handig voor de volgende bewoner.</p>
+      <p data-l="en">Everything is in this browser only. Download a backup now and then (a zip with every photo), for example to your cloud folder. Handy for the next owner too.</p>
+      <p class="hint" id="backupnote"></p>
+      <button class="btn ghost sm" id="backup" type="button"><i data-i="copy"></i><span data-l="nl">Download backup</span><span data-l="en">Download backup</span></button></div>
+    <div class="card"><h3><i data-i="phone"></i><span data-l="nl">Op een ander apparaat</span><span data-l="en">On another device</span></h3>
+      <p data-l="nl">Open je backup op je telefoon of laptop om verder te gaan. Werkt ook met de backup van de ZonTijd-telefoonversie.</p>
+      <p data-l="en">Open your backup on your phone or laptop to carry on there. Also works with the backup from the ZonTijd phone version.</p>
+      <input type="file" id="restorefile" accept=".zip,application/zip" hidden>
+      <button class="btn ghost sm" id="restore" type="button"><i data-i="open"></i><span data-l="nl">Backup openen</span><span data-l="en">Open a backup</span></button></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Jouw apparaten</h2><h2 class="sec" data-l="en">Your devices</h2>
+  <div class="vgrid" id="devices"></div>
+</section>
+
+<section class="band">
+  <h2 class="sec" data-l="nl">Het huis</h2><h2 class="sec" data-l="en">The house</h2>
+  <p class="hint" style="margin:-12px 0 16px" data-l="nl">Optioneel. De kluis hoort bij het huis: verhuis je, geef dan de backup met de sleutels aan de nieuwe bewoner. Het adres komt alleen op het onderhoudsblad.</p>
+  <p class="hint" style="margin:-12px 0 16px" data-l="en">Optional. The vault belongs to the house: moving? Give the backup to the next owner with the keys. The address only appears on the service sheet.</p>
+  <form class="card panel house" id="house">
+    <label class="f"><span data-l="nl">Naam</span><span data-l="en">Name</span><input class="in" name="name" data-ph-nl="bijv. Thuis" data-ph-en="e.g. Home"></label>
+    <label class="f"><span data-l="nl">Adres</span><span data-l="en">Address</span><input class="in" name="address" autocomplete="street-address"></label>
+    <label class="f"><span data-l="nl">Postcode</span><span data-l="en">Postcode</span><input class="in" name="postcode" autocomplete="postal-code"></label>
+    <label class="f"><span data-l="nl">Energielabel</span><span data-l="en">Energy label</span><input class="in" name="energy_label" data-ph-nl="bijv. B" data-ph-en="e.g. B"></label>
+    <label class="f"><span data-l="nl">Bouwjaar</span><span data-l="en">Built</span><input class="in" name="built" inputmode="numeric"></label>
+    <input type="hidden" name="bag_id">
+    <div class="wide"><button class="btn primary sm" type="submit"><span data-l="nl">Huis opslaan</span><span data-l="en">Save house</span></button></div>
+  </form>
+</section>
+
+<section class="band">
+  <div class="card danger-zone">
+    <p class="hint" data-l="nl">Klaar met de kluis, of een gedeelde computer? Wis alles: apparaten, foto's en papieren verdwijnen uit deze browser.</p>
+    <p class="hint" data-l="en">Done with the vault, or a shared computer? Delete everything: devices, photos and papers are removed from this browser.</p>
+    <button class="btn ghost sm" id="wipe" type="button"><i data-i="x"></i><span data-l="nl">Alles wissen</span><span data-l="en">Delete everything</span></button>
+  </div>
+</section>
+</div>
+
+<section class="band" style="margin-top:clamp(32px,4vw,48px)">
+  <h2 class="sec" data-l="nl">Goed om te weten</h2><h2 class="sec" data-l="en">Good to know</h2>
+  <div class="faq" data-l="nl">
+    <div>
+      <details><summary>Waar staan mijn gegevens?</summary><p>Alleen in deze browser, op dit apparaat. ZonTijd heeft geen server die ze ontvangt, en er is geen account. Daarom: maak af en toe een backup. Wis je de sitegegevens van zontijd.nl, dan is de kluis weg.</p></details>
+      <details><summary>Klopt de garantiedatum?</summary><p>Zonder papieren is het een schatting: de wettelijke 2 jaar, of de bekende standaard van de fabrikant (bijvoorbeeld Zaptec 5 jaar). Vul bij "Garantie (jaren)" of "Garantie tot" in wat op je factuur of garantiebewijs staat, dan geldt dat. In Nederland moet de verkoper ook na 2 jaar fouten herstellen die binnen de normale levensduur optreden.</p></details>
+      <details><summary>Hoe werken de herinneringen?</summary><p>Je krijgt een agendabestand (.ics) dat je in je eigen agenda zet. Op iPhone en in Outlook komen de seintjes 90 en 30 dagen vooraf. Google Agenda gebruikt je eigen standaardmelding. Heb je onderhoud gedaan of iets veranderd? Download de agenda opnieuw; de afspraken worden dan bijgewerkt.</p></details>
+    </div>
+    <div>
+      <details><summary>Kan het ook vanzelf?</summary><p>Met de <a class="textlink" href="../alles/">thuisversie</a> vult ZonTijd zonnepanelen, laadpaal, meter en ketel zelf in en stuurt het meldingen naar je telefoon. Directe koppelingen vanaf deze website komen eraan.</p></details>
+      <details><summary>Verhuizen?</summary><p>Download de backup en geef hem aan de nieuwe bewoner. Die opent hem hier met "Backup openen" en heeft meteen alle apparaten, datums en handleidingen.</p></details>
+      <details><summary>Wat kost het?</summary><p>Niets. De kluis is gratis en blijft gratis.</p></details>
+    </div>
+  </div>
+  <div class="faq" data-l="en">
+    <div>
+      <details><summary>Where is my data?</summary><p>Only in this browser, on this device. ZonTijd has no server that receives it, and there is no account. So make a backup now and then. If you clear the site data for zontijd.nl, the vault is gone.</p></details>
+      <details><summary>Is the warranty date right?</summary><p>Without papers it's an estimate: the legal 2 years, or the maker's known standard (for example Zaptec 5 years). Fill in "Warranty years" or "Warranty ends" from your invoice or warranty card and that counts instead. In the Netherlands the seller must also fix faults within the normal lifetime of a product, even after 2 years.</p></details>
+      <details><summary>How do the reminders work?</summary><p>You get a calendar file (.ics) to add to your own calendar. On iPhone and in Outlook the nudges come 90 and 30 days ahead. Google Calendar uses your own default alert. Did a service or changed something? Download the calendar again; the events are updated.</p></details>
+    </div>
+    <div>
+      <details><summary>Can it fill itself in?</summary><p>With the <a class="textlink" href="../alles/">home version</a> ZonTijd fills in solar, charger, meter and boiler by itself and sends alerts to your phone. Direct connections from this website are coming.</p></details>
+      <details><summary>Moving house?</summary><p>Download the backup and give it to the next owner. They open it here with "Open a backup" and get every device, date and manual at once.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. The vault is free and stays free.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+<p class="vmsg" id="vmsg" role="status" hidden></p>
+<footer class="foot"></footer>
+<section id="sheet" aria-hidden="true"></section>
+<script src="../assets/zt.js?v=20261216v"></script>
+<script src="vault.js?v=20261216a"></script>
+<script src="app.js?v=20261216a"></script>
+</body>
+</html>

@@ -248,6 +248,13 @@ thermostat data). `sh ~/zontijd/check.sh` shows a line for gas, boiler and floor
 
 ### Device vault (warranty and service reminders)
 
+**No phone needed:** anyone can use the same vault on the website at
+[zontijd.nl/apparaten/](https://zontijd.nl/apparaten/) (`web/apparaten/`). It runs in the
+visitor's browser only (IndexedDB, no account, no server): tap what you have, add brand, date and
+photos, and download one calendar file (.ics) with every warranty end and service date. The backup
+zip has the same layout as the phone's "Download everything", so either side can open the other's.
+The rules in `web/apparaten/vault.js` mirror `vault.py`; `tests/test_vault_web.py` checks they agree.
+
 A list of every device in the house with brand, model, serial number, install and purchase date,
 warranty end, manual, invoice, type-plate photo and service history. ZonTijd sends a reminder
 90 and 30 days before a warranty ends, and 30 days before upkeep is due: boiler service every year,

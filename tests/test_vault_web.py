@@ -1,0 +1,166 @@
+"""Device vault on the website (web/apparaten): vault.js follows the same rules as vault.py, the calendar
+file is valid, and the zip backup swaps both ways with the phone's export."""
+
+import base64
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from datetime import date
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import vault  # noqa: E402
+
+NODE = shutil.which("node")
+JS = os.path.join(ROOT, "web", "apparaten", "vault.js")
+TODAY = date(2026, 12, 16)
+
+DEVICES = [
+    {"id": "a1b2c3d4", "name": "Boiler", "category": "boiler", "brand": "Remeha", "installed": "2026-01-10",
+     "history": [{"date": "2026-02-01", "kind": "service"}]},
+    {"id": "0000beef", "name": "WTW", "category": "ventilation", "installed": "2025-07-01",
+     "history": [{"date": "2026-06-20", "kind": "filters"}]},
+    {"id": "11112222", "name": "Charger", "category": "ev_charger", "brand": "Zaptec Go", "bought": "2021-12-31"},
+    {"id": "33334444", "name": "Micros", "category": "solar_inverter", "brand": "Enphase", "installed": "2019-05-01"},
+    {"id": "55556666", "name": "Dishwasher", "category": "dishwasher", "bought": "29-02-2024", "warranty_years": "2,5"},
+    {"id": "77778888", "name": "Fridge", "category": "fridge", "bought": "2025-02-10", "warranty_end": "2027-01-20"},
+    {"id": "9999aaaa", "name": "Heat pump", "category": "heat_pump", "service_months": "0", "installed": "2024-03-03"},
+    {"id": "bbbbcccc", "name": "Mystery", "category": "nope"},
+    {"id": "ddddeeee", "name": "Boiler 2", "category": "boiler", "installed": "2025-12-20", "last_service": "2025-12-20"},
+]
+
+
+def node(script):
+    return subprocess.run([NODE, "-e", f"const V=require({json.dumps(JS)});" + script],
+                          check=True, capture_output=True, text=True).stdout
+
+
+def d(x):
+    return x.isoformat() if x else None
+
+
+class Page(unittest.TestCase):
+    def test_both_languages_and_deploy(self):
+        with open(os.path.join(ROOT, "web", "apparaten", "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertEqual(page.count('data-l="nl"'), page.count('data-l="en"'))
+        with open(os.path.join(ROOT, ".github", "workflows", "pages.yml"), encoding="utf-8") as f:
+            self.assertIn("web/apparaten", f.read())
+        with open(os.path.join(ROOT, "web", "assets", "zt.js"), encoding="utf-8") as f:
+            self.assertIn('"apparaten/"', f.read())
+
+    def test_nothing_is_sent(self):
+        """The vault never talks to a server: no fetch or XHR in its code, only the anonymous count."""
+        for name in ("vault.js", "app.js"):
+            with open(os.path.join(ROOT, "web", "apparaten", name), encoding="utf-8") as f:
+                code = f.read()
+            self.assertNotRegex(code, r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket", name)
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class SameAsPhone(unittest.TestCase):
+    def test_tables(self):
+        js = json.loads(node("console.log(JSON.stringify({c:V.CATEGORIES,e:V.EXTRA_TASKS,f:V.FIELDS,h:V.HOUSE_FIELDS}))"))
+        self.assertEqual(set(js["c"]), set(vault.CATEGORIES))
+        for k, (label, years, months, note) in vault.CATEGORIES.items():
+            self.assertEqual(js["c"][k][1], label, k)
+            self.assertEqual(js["c"][k][2:4], [years, months], k)
+            self.assertEqual(js["c"][k][5], note, k)
+        for k, rows in vault.EXTRA_TASKS.items():
+            self.assertEqual([[r[0], r[3], r[4]] for r in js["e"][k]], [[r[0], r[2], r[3]] for r in rows])
+        self.assertEqual(js["f"], list(vault.FIELDS))
+        self.assertEqual(js["h"], list(vault.HOUSE_FIELDS))
+
+    def test_dates_and_reminders(self):
+        t = {"y": TODAY.year, "m": TODAY.month, "d": TODAY.day}
+        out = json.loads(node(
+            f"const D={json.dumps(DEVICES)},t={json.dumps(t)};"
+            "console.log(JSON.stringify({s:D.map(x=>{const s=V.status(x,t,'en');return {w:V.iso(s.warranty_end),b:s.basis,"
+            "left:s.days_left,t:s.tasks.map(k=>[k.task,k.months,V.iso(k.last),V.iso(k.next),k.in])}}),"
+            "u:V.upcoming({devices:D},t,'en').map(u=>[u.dev.id,u.kind,u.days])}))"))
+        names = {"your papers": "papers", "maker's standard": "maker", "estimate": "estimate", "": ""}
+        for dev, js in zip(DEVICES, out["s"]):
+            st = vault.status(dev, TODAY)
+            self.assertEqual(js["w"] or None, d(st["warranty_end"]), dev["name"])
+            self.assertEqual(js["b"], names[st["basis"]], dev["name"])
+            self.assertEqual(js["left"], st["days_left"], dev["name"])
+            self.assertEqual(js["t"], [[k["task"], k["months"], d(k["last"]) or "", d(k["next"]) or "", k["in"]]
+                                       for k in st["tasks"]], dev["name"])
+        py = vault.reminders({"devices": DEVICES}, TODAY, {})
+        self.assertEqual(len(out["u"]), len(py))
+        self.assertTrue(out["u"], "the sample should have something coming up")
+
+    def test_dutch_text(self):
+        t = {"y": TODAY.year, "m": TODAY.month, "d": TODAY.day}
+        out = json.loads(node(f"console.log(JSON.stringify(V.upcoming({{devices:{json.dumps(DEVICES)}}},{json.dumps(t)},'nl').map(u=>u.text)))"))
+        self.assertTrue(any("garantie" in x.lower() for x in out), out)
+        self.assertTrue(any("onderhoudsbeurt" in x for x in out), out)
+
+    def test_calendar(self):
+        t = {"y": TODAY.year, "m": TODAY.month, "d": TODAY.day}
+        cal = json.loads(node(f"console.log(JSON.stringify(V.calendar({{devices:{json.dumps(DEVICES)}}},{json.dumps(t)},'nl',new Date('2026-12-16T10:00:00Z'))))"))
+        text = cal["text"]
+        self.assertTrue(text.startswith("BEGIN:VCALENDAR\r\n") and text.endswith("END:VCALENDAR\r\n"))
+        lines = text.split("\r\n")
+        for line in lines:
+            self.assertLessEqual(len(line.encode()), 75, line)
+        unfolded = text.replace("\r\n ", "")
+        self.assertEqual(unfolded.count("BEGIN:VEVENT"), cal["events"])
+        self.assertEqual(unfolded.count("BEGIN:VEVENT"), unfolded.count("END:VEVENT"))
+        self.assertEqual(unfolded.count("BEGIN:VALARM"), unfolded.count("END:VALARM"))
+        self.assertIn("UID:a1b2c3d4-service@zontijd.nl", unfolded)
+        self.assertIn("RRULE:FREQ=MONTHLY;INTERVAL=12", unfolded)
+        self.assertIn("UID:0000beef-filters@zontijd.nl", unfolded)
+        # Expired warranties (the Zaptec ends 31 Dec 2026, still ahead; Boiler 2's 2-year runs to 2027) stay in.
+        self.assertIn("UID:11112222-warranty@zontijd.nl", unfolded)
+        # No event starts in the past: an overdue service moves to today.
+        starts = re.findall(r"DTSTART;VALUE=DATE:(\d{8})", unfolded)
+        self.assertTrue(starts and min(starts) >= "20261216", starts)
+
+    def test_zip_from_web_opens_in_python(self):
+        data = {"devices": [DEVICES[0] | {"files": [{"name": "20261216-101010-plate-x.jpg", "kind": "plate"}]}], "house": {"name": "Thuis"}}
+        b64 = node(
+            f"const j=new TextEncoder().encode(JSON.stringify({json.dumps(data)}));"
+            "const z=V.zip([{name:'vault.json',data:j},{name:'files/a1b2c3d4/20261216-101010-plate-x.jpg',data:new Uint8Array([1,2,3,255])}]);"
+            "process.stdout.write(Buffer.from(z).toString('base64'))")
+        zf = zipfile.ZipFile(io.BytesIO(base64.b64decode(b64)))
+        self.assertIsNone(zf.testzip())
+        self.assertEqual(json.loads(zf.read("vault.json"))["house"]["name"], "Thuis")
+        self.assertEqual(zf.read("files/a1b2c3d4/20261216-101010-plate-x.jpg"), bytes([1, 2, 3, 255]))
+
+    def test_phone_zip_opens_on_web(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, root = os.path.join(tmp, "v.json"), os.path.join(tmp, "files")
+            data = {"devices": [dict(DEVICES[0], files=[], history=[])]}
+            dev = data["devices"][0]
+            name = vault.store_file(dev, "invoice", "bon.pdf", b"%PDF-1.4 hello" * 50, root)
+            dev["files"].append({"name": "../../etc/passwd", "kind": "evil"})
+            vault.save(data, path)
+            blob = vault.export_zip(path, root)
+        out = json.loads(node(
+            f"V.unzip(new Uint8Array(Buffer.from({json.dumps(base64.b64encode(blob).decode())},'base64'))).then(es=>{{"
+            "const j=es.find(e=>e.name==='vault.json');const v=V.cleanVault(JSON.parse(new TextDecoder().decode(j.data)));"
+            "console.log(JSON.stringify({names:es.map(e=>e.name),files:v.devices[0].files.map(f=>f.name),"
+            "size:es.filter(e=>e.name.startsWith('files/')).map(e=>e.data.length)}))})"))
+        self.assertIn(f"files/a1b2c3d4/{name}", out["names"])
+        self.assertEqual(out["files"], [name])           # the bad file name is dropped
+        self.assertEqual(out["size"], [len(b"%PDF-1.4 hello" * 50)])
+
+    def test_names(self):
+        out = json.loads(node("console.log(JSON.stringify([V.safeName('../a b/ç.jpg'),V.safeName('...'),"
+                              "V.validFile('a1b2c3d4','x.jpg'),V.validFile('A1','x.jpg'),V.validFile('a1b2c3d4','../x'),"
+                              "/^[0-9a-f]{8}$/.test(V.newId())]))"))
+        self.assertEqual(out[0], vault.safe_name("../a b/ç.jpg"))
+        self.assertEqual(out[1], vault.safe_name("..."))
+        self.assertEqual(out[2:], [True, False, False, True])
+
+
+if __name__ == "__main__":
+    unittest.main()
