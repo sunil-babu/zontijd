@@ -56,7 +56,8 @@ CATEGORIES = {
     "heat_pump": ("Heat pump", 5, 12, ""),
     "ev_charger": ("EV charger", 2, 0, ""),
     "energy_meter": ("Energy meter / P1", 2, 0, ""),
-    "ventilation": ("Ventilation (WTW)", 2, 6, "Filters about every 6 months."),
+    "ventilation": ("Ventilation (WTW)", 2, 24, "New filters about every 6 months; a full service (clean the "
+                                              "unit and heat exchanger, check the fans) about every 2 years."),
     "floor_heating": ("Floor heating", 2, 0, ""),
     "dishwasher": ("Dishwasher", 2, 0, ""),
     "washer": ("Washing machine", 2, 0, ""),
@@ -65,6 +66,13 @@ CATEGORIES = {
     "oven": ("Oven / hob", 2, 0, ""),
     "other": ("Other", 2, 0, ""),
 }
+# Upkeep besides the service (CATEGORIES column 3): category -> [(task, label, months, override field, tip)]
+EXTRA_TASKS = {
+    "ventilation": [("filters", "New filters", 6, "filter_months",
+                     "A clogged filter makes the fans work harder and use more power.")],
+}
+SERVICE_TIPS = {"boiler": "Skipping it can void the boiler warranty.",
+                "heat_pump": "Skipping it can void the heat pump warranty."}
 # (category, brand in lower case) -> years, where the brand's own standard warranty is known
 BRAND_WARRANTY = {
     ("solar_inverter", "enphase"): 20,   # Enphase European limited warranty; some IQ8 sales 25: check
@@ -73,7 +81,7 @@ BRAND_WARRANTY = {
 # The vault belongs to the house, not the person: hand it over with the keys when you move.
 HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built")
 FIELDS = ("name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
-          "warranty_years", "warranty_end", "service_months", "last_service", "manual", "notes")
+          "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes")
 HC_TYPES = {"Dishwasher": "dishwasher", "Washer": "washer", "Dryer": "dryer", "WasherDryer": "washer",
             "FridgeFreezer": "fridge", "Refrigerator": "fridge", "Freezer": "fridge", "Oven": "oven",
             "Hob": "oven", "CoffeeMaker": "other", "Hood": "other"}
@@ -220,26 +228,50 @@ def service_months(dev: dict) -> int:
     return CATEGORIES[category(dev)][2]
 
 
-def last_service(dev: dict) -> date | None:
-    days = [parse_day(h.get("date")) for h in dev.get("history", []) if h.get("kind", "service") == "service"]
-    days.append(parse_day(dev.get("last_service")))
+def last_done(dev: dict, task: str = "service") -> date | None:
+    days = [parse_day(h.get("date")) for h in dev.get("history", []) if h.get("kind", "service") == task]
+    if task == "service":
+        days.append(parse_day(dev.get("last_service")))
     days = [d for d in days if d]
     return max(days) if days else None
 
 
+def last_service(dev: dict) -> date | None:
+    return last_done(dev, "service")
+
+
+def tasks(dev: dict) -> list[dict]:
+    """The upkeep this device needs: [{"task", "label", "months", "tip", "last", "next"}], only those with an
+    interval. The first due date counts from the install (or purchase) date until you log one."""
+    cat = category(dev)
+    out = [("service", "Service", service_months(dev), SERVICE_TIPS.get(cat, ""))]
+    for task, label, months, field, tip in EXTRA_TASKS.get(cat, []):
+        own = _num(dev.get(field))
+        out.append((task, label, int(own) if own is not None and str(dev.get(field)).strip() else months, tip))
+    start = parse_day(dev.get("installed")) or parse_day(dev.get("bought"))
+    rows = []
+    for task, label, months, tip in out:
+        if months <= 0:
+            continue
+        last = last_done(dev, task)
+        base = last or start
+        rows.append({"task": task, "label": label, "months": months, "tip": tip, "last": last,
+                     "next": add_months(base, months) if base else None})
+    return rows
+
+
 def next_service(dev: dict) -> date | None:
-    months = service_months(dev)
-    if not months:
-        return None
-    base = last_service(dev) or parse_day(dev.get("installed")) or parse_day(dev.get("bought"))
-    return add_months(base, months) if base else None
+    return next((t["next"] for t in tasks(dev) if t["task"] == "service"), None)
 
 
 def status(dev: dict, today: date) -> dict:
     end, basis = warranty_end(dev)
     nxt = next_service(dev)
+    todo = tasks(dev)
+    for t in todo:
+        t["in"] = (t["next"] - today).days if t["next"] else None
     return {"warranty_end": end, "basis": basis, "days_left": (end - today).days if end else None,
-            "next_service": nxt, "service_in": (nxt - today).days if nxt else None}
+            "next_service": nxt, "service_in": (nxt - today).days if nxt else None, "tasks": todo}
 
 
 def reminders(data: dict, today: date, sent: dict) -> list[tuple[str, str]]:
@@ -258,18 +290,25 @@ def reminders(data: dict, today: date, sent: dict) -> list[tuple[str, str]]:
                     st["basis"], " (an estimate: check your papers)")
                 out.append((key, f"🧾 The warranty on {name} ends {when}, on {st['warranty_end']:%-d %b %Y}{sure}. "
                                  "Anything not working well? Report it to the seller or maker before then."))
-        due = st["service_in"]
-        if due is not None and due <= SERVICE_WARN_DAYS:
+        for t in st["tasks"]:
+            due = t["in"]
+            if due is None or due > SERVICE_WARN_DAYS:
+                continue
             step = "now" if due <= 0 else "soon"
-            key = f"s{step}:{dev['id']}:{st['next_service']}"
-            if key not in sent:
-                if due <= 0:
-                    text = f"🔧 {name} is due for its service (since {st['next_service']:%-d %b})."
-                else:
-                    text = f"🔧 {name} is due for its service on {st['next_service']:%-d %b}: book it now."
-                if category(dev) == "boiler":
-                    text += " Skipping it can void the boiler warranty."
-                out.append((key, text + " Log it on the vault page afterwards."))
+            key = (f"s{step}" if t["task"] == "service" else f"{t['task']}-{step}") + f":{dev['id']}:{t['next']}"
+            if key in sent:
+                continue
+            if t["task"] == "service":
+                text = (f"🔧 {name} is due for its service (since {t['next']:%-d %b})." if due <= 0 else
+                        f"🔧 {name} is due for its service on {t['next']:%-d %b}: book it now.")
+            elif t["task"] == "filters":
+                text = (f"🌬️ Time for new filters in {name} (due {t['next']:%-d %b})." if due <= 0 else
+                        f"🌬️ {name} needs new filters on {t['next']:%-d %b}: order them now.")
+            else:
+                text = f"🔧 {name}: {t['label'].lower()} due {t['next']:%-d %b}."
+            if t["tip"]:
+                text += " " + t["tip"]
+            out.append((key, text + " Log it on the vault page afterwards."))
     return out
 
 
@@ -591,12 +630,19 @@ def device_form(dev: dict | None) -> str:
         + _input("Warranty ends", "warranty_end", d.get("warranty_end"), "date")
         + _input("Service every (months)", "service_months", d.get("service_months"), "number",
                  hint=str(CATEGORIES[cat][2] or "none"))
+        + (_input("Filters every (months)", "filter_months", d.get("filter_months"), "number", hint="6")
+           if cat == "ventilation" or not dev else "")
         + _input("Manual (link)", "manual", d.get("manual"), "url")
         + f"<label class='wide'><span>Notes</span><textarea name='notes' rows='2'>{_e(d.get('notes'))}</textarea></label>"
         "<label><span>Photo of the type plate</span><input type='file' name='f_plate' accept='image/*' capture='environment'></label>"
         "<label><span>Invoice (photo or PDF)</span><input type='file' name='f_invoice' accept='image/*,application/pdf'></label>"
         "<label><span>Manual (PDF)</span><input type='file' name='f_manual' accept='application/pdf,image/*'></label>"
         f"<div class='wide'><button type='submit'>{'Save changes' if dev else 'Add device'}</button></div></form>")
+
+
+def log_kinds(dev: dict) -> list[tuple[str, str]]:
+    extra = [(t, label) for t, label, *_ in EXTRA_TASKS.get(category(dev), [])]
+    return [("service", "Service")] + extra + [("repair", "Repair"), ("note", "Note")]
 
 
 def device_card(dev: dict, today: date) -> str:
@@ -611,9 +657,11 @@ def device_card(dev: dict, today: date) -> str:
         tone = "soon" if left <= WARN_DAYS[0] else "ok"
         chip = (f"<span class='vchip {tone}'>Warranty until {st['warranty_end']:%-d %b %Y}"
                 f" · {st['basis']}</span>")
-    if st["next_service"]:
-        tone = "soon" if st["service_in"] <= SERVICE_WARN_DAYS else "ok"
-        chip += f"<span class='vchip {tone}'>Service {'due' if st['service_in'] <= 0 else 'next'} {st['next_service']:%-d %b %Y}</span>"
+    for t in st["tasks"]:
+        if t["next"]:
+            tone = "soon" if t["in"] <= SERVICE_WARN_DAYS else "ok"
+            chip += (f"<span class='vchip {tone}'>{_e(t['label'])} {'due' if t['in'] <= 0 else 'next'} "
+                     f"{t['next']:%-d %b %Y}</span>")
     facts = [(k, dev.get(f)) for k, f in (("Model", "model"), ("Serial", "serial"), ("Installed", "installed"),
                                           ("Bought", "bought"), ("Seller", "seller"), ("Price", "price"))
              if dev.get(f)]
@@ -625,7 +673,8 @@ def device_card(dev: dict, today: date) -> str:
              for f in dev.get("files", [])]
     if dev.get("manual", "").startswith(("http://", "https://")):
         links.append(f"<a href='{_e(dev['manual'])}' target='_blank' rel='noopener'>manual online</a>")
-    hist = "".join(f"<li>{_e(h.get('date'))} · {_e(h.get('kind', 'service'))}"
+    kinds = dict(log_kinds(dev))
+    hist = "".join(f"<li>{_e(h.get('date'))} · {_e(kinds.get(h.get('kind', 'service'), h.get('kind')))}"
                    f"{' · ' + _e(h['what']) if h.get('what') else ''}{' · €' + _e(h['cost']) if h.get('cost') else ''}</li>"
                    for h in reversed(dev.get("history", [])))
     note = f"<p class='vnote'>{_e(cat[3])}</p>" if cat[3] else ""
@@ -639,16 +688,18 @@ def device_card(dev: dict, today: date) -> str:
         + (f"<p class='vfiles'>{' · '.join(links)}</p>" if links else "")
         + note
         + (f"<ul class='vhist'>{hist}</ul>" if hist else "")
-        + f"<details><summary>Log a service or repair</summary>"
+        + "<details><summary>Log upkeep or a repair</summary>"
         "<form method='post' action='/vault' enctype='multipart/form-data' class='vform'>"
         f"<input type='hidden' name='action' value='service'><input type='hidden' name='id' value='{_e(dev['id'])}'>"
         + _input("Date", "date", today.isoformat(), "date")
-        + "<label><span>What</span><select name='kind'><option value='service'>Service</option>"
-        "<option value='repair'>Repair</option><option value='note'>Note</option></select></label>"
+        + "<label><span>What</span><select name='kind'>"
+        + "".join(f"<option value='{k}'>{_e(v)}</option>" for k, v in log_kinds(dev))
+        + "</select></label>"
         + _input("Details", "what", hint="e.g. yearly service, new filter")
         + _input("Cost (€)", "cost", kind="number")
         + "<label><span>Receipt</span><input type='file' name='f_receipt' accept='image/*,application/pdf'></label>"
         "<div class='wide'><button type='submit'>Log it</button></div></form></details>"
+        f"<p class='vfiles'><a href='/vault/sheet/{_e(dev['id'])}' target='_blank'>Service sheet for an installer</a></p>"
         f"<details><summary>Edit</summary>{device_form(dev)}"
         "<form method='post' action='/vault' onsubmit=\"return confirm('Remove this device from the vault?')\">"
         f"<input type='hidden' name='action' value='delete'><input type='hidden' name='id' value='{_e(dev['id'])}'>"
@@ -707,6 +758,7 @@ def render_page(data: dict, today: date, message: str = "") -> str:
     parts.append("<div class='vtop'><form method='post' action='/vault'><input type='hidden' name='action' value='scan'>"
                  "<button type='submit'>Fill in from my systems</button></form>"
                  "<a href='/vault/export.zip'>Download everything (zip)</a>"
+                 "<a href='/vault/pack'>House passport (selling)</a>"
                  "<a href='/'>Back to insights</a></div>")
     if upcoming:
         parts.append("<h2>Coming up</h2><div class='card'>" + "".join(f"<p>{_e(t)}</p>" for t in upcoming) + "</div>")
@@ -732,6 +784,73 @@ def render_page(data: dict, today: date, message: str = "") -> str:
             f"<title>ZonTijd device vault</title><style>{dashboard.CSS}{VAULT_CSS}</style></head><body>"
             f"{dashboard.brand_bar([('Insights', '/', False), ('Devices', '/vault', True)])}"
             f"<main>{''.join(parts)}</main></body></html>")
+
+
+# ---------------------------------------------------------------- service sheet (for an installer)
+
+SHEET_CSS = """
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#13213a;font:14px/1.45 ui-sans-serif,system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:780px;margin:0 auto;padding:28px 22px}
+h1{font-size:24px;margin:0 0 2px}h2{font-size:15px;margin:22px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6574}
+.sub{color:#5d6574;margin:0 0 14px}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e8e2d7;vertical-align:top}th{color:#5d6574;font-weight:600}
+.facts th{width:34%}.mono{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}
+.due{font-weight:700;color:#c2452b}.bar{display:flex;gap:10px;margin-bottom:18px}
+.bar button,.bar a{font:inherit;font-weight:600;background:#15324a;color:#fff;border:0;border-radius:10px;padding:9px 16px;
+text-decoration:none;cursor:pointer}.bar a{background:#efe9de;color:#13213a}
+footer{margin-top:26px;color:#5d6574;font-size:12px}
+@media print{.bar{display:none}main{padding:0}}
+"""
+
+
+def render_sheet(data: dict, dev_id: str, today: date) -> str | None:
+    """One printable page per device: facts, warranty, upkeep schedule and history. Print or save as PDF
+    and send it to the installer, or keep it with the boiler."""
+    dev = find(data, dev_id)
+    if not dev:
+        return None
+    st = status(dev, today)
+    house = data.get("house") or {}
+    where = ", ".join(x for x in (house.get("address"), house.get("postcode")) if x)
+    end = st["warranty_end"]
+    facts = [("Kind", CATEGORIES[category(dev)][0]), ("Brand", dev.get("brand")), ("Model / type", dev.get("model")),
+             ("Serial number", dev.get("serial")), ("Installed", dev.get("installed")), ("Bought", dev.get("bought")),
+             ("Seller / installer", dev.get("seller")),
+             ("Warranty until", f"{end:%-d %b %Y} ({st['basis']})" if end else "unknown (no purchase date)"),
+             ("Manual", dev.get("manual"))]
+    rows = "".join(f"<tr><th>{_e(k)}</th><td{' class=mono' if k == 'Serial number' else ''}>{_e(v)}</td></tr>"
+                   for k, v in facts if v)
+    plan = "".join(
+        f"<tr><td>{_e(t['label'])}</td><td>every {t['months']} months</td>"
+        f"<td>{t['last'].strftime('%-d %b %Y') if t['last'] else 'not logged'}</td>"
+        f"<td{' class=due' if t['in'] is not None and t['in'] <= SERVICE_WARN_DAYS else ''}>"
+        f"{t['next'].strftime('%-d %b %Y') if t['next'] else 'unknown'}</td></tr>"
+        for t in st["tasks"])
+    names = dict(log_kinds(dev))
+    hist = "".join(f"<tr><td>{_e(h.get('date'))}</td><td>{_e(names.get(h.get('kind', 'service'), h.get('kind')))}</td>"
+                   f"<td>{_e(h.get('what'))}</td><td>{'€' + _e(h['cost']) if h.get('cost') else ''}</td></tr>"
+                   for h in reversed(dev.get("history", [])))
+    docs = ", ".join(_e(f["kind"].replace("-", " ")) + f" ({_e(f.get('added'))})" for f in dev.get("files", []))
+    parts = [f"<div class='bar'><button onclick='window.print()'>Print or save as PDF</button>"
+             f"<a href='/vault'>Back to the vault</a></div>",
+             f"<h1>{_e(dev.get('name'))}</h1><p class='sub'>Service sheet"
+             f"{' · ' + _e(house.get('name')) if house.get('name') else ''}{' · ' + _e(where) if where else ''}</p>",
+             f"<h2>Device</h2><table class='facts'>{rows}</table>"]
+    if plan:
+        parts.append("<h2>Upkeep</h2><table><tr><th>What</th><th>How often</th><th>Last done</th><th>Next due</th></tr>"
+                     f"{plan}</table>")
+    parts.append("<h2>History</h2>" + (f"<table><tr><th>Date</th><th>What</th><th>Details</th><th>Cost</th></tr>{hist}"
+                                       "</table>" if hist else "<p class='sub'>Nothing logged yet.</p>"))
+    if docs:
+        parts.append(f"<h2>Papers on file</h2><p>{docs}</p>")
+    if dev.get("notes"):
+        parts.append(f"<h2>Notes</h2><p>{_e(dev['notes'])}</p>")
+    parts.append(f"<footer>Made with ZonTijd on {today:%-d %b %Y}. Installer: please give the owner the date and "
+                 "what you did, so the next service is planned from it.</footer>")
+    return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'>"
+            f"<title>Service sheet · {_e(dev.get('name'))}</title><style>{SHEET_CSS}</style></head>"
+            f"<body><main>{''.join(parts)}</main></body></html>")
 
 
 # ---------------------------------------------------------------- command line
