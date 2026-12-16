@@ -117,7 +117,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .intro h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.02em;margin:8px 0 14px}
 .intro .lead{font-size:clamp(17px,1.8vw,19px)}
 .qs{list-style:none;padding:0;margin:22px 0 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.qs li{display:flex;gap:10px;align-items:center;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:15.5px;line-height:1.35}
+.qs li{display:flex;gap:10px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:15.5px;line-height:1.35}
 .qs .ico{flex:none;width:20px;height:20px}
 .cta{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:20px}
 .intro .cta .btn{flex:1 1 240px;justify-content:center}
@@ -125,8 +125,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .mini{list-style:none;padding:0;margin:22px 0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .mini li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.35}
 .mini b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);display:grid;place-items:center;font-size:15px}
-.gallery{contain:inline-size;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,300px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;margin-bottom:12px}
-.gallery figure{margin:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px}
+.gallery{contain:inline-size;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;align-items:start;grid-auto-columns:minmax(250px,300px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;margin-bottom:12px}
+.gallery figure{margin:0;scroll-snap-align:start;display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:10px;align-content:start}
 .gallery figcaption{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.35}
 .gallery figcaption b{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--teal-ink)}
 .gallery img{width:100%;height:auto;padding:10px 12px;background:#f8f6f1;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff}
