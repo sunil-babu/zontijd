@@ -80,6 +80,50 @@ class Service(unittest.TestCase):
         self.assertIsNone(vault.next_service(d))
 
 
+class Ventilation(unittest.TestCase):
+    def test_filters_and_service_apart(self):
+        d = dev(id="v1", name="WTW", category="ventilation", installed="2026-07-01")
+        todo = {t["task"]: t for t in vault.tasks(d)}
+        self.assertEqual(todo["filters"]["next"], date(2027, 1, 1))
+        self.assertEqual(todo["service"]["next"], date(2028, 7, 1))
+        new = vault.reminders({"devices": [d]}, TODAY, {})
+        self.assertEqual(len(new), 1)
+        key, text = new[0]
+        self.assertTrue(key.startswith("filters-soon:v1:2027-01-01"))
+        self.assertIn("needs new filters on 1 Jan", text)
+        d["history"].append({"date": "2026-12-10", "kind": "filters"})   # filters done: service clock unchanged
+        todo = {t["task"]: t for t in vault.tasks(d)}
+        self.assertEqual(todo["filters"]["next"], date(2027, 6, 10))
+        self.assertEqual(todo["service"]["next"], date(2028, 7, 1))
+        self.assertEqual(vault.reminders({"devices": [d]}, TODAY, {}), [])
+        d["filter_months"] = "3"
+        self.assertEqual({t["task"]: t for t in vault.tasks(d)}["filters"]["next"], date(2027, 3, 10))
+
+    def test_log_kinds_and_card(self):
+        d = dev(category="ventilation", installed="2026-07-01",
+                history=[{"date": "2026-12-10", "kind": "filters", "what": "G4 set"}])
+        self.assertIn(("filters", "New filters"), vault.log_kinds(d))
+        self.assertNotIn("filters", dict(vault.log_kinds(dev(category="boiler"))))
+        card = vault.device_card(d, TODAY)
+        self.assertIn("New filters next 10 Jun 2027", card)
+        self.assertIn("2026-12-10 · New filters · G4 set", card)
+        self.assertIn("/vault/sheet/abcd1234", card)
+
+
+class Sheet(unittest.TestCase):
+    def test_sheet(self):
+        data = {"house": {"name": "Home", "address": "Straat 1", "postcode": "1234 AB"},
+                "devices": [dev(name="Remeha <boiler>", category="boiler", brand="Remeha", model="Tzerra Ace",
+                                serial="SN123", installed="2026-01-05", seller="Installer BV",
+                                history=[{"date": "2026-11-01", "kind": "repair", "what": "pump", "cost": "90"}],
+                                files=[{"name": "x", "kind": "invoice", "added": "2026-01-06"}])]}
+        page = vault.render_sheet(data, "abcd1234", TODAY)
+        for bit in ("Remeha &lt;boiler&gt;", "Straat 1, 1234 AB", "SN123", "every 12 months", "not logged",
+                    "class=due>5 Jan 2027", "Repair", "€90", "invoice (2026-01-06)", "5 Jan 2028 (estimate)"):
+            self.assertIn(bit, page)
+        self.assertIsNone(vault.render_sheet(data, "nope", TODAY))
+
+
 class Reminders(unittest.TestCase):
     def data(self):
         return {"devices": [
@@ -278,6 +322,11 @@ class Server(unittest.TestCase):
                     urllib.request.urlopen(bad)
                 self.assertEqual(cm.exception.code, 403)
                 self.assertEqual(len(json.load(open(path))["devices"]), 1)
+                oven = json.load(open(path))["devices"][0]["id"]
+                with urllib.request.urlopen(base + f"/vault/sheet/{oven}") as r:
+                    self.assertIn("Service sheet", r.read().decode())
+                with self.assertRaises(urllib.error.HTTPError):
+                    urllib.request.urlopen(base + "/vault/sheet/nope")
                 with urllib.request.urlopen(base + "/vault/export.zip") as r:
                     self.assertEqual(r.headers["Content-Type"], "application/zip")
                 with self.assertRaises(urllib.error.HTTPError):

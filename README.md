@@ -250,7 +250,10 @@ thermostat data). `sh ~/zontijd/check.sh` shows a line for gas, boiler and floor
 
 A list of every device in the house with brand, model, serial number, install and purchase date,
 warranty end, manual, invoice, type-plate photo and service history. ZonTijd sends a reminder
-90 and 30 days before a warranty ends, and 30 days before a service is due (boiler: every year).
+90 and 30 days before a warranty ends, and 30 days before upkeep is due: boiler service every year,
+ventilation unit (WTW) new filters every 6 months and a full service every 2 years. Log what was done
+on the device card; the next date counts from it. Each device has a **Service sheet for an installer**:
+one page with the model, serial, warranty, upkeep plan and history, to print or save as PDF.
 
 - Open `http://<phone>:8765/vault` on your home Wi-Fi (or tap Devices on the trends page).
 - Tap **Fill in from my systems**: Enphase (gateway + microinverters with serials and install date),
