@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import html
 import math
+import mimetypes
 import os
 import socket
 import sys
 import threading
 import time
+import urllib.parse
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,6 +32,7 @@ import homeconnect
 import loonhet
 import monthly
 import selfuse
+import vault
 import weekly
 import zontijd as z
 
@@ -979,7 +982,8 @@ def upgrades_section(data: dict) -> str:
 
 # ---------------------------------------------------------------- live data and serving
 
-def make_html(now: datetime | None = None) -> str:
+def make_html(now: datetime | None = None, local: bool = False) -> str:
+    """local=True: the phone's own page, with a link to the device vault (never in the uploaded copies)."""
     now = now or datetime.now(z.TZ)
     today = now.date()
     first = weekly.week_start(today) - timedelta(days=7 * (WEEKS - 1))
@@ -991,6 +995,8 @@ def make_html(now: datetime | None = None) -> str:
     data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
                    feedback.load(), solar, source, weekly.heat_data(), read_dish_runs())
     links = [(label, href if href == "#" else SITE.rstrip("/") + "/" + href, cur) for label, href, cur in SITE_LINKS]
+    if local:
+        links.insert(1, ("Devices", "/vault", False))
     return render(data, now, links=links)
 
 
@@ -1020,14 +1026,65 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
     lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
+        def _send(self, body: bytes, ctype: str, extra: dict | None = None):
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            """Device vault forms. Only from the vault page itself (no other site can post here)."""
+            if self.path.split("?")[0] != "/vault":
+                self.send_error(404)
+                return
+            origin = self.headers.get("Origin") or self.headers.get("Referer") or ""
+            if origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host", ""):
+                self.send_error(403, "Form from another site")
+                return
+            size = int(self.headers.get("Content-Length") or 0)
+            if size > vault.MAX_UPLOAD:
+                self.send_error(413, "File too big (max 20 MB)")
+                return
+            try:
+                fields, files = vault.parse_form(self.headers.get("Content-Type", ""), self.rfile.read(size))
+                msg = vault.handle_post(fields, files)
+            except Exception as exc:
+                msg = f"Something went wrong: {exc}"
+            self.send_response(303)
+            self.send_header("Location", "/vault?msg=" + urllib.parse.quote(msg[:300]))
+            self.end_headers()
+
         def do_GET(self):
-            if self.path.split("?")[0] not in ("/", "/index.html"):
+            route = self.path.split("?")[0]
+            if route == "/vault":
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                page = vault.render_page(vault.load(), datetime.now(z.TZ).date(), (query.get("msg") or [""])[0])
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
+                return
+            if route == "/vault/export.zip":
+                self._send(vault.export_zip(), "application/zip",
+                           {"Content-Disposition": f"attachment; filename=zontijd-vault-{date.today()}.zip"})
+                return
+            if route.startswith("/vault/file/"):
+                bits = urllib.parse.unquote(route).split("/")
+                fpath = vault.file_path(bits[3], bits[4]) if len(bits) == 5 else None
+                if not fpath:
+                    self.send_error(404)
+                    return
+                with open(fpath, "rb") as fh:
+                    self._send(fh.read(), mimetypes.guess_type(fpath)[0] or "application/octet-stream")
+                return
+            if route not in ("/", "/index.html"):
                 self.send_error(404)
                 return
             with lock:
                 if time.monotonic() - cache["at"] > max_age_s or "refresh" in self.path:
                     try:
-                        cache["html"] = make_html().encode("utf-8")
+                        cache["html"] = make_html(local=True).encode("utf-8")
                         cache["at"] = time.monotonic()
                     except Exception as exc:
                         if not cache["html"]:

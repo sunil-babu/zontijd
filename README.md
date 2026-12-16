@@ -246,6 +246,24 @@ ZonTijd only reads these; it never changes a temperature or setting.
 Test by hand: `cd ~/zontijd && python heating.py` (and `python heating.py floor` for the raw
 thermostat data). `sh ~/zontijd/check.sh` shows a line for gas, boiler and floor heating.
 
+### Device vault (warranty and service reminders)
+
+A list of every device in the house with brand, model, serial number, install and purchase date,
+warranty end, manual, invoice, type-plate photo and service history. ZonTijd sends a reminder
+90 and 30 days before a warranty ends, and 30 days before a service is due (boiler: every year).
+
+- Open `http://<phone>:8765/vault` on your home Wi-Fi (or tap Devices on the trends page).
+- Tap **Fill in from my systems**: Enphase (gateway + microinverters with serials and install date),
+  Home Connect (dishwasher, fridge), Zaptec, Remeha and the HomeWizard P1 fill in by themselves.
+- Add the rest by hand with a photo of the type plate and the invoice. The purchase date starts
+  the warranty clock.
+- Warranty years are estimates (`CATEGORIES` and `BRAND_WARRANTY` in `vault.py`) unless you type
+  your own from the invoice or warranty papers.
+
+Everything stays on the phone (`~/zontijd-vault.json` and `~/zontijd-vault/`). It is never uploaded,
+not to GitHub and not to the online page. **Download everything (zip)** is your backup, and what you
+give the next owner when you move. **Delete the whole vault** removes it all.
+
 ## Monthly overview
 
 The phone logs your P1 meter's import and export totals every hour

@@ -31,6 +31,8 @@ With Home Connect set up (setup_homeconnect.sh) it watches your Bosch/Siemens ap
   APPLIANCE_DONE        "off" = no "finished" messages
 With Enphase set up (setup_enphase.sh) it also logs your solar production every hour, for the
 self-consumption numbers and battery estimate (selfuse.py).
+Every day after 10:00 it checks the device vault (vault.py): warranty ends in 90/30 days, service due.
+The vault page is http://<phone>:8765/vault (home Wi-Fi only, never uploaded).
 Once after an update, on 10 Jan and every quarter it sends the switch check (overstap.py):
 which supplier and contract is cheapest for your own usage. SWITCH_CHECK=off stops it.
 
@@ -379,14 +381,16 @@ def main() -> int:
     import plus
     import feedback
     import monthly
+    import vault
     import weekly
-    dash_url = None
+    dash_url = vault_url = None
     dash_port = env("DASHBOARD_PORT", "8765")
     if dash_port != "off":
         try:
             import dashboard
             dashboard.serve(int(dash_port))
             dash_url = f"http://{dashboard.lan_ip()}:{dash_port}"
+            vault_url = dash_url + "/vault"
             print(f"Dashboard on {dash_url} (home Wi-Fi only)", flush=True)
         except Exception as exc:
             print(f"Dashboard not started: {exc}", file=sys.stderr, flush=True)
@@ -553,6 +557,16 @@ def main() -> int:
                 if plus.git_update():
                     print(f"{local:%H:%M} new ZonTijd code pulled; restarting to use it", flush=True)
                     return 0                       # the boot script starts it again within a minute
+            if vault.daily_due(local, state):
+                try:
+                    n = vault.run_daily(local, state, lambda text: send_ntfy(
+                        topic, "ZonTijd: your devices", text, server,
+                        click=vault_url))
+                    if n:
+                        print(f"{local:%H:%M} {n} device reminder(s) sent", flush=True)
+                except Exception as exc:
+                    print(f"{local:%H:%M} device vault check failed: {exc}", file=sys.stderr, flush=True)
+                save_state(state)
             week_key = f"{weekly.week_start(local.date()):%Y-%m-%d}"
             if local.weekday() == 0 and local.hour >= 9 and state.get("weekly_sent") != week_key:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s
