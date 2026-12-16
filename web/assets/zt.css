@@ -56,7 +56,7 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 .brand b{font-size:22px;font-weight:700;letter-spacing:-.02em;flex:none}
 /* motto: .sub = short line under the name on phones only (menu sits on its own row there, so no overlap) */
 .brand .bt{display:flex;flex-direction:column;min-width:0}
-.brand .sub{display:none;font-style:normal;font-size:11.5px;line-height:1.25;color:var(--ink2);font-weight:500}
+.brand .sub{display:none;font-style:normal;font-size:12px;line-height:1.3;color:var(--ink2);font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .brand small{font-size:13.5px;color:var(--ink2);border-left:1px solid var(--line);padding-left:12px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .links{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
 .links a{text-decoration:none;font-size:15.5px;font-weight:500;padding:9px 16px;border-radius:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s}
@@ -78,6 +78,8 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
   .logo{width:36px;height:36px}.logo .ico{width:21px;height:21px}.brand b{font-size:20px;line-height:1.15}
   .brand .sub{display:block}.brand{flex:1 1 0}
 }
+@media (max-width:400px){.brand .sub{font-size:10.5px}.brand{gap:9px}.lang button{padding:5px 8px}}
+@media (max-width:340px){.brand .sub{display:none}}
 
 /* ---------- page head */
 .head{padding:clamp(36px,6vw,64px) 0 clamp(24px,4vw,40px)}
