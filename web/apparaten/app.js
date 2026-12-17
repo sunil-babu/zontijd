@@ -24,6 +24,14 @@
   var CLOUD_MB = 50, CLOUD_FILE = 15 * 1048576 * 3 / 4;
 
   var data = { devices: [], house: {} }, meta = {}, urls = [], openId = null;
+  // Reading papers (reader.js): per device, either busy {busy, pct, what} or done {fields, from} until confirmed.
+  var reads = {}, R = window.ZR;
+  var READ_KINDS = ["plate", "invoice", "warranty", "photo", "file"];
+  // What reader.js finds, mapped to the device fields, in the order shown.
+  var READ_FIELDS = [["brand", "brand", "Merk", "Brand"], ["model", "model", "Model / type", "Model / type"], ["serial", "serial", "Serienummer", "Serial number"],
+    ["bought", "bought", "Gekocht op", "Bought"], ["installed", "installed", "Geïnstalleerd op", "Installed"], ["made_year", "about_year", "Gemaakt in (jaar)", "Made in (year)"],
+    ["seller", "seller", "Verkoper / installateur", "Seller / installer"], ["price", "price", "Prijs (€)", "Price (€)"],
+    ["warranty_years", "warranty_years", "Garantie (jaren)", "Warranty years"], ["warranty_end", "warranty_end", "Garantie tot", "Warranty ends"]];
 
   // ------------------------------------------------------------ storage (IndexedDB)
 
@@ -170,7 +178,7 @@
       '<label class="f"><span>' + T("Weet je wanneer het kwam?", "Do you know when it came?") + '</span><select class="in" name="date_known">' +
         [["", T("Ja, ik weet de datum", "Yes, I know the date")], ["house", T("Nee, het zat al in het huis", "No, it came with the house")], ["unknown", T("Nee, weet ik niet", "No, I don't know")]]
           .map(function (o) { return '<option value="' + o[0] + '"' + ((d.date_known || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
-      (d.date_known ? field(T("Gemaakt of geplaatst rond (jaar)", "Made or installed around (year)"), "about_year", d.about_year, "number", T("bijv. 2012", "e.g. 2012")) +
+      (d.date_known || d.about_year ? field(T("Gemaakt of geplaatst rond (jaar)", "Made or installed around (year)"), "about_year", d.about_year, "number", T("bijv. 2012", "e.g. 2012")) +
         '<p class="hint wide vyear">' + T("Tip: het bouwjaar staat vaak op het typeplaatje (de sticker), bij 'Bj', 'Baujahr', 'Prod. date' of 'Mfg'. Soms zit het jaar in het serienummer, zoals 1408 voor 2014 week 8. De installateur of het merk kan het ook opzoeken met het serienummer.",
           "Tip: the year is often on the type plate (the sticker), next to 'Bj', 'Baujahr', 'Prod. date' or 'Mfg'. Sometimes the year is in the serial number, like 1408 for 2014 week 8. An installer or the maker can also look it up from the serial number.") + "</p>" : "") +
       field(T("Geïnstalleerd op", "Installed"), "installed", d.installed, "date") +
@@ -187,6 +195,105 @@
       field(T("Handleiding (link)", "Manual (link)"), "manual", d.manual, "url", "https://") +
       '<label class="f wide"><span>' + T("Notities", "Notes") + '</span><textarea class="in" name="notes" rows="2">' + esc(d.notes) + "</textarea></label>" +
       '<div class="wide row"><button class="btn primary sm" type="submit">' + (dev ? T("Opslaan", "Save changes") : T("Toevoegen", "Add device")) + "</button></div></form>";
+  }
+
+  // ------------------------------------------------------------ reading type plates and invoices (reader.js)
+
+  function readable(dev) {
+    return (dev.files || []).filter(function (f) { return READ_KINDS.indexOf(f.kind) >= 0 && /\.(pdf|jpe?g|png|webp)$/i.test(f.name); });
+  }
+  function readFrom(kind) {
+    return { plate: T("je typeplaatje", "your type plate"), invoice: T("je factuur", "your invoice"), warranty: T("je garantiebewijs", "your warranty certificate") }[kind] ||
+      T("je papieren", "your papers");
+  }
+  function same(a, b) { return String(a || "").replace(/[\s.,€-]/g, "").toLowerCase() === String(b || "").replace(/[\s.,€-]/g, "").toLowerCase(); }
+  function suggestions(dev, found) {
+    return READ_FIELDS.filter(function (f) { return found[f[0]] && !same(found[f[0]], dev[f[1]]); }).map(function (f) {
+      return { key: f[1], label: T(f[2], f[3]), value: found[f[0]], now: dev[f[1]] || "", date: /^(bought|installed|warranty_end)$/.test(f[1]) };
+    });
+  }
+  function readBox(dev) {
+    var r = reads[dev.id];
+    if (!r) return "";
+    var id = esc(dev.id);
+    if (r.busy) return '<div class="vread" id="r-' + id + '" role="status"><p class="vptitle">' + T("Bezig met lezen: ", "Reading ") + esc(r.what) + "…</p>" +
+      '<div class="vbar"><i style="width:' + Math.round(r.pct * 100) + '%"></i></div><p class="hint vrstage">' + esc(r.stage || "") + "</p></div>";
+    var close = '<button type="button" class="btn ghost sm" data-readclose="' + id + '">' + T("Sluiten", "Close") + "</button>";
+    if (r.error) return '<div class="vread"><p>' + T("Lezen lukte niet", "Couldn't read it") + " (" + esc(r.error) + "). " +
+      T("Je papier is wel bewaard. Probeer het later opnieuw, of vul de gegevens zelf in.", "Your paper is saved. Try again later, or fill in the details yourself.") + '</p><p class="vracts">' + close + "</p></div>";
+    var rows = suggestions(dev, r.fields);
+    if (!rows.length) return '<div class="vread"><p><b>' + (Object.keys(r.fields).length ? T("Alles klopt al.", "Everything already matches.") : T("Ik kon er geen gegevens uit halen.", "I couldn't find any details in it.")) + "</b> " +
+      (Object.keys(r.fields).length ? T("Wat in " + readFrom(r.from) + " staat, staat al bij dit apparaat.", "What's in " + readFrom(r.from) + " is already on this device.")
+        : T("Tip: fotografeer het plaatje recht van voren, scherp en met goed licht (geen flits op glimmende stickers), of kies een PDF van de factuur.",
+          "Tip: take the photo straight on, sharp and in good light (no flash on shiny stickers), or pick the invoice as a PDF.")) + '</p><p class="vracts">' + close + "</p></div>";
+    return '<div class="vread" id="r-' + id + '"><p class="vptitle">' + T("Gelezen uit " + readFrom(r.from) + ". Klopt dit?", "Read from " + readFrom(r.from) + ". Is this right?") + "</p>" +
+      '<p class="hint">' + T("Vink aan wat je wilt invullen. Pas het eerst aan als het niet klopt; computers lezen soms een 0 als O.",
+        "Tick what you want to fill in. Fix it first if it's wrong; computers sometimes read a 0 as an O.") + "</p>" +
+      '<div class="vrows" data-readform="' + id + '">' + rows.map(function (s) {
+        return '<div class="vrow"><label class="vrcheck"><input type="checkbox" data-use="' + s.key + '"' + (s.now ? "" : " checked") + "><span>" + esc(s.label) + "</span></label>" +
+          '<input class="in" data-val="' + s.key + '" type="' + (s.date ? "date" : "text") + '" value="' + esc(s.value) + '" aria-label="' + esc(s.label) + '">' +
+          (s.now ? '<small class="vrnow">' + T("Nu: ", "Now: ") + esc(s.date && V.parseDay(s.now) ? V.fmt(V.parseDay(s.now), LANG()) : s.now) + T(" (blijft staan als je niet aanvinkt)", " (kept unless you tick it)") + "</small>" : "") + "</div>";
+      }).join("") + "</div>" +
+      '<p class="vracts"><button type="button" class="btn primary sm" data-readapply="' + id + '">' + ZT.icon("check") + T("Invullen", "Fill in") + "</button>" + close + "</p></div>";
+  }
+  function readProgress(id, stage, pct) {
+    var r = reads[id]; if (!r || !r.busy) return;
+    r.pct = Math.max(r.pct || 0, pct);
+    r.stage = stage === "load" ? T("Leeshulp laden (alleen de eerste keer, een paar MB). Je papier blijft op dit apparaat.", "Loading the reader (first time only, a few MB). Your paper stays on this device.")
+      : T("Tekst herkennen…", "Recognising text…");
+    var el = document.querySelector("#r-" + id + " .vbar i"), st = document.querySelector("#r-" + id + " .vrstage");
+    if (el) el.style.width = Math.round(r.pct * 100) + "%";
+    if (st) st.textContent = r.stage;
+  }
+  // Read papers one after the other and put what they say side by side with the device's own details.
+  function readPapers(dev, items) {
+    if (!R || !items.length) return Promise.resolve();
+    var found = {}, from = items[0].kind, first = true, failed = "";
+    reads[dev.id] = { busy: true, pct: 0, what: readFrom(from) };
+    render();
+    return items.reduce(function (p, it, i) {
+      return p.then(function () {
+        reads[dev.id].what = readFrom(it.kind) + (items.length > 1 ? " (" + (i + 1) + "/" + items.length + ")" : "");
+        return R.read(it.blob, function (stage, pct) { readProgress(dev.id, stage, (i + pct) / items.length); }).then(function (text) {
+          var got = R.parse(text, it.kind).fields;
+          if (got.bought || got.price) from = first ? it.kind : from;
+          for (var k in got) if (!found[k]) found[k] = got[k];
+          first = false;
+        }, function (e) { failed = (e && e.message) || String(e); });
+      });
+    }, Promise.resolve()).then(function () {
+      reads[dev.id] = Object.keys(found).length || !failed ? { fields: found, from: from } : { error: /load|fetch|network|import/i.test(failed) ? T("geen internet?", "no internet?") : failed };
+      ZT.rep.count("vault-read");
+      render();
+      var box = document.getElementById("r-" + dev.id);
+      if (box) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+  function readStored(id) {
+    var dev = find(id); if (!dev) return;
+    var fs = readable(dev);
+    Promise.all(fs.map(function (f) { return get("files", dev.id + "/" + f.name).then(function (b) { return b ? { blob: b, kind: f.kind } : null; }); }))
+      .then(function (items) {
+        items = items.filter(Boolean);
+        // Type plates first, then bills: the plate names the device, the bill the date and price.
+        items.sort(function (a, b) { return (a.kind === "plate" ? 0 : 1) - (b.kind === "plate" ? 0 : 1); });
+        return readPapers(dev, items.slice(0, 4));
+      });
+  }
+  function applyRead(id) {
+    var dev = find(id), box = document.querySelector('[data-readform="' + id + '"]');
+    if (!dev || !box) return;
+    var done = [];
+    box.querySelectorAll("[data-use]").forEach(function (c) {
+      if (!c.checked) return;
+      var k = c.dataset.use, v = String((box.querySelector('[data-val="' + k + '"]') || {}).value || "").trim().slice(0, 200);
+      if (!v) return;
+      dev[k] = v;
+      done.push(c.parentNode.textContent.trim());
+    });
+    delete reads[id];
+    if (!done.length) { render(); flash(T("Niets ingevuld.", "Nothing filled in.")); return; }
+    return save().then(render).then(function () { flash(T("Ingevuld: ", "Filled in: ") + done.join(", ").toLowerCase() + "."); });
   }
 
   function card(dev, today) {
@@ -206,12 +313,17 @@
     if (/^https?:\/\//.test(dev.manual || "")) files += '<a class="vfile vopen" href="' + esc(dev.manual) + '" target="_blank" rel="noopener"><span class="thumb">' + ZT.icon("ext") + '</span><span class="vfname">' + T("handleiding online", "manual online") + "</span></a>";
     var papers = '<form class="vpapers" data-form="papers" onsubmit="return false"><input type="hidden" name="id" value="' + esc(dev.id) + '">' +
       '<p class="vptitle">' + T("Foto's en papieren", "Photos and papers") + "</p>" +
-      (files ? '<div class="vfiles">' + files + "</div>" : '<p class="hint">' + T("Nog niets. Factuur, garantiebewijs, handleiding, onderhoudsrapport: zet ze er allemaal bij.", "Nothing yet. Invoice, warranty certificate, manual, service report: add them all.") + "</p>") +
+      (files ? '<div class="vfiles">' + files + "</div>" : '<p class="hint">' + T("Nog niets. Begin met een foto van het typeplaatje (de sticker op het apparaat) of de factuur: ZonTijd leest merk, model, serienummer en datum er zelf uit.",
+        "Nothing yet. Start with a photo of the type plate (the sticker on the device) or the invoice: ZonTijd reads the brand, model, serial number and date from it.") + "</p>") +
       '<div class="vpadd"><select class="in sm" name="kind" aria-label="' + esc(T("Wat voeg je toe?", "What are you adding?")) + '">' +
       PAPER_KINDS.map(function (k) { return '<option value="' + k + '">' + esc(kindLabel(k).charAt(0).toUpperCase() + kindLabel(k).slice(1)) + "</option>"; }).join("") + "</select>" +
       '<label class="btn ghost sm vpick">' + ZT.icon("doc") + T("Kies foto's of PDF's", "Choose photos or PDFs") +
       '<input type="file" name="f" multiple accept="image/*,application/pdf" class="vhide"></label></div>' +
-      '<p class="hint vptip">' + T("Je kunt er meerdere tegelijk kiezen. Foto's worden kleiner gemaakt.", "You can pick several at once. Photos are made smaller.") + "</p></form>";
+      '<p class="hint vptip">' + T("Je kunt er meerdere tegelijk kiezen. Een typeplaatje of factuur wordt hier in je browser gelezen; er gaat niets naar ZonTijd.",
+        "You can pick several at once. A type plate or invoice is read here in your browser; nothing goes to ZonTijd.") + "</p>" +
+      (!reads[dev.id] && readable(dev).length ? '<p class="vptip"><button type="button" class="textlink vreadbtn" data-readall="' + esc(dev.id) + '">' + ZT.icon("doc") +
+        T("Gegevens uit je typeplaatje of factuur halen", "Fill in from your type plate or invoice") + "</button></p>" : "") +
+      readBox(dev) + "</form>";
     var gone = dev.installer_status === "gone";
     var goneBox = gone ? '<div class="vgone"><p><b>' + T("Installateur gestopt of failliet?", "Installer stopped or bankrupt?") + "</b> " +
       T("De garantie van de fabrikant geldt meestal gewoon. Die claim je dan rechtstreeks bij het merk.", "The maker's warranty usually still applies. You then claim it from the brand directly.") + "</p>" +
@@ -450,6 +562,9 @@
     return storeFiles(dev, kind, files).then(function (n) {
       if (!n) return;
       return save().then(render).then(function () {
+        // A type plate or bill: read it (the original file, sharper than the stored copy) and suggest the details.
+        var todo = READ_KINDS.indexOf(kind) >= 0 && R ? files.filter(R.canRead).slice(0, 4).map(function (f) { return { blob: f, kind: kind }; }) : [];
+        if (todo.length) { $("#vmsg").hidden = true; return readPapers(dev, todo); }
         flash(T(n + (n === 1 ? " bestand" : " bestanden") + " toegevoegd aan " + dev.name + ".", n + (n === 1 ? " file" : " files") + " added to " + dev.name + "."));
       });
     }).catch(function (e) { flash(T("Opslaan lukte niet: ", "Couldn't save: ") + (e && e.message || e)); });
@@ -599,6 +714,9 @@
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
+    else if ((b = e.target.closest("[data-readall]"))) readStored(b.dataset.readall);
+    else if ((b = e.target.closest("[data-readapply]"))) applyRead(b.dataset.readapply);
+    else if ((b = e.target.closest("[data-readclose]"))) { delete reads[b.dataset.readclose]; render(); }
     else if (e.target.closest("#cal")) addCalendar();
     else if (e.target.closest("#backup")) backup();
     else if (e.target.closest("#restore")) $("#restorefile").click();
