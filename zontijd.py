@@ -503,11 +503,10 @@ def send_telegram(token: str, chat_id: str, text: str) -> None:
 
 
 def notify(text: str, title: str = "ZonTijd", tags: str = "zap") -> bool:
-    """Send to every configured channel. Returns False if none is set."""
-    sent = False
-    if env_str("NTFY_TOPIC"):
-        send_ntfy(env_str("NTFY_TOPIC"), text, env_str("NTFY_SERVER", "https://ntfy.sh"), title, tags)
-        sent = True
+    """Send to every configured channel (ntfy and/or email, see mail.py; Telegram). False if none is set."""
+    import mail   # ntfy, email or both, as the household chose (ALERTS / EMAIL)
+    sent = mail.deliver(title, text, lambda: send_ntfy(env_str("NTFY_TOPIC"), text, env_str("NTFY_SERVER", "https://ntfy.sh"),
+                                                       title, tags), env_str)
     if env_str("TELEGRAM_BOT_TOKEN") and env_str("TELEGRAM_CHAT_ID"):
         send_telegram(env_str("TELEGRAM_BOT_TOKEN"), env_str("TELEGRAM_CHAT_ID"), f"{title}\n{text}")
         sent = True

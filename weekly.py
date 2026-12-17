@@ -244,9 +244,8 @@ def main(argv: list[str]) -> int:
     first = week_start(date.fromisoformat(args[0])) if args else week_start(date.today()) - timedelta(days=7)
     msg = make_weekly(first)
     print(msg)
-    topic = z.env_str("NTFY_TOPIC")
-    if topic and "--dry" not in argv:
-        z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"), title="ZonTijd week")
+    if "--dry" not in argv:
+        z.notify(msg, "ZonTijd week")     # ntfy and/or email, as chosen (mail.py)
     return 0
 
 

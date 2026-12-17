@@ -79,11 +79,25 @@
   </article>
 
   <article class="card">
-    <h3><i data-i="bell"></i><span data-l="nl">Stap 1: seintjes op je telefoon</span><span data-l="en">Step 1: alerts on your phone</span></h3>
-    <p data-l="nl">Installeer de gratis ntfy-app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tik + en abonneer je op dit onderwerp:</p>
-    <p data-l="en">Install the free ntfy app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tap + and subscribe to this topic:</p>
-    <div class="copyrow"><input class="in" id="topic" readonly><button type="button" class="btn ghost sm" id="copyTopic"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
-    <div class="row"><button type="button" class="btn ghost sm" id="test"><span data-l="nl">Stuur testbericht</span><span data-l="en">Send test message</span></button><span class="hint" id="testDone" hidden></span></div>
+    <h3><i data-i="bell"></i><span data-l="nl">Stap 1: hoe wil je je seintjes?</span><span data-l="en">Step 1: how do you want your alerts?</span></h3>
+    <div class="opts" id="alertPick" style="margin-top:8px">
+      <label class="opt"><input type="radio" name="alerts" value="email"><span><b data-l="nl">E-mail</b><b data-l="en">Email</b><br><small data-l="nl">Makkelijkst: niets te installeren</small><small data-l="en">Easiest: nothing to install</small></span></label>
+      <label class="opt"><input type="radio" name="alerts" value="ntfy"><span><b data-l="nl">ntfy-app</b><b data-l="en">ntfy app</b><br><small data-l="nl">Direct een melding op je telefoon</small><small data-l="en">An instant notification on your phone</small></span></label>
+      <label class="opt"><input type="radio" name="alerts" value="both"><span><b data-l="nl">Allebei</b><b data-l="en">Both</b></span></label>
+    </div>
+    <div id="emailBox" hidden style="margin-top:14px">
+      <label class="f"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span><input class="in" id="alertEmail" type="email" autocomplete="email" placeholder="naam@voorbeeld.nl"></label>
+      <p class="hint" data-l="nl">Alleen voor je seintjes en de maandbon. Elke mail heeft een afmeldlink. Kies je later ntfy, dan wissen we je adres.</p>
+      <p class="hint" data-l="en">Only for your alerts and the monthly receipt. Every email has an unsubscribe link. Switch to ntfy later and we delete your address.</p>
+    </div>
+    <p class="hint" id="liveNote" hidden><span data-l="nl">Plus Live: rapporten, herinneringen en Plus-seintjes kunnen per mail. Seintjes die meteen tellen (zon over nú, auto) komen altijd in de ntfy-app; een mail is daarvoor te laat.</span><span data-l="en">Plus Live: reports, reminders and Plus alerts can come by email. Alerts that count right now (spare sun now, the car) always go to the ntfy app; an email is too late for those.</span></p>
+    <div id="ntfyBox" hidden style="margin-top:14px">
+      <p data-l="nl">Installeer de gratis ntfy-app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tik + en abonneer je op dit onderwerp:</p>
+      <p data-l="en">Install the free ntfy app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tap + and subscribe to this topic:</p>
+      <div class="copyrow"><input class="in" id="topic" readonly><button type="button" class="btn ghost sm" id="copyTopic"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
+    </div>
+    <div class="row"><button type="button" class="btn primary sm" id="saveAlerts"><span data-l="nl">Opslaan</span><span data-l="en">Save</span></button>
+      <button type="button" class="btn ghost sm" id="test"><span data-l="nl">Stuur testbericht</span><span data-l="en">Send test message</span></button><span class="hint" id="testDone" hidden></span></div>
   </article>
   <article class="card" id="stepPlus">
     <h3><i data-i="doc"></i><span data-l="nl">Stap 2: jouw jaar toevoegen</span><span data-l="en">Step 2: add your year</span></h3>
@@ -152,6 +166,8 @@
     $("myLink").value = ZTPlus.link();
     $("mailSelf").href = "mailto:?subject=" + encodeURIComponent(T("Mijn ZonTijd Plus-link", "My ZonTijd Plus link")) + "&body=" + encodeURIComponent(ZTPlus.link());
     $("topic").value = m.topic || "";
+    if (!PICKED) pick(m.alerts || "ntfy", m.email || "");
+    $("liveNote").hidden = !live;
     $("stepPlus").hidden = live; $("stepLive").hidden = !live;
     $("alertState").innerHTML = m.alerts_on ? "<b>✅ " + T("Seintjes staan aan", "Alerts are on") + "</b> · " + T("jaaroverzicht van ", "year summary from ") + day(m.summary_at)
       : "<b>" + T("Nog geen jaaroverzicht: seintjes staan uit.", "No year summary yet: alerts are off.") + "</b>";
@@ -207,9 +223,39 @@
     if (!confirm(T("Link vergeten op dit apparaat? Je abonnement loopt gewoon door. Bewaar je link eerst.", "Forget the link on this device? Your subscription carries on. Save your link first."))) return;
     ZTPlus.setToken(""); ME = null; showLogin(); say(T("Vergeten op dit apparaat.", "Forgotten on this device."));
   });
+  // Step 1: ntfy, email or both. Email = nothing to install, so it's the first choice for most people.
+  var PICKED = false;
+  function chosen(){ var c = document.querySelector("#alertPick input:checked"); return c ? c.value : "ntfy"; }
+  function pick(v, email){
+    var r = document.querySelector('#alertPick input[value="' + v + '"]'); if (r) r.checked = true;
+    if (email != null && !$("alertEmail").value) $("alertEmail").value = email;
+    showPick();
+  }
+  function showPick(){
+    var v = chosen();
+    $("emailBox").hidden = v === "ntfy"; $("ntfyBox").hidden = v === "email";
+    $("test").hidden = !ME || (v !== "ntfy" && (ME.alerts !== v || !ME.email));   // save first, then test the mail
+  }
+  document.querySelectorAll("#alertPick input").forEach(function(el){ el.addEventListener("change", function(){ PICKED = true; showPick(); }); });
+  $("saveAlerts").addEventListener("click", function(){
+    var v = chosen(), email = $("alertEmail").value.trim();
+    if (v !== "ntfy" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say(T("Vul een geldig e-mailadres in.", "Enter a valid email address."), "amber"); return; }
+    if (v !== "ntfy" && CFG && !CFG.mail) { say(T("Seintjes per e-mail starten binnenkort. Tot dan: kies de ntfy-app.", "Email alerts start soon. Until then: pick the ntfy app."), "amber"); return; }
+    ZTPlus.call("/api/alerts", "PUT", { alerts: v, email: v === "ntfy" ? "" : email, lang: ZT.lang() }).then(function(r){
+      if (!r.ok) { say(r.body.error === "bad_email" ? T("Vul een geldig e-mailadres in.", "Enter a valid email address.") : ERR(r.body.error || "offline"), "amber"); return; }
+      ME = r.body; PICKED = false; render();
+      say(v === "ntfy" ? T("Opgeslagen: seintjes in de ntfy-app.", "Saved: alerts in the ntfy app.")
+        : T("Opgeslagen: seintjes per e-mail naar " + ME.email + (v === "both" ? " én in de ntfy-app." : "."), "Saved: alerts by email to " + ME.email + (v === "both" ? " and in the ntfy app." : ".")));
+    });
+  });
   $("test").addEventListener("click", function(){
-    fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: ME.topic, title: "ZonTijd Plus", message: T("👋 Testbericht: je seintjes komen hier aan.", "👋 Test message: your alerts arrive here."), tags: ["star"] }) })
-      .then(function(){ $("testDone").hidden = false; $("testDone").textContent = T("Verstuurd. Zie je niets? Check het onderwerp in de app.", "Sent. Nothing? Check the topic in the app."); });
+    var v = ME.alerts || "ntfy", done = function(text){ $("testDone").hidden = false; $("testDone").textContent = text; };
+    if (v !== "email") fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify({ topic: ME.topic, title: "ZonTijd Plus", message: T("👋 Testbericht: je seintjes komen hier aan.", "👋 Test message: your alerts arrive here."), tags: ["star"] }) })
+      .then(function(){ done(T("Verstuurd. Zie je niets? Check het onderwerp in de app.", "Sent. Nothing? Check the topic in the app.")); });
+    if (v !== "ntfy") ZTPlus.call("/api/mail", "POST", { subject: T("ZonTijd: testbericht", "ZonTijd: test message"), text: T("👋 Je ZonTijd-seintjes komen voortaan hier aan.", "👋 Your ZonTijd alerts will arrive here."), lang: ZT.lang() })
+      .then(function(r){ done(r.ok && r.body.sent ? T("Mail verstuurd naar " + ME.email + ". Kijk ook bij spam.", "Email sent to " + ME.email + ". Check spam too.")
+        : r.body && r.body.reason === "unsubscribed" ? T("Dit adres is afgemeld. Klik Opslaan om weer mail te krijgen.", "This address unsubscribed. Click Save to get emails again.")
+        : T("Mail lukte niet (" + ((r.body && (r.body.reason || r.body.error)) || "offline") + ").", "Email failed (" + ((r.body && (r.body.reason || r.body.error)) || "offline") + ").")); });
   });
   $("delData").addEventListener("click", function(){ act("/api/plus", "DELETE", T("Je jaaroverzicht wissen? Je seintjes stoppen tot je het opnieuw toevoegt. Je abonnement loopt door.", "Delete your year summary? Alerts stop until you add it again. Your subscription carries on.")); });
   $("portal").addEventListener("click", function(){ act("/api/portal", "POST", null, function(b){ location.href = b.url; }); });

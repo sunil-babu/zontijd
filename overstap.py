@@ -303,9 +303,8 @@ def check_due(today: date, now_hour: int, state: dict) -> str | None:
 def main(argv: list[str]) -> int:
     msg = make_check()
     print(msg)
-    topic = z.env_str("NTFY_TOPIC")
-    if topic and "--send" in argv:
-        z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"), title="ZonTijd switch check")
+    if "--send" in argv:
+        z.notify(msg, "ZonTijd switch check")     # ntfy and/or email, as chosen (mail.py)
     return 0
 
 
