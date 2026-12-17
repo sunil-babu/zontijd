@@ -220,3 +220,17 @@ dialog.fb .x:hover{background:var(--sunken)}
 .msgs-note{margin-top:18px}
 @media (max-width:860px){.phones{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:420px){.phone{border-radius:24px;padding:9px}.ntf{padding:12px 13px;font-size:14px}}
+/* Cloud backup card (assets/backup.js), on /apparaten/ and /huispaspoort/ */
+.zb{padding:22px 24px;display:flex;flex-direction:column;gap:12px;max-width:760px}
+.zb h3{font-size:17px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.zb h3 .ico{color:var(--teal)}
+.zb p{color:var(--ink2);font-size:14.5px;line-height:1.55}.zb p b{color:var(--ink)}
+.zb .btn{align-self:flex-start}
+.zbrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.zbrow .in{flex:1 1 220px;min-height:46px;padding:10px 14px}
+.zbrow .textlink,.zb>.textlink{font:inherit;font-size:14.5px;font-weight:600;background:none;border:0;padding:0;cursor:pointer;color:var(--teal-ink)}
+.zbrow .textlink.danger{color:var(--coral-ink)}
+.zb .mono,.zbcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em}
+.zbcode{font-size:clamp(17px,4.4vw,22px);font-weight:700;color:var(--ink)!important;background:var(--sunken);border-radius:12px;padding:12px 16px;overflow-wrap:anywhere}
+.zbcheck{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600}
+.zb .btn.danger{color:var(--coral-ink)}
+#cloudband:has(#cloud[hidden]){display:none}

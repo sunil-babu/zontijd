@@ -1,5 +1,6 @@
 /* House passport on the website: the same pack as the phone's /vault/pack (housepack.py), filled in by hand.
-   Everything is kept in this browser (localStorage "zt-pack"); nothing is sent anywhere. The file it saves
+   Everything is kept in this browser (localStorage "zt-pack"). The optional cloud backup (assets/backup.js)
+   keeps an encrypted copy ("m-pack") that only the visitor's recovery code opens. The file it saves
    uses the phone vault's format ({house, devices}), so it can move to a phone later. */
 (function () {
   "use strict";
@@ -23,7 +24,39 @@
     try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.devices) return d; } catch (e) {}
     return { house: {}, devices: [] };
   }
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function keep() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(Date.now())); } catch (e) {}
+    syncSoon();
+  }
+
+  // ---------------------------------------------------------------- cloud backup (optional, encrypted)
+  // The newest copy wins: this browser's save time ("zt-pack-at") against the one stored with the cloud copy.
+  var cloud = null, syncTimer = null;
+  function syncSoon() {
+    if (!cloud || !window.ZB || !ZB.on()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { cloud.sync(true); }, 3000);
+  }
+  function cmeta(m) {
+    try { if (m) localStorage.setItem(KEY + "-cloud", JSON.stringify(m)); else return JSON.parse(localStorage.getItem(KEY + "-cloud")) || {}; } catch (e) { return {}; }
+  }
+  function syncPack(tries) {
+    var m = cmeta(), at = Number(localStorage.getItem(KEY + "-at") || 0);
+    return ZB.getJSON("m-pack").then(function (r) {
+      var rd = r && r.data && r.data.v === 1 && r.data.pack ? r.data : null;
+      if (rd && rd.at > at) {                                   // the cloud copy is newer: take it
+        st = { house: rd.pack.house || {}, devices: Array.isArray(rd.pack.devices) ? rd.pack.devices : [] };
+        try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(rd.at)); } catch (e) {}
+        fillHouse(); drawDevices(); render();
+        return cmeta({ ver: r.ver, at: rd.at });
+      }
+      if (!at || (rd && rd.at === at)) return rd && cmeta({ ver: r.ver, at: rd.at });   // nothing new here
+      return ZB.putJSON("m-pack", { v: 1, pack: st, at: at }, r ? r.ver : 0).then(function (res) { cmeta({ ver: res.ver, at: at }); });
+    }).catch(function (e) {
+      if (e && e.code === "changed" && !tries) return syncPack(1);
+      throw e;
+    });
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; }
   function day(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
@@ -200,10 +233,17 @@
     }
     if (e.target.closest("#clear")) {
       e.preventDefault();
-      if (confirm(T("Alles wissen uit deze browser?", "Clear everything from this browser?"))) {
-        st = { house: {}, devices: [] }; keep(); fillHouse(); drawDevices(); render(); }
+      var withCloud = window.ZB && ZB.on();
+      if (confirm(T("Alles wissen uit deze browser?", "Clear everything from this browser?") +
+        (withCloud ? T(" Je wordt ook uitgelogd van de cloud-backup; die blijft bestaan.", " You are also logged out of the cloud backup; that stays.") : ""))) {
+        // Logged out first, so the empty pack doesn't replace the cloud copy.
+        if (withCloud) { ZB.logout().then(function () { if (cloud) cloud.redraw(); }); try { localStorage.removeItem(KEY + "-cloud"); } catch (x) {} }
+        st = { house: {}, devices: [] }; try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.removeItem(KEY + "-at"); } catch (x) {}
+        fillHouse(); drawDevices(); render(); }
     }
   });
   ZT.onLang(function () { drawDevices(); render(); });
   fillHouse();
+  if (window.ZB) cloud = ZB.mount(document.getElementById("cloud"), { sync: function () { return syncPack(0); },
+    forget: function () { try { localStorage.removeItem(KEY + "-cloud"); } catch (e) {} } });
 })();

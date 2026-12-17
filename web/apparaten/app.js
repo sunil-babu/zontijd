@@ -1,6 +1,7 @@
 /* ZonTijd device vault on the website (/apparaten/). Devices, photos and papers are kept in this
-   browser only (IndexedDB), never sent to ZonTijd. Reminders go into the visitor's own calendar as a
-   .ics file; the backup is a zip in the same layout as the phone vault (vault.py), so the two can swap. */
+   browser (IndexedDB). Reminders go into the visitor's own calendar as a .ics file; the backup is a zip in
+   the same layout as the phone vault (vault.py), so the two can swap. The optional cloud backup
+   (assets/backup.js) uploads them only encrypted with the visitor's recovery code: ZonTijd can't read them. */
 (function () {
   "use strict";
   var V = window.ZV, ZT = window.ZT;
@@ -45,7 +46,7 @@
   var del = function (store, key) { return tx(store, "readwrite", function (s) { s["delete"](key); }); };
   function save() {
     meta.changed = new Date().toISOString();
-    return put("kv", "vault", JSON.parse(JSON.stringify(data))).then(function () { return put("kv", "meta", meta); });
+    return put("kv", "vault", JSON.parse(JSON.stringify(data))).then(function () { return put("kv", "meta", meta); }).then(syncSoon);
   }
   function askPersist() {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -238,6 +239,100 @@
 
   // ------------------------------------------------------------ actions
 
+  // ------------------------------------------------------------ cloud backup (optional, end-to-end encrypted)
+  // The cloud holds one encrypted "m-vault" object ({vault, gone, files}) plus one encrypted object per
+  // photo or paper ("f-<random>"). meta.cloud remembers the version last synced, which file went where,
+  // and the meta.changed stamp of that moment: a different stamp means this browser changed since.
+
+  var cloud = null, syncing = null, syncTimer = null;
+  function syncSoon() {
+    if (!cloud || !window.ZB || !ZB.on()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { cloud.sync(true); }, 2500);
+  }
+  function fileType(name) {
+    return /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : /\.(jpe?g)$/i.test(name) ? "image/jpeg" :
+      /\.webp$/i.test(name) ? "image/webp" : "application/octet-stream";
+  }
+  function fileKeys(v) {
+    var out = [];
+    v.devices.forEach(function (dev) { (dev.files || []).forEach(function (f) { out.push(dev.id + "/" + f.name); }); });
+    return out;
+  }
+  function syncVault() {
+    if (!syncing) syncing = syncOnce(0).then(function (x) { syncing = null; return x; }, function (e) { syncing = null; throw e; });
+    return syncing;
+  }
+  function syncOnce(tries) {
+    var c = meta.cloud || {}, rver = 0, r = null, files, gone, before = JSON.stringify(data), skipped = 0;
+    var dirty = !c.ver || meta.changed !== c.synced;
+    return ZB.getJSON("m-vault").then(function (remote) {
+      if (remote && remote.data && remote.data.v === 1) { r = remote.data; rver = remote.ver; }
+      files = {};
+      [r && r.files, c.files].forEach(function (m) { for (var k in m || {}) files[k] = m[k]; });
+      gone = (c.gone || []).concat((r && r.gone) || []).filter(function (id, i, a) { return a.indexOf(id) === i; }).slice(-500);
+      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty);
+      // Photos and papers this browser doesn't have yet come down from the cloud.
+      return fileKeys(data).reduce(function (p, k) {
+        return p.then(function () { return get("files", k); }).then(function (have) {
+          if (have || !files[k]) return;
+          return ZB.getBlob(files[k].o, files[k].type || fileType(k)).then(function (b) { if (b) return put("files", k, b); });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      var changed = JSON.stringify(data) !== before;
+      if (changed) return put("kv", "vault", JSON.parse(JSON.stringify(data)));
+    }).then(function () {
+      var need = !r || dirty || JSON.stringify(data) !== JSON.stringify(V.cleanVault(r.vault));
+      if (!need) return rver;
+      var full = false;
+      // New photos and papers go up first, each encrypted on its own; then the list that points to them.
+      return fileKeys(data).reduce(function (p, k) {
+        return p.then(function () {
+          if (files[k] || full) return;
+          return get("files", k).then(function (blob) {
+            if (!blob) return;
+            return ZB.fits(blob.size).then(function (ok) {
+              if (!ok) { skipped++; return; }
+              var o = ZB.fileName();
+              return ZB.putBlob(o, blob).then(function () { files[k] = { o: o, type: blob.type || fileType(k) }; },
+                function (e) { if (e.code === "quota" || e.code === "too_big") { skipped++; full = e.code === "quota"; } else throw e; });
+            });
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        var keep = {};
+        fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
+        files = keep;
+        return ZB.putJSON("m-vault", { v: 1, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver);
+      }).then(function (res) { return res.ver; });
+    }).then(function (ver) {
+      meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
+      return put("kv", "meta", meta).then(function () { return ver; });
+    }).then(function () {
+      if (JSON.stringify(data) !== before) render();
+      if (skipped && skipped !== c.skipped) flash(T(skipped + (skipped === 1 ? " bestand is" : " bestanden zijn") + " te groot voor de cloud en staan alleen in deze browser.",
+        skipped + (skipped === 1 ? " file is" : " files are") + " too big for the cloud and stay in this browser only."));
+      return cleanCloud();
+    }).catch(function (e) {
+      if (e && e.code === "changed" && tries < 2) { data = JSON.parse(before); return syncOnce(tries + 1); }   // another device saved just now
+      throw e;
+    });
+  }
+  // Once a day: remove cloud files nothing points to any more (a day old, so another device's upload
+  // that is still on its way is left alone).
+  function cleanCloud() {
+    var today = V.iso(day()), c = meta.cloud;
+    if (!c || c.gc === today) return;
+    var used = {};
+    for (var k in c.files) used[c.files[k].o] = 1;
+    return ZB.list().then(function (l) {
+      var old = Date.now() / 1000 - 86400;
+      return Promise.all(l.objects.filter(function (o) { return /^f-/.test(o.name) && !used[o.name] && o.updated < old; })
+        .map(function (o) { return ZB.del(o.name); }));
+    }).then(function () { c.gc = today; return put("kv", "meta", meta); }).catch(function () {});
+  }
+
   function addQuick(cat) {
     var n = data.devices.filter(function (d) { return d.category === cat; }).length;
     var dev = { id: V.newId(), key: "", source: "you", category: cat, name: catLabel(cat) + (n ? " " + (n + 1) : ""), history: [], files: [] };
@@ -277,6 +372,7 @@
     var dev = find(id);
     if (!dev || !confirm(T(dev.name + " en de foto's en papieren ervan verwijderen?", "Remove " + dev.name + " and its photos and papers?"))) return;
     data.devices = data.devices.filter(function (d) { return d !== dev; });
+    if (meta.cloud) meta.cloud.gone = (meta.cloud.gone || []).concat(dev.id).slice(-500);
     Promise.all((dev.files || []).map(function (f) { return del("files", dev.id + "/" + f.name); })).then(save).then(render);
   }
 
@@ -352,11 +448,15 @@
   }
 
   function wipe() {
-    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper from this browser."));
+    var withCloud = window.ZB && ZB.on();
+    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper from this browser.") +
+      (withCloud ? T(" Je wordt ook uitgelogd van de cloud-backup; die blijft bestaan.", " You are also logged out of the cloud backup; that stays.") : ""));
     if (!v || ["WISSEN", "DELETE"].indexOf(v.trim().toUpperCase()) < 0) { flash(T("Niets gewist.", "Nothing deleted.")); return; }
-    Promise.all([tx("files", "readwrite", function (s) { s.clear(); }), tx("kv", "readwrite", function (s) { s.clear(); })]).then(function () {
+    Promise.all([tx("files", "readwrite", function (s) { s.clear(); }), tx("kv", "readwrite", function (s) { s.clear(); }),
+      withCloud ? ZB.logout() : null]).then(function () {
       data = { devices: [], house: {} }; meta = {};
-      render(); flash(T("Alles is uit deze browser gewist.", "Everything is deleted from this browser."));
+      render(); if (cloud) cloud.redraw();
+      flash(T("Alles is uit deze browser gewist.", "Everything is deleted from this browser."));
     });
   }
 
@@ -433,5 +533,6 @@
     data.house = data.house || {};
     meta = r[1] || {};
     ZT.onLang(render);
+    if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; return put("kv", "meta", meta); } });
   }).catch(function () { $("#nodb").hidden = false; });
 })();
