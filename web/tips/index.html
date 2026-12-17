@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mijn dagtips · ZonTijd</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<style>
+.mp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.mp .card{padding:24px 26px}
+.mp h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mp h3 .ico{width:22px;height:22px;color:var(--teal)}
+.mp p{color:var(--ink2);font-size:15px;line-height:1.65}
+.mp p+p{margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.copyrow{display:flex;gap:8px;margin-top:12px}
+.copyrow .in{flex:1}
+.facts{list-style:none;padding:0;margin:4px 0 0}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.facts li span{color:var(--ink2)}
+.facts li b{text-align:right;overflow-wrap:anywhere}
+.danger{color:var(--coral-ink)}
+#msg{margin-bottom:18px}
+@media (max-width:860px){.mp{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Mijn dagtips · ZonTijd" data-title-en="My daily tips · ZonTijd"></span>
+<header class="nav" data-page="setup"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow" data-l="nl">Gratis dagtips</p><p class="eyebrow" data-l="en">Free daily tips</p>
+  <h1 data-l="nl">Mijn dagtips</h1><h1 data-l="en">My daily tips</h1>
+  <p class="lead" data-l="nl">Bekijk, pauzeer of stop je dagelijkse ZonTijd-mail.</p>
+  <p class="lead" data-l="en">See, pause or stop your daily ZonTijd email.</p>
+</div>
+
+<p class="note" id="msg" hidden></p>
+
+<!-- No link on this device -->
+<div class="mp" id="login" hidden>
+  <article class="card">
+    <h3><i data-i="chat"></i><span data-l="nl">Stuur me mijn link</span><span data-l="en">Send me my link</span></h3>
+    <p data-l="nl">Vul het adres in waarmee je je aanmeldde. Kennen we het, dan mailen we je persoonlijke link.</p>
+    <p data-l="en">Enter the address you signed up with. If we know it, we email your personal link.</p>
+    <form class="copyrow" id="lostForm"><input class="in" id="lostEmail" type="email" autocomplete="email" required placeholder="naam@voorbeeld.nl"><button class="btn primary sm"><span data-l="nl">Stuur</span><span data-l="en">Send</span></button></form>
+  </article>
+  <article class="card">
+    <h3><i data-i="sun"></i><span data-l="nl">Nog niet aangemeld?</span><span data-l="en">Not signed up yet?</span></h3>
+    <p data-l="nl">Vul de korte vragenlijst in en krijg elke middag je plan voor morgen: wanneer wassen, laden en drogen het goedkoopst is.</p>
+    <p data-l="en">Fill in the short questionnaire and get tomorrow's plan every afternoon: when washing, charging and drying is cheapest.</p>
+    <div class="row"><a class="btn ghost sm" href="../setup/"><span data-l="nl">Naar de vragenlijst</span><span data-l="en">To the questionnaire</span><i data-i="arrow"></i></a></div>
+  </article>
+</div>
+
+<!-- Signed in with the link -->
+<div class="mp" id="me" hidden>
+  <article class="card">
+    <h3><i data-i="check"></i><span data-l="nl">Je tips</span><span data-l="en">Your tips</span></h3>
+    <ul class="facts" id="facts"></ul>
+    <div class="row">
+      <button class="btn primary sm" type="button" id="pause"></button>
+      <a class="btn ghost sm" href="../setup/"><span data-l="nl">Instellingen wijzigen</span><span data-l="en">Change settings</span></a>
+    </div>
+    <p style="margin-top:12px" data-l="nl">Wijzigen: vul de vragenlijst opnieuw in met hetzelfde e-mailadres; je krijgt een mail om de wijziging te bevestigen.</p>
+    <p style="margin-top:12px" data-l="en">To change: fill in the questionnaire again with the same email address; you get an email to confirm the change.</p>
+  </article>
+  <article class="card">
+    <h3><i data-i="shield"></i><span data-l="nl">Je gegevens</span><span data-l="en">Your data</span></h3>
+    <p data-l="nl">We bewaren alleen je e-mailadres, je taal en je antwoorden uit de vragenlijst, met je plaats afgerond op ongeveer 10 km. Zie de <a href="../privacy/#tips">privacyverklaring</a>.</p>
+    <p data-l="en">We only keep your email address, language and questionnaire answers, with your location rounded to about 10 km. See the <a href="../privacy/#tips-en">privacy statement</a>.</p>
+    <div class="row"><button class="btn ghost sm danger" type="button" id="del"><span data-l="nl">Wis alles en stop</span><span data-l="en">Delete everything and stop</span></button></div>
+    <div class="row" id="delAsk" hidden><span data-l="nl">Zeker weten? Dit kan niet terug.</span><span data-l="en">Sure? This can't be undone.</span>
+      <button class="btn primary sm" type="button" id="delYes"><span data-l="nl">Ja, wis alles</span><span data-l="en">Yes, delete all</span></button></div>
+  </article>
+</div>
+</main>
+<footer class="foot"></footer>
+<script src="../assets/zt.js?v=20261216v"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return ZT.T(nl, en); };
+  var KEY = "zt-tips", API = "", token = "", me = null;
+
+  function say(nl, en, kind){ var m = $("msg"); m.hidden = !nl; m.className = "note " + (kind || "teal"); m.textContent = nl ? T(nl, en) : ""; }
+  function call(method, path, body){
+    return fetch(API + path, { method: method, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined }).then(function(r){ return r.json().then(function(b){ return { ok: r.ok, status: r.status, b: b }; }); });
+  }
+  var CONTRACT = { dynamic: ["dynamisch", "dynamic"], dayNight: ["dal en piek", "day/night"], fixed: ["vaste prijs", "fixed price"] };
+  var APPS = { washer: ["wasmachine", "washer"], dryer: ["droger", "dryer"], dishwasher: ["vaatwasser", "dishwasher"], ev: ["auto", "car"], boiler: ["boiler", "boiler"] };
+  function show(){
+    $("login").hidden = !!me; $("me").hidden = !me;
+    if (!me) return;
+    var c = me.cfg || {}, en = ZT.lang() === "en", pick = function(p){ return p ? p[en ? 1 : 0] : ""; };
+    var st = { active: T("Actief: elke middag een mail", "Active: an email every afternoon"), paused: T("Gepauzeerd", "Paused"), pending: T("Nog niet bevestigd", "Not confirmed yet") }[me.status] || me.status;
+    var rows = [[T("Status", "Status"), st], [T("E-mail", "Email"), me.email],
+      [T("Contract", "Contract"), pick(CONTRACT[c.CONTRACT]) || "-"],
+      [T("Apparaten", "Appliances"), (c.APPLIANCES || "").split(",").map(function(a){ return pick(APPS[a]) || a; }).join(", ") || "-"],
+      [T("Zonnepanelen", "Solar panels"), c.KWP ? c.KWP.replace(".", en ? "." : ",") + " kWp" : T("geen", "none")]];
+    var ul = $("facts"); ul.textContent = "";
+    rows.forEach(function(r){ var li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = r[0]; b.textContent = r[1]; li.append(a, b); ul.appendChild(li); });
+    $("pause").textContent = me.status === "paused" ? T("Hervat de tips", "Resume the tips") : T("Pauzeer de tips", "Pause the tips");
+    $("pause").hidden = me.status === "pending";
+  }
+  function forget(){ try { localStorage.removeItem(KEY); } catch (e) {} token = ""; me = null; }
+
+  function start(){
+    var h = location.hash.slice(1);
+    if (/^[A-Za-z0-9_-]{20,}$/.test(h)) {
+      token = h;
+      try { localStorage.setItem(KEY, h); } catch (e) {}
+      history.replaceState(null, "", location.pathname);       // keep the link out of history and screenshots
+      call("POST", "/api/free/confirm").then(function(x){
+        if (!x.ok) { forget(); show(); return say("Deze link werkt niet (meer). Vraag hieronder een nieuwe aan.", "This link doesn't work (any more). Ask for a new one below.", "coral"); }
+        me = x.b; show();
+        ZT.rep.count("free_confirm");
+        say("Bevestigd! Vanaf de volgende middag (rond 14:30) krijg je elke dag je plan voor morgen. Tip: zet ZonTijd in je contacten, dan valt de mail niet in je spam.",
+            "Confirmed! From the next afternoon (around 14:30) you get tomorrow's plan every day. Tip: add ZonTijd to your contacts so the email doesn't land in spam.");
+      }).catch(function(){ say("Geen verbinding. Probeer het zo nog eens.", "No connection. Please try again shortly.", "coral"); });
+      return;
+    }
+    try { token = localStorage.getItem(KEY) || ""; } catch (e) {}
+    if (!token) return show();
+    call("GET", "/api/free/me").then(function(x){ if (x.ok) me = x.b; else forget(); show(); }).catch(function(){ show(); });
+  }
+
+  $("lostForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var email = $("lostEmail").value.trim();
+    fetch(API + "/api/free/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email, lang: ZT.lang() }) })
+      .then(function(r){
+        if (r.status === 429) return say("Even te veel aanvragen. Probeer het over een uur nog eens.", "Too many requests for now. Try again in an hour.", "coral");
+        say("Als dit adres bij ons bekend is, staat je link binnen een paar minuten in je mail (kijk ook in je spam).", "If we know this address, your link arrives within a few minutes (check spam too).");
+      }).catch(function(){ say("Geen verbinding. Probeer het zo nog eens.", "No connection. Please try again shortly.", "coral"); });
+  });
+  $("pause").addEventListener("click", function(){
+    call("PUT", "/api/free/me", { paused: me.status !== "paused" }).then(function(x){
+      if (!x.ok) return say("Dat lukte niet. Probeer het zo nog eens.", "That didn't work. Please try again shortly.", "coral");
+      me = x.b; show();
+      if (me.status === "paused") say("Gepauzeerd. Je krijgt geen tips tot je op Hervat drukt.", "Paused. No tips until you press Resume.");
+      else say("Hervat. Vanaf de volgende middag krijg je weer tips.", "Resumed. Tips start again the next afternoon.");
+    });
+  });
+  $("del").addEventListener("click", function(){ $("delAsk").hidden = false; });
+  $("delYes").addEventListener("click", function(){
+    call("DELETE", "/api/free/me").then(function(x){
+      if (!x.ok) return say("Dat lukte niet. Probeer het zo nog eens of mail " + ZT.contact + ".", "That didn't work. Try again or email " + ZT.contact + ".", "coral");
+      forget(); show(); $("delAsk").hidden = true;
+      say("Alles is gewist. Je krijgt geen ZonTijd-tips meer.", "Everything is deleted. You won't get ZonTijd tips any more.");
+    });
+  });
+  ZT.onLang(function(){ show(); });
+
+  fetch("../assets/free.json", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : {}; }).then(function(c){
+    API = (c && /^https:\/\//.test(c.api || "")) ? c.api : "";
+    if (!API) { say("De gratis dagtips zijn nog niet open.", "The free daily tips aren't open yet.", "coral"); return; }
+    start();
+  }).catch(function(){ say("Geen verbinding. Probeer het zo nog eens.", "No connection. Please try again shortly.", "coral"); });
+})();
+</script>
+</body>
+</html>

@@ -80,10 +80,10 @@
       <li><button type="button" data-go="1"><span class="n">1</span><span class="t" data-l="nl">Taal en contract</span><span class="t" data-l="en">Language &amp; contract</span></button></li>
       <li><button type="button" data-go="2"><span class="n">2</span><span class="t" data-l="nl">Apparaten</span><span class="t" data-l="en">Appliances</span></button></li>
       <li><button type="button" data-go="3"><span class="n">3</span><span class="t" data-l="nl">Zon en jaarverbruik</span><span class="t" data-l="en">Solar &amp; annual use</span></button></li>
-      <li><button type="button" data-go="4"><span class="n">4</span><span class="t" data-l="nl">Je code</span><span class="t" data-l="en">Your setup code</span></button></li>
+      <li><button type="button" data-go="4"><span class="n">4</span><span class="t" data-l="nl"><span data-mode="self">Aanmelden</span><span data-mode="easy">Je code</span><span data-mode="github">Je code</span></span><span class="t" data-l="en"><span data-mode="self">Sign up</span><span data-mode="easy">Your setup code</span><span data-mode="github">Your setup code</span></span></button></li>
     </ol>
     <div class="side">
-      <p class="side-note"><i data-i="shield"></i><span data-l="nl">Je gegevens blijven op deze pagina tot je zelf je code deelt.</span><span data-l="en">Your settings stay on this page until you share your code.</span></p>
+      <p class="side-note"><i data-i="shield"></i><span data-l="nl">Je gegevens blijven op deze pagina tot je je aanmeldt of zelf je code deelt.</span><span data-l="en">Your settings stay on this page until you sign up or share your code.</span></p>
       <a class="side-link" href="../start/"><span data-l="nl">Terug naar zo begin je</span><span data-l="en">Back to getting started</span></a>
     </div>
   </aside>
@@ -93,9 +93,11 @@
     <section class="pane" data-step="1">
       <div class="panel-h"><h2 data-l="nl">Taal en contract</h2><h2 data-l="en">Language &amp; contract</h2><span data-l="nl">Stap 1 van 4</span><span data-l="en">Step 1 of 4</span></div>
       <div class="opts" id="modes">
+        <label class="opt" id="o-self" hidden><input type="radio" name="mode" id="m-self" value="self"><span data-l="nl">Mail me de tips (gratis)</span><span data-l="en">Email me the tips (free)</span></label>
         <label class="opt"><input type="radio" name="mode" id="m-easy" value="easy" checked><span data-l="nl">Iemand regelt het voor me</span><span data-l="en">Someone sets it up for me</span></label>
         <label class="opt"><input type="radio" name="mode" id="m-github" value="github"><span data-l="nl">Mijn eigen GitHub-kopie</span><span data-l="en">My own GitHub copy</span></label>
       </div>
+      <p class="hint" data-mode="self"><span data-l="nl">Geen app, geen account. Je vult dit in, bevestigt je e-mailadres en krijgt elke middag je plan voor morgen. Stoppen kan met één klik.</span><span data-l="en">No app, no account. Fill this in, confirm your email address and get tomorrow's plan every afternoon. Stop with one click.</span></p>
       <p class="hint" data-mode="easy"><span data-l="nl">Geen GitHub nodig. Je stuurt straks een code naar degene die ZonTijd voor je regelt. Je bericht krijg je per e-mail of in de gratis ntfy-app.</span><span data-l="en">No GitHub needed. You will send a code to whoever runs ZonTijd for you. Your message comes by email or in the free ntfy app.</span></p>
       <p class="hint" data-mode="github"><span data-l="nl">Voor wie het zelf wil beheren. Kost ongeveer 15 minuten.</span><span data-l="en">For people who want to manage it themselves. Takes about 15 minutes.</span></p>
       <div class="grid2">
@@ -181,7 +183,7 @@
 
     <!-- step 4 -->
     <section class="pane" data-step="4" hidden>
-      <div class="panel-h"><h2 data-l="nl">Je code</h2><h2 data-l="en">Your setup code</h2><span data-l="nl">Stap 4 van 4</span><span data-l="en">Step 4 of 4</span></div>
+      <div class="panel-h"><h2 data-l="nl"><span data-mode="self">Aanmelden</span><span data-mode="easy">Je code</span><span data-mode="github">Je code</span></h2><h2 data-l="en"><span data-mode="self">Sign up</span><span data-mode="easy">Your setup code</span><span data-mode="github">Your setup code</span></h2><span data-l="nl">Stap 4 van 4</span><span data-l="en">Step 4 of 4</span></div>
       <h3 class="sub-h" style="gap:0;margin-top:0"><span data-l="nl">Hoe wil je je bericht krijgen?</span><span data-l="en">How do you want your message?</span></h3>
       <div class="opts" id="alertPick">
         <label class="opt"><input type="radio" name="alerts" value="email" checked><span><b data-l="nl">E-mail</b><b data-l="en">Email</b><br><small data-l="nl">Makkelijkst: niets te installeren</small><small data-l="en">Easiest: nothing to install</small></span></label>
@@ -193,6 +195,13 @@
       <p class="hint" data-l="nl">Het dagplan, herinneringen en rapporten passen goed in je mail. Wil je seintjes die meteen tellen (zoals "zon over nú" met een P1-lezer), kies dan de ntfy-app of allebei.</p>
       <p class="hint" data-l="en">The daily plan, reminders and reports suit email well. For alerts that count right now (like "spare sun now" with a P1 reader), pick the ntfy app or both.</p>
       <hr class="rule">
+      <div data-mode="self">
+        <label class="consent" style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="consent" style="margin-top:4px">
+          <span><span data-l="nl">ZonTijd mag mijn e-mailadres en deze instellingen bewaren om me de dagtips te sturen (plaats afgerond op ongeveer 10 km). Zie de <a href="../privacy/">privacyverklaring</a>.</span><span data-l="en">ZonTijd may keep my email address and these settings to send me the daily tips (location rounded to about 10 km). See the <a href="../privacy/">privacy statement</a>.</span></span></label>
+        <button class="btn primary" type="button" id="signup" style="margin-top:18px"><span data-l="nl">Mail me de tips</span><span data-l="en">Email me the tips</span><i data-i="arrow"></i></button>
+        <p class="note" id="signupMsg" style="margin-top:16px" hidden></p>
+        <p class="hint" style="margin-top:12px"><span data-l="nl">Al aangemeld? Vul hetzelfde adres in om je instellingen te wijzigen; je krijgt een link om dat te bevestigen. Pauzeren of stoppen doe je op <a href="../tips/">je tips-pagina</a>.</span><span data-l="en">Already signed up? Use the same address to change your settings; you get a link to confirm it. Pause or stop on <a href="../tips/">your tips page</a>.</span></p>
+      </div>
       <div data-mode="easy">
         <label class="f"><span data-l="nl">Je voornaam</span><span data-l="en">Your first name</span><input class="in" id="who" placeholder="Jan" data-ph-nl="Jan" data-ph-en="Anna" autocomplete="given-name">
           <small data-l="nl">Zodat degene die het regelt weet van wie de code is.</small><small data-l="en">So the person setting it up knows whose code it is.</small></label>
@@ -272,7 +281,7 @@
     if (kwp && !isNaN(lat)) { r.push(["KWP", kwp.toFixed(1)]); r.push(["AZIMUTH", $("az").value]); r.push(["TILT", $("tilt").value]); }
     return r;
   }
-  function mode(){ return $("m-github").checked ? "github" : "easy"; }
+  function mode(){ return $("m-github").checked ? "github" : $("m-self").checked ? "self" : "easy"; }
   function channel(){ var c = document.querySelector("#alertPick input:checked"); return c ? c.value : "email"; }
 
   function copyText(text, btn){
@@ -289,7 +298,7 @@
     });
     var m = mode(), ch = channel();
     document.querySelectorAll("[data-mode]").forEach(function(el){ el.hidden = el.dataset.mode !== m; });
-    $("emailField").hidden = ch === "ntfy";
+    $("emailField").hidden = ch === "ntfy" && m !== "self";
     document.querySelectorAll("[data-ch]").forEach(function(el){ el.hidden = el.dataset.ch === "ntfy" ? ch === "email" : ch === "ntfy"; });
     var all = rows(), cfg = {};
     all.forEach(function(x){ cfg[x[0]] = x[1]; });
@@ -340,6 +349,38 @@
   $("next").addEventListener("click", function(){ if (step < 4) show(step + 1, true); });
   $("copyCode").addEventListener("click", function(e){ copyText($("code").textContent, e.currentTarget); });
   $("copyTopic").addEventListener("click", function(e){ copyText($("topicShow").textContent, e.currentTarget); });
+  // Free daily tips: sign up here, straight to the ZonTijd Worker (only when it is switched on).
+  var FREE = "";
+  fetch("../assets/free.json", { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : {}; }).then(function(c){
+    if (!c || !/^https:\/\//.test(c.api || "")) return;
+    return fetch(c.api + "/config").then(function(r){ return r.json(); }).then(function(w){
+      if (!w || !w.free) return;
+      FREE = c.api;
+      $("o-self").hidden = false;
+      $("m-self").checked = true;
+      render();
+    });
+  }).catch(function(){});
+  function say(nl, en, bad){ var m = $("signupMsg"); m.hidden = false; m.className = "note" + (bad ? " coral" : " teal"); m.textContent = T(nl, en); }
+  $("signup").addEventListener("click", function(){
+    var email = $("email").value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("Vul eerst je e-mailadres in (boven).", "Fill in your email address first (above).", true); $("email").focus(); return; }
+    if (!$("consent").checked) { say("Zet eerst het vinkje voor de privacy.", "Tick the privacy box first.", true); return; }
+    var cfg = {};
+    rows().forEach(function(x){ if (x[0] !== "EMAIL") cfg[x[0]] = x[1]; });
+    var btn = $("signup"); btn.disabled = true;
+    fetch(FREE + "/api/free/signup", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, lang: $("language").value, cfg: cfg, consent: true }) })
+      .then(function(r){ return r.json().then(function(b){ return { ok: r.ok, status: r.status, b: b }; }); })
+      .then(function(x){
+        btn.disabled = false;
+        if (x.ok) { ZT.rep.count("free_signup"); say("Bijna klaar! Check je mail (ook de spammap) en klik op de link om te bevestigen. Daarna krijg je elke middag je plan voor morgen.", "Almost done! Check your email (spam folder too) and click the link to confirm. Then tomorrow's plan arrives every afternoon."); }
+        else if (x.status === 429) say("Even te veel aanmeldingen vanaf dit netwerk. Probeer het over een uur nog eens.", "Too many sign-ups from this network for now. Try again in an hour.", true);
+        else say("Dat lukte niet (" + ((x.b && x.b.error) || x.status) + "). Controleer je gegevens of mail " + ZT.contact + ".", "That didn't work (" + ((x.b && x.b.error) || x.status) + "). Check your details or email " + ZT.contact + ".", true);
+      })
+      .catch(function(){ btn.disabled = false; say("Geen verbinding. Probeer het zo nog eens.", "No connection. Please try again shortly.", true); });
+  });
+
   // Switching the page language also sets the language of the daily message.
   ZT.onLang(function(l){ $("language").value = l; render(); show(step); });
 })();

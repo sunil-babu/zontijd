@@ -11,6 +11,8 @@
   // Visitor stats: a GoatCounter site code, filled in at deploy from the GOATCOUNTER repo variable (pages.yml).
   // Empty = no stats. GoatCounter counts page views without cookies and without storing IP addresses.
   var STATS = "__GOATCOUNTER__";
+  // Free daily tips by email (self sign-up on /setup/): "on" once the site knows the ZonTijd Worker (pages.yml, MAIL_API).
+  var FREE_TIPS = "__FREE_TIPS__" === "on";
   var CONTACT = "hallo@zontijd.nl";   // public contact address (questions, refunds)
 
   var P = {
@@ -71,13 +73,14 @@
   function nav(page) {
     var items = [
       ["insights", "demo/", "Inzichten", "Insights"],
-      // /start/ and /setup/ (the friends' GitHub setup) stay online but out of the menu: they need GitHub, which puzzles new visitors.
+      // /start/ and /setup/ stay out of the menu until free sign-up is on (then /setup/ needs no GitHub and gets its item below).
       ["alles", "alles/", "Eén plek", "One place"],
       ["apparaten", "apparaten/", "Apparaten", "Devices"],
       ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
+    if (FREE_TIPS) items.splice(1, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips"]);
     return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</em></span></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
         return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
@@ -93,8 +96,8 @@
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<div class="legal"><p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht en je ntfy-onderwerp) tot je stopt.",
-        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. With Plus we keep only what you send (a year summary and your ntfy topic) until you stop.") +
+        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Meld je je aan voor de gratis dagtips, dan bewaren we je e-mailadres en je antwoorden (plaats afgerond op ongeveer 10 km) tot je stopt. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht en je ntfy-onderwerp) tot je stopt.",
+        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. If you sign up for the free daily tips, we keep your email address and answers (location rounded to about 10 km) until you stop. With Plus we keep only what you send (a year summary and your ntfy topic) until you stop.") +
       "</p>" + '<p class="privacy">' + L(
         "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
         "All amounts are estimates, not financial advice. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +
