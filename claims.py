@@ -175,13 +175,15 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
     house = house or {}
     where = ", ".join(x for x in (house.get("address"), house.get("postcode")) if x)
     papers = [f for f in dev.get("files", []) if f.get("kind") in ("invoice", "receipt", "warranty")]
+    maker = dev.get("installer_status") == "gone"     # installer stopped or bankrupt: write to the brand instead
     tips = []
 
     facts = [("Apparaat" if nl else "Device", what if what == kind else f"{what} ({kind.lower()})"),
              ("Serienummer" if nl else "Serial number", serial),
              ("Geïnstalleerd op" if nl else "Installed on", day_text(installed, lang)),
              ("Gekocht op" if nl else "Bought on", day_text(bought, lang) if bought != installed else ""),
-             ("Gekocht bij" if nl else "Bought from", seller_name),
+             (("Geïnstalleerd door" if nl else "Installed by") if maker else ("Gekocht bij" if nl else "Bought from"),
+              seller_name + ((" (bestaat niet meer)" if nl else " (no longer in business)") if maker and seller_name else "")),
              ("Adres" if nl else "Address", where)]
     lines = [f"- {k}: {v}" for k, v in facts if v]
 
@@ -234,6 +236,13 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
             tips.append(("De garantiedatum is een schatting ({}). Check je factuur of garantiebewijs voor je verstuurt."
                          if nl else "The warranty date is an estimate ({}). Check your invoice or warranty papers "
                          "before you send it.").format(BASIS_NL.get(basis, basis) if nl else basis))
+    elif end and maker:
+        warr = (f"Volgens mijn gegevens liep de fabrieksgarantie tot {day_text(end, lang)}. Een {kind.lower()} hoort "
+                "echter langer mee te gaan. Ik vraag u daarom om een oplossing uit coulance." if nl else
+                f"As far as I know the manufacturer's warranty ran until {day_text(end, lang)}. A {kind.lower()} should "
+                "however last longer, so I ask you for a goodwill solution.")
+        tips.append("Garantie verlopen en de installateur weg? Vraag het merk toch om coulance." if nl else
+                    "Warranty over and the installer gone? Ask the maker for goodwill anyway.")
     elif end:
         start = installed or bought
         age = (today - start).days / 365.25 if start else 0
@@ -256,7 +265,14 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
     if papers:
         warr += (" De factuur zit in de bijlage." if nl else " The invoice is attached.")
 
-    if enphase:
+    if maker:
+        ask = ("Wilt u mij laten weten hoe ik deze garantie bij u kan claimen? Kunt u ook een erkende installateur bij "
+               "mij in de buurt noemen die de reparatie of vervanging namens u kan doen? Laat u mij weten of er kosten "
+               "voor mij zijn, bijvoorbeeld voor arbeid." if nl else
+               "Could you tell me how to claim this warranty with you? Could you also name a certified installer near "
+               "me who can do the repair or replacement on your behalf? Please let me know if any costs are involved "
+               "for me, for example labour.")
+    elif enphase:
         ask = ("Enphase regelt vervanging via de installateur (een RMA-aanvraag). Wilt u een RMA aanvragen en een "
                "afspraak maken om de micro-omvormer te vervangen? Laat u mij weten of er kosten voor mij zijn." if nl
                else "Enphase handles replacements through the installer (an RMA request). Could you request an RMA "
@@ -267,18 +283,32 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
                "Could you repair or replace it free of charge? Please let me know when you can "
                "come by or what else you need from me.")
 
-    greet = (f"Beste {seller_name}," if seller_name else "Geachte heer, mevrouw,") if nl else \
+    if maker:
+        greet = (f"Beste klantenservice{' van ' + brand if brand else ''}," if nl else
+                 f"Dear {brand + ' ' if brand else ''}customer service,")
+    else:
+        greet = (f"Beste {seller_name}," if seller_name else "Geachte heer, mevrouw,") if nl else \
         (f"Dear {seller_name}," if seller_name else "Dear Sir or Madam,")
     intro = ("Ik wil graag een garantieclaim indienen voor het volgende apparaat:" if nl else
              "I would like to make a warranty claim for the following device:")
+    if maker:
+        who = f" ({seller_name})" if seller_name else ""
+        intro = (f"De installateur{who} bestaat niet meer, dus ik neem rechtstreeks contact met u op over uw "
+                 "fabrieksgarantie. " if nl else f"The installer{who} is no longer in business, so I am contacting "
+                 "you directly about your manufacturer's warranty. ") + intro
     h_prob, h_warr = ("Wat is er aan de hand", "Garantie") if nl else ("What is wrong", "Warranty")
     bye = "Met vriendelijke groet," if nl else "Kind regards,"
     you = "[uw naam]\n[telefoonnummer]" if nl else "[your name]\n[phone number]"
     body = "\n".join([greet, "", intro, "", *lines, "", h_prob, prob, "", h_warr, warr, "", ask, "", bye, "", you])
     subject = (f"Garantieclaim: {what}" if nl else f"Warranty claim: {what}") + \
         (f", serienummer {serial}" if nl and serial else f", serial {serial}" if serial else "") + f" ({subject_issue})"
-    to = recipient(dev)
-    if not to:
+    to = "" if maker else recipient(dev)
+    if maker:
+        tips.append("Het e-mailadres of contactformulier van het merk staat op hun website onder Contact, Support of "
+                    "Garantie. Meer tips: https://zontijd.nl/installateur-weg/" if nl else
+                    "The maker's email or contact form is on their website under Contact, Support or Warranty. More "
+                    "tips: https://zontijd.nl/installateur-weg/")
+    elif not to:
         tips.append("Geen e-mailadres van de installateur in de kluis: vul het in bij 'Seller' (bijv. Solar BV, "
                     "info@solarbv.nl), dan staat het er de volgende keer in." if nl else
                     "No installer email in the vault: add it under 'Seller' (e.g. Solar Ltd, info@solar.example) and "

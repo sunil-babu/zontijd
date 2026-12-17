@@ -34,6 +34,10 @@ DEVICES = [
     {"id": "9999aaaa", "name": "Heat pump", "category": "heat_pump", "service_months": "0", "installed": "2024-03-03"},
     {"id": "bbbbcccc", "name": "Mystery", "category": "nope"},
     {"id": "ddddeeee", "name": "Boiler 2", "category": "boiler", "installed": "2025-12-20", "last_service": "2025-12-20"},
+    # Came with the house, no dates: no warranty countdown, upkeep due now until it is logged.
+    {"id": "eeee0001", "name": "Old WTW", "category": "ventilation", "date_known": "house", "about_year": "2009"},
+    {"id": "eeee0002", "name": "Old boiler", "category": "boiler", "date_known": "unknown",
+     "history": [{"date": "2026-03-01", "kind": "service"}]},
 ]
 
 
@@ -96,6 +100,26 @@ class SameAsPhone(unittest.TestCase):
         py = vault.reminders({"devices": DEVICES}, TODAY, {})
         self.assertEqual(len(out["u"]), len(py))
         self.assertTrue(out["u"], "the sample should have something coming up")
+
+    def test_unknown_date(self):
+        t = {"y": TODAY.year, "m": TODAY.month, "d": TODAY.day}
+        out = json.loads(node(
+            f"const D={json.dumps(DEVICES[-2:])},t={json.dumps(t)};"
+            "console.log(JSON.stringify(D.map(x=>{const s=V.status(x,t,'en');return {w:s.warranty_end,u:s.unknown,r:s.rough_end,"
+            "t:s.tasks.map(k=>[k.task,!!k.unknown,k.in])}})))"))
+        self.assertEqual(out[0], {"w": None, "u": True, "r": 2011, "t": [["service", True, 0], ["filters", True, 0]]})
+        self.assertEqual(out[1]["t"], [["service", False, 75]])   # a logged service counts from then
+        for dev, js in zip(DEVICES[-2:], out):
+            st = vault.status(dev, TODAY)
+            self.assertTrue(st["unknown"])
+            self.assertEqual(st["rough_end"], js["r"])
+            self.assertEqual([[k["task"], bool(k.get("unknown")), k["in"]] for k in st["tasks"]], js["t"])
+        # The phone sends each "do it now" once, not again every day.
+        first = vault.reminders({"devices": DEVICES[-2:-1]}, TODAY, {})
+        sent = dict.fromkeys(k for k, _ in first)
+        self.assertEqual(len(first), 2)
+        self.assertEqual(vault.reminders({"devices": DEVICES[-2:-1]}, date(2026, 12, 20), sent), [])
+        self.assertIn("Not known when Old WTW last had new filters", first[1][1] + first[0][1])
 
     def test_dutch_text(self):
         t = {"y": TODAY.year, "m": TODAY.month, "d": TODAY.day}

@@ -1047,7 +1047,7 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                 return
             size = int(self.headers.get("Content-Length") or 0)
             if size > vault.MAX_UPLOAD:
-                self.send_error(413, "File too big (max 20 MB)")
+                self.send_error(413, "Too big (max 60 MB at once)")
                 return
             try:
                 fields, files = vault.parse_form(self.headers.get("Content-Type", ""), self.rfile.read(size))

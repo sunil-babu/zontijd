@@ -99,6 +99,19 @@ class Email(unittest.TestCase):
         self.assertNotIn("RMA", d["body"])
         self.assertEqual(d["to"], "")
 
+    def test_installer_gone_writes_to_the_maker(self):
+        dev = dict(VAULT["devices"][0], installer_status="gone")
+        d = claims.draft(dev, TODAY, "nl", fault="omvormer 3 geeft niets")
+        self.assertTrue(d["body"].startswith("Beste klantenservice van Enphase,"))
+        self.assertIn("De installateur (Zon BV) bestaat niet meer", d["body"])
+        self.assertIn("erkende installateur", d["body"])
+        self.assertEqual(d["to"], "")                     # not the old installer's address
+        self.assertTrue(any("installateur-weg" in t for t in d["tips"]))
+        old = dict(VAULT["devices"][1], installer_status="gone")
+        e = claims.draft(old, TODAY, "en", fault="E24")
+        self.assertIn("goodwill", e["body"])
+        self.assertNotIn("7:17", e["body"])               # the legal guarantee is against the seller, not the maker
+
     def test_mailto_is_encoded(self):
         link = claims.mailto({"to": "a@b.nl", "subject": "A & B", "body": "x\ny"})
         self.assertTrue(link.startswith("mailto:a@b.nl?subject=A%20%26%20B&body=x%0Ay"))

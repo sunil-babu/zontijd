@@ -49,8 +49,11 @@
     <label class="f"><span data-l="nl">Gekocht of geïnstalleerd op</span><span data-l="en">Bought or installed on</span><input class="in" id="start" type="date"></label>
     <label class="f"><span data-l="nl">Garantie (jaar)</span><span data-l="en">Warranty (years)</span><input class="in" id="years" type="number" min="0" max="30" step="0.5">
       <small id="yearsHint"></small></label>
+    <label class="f wide"><span data-l="nl">Aan wie stuur je het?</span><span data-l="en">Who do you send it to?</span>
+      <select class="in" id="who"><option value="seller">Installateur of winkel</option><option value="maker">Fabrikant (de installateur is gestopt of failliet)</option></select>
+      <small id="whoHint"></small></label>
     <label class="f"><span data-l="nl">Installateur of winkel</span><span data-l="en">Installer or shop</span><input class="in" id="seller"></label>
-    <label class="f"><span data-l="nl">Hun e-mailadres</span><span data-l="en">Their email</span><input class="in" id="to" type="email"></label>
+    <label class="f"><span id="toL"></span><input class="in" id="to" type="email"></label>
     <label class="f wide"><span data-l="nl">Wat is er mis?</span><span data-l="en">What is wrong?</span>
       <textarea class="in" id="fault" data-ph-nl="bijv. paneel 7 levert al 2 weken een derde minder dan de andere panelen" data-ph-en="e.g. panel 7 has produced a third less than the other panels for 2 weeks"></textarea></label>
     <label class="f"><span data-l="nl">Sinds wanneer?</span><span data-l="en">Since when?</span><input class="in" id="since" type="date"></label>
@@ -88,6 +91,6 @@
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261209e"></script>
-<script src="claim.js?v=20261216a"></script>
+<script src="claim.js?v=20261217a"></script>
 </body>
 </html>

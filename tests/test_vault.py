@@ -231,9 +231,10 @@ def multipart(fields: dict, files: dict) -> tuple[str, bytes]:
     out = io.BytesIO()
     for k, v in fields.items():
         out.write(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    for k, (name, content) in files.items():
-        out.write(f'--{b}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\n'
-                  f'Content-Type: application/octet-stream\r\n\r\n'.encode() + content + b"\r\n")
+    for k, v in files.items():
+        for name, content in (v if isinstance(v, list) else [v]):   # several files under one name
+            out.write(f'--{b}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\n'
+                      f'Content-Type: application/octet-stream\r\n\r\n'.encode() + content + b"\r\n")
     out.write(f"--{b}--\r\n".encode())
     return f"multipart/form-data; boundary={b}", out.getvalue()
 
@@ -279,6 +280,28 @@ class Forms(unittest.TestCase):
         self.assertIn("deleted", self.post({"action": "wipe", "confirm": "delete"}))
         self.assertEqual(vault.load(self.path), {"devices": []})
         self.assertFalse(os.path.exists(self.root))
+
+    def test_several_papers_at_once_and_remove_one(self):
+        self.post({"action": "save", "category": "boiler", "brand": "Remeha", "installer_status": "gone",
+                   "date_known": "house", "about_year": "2015", "paper_kind": "warranty"},
+                  {"f_papers": [("a.pdf", b"%PDF-1"), ("b.jpg", b"\xff\xd8"), ("c.pdf", b"%PDF-3")]})
+        d = vault.load(self.path)["devices"][0]
+        self.assertEqual([f["kind"] for f in d["files"]], ["warranty"] * 3)
+        self.assertEqual((d["installer_status"], d["date_known"], d["about_year"]), ("gone", "house", "2015"))
+        page = vault.render_page(vault.load(self.path), TODAY)
+        self.assertIn("Write to the maker", page)
+        self.assertIn("Came with the house", page)
+        gone = d["files"][1]["name"]
+        self.assertIn("Removed a file", self.post({"action": "delfile", "id": d["id"], "name": gone}))
+        d = vault.load(self.path)["devices"][0]
+        self.assertEqual(len(d["files"]), 2)
+        self.assertIsNone(vault.file_path(d["id"], gone, self.root))
+        # A made-up kind becomes "file"; a bad file name removes nothing.
+        self.post({"action": "save", "id": d["id"], "paper_kind": "evil"}, {"f_papers": [("x.pdf", b"1")]})
+        self.post({"action": "delfile", "id": d["id"], "name": "../v.json"})
+        d = vault.load(self.path)["devices"][0]
+        self.assertEqual(d["files"][-1]["kind"], "file")
+        self.assertTrue(os.path.exists(self.path))
 
     def test_empty_add_and_house(self):
         self.assertIn("Nothing to save", self.post({"action": "save", "category": "other"}))
