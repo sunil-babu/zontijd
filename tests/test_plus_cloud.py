@@ -133,6 +133,21 @@ class CreemWorkerTest(unittest.TestCase):
         self.assertTrue(self.r["cancelNow"])
         self.assertEqual(self.r["afterWithdraw"], 401)
 
+    def test_checkout_from_buy_button(self):
+        self.assertIn("checkout/", self.r["checkout"]["url"])
+        b = self.r["checkoutBody"]
+        self.assertEqual(b["product_id"], "prod_pm")
+        self.assertEqual(b["discount_code"], "PLUS30")
+        self.assertTrue(b["success_url"].endswith("/plus/mijn/"))
+        self.assertEqual(b["metadata"]["zontijd"], "plus_month")
+        self.assertEqual(b["metadata"]["lang"], "en")
+        self.assertIn("consent_at", b["metadata"])
+        self.assertEqual(self.r["checkoutOldCode"], 200)   # unknown code: retried at the normal price
+        self.assertEqual(self.r["checkoutRetried"], 2)
+        self.assertEqual(self.r["checkoutNoConsent"], 400)
+        self.assertEqual(self.r["checkoutUnknown"], 404)
+        self.assertEqual(self.r["checkoutBad"], 400)
+
     def test_year_pass_adds_one_year_once(self):
         self.assertEqual(self.r["passClaim"]["status"], 200)
         self.assertTrue(self.r["passClaim"]["once"])

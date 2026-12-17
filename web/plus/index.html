@@ -97,7 +97,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
 <main class="wrap">
 
 <div class="head">
-  <p class="eyebrow" data-l="nl">Gratis · Plus · Plus Live (gepland)</p><p class="eyebrow" data-l="en">Free · Plus · Plus Live (planned)</p>
+  <p class="eyebrow" data-l="nl">Gratis · Plus · Plus Live <span data-planned>(gepland)</span></p><p class="eyebrow" data-l="en">Free · Plus · Plus Live <span data-planned>(planned)</span></p>
   <h1 data-l="nl">Wij letten op, jij hoort het als het loont</h1><h1 data-l="en">We keep watch, you hear when it pays</h1>
   <div class="head-row">
     <p class="lead" data-l="nl">De tips en de check blijven gratis. Plus rekent alles opnieuw door met jouw eigen gegevens zodra er iets verandert: een nieuwe subsidie, een goedkoper contract, een batterij die in prijs zakt of nieuwe regels. Je krijgt alleen een bericht als het voor jouw huis uitmaakt.</p>
@@ -398,6 +398,14 @@ document.querySelectorAll("[data-interest-mail]").forEach(function(a){
           if (!tick.checked) { e.preventDefault(); tick.focus(); tick.closest("label").classList.add("need"); return; }
           try { localStorage.setItem("zt-plus-consent", new Date().toISOString()); } catch (er) {}
           ZT.rep.count("plus_" + a.dataset.link);
+          if (c.provider !== "creem" || a.dataset.busy) return;
+          // A Creem checkout made for this click (language, consent time, launch code); the plain link is the fallback.
+          e.preventDefault(); a.dataset.busy = "1"; a.setAttribute("aria-busy", "true");
+          var once = /_once$/.test(a.dataset.link);
+          ZTPlus.call("/api/checkout", "POST", { plan: a.dataset.link, lang: ZT.lang() === "en" ? "en" : "nl", consent: true,
+            code: offer ? (once ? L.codes.once : L.codes.subs) : "" }, "-").then(function(r){
+            location.href = (r.ok && r.body && r.body.url) || a.href;
+          });
         });
       });
       tick.addEventListener("change", function(){ box.querySelectorAll("[data-link]").forEach(function(a){ a.setAttribute("aria-disabled", String(!tick.checked)); }); });

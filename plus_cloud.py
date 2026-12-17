@@ -558,6 +558,8 @@ def setup() -> int:
     print("  Secrets tab, New secret        PLUS_JOB_TOKEN = (shown below; long-press to copy)")
     print(job)
     print("Then run the 'Demo page' workflow once, so the site shows the buttons.")
+    if os.path.exists(os.path.expanduser("~/.zontijd-backup")):
+        print("And once: sh ~/zontijd/setup_backup.sh  (so Devices sees who has Plus)")
     if st["mode"] == "test":
         print("Test mode: the buttons only show on zontijd.nl/plus/?test . Pay with card "
               + ("4111 1111 1111 1111." if use_creem else "4242 4242 4242 4242."))
