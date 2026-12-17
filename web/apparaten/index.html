@@ -59,6 +59,17 @@ a.vfile.vopen{padding-right:12px}
 .vptip{margin:-2px 0 0;font-size:13px}
 .vgone{background:var(--coral-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5}
 .vgone p{margin:0}.vgacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px!important}
+.vread{background:var(--teal-soft);border-radius:var(--r-sm);padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5}
+.vread p{margin:0}.vread .hint{font-size:13.5px}
+.vbar{height:8px;border-radius:999px;background:var(--surface);overflow:hidden}.vbar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.vrows{display:flex;flex-direction:column;gap:10px}
+.vrow{display:flex;flex-direction:column;gap:5px}
+.vrow .in{min-height:42px;padding:8px 12px;font-size:15px;background:var(--surface)}
+.vrcheck{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.vrcheck input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.vrnow{color:var(--ink2);font-size:12.5px}
+.vracts{display:flex;flex-wrap:wrap;gap:8px}
+.vreadbtn{font:inherit;font-size:14px;font-weight:600;background:none;border:0;padding:0;cursor:pointer;color:var(--teal-ink);display:inline-flex;align-items:center;gap:6px;text-align:left}
+.vreadbtn .ico{width:16px;height:16px;flex:none}
 .vhist{margin:0;padding-left:18px;font-size:14px;color:var(--ink2)}
 .vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px 16px;margin:12px 0 4px}
 .vform label.f{font-size:14px}.vform .in{min-height:46px;padding:10px 14px}
@@ -99,7 +110,8 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <p class="lead" data-l="nl">Zonnepanelen, ketel, warmtepomp, ventilatie, laadpaal en witgoed. ZonTijd rekent uit tot wanneer de garantie loopt en wanneer het onderhoud nodig is, en zet de herinneringen in je eigen agenda. Geen app, geen kastje, klaar in twee minuten.</p>
   <p class="lead" data-l="en">Solar panels, boiler, heat pump, ventilation, charger and appliances. ZonTijd works out when each warranty ends and when upkeep is due, and puts the reminders in your own calendar. No app, no box, done in two minutes.</p>
   <ul class="ticks">
-    <li><i data-i="check"></i><span data-l="nl">Factuur, garantiebewijs, handleiding en foto's erbij, zoveel als je wilt</span><span data-l="en">Invoices, warranty certificates, manuals and photos with it, as many as you like</span></li>
+    <li><i data-i="check"></i><span data-l="nl">Foto van het typeplaatje of de factuur: merk, model en datum worden vanzelf ingevuld</span><span data-l="en">A photo of the type plate or invoice: brand, model and date fill themselves in</span></li>
+    <li><i data-i="doc"></i><span data-l="nl">Factuur, garantiebewijs, handleiding en foto's erbij, zoveel als je wilt</span><span data-l="en">Invoices, warranty certificates, manuals and photos with it, as many as you like</span></li>
     <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt</span><span data-l="en">A nudge before a warranty ends</span></li>
     <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat. Cloud-backup kan, maar alleen versleuteld</span><span data-l="en">Stays on your device. Cloud backup if you like, encrypted only</span></li>
   </ul>
@@ -109,7 +121,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 
 <section>
   <h2 class="sec" id="addtitle">Stap 1 · Wat heb je in huis?</h2>
-  <p class="hint" id="empty" style="margin:-12px 0 16px"><span data-l="nl">Tik aan wat je hebt. Daarna vul je per apparaat het merk en de aankoopdatum in (staat op de factuur).</span><span data-l="en">Tap what you have. Then fill in the brand and purchase date for each (it's on the invoice).</span></p>
+  <p class="hint" id="empty" style="margin:-12px 0 16px"><span data-l="nl">Tik aan wat je hebt. Voeg daarna per apparaat een foto van het typeplaatje of de factuur toe: ZonTijd leest het merk en de datum eruit. Typen mag ook.</span><span data-l="en">Tap what you have. Then add a photo of the type plate or the invoice for each: ZonTijd reads the brand and date from it. Typing works too.</span></p>
   <div class="quick" id="quick"></div>
   <p class="hint" style="margin-top:14px"><span data-l="nl">Al een cloud-backup op een ander apparaat? <a class="textlink" href="#cloud">Open hem hier</a>.</span><span data-l="en">Already have a cloud backup on another device? <a class="textlink" href="#cloud">Open it here</a>.</span></p>
 </section>
@@ -178,6 +190,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
     <div>
       <details><summary>Waar staan mijn gegevens?</summary><p>In deze browser, op dit apparaat. Wis je de sitegegevens van zontijd.nl, dan is de kluis hier weg. Zet daarom de cloud-backup aan of download af en toe de zip.</p></details>
       <details><summary>Kan ZonTijd mijn cloud-backup lezen?</summary><p>Nee. Je browser versleutelt alles (AES-256) met jouw herstelcode voordat het de cloud in gaat. Die code komt nooit bij ZonTijd. Opslag bij Cloudflare in de EU. Je e-mailadres wordt niet bewaard, alleen gebruikt om je inlogcode te sturen. Kwijt is kwijt: zonder herstelcode kan niemand de cloud-backup openen.</p></details>
+      <details><summary>Hoe leest ZonTijd mijn factuur of typeplaatje?</summary><p>In je eigen browser, met gratis tekstherkenning (Tesseract en pdf.js). De eerste keer laadt je browser die leeshulp (een paar MB); je foto of PDF gaat nergens heen. Je ziet altijd eerst wat er gelezen is en kiest zelf wat je invult; wat er al staat, wordt nooit zomaar overschreven. Een factuur met garantietermijn telt als "je papieren", anders blijft de garantie een schatting.</p></details>
       <details><summary>Klopt de garantiedatum?</summary><p>Zonder papieren is het een schatting: de wettelijke 2 jaar, of de bekende standaard van de fabrikant (bijvoorbeeld Zaptec 5 jaar). Vul bij "Garantie (jaren)" of "Garantie tot" in wat op je factuur of garantiebewijs staat, dan geldt dat. In Nederland moet de verkoper ook na 2 jaar fouten herstellen die binnen de normale levensduur optreden.</p></details>
       <details><summary>Hoe werken de herinneringen?</summary><p>Je krijgt een agendabestand (.ics) dat je in je eigen agenda zet. Op iPhone en in Outlook komen de seintjes 90 en 30 dagen vooraf. Google Agenda gebruikt je eigen standaardmelding. Heb je onderhoud gedaan of iets veranderd? Download de agenda opnieuw; de afspraken worden dan bijgewerkt.</p></details>
     </div>
@@ -192,6 +205,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
     <div>
       <details><summary>Where is my data?</summary><p>In this browser, on this device. If you clear the site data for zontijd.nl, the vault is gone from here. So turn on the cloud backup or download the zip now and then.</p></details>
       <details><summary>Can ZonTijd read my cloud backup?</summary><p>No. Your browser encrypts everything (AES-256) with your recovery code before it goes to the cloud. That code never reaches ZonTijd. Stored with Cloudflare in the EU. Your email address isn't kept, only used to send your login code. Lost is lost: without the recovery code nobody can open the cloud backup.</p></details>
+      <details><summary>How does ZonTijd read my invoice or type plate?</summary><p>In your own browser, with free text recognition (Tesseract and pdf.js). The first time, your browser loads that reader (a few MB); your photo or PDF goes nowhere. You always see what was read first and choose what to fill in; what's already there is never overwritten without you ticking it. An invoice that states the warranty term counts as "your papers", otherwise the warranty stays an estimate.</p></details>
       <details><summary>Is the warranty date right?</summary><p>Without papers it's an estimate: the legal 2 years, or the maker's known standard (for example Zaptec 5 years). Fill in "Warranty years" or "Warranty ends" from your invoice or warranty card and that counts instead. In the Netherlands the seller must also fix faults within the normal lifetime of a product, even after 2 years.</p></details>
       <details><summary>How do the reminders work?</summary><p>You get a calendar file (.ics) to add to your own calendar. On iPhone and in Outlook the nudges come 90 and 30 days ahead. Google Calendar uses your own default alert. Did a service or changed something? Download the calendar again; the events are updated.</p></details>
     </div>
@@ -210,6 +224,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <script src="../assets/zt.js?v=20261216v"></script>
 <script src="../assets/backup.js?v=20261216a"></script>
 <script src="vault.js?v=20261217a"></script>
-<script src="app.js?v=20261217a"></script>
+<script src="reader.js?v=20261217b"></script>
+<script src="app.js?v=20261217b"></script>
 </body>
 </html>
