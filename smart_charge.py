@@ -1,10 +1,14 @@
 """ZonTijd smart charging: pause the Zaptec at expensive times and resume it at the cheapest
 block (or on solar surplus), always leaving enough time to charge before the morning.
 
-Three modes, set on the phone with `sh ~/zontijd/ev.sh off|dry|on` (read every check, no restart):
-  off  never touches the charger
-  dry  (default) works out what it would do and tells you, but never touches the charger
-  on   really pauses and resumes charging
+Four modes, set on the phone with `sh ~/zontijd/ev.sh off|dry|on|window` (read every check, no restart):
+  off     never touches the charger
+  dry     (default) works out what it would do and tells you, but never touches the charger
+  on      really pauses and resumes charging, following the prices
+  window  fixed hours: the car only charges from 01:00 to 05:00 (EV_WINDOW, default "1-5").
+          Any charge outside those hours is paused, it resumes at 01:00 and pauses again at 05:00.
+          Tap Resume in the Zaptec app twice to charge now anyway (the first one gets paused again,
+          because some cars restart by themselves); that lasts until the next 01:00.
 
 Safety rules (on):
   - Only pauses in the first 15 minutes after charging starts (never a charge that's under way),
@@ -27,6 +31,7 @@ Settings (environment variables):
                     (only from 2027: with net metering, exported solar is already worth the full price)
   SOLAR_STOP_W      after a solar start, pause again if importing this much for 10 min, default 2500
   EV_MAX_COMMANDS   per plug-in, default 6
+  EV_WINDOW         hours for window mode, default "1-5" (01:00 to 05:00)
 """
 
 from __future__ import annotations
@@ -53,7 +58,7 @@ def read_mode() -> str:
             mode = fh.read().strip().lower()
     except OSError:
         mode = ""
-    return mode if mode in ("off", "dry", "on") else "dry"
+    return mode if mode in ("off", "dry", "on", "window") else "dry"
 
 
 @dataclass
@@ -67,6 +72,7 @@ class Settings:
     solar_resume_w: float = 3500.0
     solar_stop_w: float = 2500.0
     max_commands: int = 6
+    window: tuple[int, int] = (1, 5)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -75,7 +81,26 @@ class Settings:
                    min_saving=float(env("EV_MIN_SAVING", "1.00")), min_gap=float(env("EV_MIN_PRICE_GAP", "0.03")),
                    solar_resume_w=float(env("SOLAR_RESUME_W", "3500")),
                    solar_stop_w=float(env("SOLAR_STOP_W", "2500")),
-                   max_commands=int(float(env("EV_MAX_COMMANDS", "6"))))
+                   max_commands=int(float(env("EV_MAX_COMMANDS", "6"))),
+                   window=parse_window(env("EV_WINDOW", "1-5")))
+
+
+def parse_window(text: str) -> tuple[int, int]:
+    try:
+        a, b = (int(float(x)) % 24 for x in text.replace(":00", "").split("-"))
+        return (a, b) if a != b else (1, 5)
+    except ValueError:
+        return (1, 5)
+
+
+def in_window(now: datetime, window: tuple[int, int]) -> bool:
+    a, b = window
+    return a <= now.hour < b if a < b else (now.hour >= a or now.hour < b)
+
+
+def next_window_start(now: datetime, window: tuple[int, int]) -> datetime:
+    d = now.replace(hour=window[0], minute=0, second=0, microsecond=0)
+    return d if d > now else d + timedelta(days=1)
 
 
 @dataclass
@@ -192,6 +217,9 @@ class SmartCharger:
                 self._save()
             return
 
+        if mode == "window" and not self.disabled:
+            self._window(st, now)
+            return
         # Switched off (or to dry) while we had the car paused for real: give it back.
         if sess.paused and not sess.dry and mode != "on":
             if paused_on_charger:
@@ -276,3 +304,85 @@ class SmartCharger:
             self.notify(f"{head} Now €{price_now:.2f}/kWh; I'll resume {day}{start:%H:%M}–{end:%H:%M} at "
                         f"€{best_avg:.2f} (saves ~€{saving:.2f}), and by {latest_start:%H:%M} at the latest so "
                         f"it's charged by {ready}." + ("" if dry else " Need it now? Tap Resume in the Zaptec app."))
+
+    # ---- window mode: charge only between fixed hours (default 01:00-05:00)
+    def _window(self, st: dict, now: datetime) -> None:
+        sess, s, x = self.sess, self.s, self.sess.extra
+        a, b = s.window
+        hours = f"{a:02d}:00–{b:02d}:00"
+        charging = st["mode"] == zaptec.CHARGING
+        paused_on_charger = st["mode"] == zaptec.FINISHED and st["final_stop"]
+        now_ts = self.now_ts()
+        gap_ok = now_ts - sess.last_cmd >= MIN_GAP_S
+        start = next_window_start(now, s.window)
+        if x.get("override_until", 0) and now_ts >= x["override_until"]:
+            x.pop("override_until")
+            x.pop("restarts", None)
+            sess.hands_off = False
+
+        if in_window(now, s.window):
+            key = f"{now:%Y-%m-%d}" if now.hour >= a or a < b else f"{now - timedelta(days=1):%Y-%m-%d}"
+            if charging:
+                if sess.paused:
+                    sess.paused = False
+                    self._save()
+                return
+            if (paused_on_charger or sess.paused) and x.get("resumed_for") != key and gap_ok:
+                x["resumed_for"], x["restarts"] = key, 0
+                try:
+                    self.send(zaptec.CMD_RESUME)
+                except zaptec.ZaptecError as exc:
+                    self._window_error(exc, "resume", now)
+                    self.notify(f"⚠️ I couldn't start charging at {now:%H:%M}. Please tap Resume in the Zaptec app.")
+                else:
+                    self.notify(f"⚡ Charging started ({hours}).")
+                sess.paused, sess.reason, sess.last_cmd = False, "window", now_ts
+                self._save()
+            return
+
+        # Outside the window
+        if not charging or x.get("override_until") or not gap_ok:
+            return
+        if sess.paused:
+            # It started again after we paused it: the Zaptec app, or the car restarting by itself.
+            x["restarts"] = x.get("restarts", 0) + 1
+            if x["restarts"] >= 2:
+                sess.paused, x["override_until"] = False, start.timestamp()
+                self._save()
+                self.notify(f"👍 Charging was started again, so I'll leave it running. Back to {hours} "
+                            f"from {start:%H:%M}.")
+                return
+        try:
+            self.send(zaptec.CMD_PAUSE)
+        except zaptec.ZaptecError as exc:
+            self._window_error(exc, "pause", now)
+            sess.last_cmd = now_ts
+            self._save()
+            return
+        x["fails"] = 0
+        was_window = sess.reason == "window"
+        sess.paused, sess.reason, sess.last_cmd = True, "", now_ts
+        self._save()
+        day = "tomorrow " if start.date() > now.date() and now.hour >= 12 else ""
+        if was_window:
+            self.notify(f"⏸️ {now:%H:%M}: charging window over, paused. Next start {day}{start:%H:%M} "
+                        "if it's still plugged in.")
+        elif x.get("restarts"):
+            self.notify(f"⏸️ Charging started again at {now:%H:%M}, so I paused it again (some cars restart "
+                        f"by themselves). It starts at {start:%H:%M}. To charge now, tap Resume once more.")
+        else:
+            self.notify(f"⏸️ Paused: the car only charges {hours}. It starts {day}at {start:%H:%M}. "
+                        "Need it now? Tap Resume in the Zaptec app twice.")
+
+    def _window_error(self, exc: "zaptec.ZaptecError", what: str, now: datetime) -> None:
+        x = self.sess.extra
+        if exc.status in (401, 403):
+            self.disabled = True
+            self.notify("⚠️ Zaptec says this account can't pause or resume the charger, so the 01:00–05:00 "
+                        "window can't work from the phone. Use Scheduled charging in the Zaptec app instead.")
+            return
+        x["fails"] = x.get("fails", 0) + 1
+        if x["fails"] >= 3:
+            x["override_until"], x["fails"] = next_window_start(now, self.s.window).timestamp(), 0
+            self.notify(f"⚠️ Zaptec keeps refusing to {what} ({exc.status}). I'll stop trying until the next "
+                        "window. Check the Zaptec app.")
