@@ -690,6 +690,25 @@ The unlock is an honesty lock: the report runs in the buyer's browser, so someon
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
 hallo@zontijd.nl; refund in the Creem dashboard.
 
+## Free daily tips: self sign-up (no GitHub for the user)
+
+Anyone can sign up on zontijd.nl/setup/ ("Email me the tips"): they confirm their address by the link in
+an email, then get tomorrow's plan every afternoon. They pause, change or delete it on zontijd.nl/tips/.
+- Stored on the ZonTijd Worker (plus_worker.js, KV): email, language, questionnaire answers, location
+  rounded to 0.1° (about 10 km). Unconfirmed sign-ups go after 7 days. Max 6 sign-ups per IP per hour.
+- The daily run in zontijd-vrienden (template code) reads them with the same MAIL_API + MAIL_TOKEN
+  and sends through the same email route (unsubscribe link in every mail). FREE_SIGNUPS=off skips them.
+- Solar is fetched once per area (0.1°) for 1 kWp and scaled; Open-Meteo takes over when
+  Forecast.Solar's free hourly limit says no.
+
+Switch on (once, after `setup_mail.sh`):
+1. `sh ~/zontijd/setup_free.sh` (puts the newest Worker live with FREE=on).
+2. In this repo: Settings > Secrets and variables > Actions > Variables: `MAIL_API` = the Worker URL.
+3. Actions > Demo page > Run workflow. /setup/ then offers "Email me the tips" and the menu shows it.
+
+Switch off: `sh ~/zontijd/setup_free.sh off`. Sign-up and sending stop; data stays.
+Limit: Resend's free plan sends 100 emails a day (3,000 a month), so around 90 daily users.
+
 ## Plus alerts (subsidies, contract, battery, rules)
 
 The phone reruns the upgrade, battery and switch checks on your own data every day at 10:00

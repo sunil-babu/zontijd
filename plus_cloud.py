@@ -23,6 +23,7 @@ Off by default: no PLUS_API / PLUS_JOB_TOKEN = nothing happens.
   python plus_cloud.py demo         print what a made-up subscriber would get
   python plus_cloud.py setup        one-time: Stripe products, links, portal, webhook + the Worker
                                     (run sh setup_plus.sh, which asks for the keys)
+  python plus_cloud.py free-setup on|off   free daily tips: self sign-up on zontijd.nl (sh setup_free.sh)
 """
 
 from __future__ import annotations
@@ -618,6 +619,43 @@ def mail_setup() -> int:
     return 0
 
 
+def free_setup(switch: str) -> int:
+    """Free daily tips: puts the newest Worker code live and switches self sign-up on or off
+    (Worker secret FREE). Uses the keys setup_mail.sh saved in ~/.zontijd-plus; asks nothing else.
+    Off again = sign-up and the daily list return 503; nobody's data is removed."""
+    import cloud
+    if switch not in ("on", "off"):
+        print("Usage: sh setup_free.sh on   (or: off)")
+        return 1
+    cfg = {}
+    if os.path.exists(CONFIG):
+        with open(CONFIG, encoding="utf-8") as fh:
+            cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
+    cf, account, kv = cfg.get("cf", ""), cfg.get("account", ""), cfg.get("kv", "")
+    if not (cf and account and kv and cfg.get("resend")):
+        print("Run sh setup_mail.sh first (it saves the Cloudflare and Resend keys this needs).")
+        return 1
+    with open(os.path.join(HERE, "plus_worker.js"), "rb") as fh:
+        script = fh.read()
+    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
+            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv}],
+            "keep_bindings": ["secret_text", "plain_text"]}
+    body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
+                                   ("worker.js", "worker.js", "application/javascript+module", script)])
+    print("Cloudflare ...")
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}/secrets",
+               {"name": "FREE", "text": switch, "type": "secret_text"})
+    print()
+    if switch == "on":
+        print("Free sign-up is ON. Check it: open zontijd.nl/setup/ and sign up with your own address.")
+        print(f"The website needs the GitHub variable MAIL_API = {cfg.get('url', '(see setup_mail.sh)')} in the zontijd repo")
+        print("(Settings > Secrets and variables > Actions > Variables), then rerun the Demo page workflow.")
+    else:
+        print("Free sign-up is OFF. Nobody new can sign up and the daily job skips sign-ups; data stays.")
+    return 0
+
+
 # ---------------------------------------------------------------- command line
 
 def main(argv: list[str]) -> int:
@@ -625,6 +663,8 @@ def main(argv: list[str]) -> int:
         return setup()
     if argv[:1] == ["mail-setup"]:
         return mail_setup()
+    if argv[:1] == ["free-setup"]:
+        return free_setup((argv[1:2] or ["on"])[0])
     if argv[:1] == ["demo"]:
         sub = {"summary": demo_summary(), "lang": (argv[1] if len(argv) > 1 else "nl"), "plan": "plus", "state": {}}
         today = date.today()

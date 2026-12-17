@@ -31,6 +31,8 @@
 //   a Plus personal link      a Plus Live device: only to the address chosen on My Plus, 20 a day
 // Unsubscribed addresses are kept only as SHA-256 (u:<hash>), and are never mailed again until that
 // person picks email again on My Plus or clicks "mail me again".
+//
+// Free daily tips (FREE = "on"): self sign-up for the daily plan by email, see "free daily tips" below.
 
 const STRIPE = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2024-06-20";          // pinned, so invoice.payment_intent keeps its shape
@@ -440,6 +442,196 @@ async function unsubRoute(req, env, url) {
   return new Response(html, { status: ok ? 200 : 400, headers: { ...BASE, "Content-Type": "text/html; charset=utf-8" } });
 }
 
+// ------------------------------------------------------------------ free daily tips (self sign-up)
+//
+// Anyone can sign up on zontijd.nl/setup/ for the free daily plan by email: no GitHub, no code to send.
+//   POST /api/free/signup   email + settings (the same keys as a friends/*.json file). Mails a link.
+//   POST /api/free/confirm  opening that link (zontijd.nl/tips/#<token>) confirms the address.
+//   GET/PUT/DELETE /api/free/me   see, change, pause or delete (the link works like a password).
+//   POST /api/free/link     "mail me my link again" (says nothing about whether the address exists).
+//   GET  /api/free/active   the daily job (MAIL_TOKEN or JOB_TOKEN): confirmed, not paused, not unsubscribed.
+// Stored per person: email, language, settings (location rounded to 0.1°, about 10 km) and the dates.
+// Off until the Worker has FREE = "on" (sh setup_free.sh); then every route above returns 503 again
+// when it is switched off. Data stays put, sending stops.
+const freeReady = (env) => mailReady(env) && env.FREE === "on";
+const FREE_PENDING_DAYS = 7;          // unconfirmed sign-ups are removed after this
+const FREE_RESEND_SECONDS = 600;      // at most one link mail per address per 10 minutes
+const FREE_IP_PER_HOUR = 6;           // sign-ups and link requests per IP address per hour
+const NUM = /^-?\d{1,6}(\.\d{1,4})?$/;
+const FREE_KEYS = {
+  ALERTS: /^(email|ntfy|both)$/, NTFY_TOPIC: /^zontijd-[a-z0-9]{6,24}$/, LANGUAGE: /^(nl|en)$/,
+  SUPPLIER: /^[a-z0-9_-]{1,30}$/, CONTRACT: /^(dynamic|dayNight|fixed)$/, SUPPLIER_MARKUP: NUM,
+  TOU_RATES: /^[0-9=,.*-]{3,80}$/, FIXED_PRICE: NUM, DYNAMIC_FROM: /^\d{4}-\d{2}-\d{2}$/,
+  APPLIANCES: /^[a-z_]{1,20}(,[a-z_]{1,20}){0,11}$/, EV_KWH: NUM, EV_HOURS: NUM,
+  YEAR_GAS_M3: NUM, HOUSE_M2: NUM, YEAR_IMPORT_KWH: NUM, YEAR_EXPORT_KWH: NUM,
+  LAT: NUM, LON: NUM, KWP: NUM, AZIMUTH: /^-?\d{1,3}$/, TILT: /^\d{1,2}$/,
+};
+
+// Only known settings, each in its own shape; the location is rounded to 0.1° here too.
+export function cleanFreeCfg(cfg) {
+  if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(cfg)) {
+    if (!FREE_KEYS[k]) return null;
+    const s = String(v).trim();
+    if (!FREE_KEYS[k].test(s)) return null;
+    out[k] = s;
+  }
+  for (const k of ["LAT", "LON"]) if (out[k] != null) out[k] = (Math.round(Number(out[k]) * 10) / 10).toFixed(1);
+  if (out.LAT != null && !(Math.abs(Number(out.LAT)) <= 90 && Math.abs(Number(out.LON)) <= 180)) return null;
+  if ((out.ALERTS === "ntfy" || out.ALERTS === "both") && !out.NTFY_TOPIC) return null;
+  out.ALERTS = out.ALERTS || "email";
+  return out;
+}
+
+const freeGet = (env, id) => get(env, "f:" + id);
+const freeView = (rec) => ({ email: rec.email, lang: rec.lang, status: rec.status, cfg: rec.cfg,
+  created: rec.created, confirmed: rec.confirmed || null, changes_waiting: !!rec.pending_cfg });
+async function freeByToken(env, token) {
+  if (!token || token.length < 20) return null;
+  const id = await env.PLUS.get("ft:" + await sha256(token));
+  const rec = id ? await freeGet(env, id) : null;
+  return rec ? { id, rec } : null;
+}
+async function freeNewLink(env, id, rec) {
+  const token = newToken(), th = await sha256(token);
+  rec.ths = [...(rec.ths || []), th];
+  while (rec.ths.length > MAX_LINKS) await env.PLUS.delete("ft:" + rec.ths.shift());
+  await env.PLUS.put("ft:" + th, id);
+  return token;
+}
+async function freeForget(env, id, rec) {
+  for (const th of rec.ths || []) await env.PLUS.delete("ft:" + th);
+  await env.PLUS.delete("fe:" + await sha256(rec.email));
+  await env.PLUS.delete("f:" + id);
+}
+async function freeMail(env, rec, token) {
+  const link = `${site(env)}/tips/#${token}`, nl = rec.lang !== "en";
+  const first = rec.status === "pending";
+  const subject = first ? (nl ? "Bevestig je gratis ZonTijd-tips" : "Confirm your free ZonTijd tips")
+    : (nl ? "Je ZonTijd-link" : "Your ZonTijd link");
+  const text = nl
+    ? (first ? "Fijn dat je ZonTijd wilt proberen! Klik op deze link om je e-mailadres te bevestigen:\n"
+             : "Hier is je persoonlijke ZonTijd-link. Open hem om je instellingen te zien of te wijzigen:\n") +
+      `${link}\n\nVia dezelfde link pauzeer je de tips of wis je je gegevens. Bewaar hem goed: hij werkt als wachtwoord.\n` +
+      `Heb je dit niet aangevraagd? Dan hoef je niets te doen; zonder bevestiging gebeurt er niets.\nVragen? Antwoord op deze mail.`
+    : (first ? "Great that you want to try ZonTijd! Click this link to confirm your email address:\n"
+             : "Here is your personal ZonTijd link. Open it to see or change your settings:\n") +
+      `${link}\n\nThe same link pauses the tips or deletes your data. Keep it safe: it works like a password.\n` +
+      `Didn't ask for this? Then do nothing; without confirming, nothing happens.\nQuestions? Reply to this email.`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [rec.email], subject, text, reply_to: contact(env) }),
+  });
+  return r.ok;
+}
+async function freeTooMany(env, req) {
+  const ip = req.headers.get("CF-Connecting-IP") || "none";
+  const key = "fr:" + (await sha256("ip:" + ip)).slice(0, 24) + ":" + Math.floor(now() / 3600);
+  const count = Number(await env.PLUS.get(key)) || 0;
+  if (count >= FREE_IP_PER_HOUR) return true;
+  await env.PLUS.put(key, String(count + 1), { expirationTtl: 7200 });
+  return false;
+}
+// Mails a (new) link unless one went out in the last 10 minutes. Never says whether it did.
+async function freeSendLink(env, id, rec) {
+  if (rec.mailed && now() - rec.mailed < FREE_RESEND_SECONDS) { await put(env, "f:" + id, rec); return; }
+  const token = await freeNewLink(env, id, rec);
+  rec.mailed = now();
+  await put(env, "f:" + id, rec);
+  await freeMail(env, rec, token);
+}
+
+async function freeRoute(req, env, url) {
+  if (!freeReady(env)) return fail(req, env, "free_off", 503);
+  const path = url.pathname;
+  if (path === "/api/free/active" && req.method === "GET") {
+    const tok = bearer(req);
+    if (!((env.MAIL_TOKEN && same(tok, env.MAIL_TOKEN)) || (env.JOB_TOKEN && same(tok, env.JOB_TOKEN)))) return fail(req, env, "forbidden", 403);
+    const list = await env.PLUS.list({ prefix: "f:", cursor: url.searchParams.get("cursor") || undefined, limit: 500 });
+    const users = [];
+    let pending = 0, paused = 0, unsubscribed = 0;
+    for (const k of list.keys) {
+      const id = k.name.slice(2), rec = await freeGet(env, id);
+      if (!rec) continue;
+      if (rec.status === "pending") {
+        pending += 1;
+        if (now() - rec.created > FREE_PENDING_DAYS * 86400) await freeForget(env, id, rec);
+        continue;
+      }
+      if (rec.status === "paused") { paused += 1; continue; }
+      const mailOff = await isUnsubbed(env, rec.email);
+      if (mailOff && rec.cfg.ALERTS === "email") { unsubscribed += 1; continue; }
+      users.push({ id, email: rec.email, lang: rec.lang, cfg: rec.cfg });
+    }
+    return json(req, env, { users, pending, paused, unsubscribed, cursor: list.list_complete ? null : list.cursor });
+  }
+  let body = {};
+  if (req.method === "POST" || req.method === "PUT") {
+    const raw = await req.text();
+    if (raw.length > 8000) return fail(req, env, "too_big", 413);
+    try { body = raw ? JSON.parse(raw) : {}; } catch (e) { return fail(req, env, "bad_json", 400); }
+    if (!body || typeof body !== "object") return fail(req, env, "bad_json", 400);
+  }
+  const lang = body.lang === "en" ? "en" : "nl";
+  if (path === "/api/free/signup" && req.method === "POST") {
+    const email = cleanEmail(body.email), cfg = cleanFreeCfg(body.cfg);
+    if (!EMAIL_RE.test(email) || email.length > 200) return fail(req, env, "bad_email", 400);
+    if (!cfg) return fail(req, env, "bad_settings", 400);
+    if (body.consent !== true) return fail(req, env, "consent", 400);
+    if (await freeTooMany(env, req)) return fail(req, env, "slow_down", 429);
+    const eh = await sha256(email);
+    let id = await env.PLUS.get("fe:" + eh), rec = id ? await freeGet(env, id) : null;
+    if (rec) {
+      rec.pending_cfg = cfg;      // someone else could type this address: applied only via the mailed link
+      if (rec.status === "pending") rec.lang = lang;
+    } else {
+      id = randomHex(16);
+      rec = { email, lang, cfg, status: "pending", created: now(), ths: [] };
+      await env.PLUS.put("fe:" + eh, id);
+    }
+    await freeSendLink(env, id, rec);
+    return json(req, env, { ok: true });
+  }
+  if (path === "/api/free/link" && req.method === "POST") {
+    const email = cleanEmail(body.email);
+    if (!EMAIL_RE.test(email)) return fail(req, env, "bad_email", 400);
+    if (await freeTooMany(env, req)) return fail(req, env, "slow_down", 429);
+    const id = await env.PLUS.get("fe:" + await sha256(email)), rec = id ? await freeGet(env, id) : null;
+    if (rec) await freeSendLink(env, id, rec);
+    return json(req, env, { ok: true });
+  }
+  const me = await freeByToken(env, bearer(req));
+  if (!me) return fail(req, env, "unknown_link", 404);
+  const { id, rec } = me;
+  if (path === "/api/free/confirm" && req.method === "POST") {
+    if (rec.pending_cfg) { rec.cfg = rec.pending_cfg; delete rec.pending_cfg; }
+    if (rec.status === "pending") { rec.status = "active"; rec.confirmed = now(); }
+    await env.PLUS.delete("u:" + await sha256(rec.email));   // confirming = they want these mails
+    await put(env, "f:" + id, rec);
+    return json(req, env, freeView(rec));
+  }
+  if (path === "/api/free/me" && req.method === "GET") return json(req, env, freeView(rec));
+  if (path === "/api/free/me" && req.method === "PUT") {
+    if (body.cfg != null) {
+      const cfg = cleanFreeCfg(body.cfg);
+      if (!cfg) return fail(req, env, "bad_settings", 400);
+      rec.cfg = cfg; delete rec.pending_cfg;
+    }
+    if (body.lang) rec.lang = lang;
+    if (typeof body.paused === "boolean" && rec.status !== "pending") rec.status = body.paused ? "paused" : "active";
+    rec.updated = now();
+    await put(env, "f:" + id, rec);
+    return json(req, env, freeView(rec));
+  }
+  if (path === "/api/free/me" && req.method === "DELETE") {
+    await freeForget(env, id, rec);
+    return json(req, env, { deleted: true });
+  }
+  return fail(req, env, "not_found", 404);
+}
+
 // ------------------------------------------------------------------ routes
 
 async function webhook(req, env) {
@@ -798,11 +990,12 @@ export default {
       try { links = JSON.parse(env.LINKS || "{}"); } catch (e) {}
       const open = ready(env) && Object.keys(links).length > 0;
       return json(req, env, { open, mode: env.MODE || payMode(env), provider: provider(env),
-        links: open ? links : {}, mail: !!env.RESEND_KEY });
+        links: open ? links : {}, mail: !!env.RESEND_KEY, free: freeReady(env) });
     }
     try {
       if (url.pathname === "/api/mail" && req.method === "POST") return await mailRoute(req, env, url);
       if (url.pathname === "/u" && (req.method === "GET" || req.method === "POST")) return await unsubRoute(req, env, url);
+      if (url.pathname.startsWith("/api/free/")) return await freeRoute(req, env, url);
     } catch (e) {
       console.log("mail error", e && e.message);
       return fail(req, env, "server", 502);

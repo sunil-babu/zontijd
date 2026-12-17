@@ -59,7 +59,7 @@ jobs:
         env:
           GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
-          cp -r web/assets web/start web/setup web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
+          cp -r web/assets web/start web/setup web/tips web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
           cp web/launch.json site/launch.json   # the launch offer (end date inside)
           # Visitor stats (GoatCounter site code from the GOATCOUNTER repo variable; empty = none).
@@ -91,6 +91,14 @@ jobs:
           BACKUP_API: ${{ vars.BACKUP_API }}
         run: |
           python -c "import json,os; u=os.environ.get('BACKUP_API','').strip().rstrip('/'); json.dump({'api': u if u.startswith('https://') else ''}, open('site/assets/backup.json','w'))"
+      # Free daily tips (self sign-up on /setup/, manage on /tips/): where the ZonTijd Worker lives
+      # (the same MAIL_API as the email alerts). None set = no sign-up, /setup/ stays as before.
+      - name: Free daily tips settings
+        env:
+          MAIL_API: ${{ vars.MAIL_API }}
+        run: |
+          python -c "import json,os; u=os.environ.get('MAIL_API','').strip().rstrip('/'); json.dump({'api': u if u.startswith('https://') else ''}, open('site/assets/free.json','w'))"
+          if grep -q '"https://' site/assets/free.json; then sed -i 's/__FREE_TIPS__/on/' site/assets/zt.js; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
