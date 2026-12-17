@@ -147,8 +147,8 @@ details.tbl th{color:var(--ink2);font-weight:500}
       <p class="hint" data-payvia><span data-l="nl">Abonnement met kaart, Apple Pay of Google Pay. Je koopt via Creem, onze wederverkoper: die regelt de betaling, btw en bon. Stoppen kan altijd op <a href="mijn/">Mijn Plus</a>.</span><span data-l="en">Subscription by card, Apple Pay or Google Pay. You buy through Creem, our reseller: it handles payment, VAT and receipt. Stop any time on <a href="mijn/">My Plus</a>.</span></p>
     </div>
   </article>
-  <article class="card plan">
-    <div class="top"><h3>Plus Live</h3><span class="badge maybe" data-planned><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span><span class="badge yes" data-open hidden><i data-i="check"></i><span data-l="nl">Nu te koop</span><span data-l="en">On sale now</span></span></div>
+  <article class="card plan" data-live>
+    <div class="top"><h3>Plus Live</h3><span class="badge maybe" data-planned><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span><span class="badge maybe" data-soon hidden><span data-l="nl">Start 1 maart 2027</span><span data-l="en">Starts 1 March 2027</span></span><span class="badge yes" data-open hidden><i data-i="check"></i><span data-l="nl">Nu te koop</span><span data-l="en">On sale now</span></span></div>
     <p class="price">€4,99<small data-l="nl">per maand</small><small data-l="en">a month</small></p>
     <p class="for" data-l="nl">Of €49 per jaar. Alles van Plus, plus live inzicht uit je eigen meter.</p><p class="for" data-l="en">Or €49 a year. Everything in Plus, plus live insight from your own meter.</p>
     <ul>
@@ -162,6 +162,10 @@ details.tbl th{color:var(--ink2);font-weight:500}
     <p class="hint" style="margin:-8px 0 20px" data-l="nl">De zonverwachting komt van Open-Meteo. Automatisch laden van de auto zit er niet in.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">The solar forecast comes from Open-Meteo. Automatic car charging is not included.</p>
     <div class="cta" data-interest>
       <a class="btn ghost sm" data-l="nl" data-interest-mail="live" href="mailto:hallo@zontijd.nl?subject=Mail%20me%20als%20Plus%20Live%20start&body=Laat%20me%20weten%20wanneer%20Plus%20Live%20te%20koop%20is.%0A%0A(Alleen%20dit%20mailtje%20versturen%20is%20genoeg.)"><span>Mail me als het start</span><i data-i="arrow"></i></a><a class="btn ghost sm" data-l="en" data-interest-mail="live" href="mailto:hallo@zontijd.nl?subject=Email%20me%20when%20Plus%20Live%20opens&body=Let%20me%20know%20when%20Plus%20Live%20is%20for%20sale.%0A%0A(Just%20sending%20this%20email%20is%20enough.)"><span>Email me when it opens</span><i data-i="arrow"></i></a>
+    </div>
+    <div class="cta" data-soon hidden>
+      <button type="button" class="btn ghost sm" disabled aria-disabled="true"><span data-l="nl">Te koop vanaf 1 maart 2027</span><span data-l="en">For sale from 1 March 2027</span></button>
+      <span class="hint" data-l="nl">Plus Live start op 1 maart 2027. Plus kun je nu al nemen.</span><span class="hint" data-l="en">Plus Live starts on 1 March 2027. You can take Plus already.</span>
     </div>
     <div class="buy" data-buy="live" hidden>
       <label class="consent"><input type="checkbox" data-consent><span><span data-l="nl">Ik ga akkoord met de <a href="../voorwaarden/#plus">voorwaarden</a>. Plus Live start direct; binnen 14 dagen herroepen geeft je alles terug.</span><span data-l="en">I agree to the <a href="../voorwaarden/#plus">terms</a>. Plus Live starts straight away; withdrawing within 14 days gets you everything back.</span></span></label>
@@ -382,10 +386,16 @@ document.querySelectorAll("[data-interest-mail]").forEach(function(a){
         '% less too. After that the prices below apply.</span>';
       document.querySelector(".plans").before(b);
     }
+    // Plus Live opens later (Sunil, 17 Dec): until LIVE_FROM its card shows the start date and a disabled button.
+    var LIVE_FROM = "2027-03-01", liveSoon = new Date().toISOString().slice(0, 10) < LIVE_FROM;
     document.querySelectorAll("[data-planned]").forEach(function(el){ el.hidden = true; });
-    document.querySelectorAll("[data-open]").forEach(function(el){ el.hidden = false; });
+    document.querySelectorAll("[data-open]").forEach(function(el){ el.hidden = liveSoon && !!el.closest("[data-live]"); });
+    if (liveSoon) document.querySelectorAll("[data-live] [data-soon]").forEach(function(el){
+      el.hidden = false; var card = el.closest("article"), old = card.querySelector("[data-interest]"); if (old) old.hidden = true;
+    });
     document.querySelectorAll("[data-buy]").forEach(function(box){
       var plan = box.dataset.buy;
+      if (plan === "live" && liveSoon) return;
       if (!c.links[plan + "_month"] && !c.links[plan + "_year"] && !c.links[plan + "_once"]) return;
       box.hidden = false;
       var card = box.closest("article"); var old = card.querySelector("[data-interest]"); if (old) old.hidden = true;
