@@ -54,10 +54,10 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 .logo{width:42px;height:42px;border-radius:50%;background:var(--amber-soft);display:grid;place-items:center;flex:none;color:var(--ink)}
 .logo .ico{width:24px;height:24px;stroke-width:1.9}
 .brand b{font-size:22px;font-weight:700;letter-spacing:-.02em;flex:none}
-/* motto: .sub = short line under the name on phones only (menu sits on its own row there, so no overlap) */
+/* motto: .sub = small full line under the name at every width; wraps instead of cutting off */
 .brand .bt{display:flex;flex-direction:column;min-width:0}
-.brand .sub{display:none;font-style:normal;font-size:12px;line-height:1.3;color:var(--ink2);font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.brand small{font-size:13.5px;color:var(--ink2);border-left:1px solid var(--line);padding-left:12px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.brand b{line-height:1.1}
+.brand .sub{display:block;font-style:normal;font-size:12.5px;line-height:1.3;color:var(--ink2);font-weight:500;letter-spacing:0;margin-top:2px;max-width:36em}
 .links{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
 .links a{text-decoration:none;font-size:15.5px;font-weight:500;padding:9px 16px;border-radius:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .15s}
 .links a:hover{background:var(--sunken)}
@@ -68,18 +68,17 @@ html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;flex:none}
 .lang button{font:600 12.5px var(--font);border:0;background:transparent;color:var(--ink2);padding:5px 10px;border-radius:999px;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink)}
-@media (max-width:1460px){.brand small{display:none}}
-@media (max-width:1180px){.links{gap:0}.links a{padding:8px 11px;font-size:15px}}
-@media (max-width:960px){
+@media (max-width:1300px){.brand .sub{max-width:20em}}
+@media (max-width:1180px){.links{gap:0}.links a{padding:8px 11px;font-size:15px}.brand{flex:0 0 auto}.brand .sub{font-size:11.5px;max-width:17em}}
+@media (max-width:1060px){
   .nav .wrap{flex-wrap:wrap;gap:6px 10px;min-height:0;padding-top:10px}
   .lang{margin-left:auto}
   .links{order:3;width:100%;margin:0;padding:0 0 8px;flex-wrap:wrap;gap:2px 0}
   .links a{font-size:14px;padding:6px 9px}.links a .ico{display:none}
   .logo{width:36px;height:36px}.logo .ico{width:21px;height:21px}.brand b{font-size:20px;line-height:1.15}
-  .brand .sub{display:block}.brand{flex:1 1 0}
+  .brand .sub{font-size:12px;max-width:none}.brand{flex:1 1 0}
 }
 @media (max-width:400px){.brand .sub{font-size:10.5px}.brand{gap:9px}.lang button{padding:5px 8px}}
-@media (max-width:340px){.brand .sub{display:none}}
 
 /* ---------- page head */
 .head{padding:clamp(36px,6vw,64px) 0 clamp(24px,4vw,40px)}
