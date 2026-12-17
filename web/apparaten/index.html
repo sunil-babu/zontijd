@@ -10,6 +10,17 @@
 <link rel="stylesheet" href="../assets/zt.css?v=20261216z">
 <style>
 .ticks{margin-top:18px}
+/* "This is what you get": example screenshots (tools/apparaten_shots.js, made-up home). Same pattern as /rapport/. */
+.gallery{contain:inline-size;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;align-items:start;grid-auto-columns:minmax(250px,300px);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;margin-bottom:12px}
+.gallery figure{margin:0;scroll-snap-align:start;display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:10px;align-content:start}
+.gallery figcaption{display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.35}
+.gallery figcaption b{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--teal-ink)}
+.gallery img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block}
+.swipe{margin:-6px 0 10px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+#shots{scroll-margin-top:84px}
+@media (max-width:900px){#shots{scroll-margin-top:136px}}
+@media (min-width:1700px){.swipe{display:none}}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .qpick{display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:13px 14px;cursor:pointer;box-shadow:var(--shadow-sm);min-width:0}
@@ -134,7 +145,26 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <h2 class="sec" id="addtitle">Stap 1 · Wat heb je in huis?</h2>
   <p class="hint" id="empty" style="margin:-12px 0 16px"><span data-l="nl">Tik aan wat je hebt. Voeg daarna per apparaat een foto van het typeplaatje of de factuur toe: ZonTijd leest het merk en de datum eruit. Typen mag ook.</span><span data-l="en">Tap what you have. Then add a photo of the type plate or the invoice for each: ZonTijd reads the brand and date from it. Typing works too.</span></p>
   <div class="quick" id="quick"></div>
+  <p class="hint" id="shotslink" style="margin-top:14px"><a class="textlink" href="#shots"><span data-l="nl">Eerst zien hoe het eruitziet?</span><span data-l="en">See what it looks like first?</span></a></p>
   <p class="hint" style="margin-top:14px"><span data-l="nl">Al een cloud-backup op een ander apparaat? <a class="textlink" href="#cloud">Open hem hier</a>.</span><span data-l="en">Already have a cloud backup on another device? <a class="textlink" href="#cloud">Open it here</a>.</span></p>
+</section>
+
+<section class="band" id="shots">
+  <div class="msgs-head"><h2 class="sec" data-l="nl">Zo ziet het eruit</h2><h2 class="sec" data-l="en">This is what you get</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeld: een verzonnen huis, geen echte gegevens</span><span data-l="en">Example: a made-up home, no real details</span></span></div>
+  <p class="hint swipe" data-l="nl">Veeg voor meer → · tik om te vergroten</p><p class="hint swipe" data-l="en">Swipe for more → · tap to enlarge</p>
+  <div class="gallery">
+    <figure><figcaption><b data-l="nl">1 · Voorbeeld</b><b data-l="en">1 · Example</b><span data-l="nl">Wat komt eraan, en wat moet nu?</span><span data-l="en">What is coming up, and what needs doing now?</span></figcaption>
+      <a data-l="nl" href="img/coming-nl.webp"><picture><source srcset="img/coming-nl-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/coming-nl.webp" width="354" height="715" loading="lazy" alt="Voorbeeld: Binnenkort: ketelbeurt nu, filters over 3 dagen"></picture></a><a data-l="en" href="img/coming-en.webp"><picture><source srcset="img/coming-en-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/coming-en.webp" width="354" height="692" loading="lazy" alt="Example: Coming up: boiler service now, filters in 3 days"></picture></a></figure>
+    <figure><figcaption><b data-l="nl">2 · Voorbeeld</b><b data-l="en">2 · Example</b><span data-l="nl">Ketel: garantie, onderhoud en papieren</span><span data-l="en">Boiler: warranty, service and papers</span></figcaption>
+      <a data-l="nl" href="img/boiler-nl.webp"><picture><source srcset="img/boiler-nl-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/boiler-nl.webp" width="354" height="1038" loading="lazy" alt="Voorbeeld: CV-ketel met onderhoud nodig en knop Onderhoud inplannen"></picture></a><a data-l="en" href="img/boiler-en.webp"><picture><source srcset="img/boiler-en-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/boiler-en.webp" width="354" height="987" loading="lazy" alt="Example: Boiler with service due and a Book a service button"></picture></a></figure>
+    <figure><figcaption><b data-l="nl">3 · Voorbeeld</b><b data-l="en">3 · Example</b><span data-l="nl">Kant-en-klare e-mail aan je installateur</span><span data-l="en">A ready-made email to your installer</span></figcaption>
+      <a data-l="nl" href="img/email-nl.webp"><picture><source srcset="img/email-nl-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/email-nl.webp" width="320" height="1611" loading="lazy" alt="Voorbeeld: Kant-en-klare e-mail om de ketelbeurt in te plannen"></picture></a><a data-l="en" href="img/email-en.webp"><picture><source srcset="img/email-en-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/email-en.webp" width="320" height="1466" loading="lazy" alt="Example: Ready-made email to book the boiler service"></picture></a></figure>
+    <figure><figcaption><b data-l="nl">4 · Voorbeeld</b><b data-l="en">4 · Example</b><span data-l="nl">Ventilatie: seintje voor nieuwe filters</span><span data-l="en">Ventilation: a nudge for new filters</span></figcaption>
+      <a data-l="nl" href="img/ventilation-nl.webp"><picture><source srcset="img/ventilation-nl-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/ventilation-nl.webp" width="354" height="1018" loading="lazy" alt="Voorbeeld: Ventilatie met nieuwe filters nodig over 3 dagen"></picture></a><a data-l="en" href="img/ventilation-en.webp"><picture><source srcset="img/ventilation-en-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/ventilation-en.webp" width="354" height="968" loading="lazy" alt="Example: Ventilation with new filters due in 3 days"></picture></a></figure>
+    <figure><figcaption><b data-l="nl">5 · Voorbeeld</b><b data-l="en">5 · Example</b><span data-l="nl">Witgoed: garantie, factuur en typeplaatje</span><span data-l="en">Appliances: warranty, invoice and type plate</span></figcaption>
+      <a data-l="nl" href="img/washer-nl.webp"><picture><source srcset="img/washer-nl-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/washer-nl.webp" width="354" height="686" loading="lazy" alt="Voorbeeld: Wasmachine met verlopen garantie, factuur en typeplaatje"></picture></a><a data-l="en" href="img/washer-en.webp"><picture><source srcset="img/washer-en-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/washer-en.webp" width="354" height="635" loading="lazy" alt="Example: Washing machine with warranty ended, invoice and type plate"></picture></a></figure>
+  </div>
+  <div class="cta"><a class="btn primary" href="#addtitle"><span data-l="nl">Begin met je eigen apparaten</span><span data-l="en">Start with your own devices</span><i data-i="arrow"></i></a></div>
 </section>
 
 <div id="have" hidden>
@@ -236,6 +266,6 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <script src="../assets/backup.js?v=20261216a"></script>
 <script src="vault.js?v=20261217k"></script>
 <script src="reader.js?v=20261217b"></script>
-<script src="app.js?v=20261217k"></script>
+<script src="app.js?v=20261217m"></script>
 </body>
 </html>

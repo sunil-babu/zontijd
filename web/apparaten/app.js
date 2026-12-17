@@ -451,6 +451,7 @@
     }).join("");
     $("#empty").hidden = devs.length > 0;
     $("#have").hidden = devs.length === 0;
+    $("#shots").hidden = $("#shotslink").hidden = devs.length > 0;   // the example is for newcomers
     $("#addtitle").innerHTML = devs.length ? T("Nog iets toevoegen?", "Add something else?") : T("Stap 1 · Wat heb je in huis?", "Step 1 · What do you have at home?");
 
     var up = V.upcoming(data, today, lang);
