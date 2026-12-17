@@ -68,7 +68,8 @@ class PlusPage(unittest.TestCase):
             html = f.read()
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         self.assertIn("../check/calc.js", html)
-        self.assertNotIn("checkout", html.lower())   # planned only: no payment flow
+        self.assertIn("/api/checkout", html)           # buy buttons ask the Worker for a Creem checkout
+        self.assertIn("consent: true", html)            # only after the "I agree" tick
         self.assertIn("€2,99", html)
         self.assertIn("€29 per jaar", html)
         self.assertIn("€29 a year", html)

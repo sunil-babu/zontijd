@@ -35,6 +35,11 @@ globalThis.fetch = async (url, init = {}) => {
   if (p === "/checkouts?checkout_id=ch_pass0001") return ok(passCo);
   if (p === "/checkouts?checkout_id=ch_open0001") return ok({ id: "ch_open0001", status: "pending" });
   if (p === "/checkouts?checkout_id=ch_rep00001") return ok({ id: "ch_rep00001", status: "completed", customer: { id: "cust_9" }, product: { id: "prod_rep", billing_type: "onetime" }, order: { id: "ord_r", status: "paid" } });
+  if (p === "/checkouts" && m === "POST") {
+    const b = JSON.parse(init.body);
+    if (b.discount_code && b.discount_code !== "PLUS30") return ok({ message: "discount not found" }, 400);
+    return ok({ id: "ch_new00001", status: "pending", checkout_url: "https://creem.io/test/checkout/prod/ch_new00001" });
+  }
   if (p.startsWith("/checkouts")) return ok({ message: "not found" }, 404);
   if (p === "/subscriptions?subscription_id=sub_1") return ok(sub);
   if (p === "/subscriptions/sub_1/cancel") {
@@ -119,5 +124,17 @@ await go("/api/claim", { method: "POST", body: JSON.stringify({ session_id: "ch_
 const before2 = recs().length;
 await hook({ id: "evt_5", eventType: "subscription.canceled", object: { ...sub, status: "canceled" } });
 out.canceled = before2 - recs().length;
+
+// Buy buttons: a checkout made by the Worker, with consent time, language and launch code
+const post = (b) => go("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+calls.length = 0;
+out.checkout = (await post({ plan: "plus_month", lang: "en", consent: true, code: "plus30" })).body;
+out.checkoutBody = JSON.parse(calls.find((c) => c.startsWith("POST /checkouts")).slice("POST /checkouts ".length));
+calls.length = 0;
+out.checkoutOldCode = (await post({ plan: "plus_month", consent: true, code: "OLD99" })).status;
+out.checkoutRetried = calls.filter((c) => c.startsWith("POST /checkouts")).length;
+out.checkoutNoConsent = (await post({ plan: "plus_month" })).status;
+out.checkoutUnknown = (await post({ plan: "live_year", consent: true })).status;
+out.checkoutBad = (await post({ plan: "report", consent: true })).status;
 
 console.log(JSON.stringify(out));

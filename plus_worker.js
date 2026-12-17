@@ -747,6 +747,36 @@ async function creemWebhook(req, env) {
   return new Response("ok", { headers: BASE });
 }
 
+// The buy buttons: the site asks us for a Creem checkout instead of opening the bare product link, so
+// the checkout carries the language, the moment the buyer ticked "I agree" (proof of consent), a launch
+// code and our own return address. Creem documents metadata/discounts only for checkouts made this way.
+const PLAN_KEY = /^(plus|live)_(month|year|once)$/;
+const CODE = /^[A-Z0-9_-]{3,32}$/;
+async function startCheckout(req, env) {
+  if (!usesCreem(env)) return fail(req, env, "not_creem", 404);
+  const body = await req.json().catch(() => ({}));
+  const key = String(body.plan || "");
+  if (!PLAN_KEY.test(key) || body.consent !== true) return fail(req, env, "bad_request", 400);
+  let map = {};
+  try { map = JSON.parse(env.PRODUCTS || "{}"); } catch (e) {}
+  const product = Object.keys(map).find((id) => map[id] === key);
+  if (!product) return fail(req, env, "not_for_sale", 404);
+  const lang = body.lang === "en" ? "en" : "nl";
+  const co = { product_id: product, request_id: "zt_" + randomHex(8), success_url: site(env) + "/plus/mijn/",
+    metadata: { zontijd: key, lang, consent_at: new Date().toISOString(), terms: "zontijd.nl/voorwaarden/#plus" } };
+  const code = String(body.code || "").toUpperCase();
+  if (CODE.test(code)) co.discount_code = code;
+  let out;
+  try { out = await creem(env, "POST", "/checkouts", co); }
+  catch (e) {
+    if (!co.discount_code) throw e;
+    delete co.discount_code;                         // offer over or code unknown: sell at the normal price
+    out = await creem(env, "POST", "/checkouts", co);
+  }
+  if (!out || !/^https:\/\//.test(out.checkout_url || "")) return fail(req, env, "server", 502);
+  return json(req, env, { url: out.checkout_url });
+}
+
 const CREEM_ID = /^ch_[A-Za-z0-9]{6,64}$/;
 
 async function claimCreem(req, env, id, lang) {
@@ -1014,6 +1044,7 @@ export default {
       if (url.pathname === "/" || url.pathname === "/health") return json(req, env, { ok: true, mail: !!env.RESEND_KEY, mode: payMode(env), provider: provider(env) });
       if (url.pathname === "/creem" && req.method === "POST" && env.CREEM_WEBHOOK_SECRET) return await creemWebhook(req, env);
       if (url.pathname === "/stripe" && req.method === "POST" && env.STRIPE_WEBHOOK_SECRET) return await webhook(req, env);
+      if (url.pathname === "/api/checkout" && req.method === "POST") return await startCheckout(req, env);
       if (url.pathname === "/api/claim" && req.method === "POST") return await claim(req, env);
       if (url.pathname === "/api/resend" && req.method === "POST") return await resend(req, env);
       if (url.pathname.startsWith("/api/job/")) return await job(req, env, url);
