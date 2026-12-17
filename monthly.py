@@ -135,9 +135,7 @@ def main() -> int:
         y, m = today.year, today.month
     msg = make_report(y, m)
     print(msg)
-    topic = z.env_str("NTFY_TOPIC")
-    if topic:
-        z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"))
+    z.notify(msg)     # ntfy and/or email, as chosen (mail.py)
     return 0
 
 

@@ -43,6 +43,11 @@ jobs:
         env:
           # Notification channel (secrets)
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          # Email alerts next to ntfy (optional): ALERTS = ntfy | email | both, see mail.py
+          ALERTS: ${{ vars.ALERTS }}
+          EMAIL: ${{ secrets.EMAIL }}
+          MAIL_API: ${{ vars.MAIL_API }}
+          MAIL_TOKEN: ${{ secrets.MAIL_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           # Solar panels (variables)

@@ -27,6 +27,8 @@ Secrets (pick one channel or both):
 |---|---|
 | `NTFY_TOPIC` | A long random topic name, subscribed to in the free ntfy phone app |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | From @BotFather and your chat with the bot |
+| `EMAIL` | Your email address, for email alerts (see below) |
+| `MAIL_TOKEN` | From `sh setup_mail.sh`, for email alerts |
 
 Variables:
 
@@ -42,6 +44,23 @@ Variables:
 | `EV_FROM`, `EV_UNTIL` | `0`, `24` | Hours the car is usually home |
 
 Then go to **Actions → ZonTijd daily → Run workflow** to test.
+
+### Email alerts next to ntfy
+
+Every household picks how messages arrive: `ALERTS` = `ntfy`, `email` or `both` (variable, in a
+friend's JSON file, or in `~/.zontijd-env` on the phone). Non-technical people pick email: nothing to
+install. The website asks it in the setup form (`/setup/`) and on My Plus.
+
+- Email gets the daily plan, reminders, weekly/monthly reports, battery/upgrade/switch checks and Plus
+  alerts. Instant alerts (spare sun now, car, appliances, free power) always go to ntfy: a mail is too late.
+- One-time, on the phone: `sh ~/zontijd/setup_mail.sh` (Cloudflare token + Resend key, after the Resend
+  domain zontijd.nl is verified). It puts email on the Plus Worker, even before Plus is for sale, and
+  prints `MAIL_API` (variable) and `MAIL_TOKEN` (secret) to add in zontijd-vrienden (and here).
+- Every mail ends with a one-click unsubscribe link (also the mail app's own "unsubscribe" button).
+  Unsubscribed addresses are kept as a hash only and never mailed again.
+- Self-hosted copies without the ZonTijd Worker: secrets `RESEND_KEY` + `MAIL_FROM` (own Resend account).
+- Resend's free plan sends 100 mails a day / 3,000 a month: roughly 90 friends on the daily plan.
+- Nothing set = no email; ntfy works as before. Code: `mail.py`, Worker routes `/api/mail` and `/u`.
 
 ## How it decides
 

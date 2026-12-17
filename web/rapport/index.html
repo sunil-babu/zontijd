@@ -956,7 +956,9 @@ Yours is number 7 of 25.
     btn.disabled = true; $("plusMsg").hidden = false; $("plusMsg").textContent = T("Versturen…", "Sending…");
     ZTPlus.call("/api/plus", "PUT", body).then(function(r){
       btn.disabled = false;
-      $("plusMsg").textContent = r.ok ? T("✅ Verstuurd. Je eerste seintje komt morgenochtend in de ntfy-app (onderwerp " + r.body.topic + ").", "✅ Sent. Your first alert arrives tomorrow morning in the ntfy app (topic " + r.body.topic + ").")
+      $("plusMsg").textContent = r.ok ? (r.body.alerts === "email" ? T("✅ Verstuurd. Je eerste seintje komt morgenochtend per e-mail (" + r.body.email + ").", "✅ Sent. Your first alert arrives tomorrow morning by email (" + r.body.email + ").")
+          : r.body.alerts === "both" ? T("✅ Verstuurd. Je eerste seintje komt morgenochtend per e-mail en in de ntfy-app.", "✅ Sent. Your first alert arrives tomorrow morning by email and in the ntfy app.")
+          : T("✅ Verstuurd. Je eerste seintje komt morgenochtend in de ntfy-app (onderwerp " + r.body.topic + "). Liever per e-mail? Kies het op Mijn Plus.", "✅ Sent. Your first alert arrives tomorrow morning in the ntfy app (topic " + r.body.topic + "). Rather by email? Pick it on My Plus."))
         : r.status === 401 ? T("Deze link kennen we niet meer. Open Mijn Plus.", "We don't know this link any more. Open My Plus.")
         : r.status === 409 ? T("Je hebt Plus Live: je apparaat thuis rekent dit al elke dag met je echte meter. Niets te versturen.", "You have Plus Live: your device at home already reruns this daily on your real meter. Nothing to send.")
         : r.status === 402 ? T("Je abonnement is niet actief. Kijk op Mijn Plus.", "Your subscription isn't active. See My Plus.")

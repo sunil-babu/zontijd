@@ -306,6 +306,15 @@ def send_ntfy(topic: str, title: str, text: str) -> None:
     urllib.request.urlopen(req, timeout=30).read()
 
 
+def send_mail(base: str, token: str, to: str, title: str, text: str, lang: str) -> bool:
+    """Email alert through the Worker (it adds the unsubscribe link and skips unsubscribed addresses)."""
+    try:
+        r = api(base, token, "POST", "/api/mail", {"to": to, "subject": title, "text": text, "lang": lang})
+        return bool(r.get("sent"))
+    except urllib.error.HTTPError:          # mail not set up (503) or a hiccup: ntfy/next day still work
+        return False
+
+
 def strip_day(state: dict) -> dict:
     """The state without what changes every day anyway (today's date), to see if a save is needed."""
     out = {k: v for k, v in state.items() if k != "plus_day"}
@@ -327,11 +336,15 @@ def daily(base: str, token: str, today: date | None = None, dry: bool = False, l
                 totals["failed"] += 1
                 continue
 
-            def send(title, text, topic=sub["topic"]):
+            def send(title, text, topic=sub["topic"], alerts=sub.get("alerts") or "ntfy", email=sub.get("email") or "",
+                     lang=sub.get("lang") or "nl"):
                 if dry:
                     log(f"--- {title}\n{text}")
-                else:
+                    return
+                if alerts in ("ntfy", "both") or not email:       # no address = never lose the alert
                     send_ntfy(topic, title, text)
+                if alerts in ("email", "both") and email:
+                    send_mail(base, token, email, title, text, lang)
             try:
                 new, n = run_one(sub, today, send)
             except Exception as exc:               # one bad subscriber must not stop the rest
@@ -490,7 +503,8 @@ def setup() -> int:
     if not cf or not (use_creem or sk.startswith(("sk_test_", "sk_live_", "rk_test_", "rk_live_"))):
         print("   Need both: a Cloudflare token and a Creem key (creem_...) or Stripe key (sk_test_/sk_live_).")
         return 1
-    rs = getpass.getpass("3/3 Resend API key to email the personal link (Enter = skip): ").strip() or cfg.get("resend", "")
+    rs = getpass.getpass("3/3 Resend API key, for the personal link and email alerts (Enter = the saved one / skip): ").strip() \
+        or cfg.get("resend", "")
     site = os.environ.get("PLUS_SITE", cfg.get("site", "https://zontijd.nl")).rstrip("/")
     mail_from = cfg.get("mail_from") or os.environ.get("MAIL_FROM", "ZonTijd <plus@zontijd.nl>")
     print("Cloudflare ...")
@@ -517,7 +531,8 @@ def setup() -> int:
         owner = input(f"   ntfy topic for refunds to do by hand (Enter = {cfg.get('owner_topic') or 'skip'}): ").strip() \
             or cfg.get("owner_topic", "")
         print("Worker ...")
-        deploy(cf, account, kv, {"CREEM_KEY": sk, "CREEM_WEBHOOK_SECRET": whs, "JOB_TOKEN": job, "RESEND_KEY": rs},
+        deploy(cf, account, kv, {"CREEM_KEY": sk, "CREEM_WEBHOOK_SECRET": whs, "JOB_TOKEN": job, "RESEND_KEY": rs,
+                                 "MAIL_TOKEN": cfg.get("mail_token", "") if rs else ""},
                {"SITE": site, "CREEM_MODE": st["mode"], "LINKS": json.dumps(public), "MODE": st["mode"],
                 "PRODUCTS": json.dumps(st["products"]), "OWNER_TOPIC": owner, "MAIL_FROM": mail_from if rs else ""})
         cfg.update({"links_creem_" + st["mode"]: json.dumps(public), "owner_topic": owner})
@@ -527,7 +542,7 @@ def setup() -> int:
         public = {k: v["url"] for k, v in st["links"].items()}
         print("Worker ...")
         deploy(cf, account, kv, {"STRIPE_SECRET": sk, "STRIPE_WEBHOOK_SECRET": st["webhook_secret"], "JOB_TOKEN": job,
-                                 "RESEND_KEY": rs},
+                                 "RESEND_KEY": rs, "MAIL_TOKEN": cfg.get("mail_token", "") if rs else ""},
                {"SITE": site, "PORTAL_CONFIG": st["portal"], "LINKS": json.dumps(public), "MODE": st["mode"],
                 "MAIL_FROM": mail_from if rs else ""})
         cfg.update({"links_" + st["mode"]: json.dumps(st["links"]), "portal_" + st["mode"]: st["portal"]})
@@ -547,11 +562,69 @@ def setup() -> int:
     return 0
 
 
+def mail_setup() -> int:
+    """Email alerts only (works before Plus is for sale): the Worker with Resend, a MAIL_TOKEN for the
+    daily jobs, and the unsubscribe page. Keeps every key a Plus setup already put there."""
+    import getpass
+    import secrets
+    import cloud
+    cfg = {}
+    if os.path.exists(CONFIG):
+        with open(CONFIG, encoding="utf-8") as fh:
+            cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
+    print("ZonTijd email alerts setup. Keys are typed hidden and kept only in Cloudflare and ~/.zontijd-plus.")
+    cf = getpass.getpass("1/2 Cloudflare API token ('Edit Cloudflare Workers'), Enter = the saved one: ").strip() or cfg.get("cf", "")
+    rs = getpass.getpass("2/2 Resend API key (re_..., domain zontijd.nl verified), Enter = the saved one: ").strip() \
+        or cfg.get("resend", "")
+    if not cf or not rs.startswith("re_"):
+        print("   Need both: a Cloudflare token and a Resend key (starts with re_).")
+        return 1
+    mail_from = cfg.get("mail_from") or os.environ.get("MAIL_FROM", "ZonTijd <plus@zontijd.nl>")
+    print("Cloudflare ...")
+    account = cloud.find_account(cf)
+    old_title, cloud.KV_TITLE = cloud.KV_TITLE, KV_TITLE
+    try:
+        kv = cloud.find_or_create_kv(cf, account)
+    finally:
+        cloud.KV_TITLE = old_title
+    url = f"https://{WORKER}.{cloud.workers_subdomain(cf, account)}.workers.dev"
+    token = cfg.get("mail_token") or secrets.token_urlsafe(32)
+    with open(os.path.join(HERE, "plus_worker.js"), "rb") as fh:
+        script = fh.read()
+    # New code, same keys: keep_bindings leaves the Plus payment keys alone if they are there.
+    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
+            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv}],
+            "keep_bindings": ["secret_text", "plain_text"]}
+    body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
+                                   ("worker.js", "worker.js", "application/javascript+module", script)])
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
+    for name, value in (("RESEND_KEY", rs), ("MAIL_TOKEN", token), ("MAIL_FROM", mail_from)):
+        try:
+            cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}/secrets",
+                       {"name": name, "text": value, "type": "secret_text"})
+        except cloud.CloudError as exc:      # MAIL_FROM already set by the Plus setup: keep that one
+            print(f"   {name}: kept the existing one ({exc})")
+    cloud.call(cf, "POST", f"/accounts/{account}/workers/scripts/{WORKER}/subdomain",
+               {"enabled": True, "previews_enabled": False})
+    cfg.update({"cf": cf, "account": account, "kv": kv, "url": url, "resend": rs, "mail_token": token,
+                "mail_from": mail_from})
+    cloud.save_config(cfg, CONFIG)
+    print()
+    print("Done. In GitHub, repo zontijd-vrienden (and zontijd), Settings > Secrets and variables > Actions:")
+    print(f"  Variables tab:  MAIL_API = {url}")
+    print("  Secrets tab:    MAIL_TOKEN = (below; long-press to copy)")
+    print(token)
+    print("Then friends who chose email get the daily plan by mail.")
+    return 0
+
+
 # ---------------------------------------------------------------- command line
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["setup"]:
         return setup()
+    if argv[:1] == ["mail-setup"]:
+        return mail_setup()
     if argv[:1] == ["demo"]:
         sub = {"summary": demo_summary(), "lang": (argv[1] if len(argv) > 1 else "nl"), "plan": "plus", "state": {}}
         today = date.today()

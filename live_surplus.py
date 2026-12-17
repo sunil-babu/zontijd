@@ -104,6 +104,13 @@ def send_ntfy(topic: str, title: str, text: str, server: str, click: str | None 
     urllib.request.urlopen(req, timeout=30).read()
 
 
+def send_slow(topic: str, title: str, text: str, server: str, click: str | None = None) -> None:
+    """Reports and reminders (not urgent): ntfy, email or both, as the household chose (mail.py).
+    Instant alerts (spare sun now, car, appliances) always use send_ntfy: an email comes too late."""
+    import mail
+    mail.deliver(title, text, lambda: send_ntfy(topic, title, text, server, click), lambda k, d="": env(k, d))
+
+
 class SurplusWatcher:
     """Decides when to alert, from a stream of meter readings. Kept separate for testing."""
 
@@ -257,7 +264,7 @@ def main() -> int:
     import licence
     lic = licence.check()
     if lic["say"]:
-        send_ntfy(topic, "ZonTijd Plus Live", lic["say"], server)
+        send_slow(topic, "ZonTijd Plus Live", lic["say"], server)
     if not lic["on"]:
         print("Plus Live is not active; checking again in 6 hours (python licence.py shows why).", flush=True)
         time.sleep(6 * 3600)
@@ -446,7 +453,7 @@ def main() -> int:
         if os.environ.get("PLUS_LINK"):
             lic = licence.check()                 # cached; asks the Plus service once a day
             if lic["say"]:
-                send_ntfy(topic, "ZonTijd Plus Live", lic["say"], server)
+                send_slow(topic, "ZonTijd Plus Live", lic["say"], server)
             if not lic["on"]:
                 raise SystemExit(0)               # the start loop runs us again; we then wait 6 hours
         if now_m - last_hb >= 1800:
@@ -483,7 +490,7 @@ def main() -> int:
                 meter = read_meter(host)
             except Exception:
                 if not p1_alerted and time.monotonic() - last_ok >= p1_down_s:
-                    send_ntfy(topic, "ZonTijd: meter offline",
+                    send_slow(topic, "ZonTijd: meter offline",
                               f"🔌 I can't reach the P1 meter at {host} for {p1_down_s / 60:.0f} minutes. "
                               "Is the phone on home Wi-Fi, and is Local API still on in the HomeWizard app?",
                               server)
@@ -492,7 +499,7 @@ def main() -> int:
             last_ok = time.monotonic()
             if p1_alerted:
                 p1_alerted = False
-                send_ntfy(topic, "ZonTijd: meter back", "✅ The P1 meter is readable again.", server)
+                send_slow(topic, "ZonTijd: meter back", "✅ The P1 meter is readable again.", server)
             power = float(meter["active_power_w"])
             p1_10min.append(power)
             local = datetime.now(z.TZ)
@@ -516,7 +523,7 @@ def main() -> int:
                                                    selfuse.load_solar()[0], local.date())
                 else:
                     text = selfuse.ended_message()
-                send_ntfy(topic, "ZonTijd: end of net metering", text, server, click=dash_url)
+                send_slow(topic, "ZonTijd: end of net metering", text, server, click=dash_url)
                 print(f"{local:%H:%M} net-metering message sent ({nm})", flush=True)
             prev_month = (local.replace(day=1) - timedelta(days=1))
             month_key = f"{prev_month:%Y-%m}"
@@ -528,7 +535,7 @@ def main() -> int:
                         report += "\n" + rc
                 except Exception as exc:
                     print(f"{local:%H:%M} receipt failed: {exc}", file=sys.stderr, flush=True)
-                send_ntfy(topic, f"ZonTijd {prev_month:%B}", report, server)
+                send_slow(topic, f"ZonTijd {prev_month:%B}", report, server)
                 state["report_sent"] = month_key
                 save_state(state)
                 print(f"{local:%H:%M} monthly report sent for {month_key}", flush=True)
@@ -537,7 +544,7 @@ def main() -> int:
                 state["battery_sent"] = bkey       # set first: one failed try shouldn't repeat every 30 s
                 save_state(state)
                 y, m = (int(x) for x in bkey.split("-"))
-                send_ntfy(topic, "ZonTijd battery check", battery.make_check(y, m), server, click=dash_url)
+                send_slow(topic, "ZonTijd battery check", battery.make_check(y, m), server, click=dash_url)
                 print(f"{local:%H:%M} battery check sent for {bkey}", flush=True)
             lkey = loonhet.check_due(local.date(), local.hour, state)
             if lkey and state.get("loonhet_try") != f"{local:%Y-%m-%d %H}":
@@ -545,14 +552,14 @@ def main() -> int:
                 if loonhet.gather():                     # needs a week of gas readings or YEAR_GAS_M3
                     state["loonhet_sent"] = lkey
                     save_state(state)
-                    send_ntfy(topic, "ZonTijd: is it worth it?", loonhet.build_report(loonhet.check()), server,
+                    send_slow(topic, "ZonTijd: is it worth it?", loonhet.build_report(loonhet.check()), server,
                               click=dash_url)
                     print(f"{local:%H:%M} upgrade check sent for {lkey}", flush=True)
             skey = overstap.check_due(local.date(), local.hour, state)
             if skey:
                 state["switch_sent"] = skey        # set first: one failed try shouldn't repeat every 30 s
                 save_state(state)
-                send_ntfy(topic, "ZonTijd switch check", overstap.make_check(local.date()), server, click=dash_url)
+                send_slow(topic, "ZonTijd switch check", overstap.make_check(local.date()), server, click=dash_url)
                 print(f"{local:%H:%M} switch check sent for {skey}", flush=True)
             if plus.due(local, state) and not plus_busy.is_set():
                 state["plus_day"] = local.date().isoformat()   # set first: one try a day
@@ -561,7 +568,7 @@ def main() -> int:
 
                 def plus_job(st=state):
                     try:
-                        sent = plus.run(st, lambda title, text: send_ntfy(topic, title, text, server, click=dash_url))
+                        sent = plus.run(st, lambda title, text: send_slow(topic, title, text, server, click=dash_url))
                         save_state(st)
                         print(f"{datetime.now():%H:%M} Plus check done, {sent} alert(s)", flush=True)
                     except Exception as exc:
@@ -577,7 +584,7 @@ def main() -> int:
                     return 0                       # the boot script starts it again within a minute
             if vault.daily_due(local, state):
                 try:
-                    n = vault.run_daily(local, state, lambda text: send_ntfy(
+                    n = vault.run_daily(local, state, lambda text: send_slow(
                         topic, "ZonTijd: your devices", text, server,
                         click=vault_url))
                     if n:
@@ -590,13 +597,13 @@ def main() -> int:
                 state["weekly_sent"] = week_key      # set first: one failed try shouldn't repeat every 30 s
                 save_state(state)
                 report = weekly.make_weekly(weekly.week_start(local.date()) - timedelta(days=7))
-                send_ntfy(topic, "ZonTijd week", report, server, click=dash_url)
+                send_slow(topic, "ZonTijd week", report, server, click=dash_url)
                 print(f"{local:%H:%M} weekly summary sent", flush=True)
             if panel_watch:
                 try:
                     for m in panel_watch.tick(local, time.monotonic()):
                         print(f"{local:%H:%M} {m}", flush=True)
-                        send_ntfy(topic, "ZonTijd: solar panels", m, server,
+                        send_slow(topic, "ZonTijd: solar panels", m, server,
                                   click=vault_url.replace("/vault", "/claim") if vault_url else dash_url)
                 except Exception as exc:
                     print(f"{local:%H:%M} panel check failed: {exc}", file=sys.stderr, flush=True)

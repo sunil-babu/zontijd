@@ -23,6 +23,14 @@
 // (test/live); optional RESEND_KEY + MAIL_FROM (email the personal link), OWNER_TOPIC (ntfy, refunds to
 // do by hand), SITE, ORIGINS, PORTAL_CONFIG (Stripe only).
 // Nothing set = "not open yet" (503) on every route.
+//
+// Email alerts (each household picks ntfy, email or both): POST /api/mail sends one alert email via
+// Resend, with a one-click unsubscribe link (/u). Works as soon as PLUS + RESEND_KEY + MAIL_FROM and
+// MAIL_TOKEN or JOB_TOKEN are set, even before Plus is open for sale (sh setup_mail.sh):
+//   MAIL_TOKEN or JOB_TOKEN  the daily GitHub jobs (friends' daily plan, Plus alerts): any address
+//   a Plus personal link      a Plus Live device: only to the address chosen on My Plus, 20 a day
+// Unsubscribed addresses are kept only as SHA-256 (u:<hash>), and are never mailed again until that
+// person picks email again on My Plus or clicks "mail me again".
 
 const STRIPE = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2024-06-20";          // pinned, so invoice.payment_intent keeps its shape
@@ -339,7 +347,97 @@ function publicView(rec) {
     topic: rec.topic, alerts_on: !!(rec.summary && rec.topic), summary_at: rec.summary_at || null,
     lang: rec.lang || "nl", device_seen: rec.device_seen || null,
     once: !!rec.once, provider: rec.provider || "stripe",
+    alerts: rec.alerts || "ntfy", email: rec.email || "",
   };
+}
+
+// ------------------------------------------------------------------ email alerts (ntfy, email or both)
+
+const ALERT_CHOICES = ["ntfy", "email", "both"];
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const DEVICE_MAILS_A_DAY = 20;
+const mailReady = (env) => !!(env.PLUS && env.RESEND_KEY && env.MAIL_FROM && (env.MAIL_TOKEN || env.JOB_TOKEN));
+const signKey = (env) => env.JOB_TOKEN || env.MAIL_TOKEN;
+const cleanEmail = (e) => String(e || "").trim().toLowerCase();
+
+async function hmacHex(key, text) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", k, enc.encode(text)));
+}
+export async function unsubLink(env, origin, email) {
+  const e = cleanEmail(email);
+  const sig = (await hmacHex(signKey(env), "unsub:" + e)).slice(0, 32);
+  return `${origin}/u?e=${encodeURIComponent(b64url(enc.encode(e)))}&s=${sig}`;
+}
+const isUnsubbed = async (env, email) => !!(await env.PLUS.get("u:" + await sha256(cleanEmail(email))));
+
+// Sends one alert email. Returns {sent} or {sent: false, reason}.
+export async function sendAlert(env, origin, to, subject, text, lang) {
+  const email = cleanEmail(to);
+  if (!EMAIL_RE.test(email) || email.length > 200) return { sent: false, reason: "bad_email" };
+  if (await isUnsubbed(env, email)) return { sent: false, reason: "unsubscribed" };
+  const link = await unsubLink(env, origin, email);
+  const foot = lang === "en"
+    ? `\n\n—\nZonTijd · ${site(env)}\nNo more ZonTijd emails? One click: ${link}\nRather get them in the ntfy app? Change it where you set ZonTijd up.`
+    : `\n\n—\nZonTijd · ${site(env)}\nGeen ZonTijd-mails meer? Eén klik: ${link}\nLiever in de ntfy-app? Pas het aan waar je ZonTijd instelde.`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: String(subject || "ZonTijd").slice(0, 150),
+      text: String(text || "").slice(0, 20000) + foot, reply_to: contact(env),
+      headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
+  });
+  return r.ok ? { sent: true } : { sent: false, reason: "mail_service_" + r.status };
+}
+
+async function mailRoute(req, env, url) {
+  if (!mailReady(env)) return fail(req, env, "mail_off", 503);
+  let body; try { body = await req.json(); } catch (e) { return fail(req, env, "bad_json", 400); }
+  const tok = bearer(req), lang = body.lang === "en" ? "en" : "nl";
+  if ((env.MAIL_TOKEN && same(tok, env.MAIL_TOKEN)) || (env.JOB_TOKEN && same(tok, env.JOB_TOKEN))) {
+    return json(req, env, await sendAlert(env, url.origin, body.to, body.subject, body.text, lang));
+  }
+  const me = await byToken(env, tok);                        // a Plus Live device, with its personal link
+  if (!me || !ACTIVE.includes(me.rec.status)) return fail(req, env, "forbidden", 403);
+  const { sid, rec } = me;
+  if (!["email", "both"].includes(rec.alerts) || !rec.email) return json(req, env, { sent: false, reason: "email_off" });
+  const day = new Date().toISOString().slice(0, 10);
+  rec.mails = rec.mails && rec.mails.day === day ? rec.mails : { day, n: 0 };
+  if (rec.mails.n >= DEVICE_MAILS_A_DAY) return json(req, env, { sent: false, reason: "too_many_today" });
+  rec.mails.n += 1;
+  await save(env, sid, rec);
+  return json(req, env, await sendAlert(env, url.origin, rec.email, body.subject, body.text, body.lang ? lang : rec.lang || "nl"));
+}
+
+// The unsubscribe link. GET shows a button (mail scanners open links, so GET changes nothing),
+// POST does it: from that button or from the mail app's own "unsubscribe" (RFC 8058 one-click).
+async function unsubRoute(req, env, url) {
+  const raw = url.searchParams.get("e") || "", sig = url.searchParams.get("s") || "";
+  let email = "";
+  try { email = cleanEmail(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch (e) {}
+  const ok = EMAIL_RE.test(email) && signKey(env) && same(sig, (await hmacHex(signKey(env), "unsub:" + email)).slice(0, 32));
+  const back = !!url.searchParams.get("on");
+  let state = "ask";
+  if (ok && req.method === "POST") {
+    const key = "u:" + await sha256(email);
+    if (back) { await env.PLUS.delete(key); state = "on"; } else { await env.PLUS.put(key, "1"); state = "off"; }
+  }
+  const self = `${url.pathname}?e=${encodeURIComponent(raw)}&s=${encodeURIComponent(sig)}`;
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const who = esc(email);
+  const msg = !ok ? ["Deze afmeldlink klopt niet (meer).", "This unsubscribe link isn't valid.", ""]
+    : state === "off" ? ["Klaar: je krijgt geen ZonTijd-mails meer op " + who + ".", "Done: no more ZonTijd emails to " + who + ".",
+      `<form method="post" action="${self}&on=1"><button>Toch weer mailen / Mail me again</button></form>`]
+    : state === "on" ? ["Je krijgt de ZonTijd-mails weer op " + who + ".", "You'll get ZonTijd emails again at " + who + ".", ""]
+    : ["Geen ZonTijd-mails meer naar " + who + "?", "No more ZonTijd emails to " + who + "?",
+      `<form method="post" action="${self}"><button>Afmelden / Unsubscribe</button></form>`];
+  const html = `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<title>ZonTijd</title><body style="font:17px/1.5 system-ui,sans-serif;max-width:32em;margin:12vh auto;padding:0 20px;color:#222">` +
+    `<h1 style="font-size:22px">ZonTijd</h1><p><b>${msg[0]}</b><br>${msg[1]}</p>${msg[2]}` +
+    `<p style="color:#777;font-size:14px">Seintjes in de ntfy-app lopen gewoon door. / Alerts in the ntfy app carry on.<br>` +
+    `<a href="${site(env)}">zontijd.nl</a></p>` +
+    `<style>button{font:inherit;padding:10px 18px;border-radius:10px;border:1px solid #2a7;background:#2a7;color:#fff;cursor:pointer}</style></body></html>`;
+  return new Response(html, { status: ok ? 200 : 400, headers: { ...BASE, "Content-Type": "text/html; charset=utf-8" } });
 }
 
 // ------------------------------------------------------------------ routes
@@ -540,6 +638,19 @@ async function account(req, env, url) {
     await save(env, sid, rec);
     return json(req, env, publicView(rec));
   }
+  if (path === "/api/alerts" && req.method === "PUT") {     // ntfy, email or both (+ the address)
+    let body; try { body = await req.json(); } catch (e) { return fail(req, env, "bad_json", 400); }
+    const alerts = String(body.alerts || "");
+    if (!ALERT_CHOICES.includes(alerts)) return fail(req, env, "bad_choice", 400);
+    const email = cleanEmail(body.email);
+    if (alerts !== "ntfy" && (!EMAIL_RE.test(email) || email.length > 200)) return fail(req, env, "bad_email", 400);
+    rec.alerts = alerts;
+    rec.email = alerts === "ntfy" ? null : email;              // only kept while email is on
+    if (rec.email) await env.PLUS.delete("u:" + await sha256(rec.email));   // picking email again = opting in again
+    if (body.lang === "en" || body.lang === "nl") rec.lang = body.lang;
+    await save(env, sid, rec);
+    return json(req, env, publicView(rec));
+  }
   if (path === "/api/plus" && req.method === "DELETE") {
     Object.assign(rec, { summary: null, summary_at: null, state: null });
     await save(env, sid, rec);
@@ -657,6 +768,7 @@ async function job(req, env, url) {
       if (passOver(rec)) { await forget(env, k.name.slice(2), rec); continue; }
       if (rec && ACTIVE.includes(rec.status) && rec.summary && rec.topic) {
         subs.push({ sid: k.name.slice(2), plan: rec.plan || "plus", topic: rec.topic, lang: rec.lang || "nl",
+          alerts: rec.alerts || "ntfy", email: rec.email || "",
           summary: rec.summary, state: rec.state || {}, started: rec.started || rec.created });
       }
     }
@@ -687,6 +799,13 @@ export default {
       const open = ready(env) && Object.keys(links).length > 0;
       return json(req, env, { open, mode: env.MODE || payMode(env), provider: provider(env),
         links: open ? links : {}, mail: !!env.RESEND_KEY });
+    }
+    try {
+      if (url.pathname === "/api/mail" && req.method === "POST") return await mailRoute(req, env, url);
+      if (url.pathname === "/u" && (req.method === "GET" || req.method === "POST")) return await unsubRoute(req, env, url);
+    } catch (e) {
+      console.log("mail error", e && e.message);
+      return fail(req, env, "server", 502);
     }
     if (!ready(env)) return fail(req, env, "not_open", 503);
     try {

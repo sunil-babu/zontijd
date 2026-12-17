@@ -332,9 +332,8 @@ def main(argv: list[str]) -> int:
         y, m = prev.year, prev.month
     msg = make_check(y, m)
     print(msg)
-    topic = z.env_str("NTFY_TOPIC")
-    if topic and "--send" in argv:
-        z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"), title="ZonTijd battery check")
+    if "--send" in argv:
+        z.notify(msg, "ZonTijd battery check")     # ntfy and/or email, as chosen (mail.py)
     return 0
 
 

@@ -387,13 +387,9 @@ def main(argv: list[str]) -> int:
     if loc:
         msg = loc(msg)
     print(msg)
-    topic = z.env_str("NTFY_TOPIC")
-    if topic and "--send" in argv:
+    if "--send" in argv:
         title = "ZonTijd: Loont het?" if lang() == "nl" else "ZonTijd: is it worth it?"
-        try:
-            z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"), title=title)
-        except TypeError:
-            z.send_ntfy(topic, msg, z.env_str("NTFY_SERVER", "https://ntfy.sh"))
+        z.notify(msg, title)     # ntfy and/or email, as chosen (mail.py)
     return 0
 
 
