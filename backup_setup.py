@@ -52,7 +52,7 @@ def read_config() -> dict:
 def saved_from_other_setups() -> dict:
     """A Cloudflare token or Resend key typed in an earlier ZonTijd setup, so it needn't be typed again."""
     out = {}
-    for path, keys in (("~/.zontijd-plus", {"cf": "cf", "resend": "resend"}), ("~/.zontijd-cloud", {"token": "cf"})):
+    for path, keys in (("~/.zontijd-plus", {"cf": "cf", "resend": "resend", "url": "plus_api"}), ("~/.zontijd-cloud", {"token": "cf"})):
         try:
             with open(os.path.expanduser(path), encoding="utf-8") as fh:
                 cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
@@ -127,8 +127,13 @@ def setup() -> int:
         # The pepper is made once, with the Worker, and never leaves Cloudflare.
         pepper = "" if worker_exists(cf, account) else secrets.token_urlsafe(32)
         print("Worker ...")
+        # Plus (no device limit, more space, email reminders) is checked with the Plus Worker, when there is one.
+        plus_api = (os.environ.get("PLUS_API") or old.get("plus_api") or cfg.get("plus_api") or "").rstrip("/")
+        self_url = f"https://{WORKER}.{sub}.workers.dev"
         deploy(cf, account, db, {"PEPPER": pepper, "RESEND_KEY": rs},
-               {"MAIL_FROM": mail_from, "SITE": site, "QUOTA_MB": cfg.get("quota_mb", ""), "MAX_MB": cfg.get("max_mb", "")})
+               {"MAIL_FROM": mail_from, "SITE": site, "QUOTA_MB": cfg.get("quota_mb", ""), "MAX_MB": cfg.get("max_mb", ""),
+                "FREE_DEVICES": cfg.get("free_devices", ""), "PLUS_QUOTA_MB": cfg.get("plus_quota_mb", ""),
+                "PLUS_API": plus_api, "SELF": self_url})
     except cloud.CloudError as exc:
         print(f"   {exc}")
         if "permission" in str(exc).lower() or "auth" in str(exc).lower():
@@ -137,10 +142,11 @@ def setup() -> int:
     url = f"https://{WORKER}.{sub}.workers.dev"
     cfg.pop("pepper", None)
     cfg.update({"cf": cf, "resend": rs, "account": account, "db": db, "where": where,
-                "url": url, "mail_from": mail_from, "site": site})
+                "url": url, "mail_from": mail_from, "site": site, "plus_api": plus_api})
     cloud.save_config(cfg, CONFIG)
     print()
     print(f"Done. Database: {where}. Worker: {url}")
+    print("Plus check: " + (f"on ({plus_api})" if plus_api else "off (run setup_plus.sh or setup_mail.sh first, then this again)"))
     print("Now in GitHub, repo zontijd, Settings > Secrets and variables > Actions > Variables:")
     print(f"  New variable   BACKUP_API = {url}")
     print("Then run the 'Demo page' workflow once. The Devices page then shows 'Cloud backup'.")

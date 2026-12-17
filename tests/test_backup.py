@@ -117,7 +117,7 @@ class Merge(unittest.TestCase):
 class Setup(unittest.TestCase):
     def test_schema_read_from_worker(self):
         sql = backup_setup.schema()
-        self.assertEqual(len(sql), 7)
+        self.assertEqual(len(sql), 9)
         self.assertTrue(all(s.startswith("CREATE ") for s in sql))
         self.assertIn("parts", " ".join(sql))
 
@@ -128,6 +128,68 @@ class Setup(unittest.TestCase):
 
     def test_script(self):
         self.assertIn("backup_setup.py", read("setup_backup.sh"))
+
+
+@unittest.skipUnless(node_has_sqlite(), "needs Node 22+ (node:sqlite)")
+class FreeAndPlus(unittest.TestCase):
+    """Free keeps 3 devices in the cloud (old accounts keep what they had), Plus lifts it, email reminders."""
+
+    @classmethod
+    def setUpClass(cls):
+        res = subprocess.run([NODE, "--no-warnings", os.path.join(ROOT, "tests", "plan_check.mjs"),
+                              os.path.join(ROOT, "backup_worker.js"), os.path.join(ROOT, "web", "assets", "backup.js")],
+                             capture_output=True, text=True, timeout=120)
+        if res.returncode:
+            raise AssertionError(res.stderr)
+        cls.out = json.loads(res.stdout.strip().splitlines()[-1])
+
+    def test_free_limit(self):
+        o = self.out
+        self.assertEqual(o["free_default"], 3)
+        self.assertEqual(o["config"]["free_devices"], 3)
+        self.assertEqual((o["new_plan"], o["new_limit"], o["three_ok"]), ("free", 3, 1))
+        self.assertEqual(o["four"], "device_limit")
+        self.assertEqual((o["listed"]["devices"], o["listed"]["limit"]), (3, 3))
+
+    def test_existing_accounts_keep_what_they_had(self):
+        o = self.out
+        self.assertEqual((o["old_seven"], o["old_allow"], o["old_limit"]), (2, 7, 7))
+        self.assertEqual(o["old_eight"], "device_limit")
+        self.assertEqual((o["old_six"], o["old_seven_again"]), (3, 4))   # going down and back up again is fine
+
+    def test_plus(self):
+        o = self.out
+        self.assertEqual(o["plus_bad"], "unknown_link")
+        self.assertEqual((o["plus_plan"], o["plus_limit"], o["plus_quota_mb"], o["plus_ten"]), ("plus", None, 500, 1))
+        self.assertTrue(o["token_not_stored"])
+        self.assertTrue(o["linkplus_once"])
+        self.assertEqual(o["live_plan"], "live")
+        self.assertEqual(o["cancelled_link"], "not_active")
+        self.assertFalse(o["cfg_no_plus"])
+
+    def test_email_reminders(self):
+        o = self.out
+        self.assertEqual(o["rem_on"], {"on": True, "items": 3})          # the bad id is dropped
+        self.assertEqual(o["rem_wrong_email"], 400)                       # only the login address
+        self.assertEqual((o["cron_sent"], o["cron_again"], o["mails_new"]), (1, 0, 1))
+        m = o["rem_mail"]
+        self.assertEqual(m["to"], "plus@example.com")
+        self.assertTrue(m["has_both"] and m["stop"] and m["unsub"] and m["no_html"])
+        self.assertFalse(m["later"])
+        self.assertEqual((o["due_steps"], o["due_late"], o["due_old"]), ([90], [0], 0))
+        self.assertEqual(o["free_reminders"], "plus_needed")
+
+    def test_stop_link(self):
+        o = self.out
+        self.assertEqual((o["stop_get"], o["still_there"], o["stop_post"], o["after_stop"], o["bad_stop"]), (200, 1, 200, 0, 400))
+
+    def test_plus_ends_and_delete(self):
+        o = self.out
+        self.assertTrue(o["ended_mail"])
+        self.assertEqual(o["ended_deleted"], 0)
+        self.assertEqual((o["ended_limit"], o["ended_kept"]), ("device_limit", 1))
+        self.assertEqual(o["db_full"], "full")
+        self.assertEqual(o["deleted"], [0, 0])
 
 
 class Pages(unittest.TestCase):

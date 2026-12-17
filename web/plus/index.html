@@ -7,7 +7,7 @@
 <meta name="description" content="ZonTijd blijft gratis voor tips en de check. Plus (gepland, €2,99 per maand of €29 per jaar) houdt subsidies, contracten, batterijprijzen en regels voor je huis in de gaten en laat elke maand zien wat ZonTijd je bespaarde.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<link rel="stylesheet" href="../assets/zt.css?v=20261217d">
 <style>
 :root{--s-free:#e6a51f;--s-plus:#0f9a90}
 @media (prefers-color-scheme:dark){:root{--s-free:#c0851c;--s-plus:#2bb3a7}}
@@ -83,6 +83,12 @@ details.tbl th{color:var(--ink2);font-weight:500}
 @media (max-width:980px){.est{grid-template-columns:minmax(0,1fr)}.rgrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1080px){.plans{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:18px 12px 14px}.receipt{padding:22px 18px}.plan .cta .btn{flex:1 1 100%}}
+.cmp-wrap{padding:0;overflow-x:auto;margin:6px 0 14px}
+.cmp{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+.cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--ink2)}
+.cmp thead th{font-size:15px;color:var(--ink)}.cmp tbody tr:last-child td{border-bottom:0}
+@media (max-width:520px){.cmp{font-size:13.5px;min-width:0}.cmp th,.cmp td{padding:10px 8px}}
 </style>
 </head>
 <body>
@@ -123,6 +129,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
       <li><i data-i="battery"></i><div><b data-l="nl">Batterijprijzen.</b><b data-l="en">Battery prices.</b> <span data-l="nl">Zakt een thuisbatterij in prijs, dan zie je meteen wat dat voor jouw terugverdientijd betekent.</span><span data-l="en">When a home battery gets cheaper, you see straight away what it does to your payback.</span></div></li>
       <li><i data-i="info"></i><div><b data-l="nl">Nieuwe regels.</b><b data-l="en">Rule changes.</b> <span data-l="nl">Energiebelasting, terugleverkosten, einde salderen: wat het jou per jaar kost of oplevert.</span><span data-l="en">Energy tax, feed-in fees, the end of net metering: what it costs or earns you per year.</span></div></li>
       <li><i data-i="euro"></i><div><b data-l="nl">Een maandbon.</b><b data-l="en">A monthly receipt.</b> <span data-l="nl">Op de 1e: wat Plus voor je huis controleerde en vond, naast wat het kostte. Zo zie je of het loont.</span><span data-l="en">On the 1st: what Plus checked and found for your home, next to what it cost. So you can see if it pays.</span></div></li>
+      <li><i data-i="wrench"></i><div><b data-l="nl">Al je apparaten in de cloud.</b><b data-l="en">All your devices in the cloud.</b> <span data-l="nl">Geen limiet van 3, 500 MB voor papieren en foto's, en garantie- en onderhoudsherinneringen per mail. <a href="#apparaten">Vergelijk</a></span><span data-l="en">No limit of 3, 500 MB for papers and photos, and warranty and service reminders by email. <a href="#apparaten">Compare</a></span></div></li>
     </ul>
     <p class="hint" style="margin:-8px 0 20px" data-l="nl">Automatisch laden van de auto testen we alleen met vrienden. Het live dashboard zit in Plus Live.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">Automatic car charging is only being tested with friends. The live dashboard is in Plus Live.</p>
     <div class="cta" data-interest>
@@ -149,6 +156,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
       <li><i data-i="sun"></i><div><b data-l="nl">Zon-over-melding.</b><b data-l="en">Spare-sun alerts.</b> <span data-l="nl">Een bericht zodra je panelen meer maken dan je huis gebruikt.</span><span data-l="en">A message as soon as your panels make more than your home uses.</span></div></li>
       <li><i data-i="battery"></i><div><b data-l="nl">Batterijcheck met je echte cijfers.</b><b data-l="en">Battery check on your real numbers.</b> <span data-l="nl">Elke maand, op basis van je eigen uren.</span><span data-l="en">Every month, from your own hours.</span></div></li>
       <li><i data-i="plug"></i><div><b data-l="nl">Je eigen open P1-lezer.</b><b data-l="en">Your own open P1 reader.</b> <span data-l="nl">Je koopt zelf een CE-gekeurde lezer zoals de SlimmeLezer+ (ongeveer €40, ESPHome of Tasmota). ZonTijd verkoopt geen hardware.</span><span data-l="en">You buy a CE-marked reader yourself, such as the SlimmeLezer+ (about €40, ESPHome or Tasmota). ZonTijd sells no hardware.</span></div></li>
+      <li><i data-i="wrench"></i><div><b data-l="nl">Apparaten vullen zichzelf in.</b><b data-l="en">Devices fill themselves in.</b> <span data-l="nl">Zonnepanelen, laadpaal en ketel komen vanzelf in je kluis, met een melding als er iets stuk lijkt.</span><span data-l="en">Solar panels, charger and boiler appear in your vault by themselves, with an alert when something looks broken.</span></div></li>
     </ul>
     <p class="hint" style="margin:-8px 0 20px" data-l="nl">De zonverwachting komt van Open-Meteo. Automatisch laden van de auto zit er niet in.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">The solar forecast comes from Open-Meteo. Automatic car charging is not included.</p>
     <div class="cta" data-interest>
@@ -165,6 +173,25 @@ details.tbl th{color:var(--ink2);font-weight:500}
     </div>
   </article>
 </div>
+
+<section class="band" id="apparaten" style="margin-top:clamp(40px,5vw,64px)">
+  <h2 class="sec" data-l="nl">Apparatenkluis: gratis, Plus of Plus Live</h2><h2 class="sec" data-l="en">Device vault: Free, Plus or Plus Live</h2>
+  <p class="lead" data-l="nl"><b>Mis nooit meer een ketelbeurt of garantie, gratis.</b> De <a href="../apparaten/">apparatenkluis</a> houdt bij wanneer garanties aflopen en wanneer onderhoud nodig is. Gratis voor iedereen; Plus is voor wie alles in de cloud en een mail wil.</p>
+  <p class="lead" data-l="en"><b>Never miss a boiler service or warranty again, free.</b> The <a href="../apparaten/">device vault</a> keeps track of when warranties end and when upkeep is due. Free for everyone; Plus is for people who want everything in the cloud and an email.</p>
+  <div class="card cmp-wrap"><table class="cmp">
+    <thead><tr><th></th><th><span data-l="nl">Gratis</span><span data-l="en">Free</span></th><th>Plus</th><th>Plus Live</th></tr></thead>
+    <tbody>
+      <tr><td><span data-l="nl">Apparaten in je browser</span><span data-l="en">Devices in your browser</span></td><td><span data-l="nl">onbeperkt</span><span data-l="en">unlimited</span></td><td><span data-l="nl">onbeperkt</span><span data-l="en">unlimited</span></td><td><span data-l="nl">onbeperkt</span><span data-l="en">unlimited</span></td></tr>
+      <tr><td><span data-l="nl">Herinneringen in je agenda, onderhoudsmail, garantiehulp</span><span data-l="en">Calendar reminders, service email, warranty helper</span></td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td><span data-l="nl">Versleutelde cloud-backup</span><span data-l="en">Encrypted cloud backup</span></td><td><span data-l="nl">3 apparaten · 50 MB</span><span data-l="en">3 devices · 50 MB</span></td><td><span data-l="nl">alle · 500 MB</span><span data-l="en">all · 500 MB</span></td><td><span data-l="nl">alle · 500 MB</span><span data-l="en">all · 500 MB</span></td></tr>
+      <tr><td><span data-l="nl">Herinneringen per mail</span><span data-l="en">Reminders by email</span></td><td>–</td><td>✓</td><td>✓</td></tr>
+      <tr><td><span data-l="nl">Huispaspoort printen</span><span data-l="en">Print the house passport</span></td><td>✓</td><td>✓</td><td>✓</td></tr>
+      <tr><td><span data-l="nl">Vanzelf invullen uit zonnepanelen, laadpaal en ketel</span><span data-l="en">Auto-fill from solar, charger and boiler</span></td><td>–</td><td>–</td><td>✓</td></tr>
+      <tr><td><span data-l="nl">Melding bij een storing</span><span data-l="en">Fault alerts</span></td><td>–</td><td>–</td><td>✓</td></tr>
+    </tbody></table></div>
+  <p class="hint" data-l="nl">Had je al meer dan 3 apparaten in de cloud-backup? Die blijven gewoon staan en worden bijgewerkt. Stopt Plus, dan raak je niets kwijt: alles blijft in je browser en in de cloud.</p>
+  <p class="hint" data-l="en">Already had more than 3 devices in the cloud backup? They stay and keep updating. If Plus stops you lose nothing: everything stays in your browser and in the cloud.</p>
+</section>
 
 <section class="band" style="margin-top:clamp(40px,5vw,64px)" id="berichten">
   <div class="msgs-head"><h2 class="sec" data-l="nl">Zo zien je seintjes eruit</h2><h2 class="sec" data-l="en">What your messages look like</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeldberichten: echte opmaak, getallen afgerond, namen weggelaten</span><span data-l="en">Example messages: real format, numbers rounded, names left out</span></span></div>

@@ -230,6 +230,9 @@ dialog.fb .x:hover{background:var(--sunken)}
 .zbrow .textlink.danger{color:var(--coral-ink)}
 .zb .mono,.zbcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em}
 .zbcode{font-size:clamp(17px,4.4vw,22px);font-weight:700;color:var(--ink)!important;background:var(--sunken);border-radius:12px;padding:12px 16px;overflow-wrap:anywhere}
+.zbup{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--sunken);border:1px solid var(--line,rgba(0,0,0,.08))}
+.zbup .btn{align-self:flex-start}.zbup p{margin:0}
+#mailrem .badge{font-size:12px}
 .zbcheck{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600}
 .zb .btn.danger{color:var(--coral-ink)}
 #cloudband:has(#cloud[hidden]){display:none}
