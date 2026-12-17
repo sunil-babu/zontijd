@@ -757,6 +757,10 @@ async function startCheckout(req, env) {
   const body = await req.json().catch(() => ({}));
   const key = String(body.plan || "");
   if (!PLAN_KEY.test(key) || body.consent !== true) return fail(req, env, "bad_request", 400);
+  // Plus Live opens later (LIVE_FROM, default 1 March 2027); until then only Plus is sold.
+  if (key.startsWith("live") && new Date().toISOString().slice(0, 10) < String(env.LIVE_FROM || "2027-03-01")) {
+    return fail(req, env, "not_for_sale", 404);
+  }
   let map = {};
   try { map = JSON.parse(env.PRODUCTS || "{}"); } catch (e) {}
   const product = Object.keys(map).find((id) => map[id] === key);
