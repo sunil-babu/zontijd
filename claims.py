@@ -425,7 +425,7 @@ def lang_links(path: str, query: dict, lang: str) -> str:
     return f"<span>{link('nl', 'Nederlands')} · {link('en', 'English')}</span>"
 
 
-def mail_block(d: dict, lang: str, files: list[tuple[str, str]]) -> str:
+def mail_block(d: dict, lang: str, files: list[tuple[str, str]], pdf: bool = True) -> str:
     nl = lang == "nl"
     attach = "".join(f"<li><a class='clink' href='{_e(href)}' target='_blank'>{_e(label)}</a></li>" for label, href in files)
     tips = "".join(f"<p>{_e(t)}</p>" for t in d["tips"])
@@ -440,8 +440,9 @@ def mail_block(d: dict, lang: str, files: list[tuple[str, str]]) -> str:
         "<div class='noprint'>"
         f"<a class='cbtn' id='cgo' href='{_e(mailto(d))}'>{'Open in mijn mail-app' if nl else 'Open in my mail app'}</a>"
         f"<button class='alt' type='button' id='ccopy'>{'Kopieer de tekst' if nl else 'Copy the text'}</button>"
-        f"<button class='alt' type='button' onclick='window.print()'>{'Bewijs als pdf opslaan' if nl else 'Save proof as PDF'}</button>"
-        "</div>"
+        + (f"<button class='alt' type='button' onclick='window.print()'>{'Bewijs als pdf opslaan' if nl else 'Save proof as PDF'}</button>"
+           if pdf else "")
+        + "</div>"
         + (f"<p class='cnote noprint'>{'Voeg toe als bijlage:' if nl else 'Attach:'}</p><ul class='noprint'>{attach}</ul>"
            if attach else "")
         + "</div>"

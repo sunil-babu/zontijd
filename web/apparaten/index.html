@@ -58,7 +58,18 @@ a.vfile.vopen{padding-right:12px}
 .vpick:focus-within{outline:2px solid var(--teal);outline-offset:2px}
 .vptip{margin:-2px 0 0;font-size:13px}
 .vgone{background:var(--coral-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5}
-.vgone p{margin:0}.vgacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px!important}
+.vgone p{margin:0}
+.vdue{background:var(--amber-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5}
+.vdue p{margin:0}
+.vbook{background:var(--amber-soft);border-radius:var(--r-sm);padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;line-height:1.5;scroll-margin-top:90px}
+.vbook p{margin:0}.vbtitle{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.vbook .in{background:var(--surface)}.vbook textarea.in{min-height:300px;font-size:14px;line-height:1.5;resize:vertical}
+.vbfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px}
+.vbacts{display:flex;flex-wrap:wrap;gap:8px}
+.vbtips{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink2)}
+.vcard:has(.vbook){grid-column:1/-1}
+.coming .vbook-link{background:none;border:0;padding:0;margin-left:4px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--teal-ink);text-decoration:underline;text-underline-offset:3px}
+.vgacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px!important}
 .vread{background:var(--teal-soft);border-radius:var(--r-sm);padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5}
 .vread p{margin:0}.vread .hint{font-size:13.5px}
 .vbar{height:8px;border-radius:999px;background:var(--surface);overflow:hidden}.vbar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
@@ -112,7 +123,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <ul class="ticks">
     <li><i data-i="check"></i><span data-l="nl">Foto van het typeplaatje of de factuur: merk, model en datum worden vanzelf ingevuld</span><span data-l="en">A photo of the type plate or invoice: brand, model and date fill themselves in</span></li>
     <li><i data-i="doc"></i><span data-l="nl">Factuur, garantiebewijs, handleiding en foto's erbij, zoveel als je wilt</span><span data-l="en">Invoices, warranty certificates, manuals and photos with it, as many as you like</span></li>
-    <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt</span><span data-l="en">A nudge before a warranty ends</span></li>
+    <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt, en als het onderhoud nodig is een kant-en-klare e-mail aan je installateur</span><span data-l="en">A nudge before a warranty ends, and when upkeep is due a ready-made email to your installer</span></li>
     <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat. Cloud-backup kan, maar alleen versleuteld</span><span data-l="en">Stays on your device. Cloud backup if you like, encrypted only</span></li>
   </ul>
 </div>
@@ -223,8 +234,8 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <section id="sheet" aria-hidden="true"></section>
 <script src="../assets/zt.js?v=20261216v"></script>
 <script src="../assets/backup.js?v=20261216a"></script>
-<script src="vault.js?v=20261217a"></script>
+<script src="vault.js?v=20261217k"></script>
 <script src="reader.js?v=20261217b"></script>
-<script src="app.js?v=20261217b"></script>
+<script src="app.js?v=20261217k"></script>
 </body>
 </html>

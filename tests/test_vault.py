@@ -159,10 +159,10 @@ class Reminders(unittest.TestCase):
             state, got = {}, []
             now = datetime(2026, 12, 16, 10, 5)
             self.assertTrue(vault.daily_due(now, state))
-            self.assertEqual(vault.run_daily(now, state, got.append, path), 2)
+            self.assertEqual(vault.run_daily(now, state, lambda t, due: got.append(t), path), 2)
             self.assertEqual(len(got), 1)
             self.assertFalse(vault.daily_due(now, state))
-            self.assertEqual(vault.run_daily(datetime(2026, 12, 17, 10), state, got.append, path), 0)
+            self.assertEqual(vault.run_daily(datetime(2026, 12, 17, 10), state, lambda t, due: got.append(t), path), 0)
             self.assertFalse(vault.daily_due(datetime(2026, 12, 18, 9), state))
 
 

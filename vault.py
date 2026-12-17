@@ -339,7 +339,9 @@ def daily_due(now: datetime, state: dict) -> bool:
 
 
 def run_daily(now: datetime, state: dict, notify, path: str = VAULT_FILE) -> int:
-    """Called once a day from live_surplus.py: send new reminders, remember them in `state`."""
+    """Called once a day from live_surplus.py: send new reminders, remember them in `state`.
+    notify(text, due) gets the ids of the devices whose service or filters are due in this batch, so the
+    message can open (and an email can carry) the ready-made booking email (booking.py)."""
     state["vault_day"] = now.date().isoformat()
     data = load(path)
     if not data["devices"]:
@@ -347,7 +349,12 @@ def run_daily(now: datetime, state: dict, notify, path: str = VAULT_FILE) -> int
     sent = state.setdefault("vault_sent", {})
     new = reminders(data, now.date(), sent)
     if new:
-        notify("\n\n".join(text for _, text in new))
+        due = []
+        for key, _ in new:
+            dev_id = key.split(":")[1]
+            if not key.startswith("w") and dev_id not in due:
+                due.append(dev_id)
+        notify("\n\n".join(text for _, text in new), due)
         for key, _ in new:
             sent[key] = now.date().isoformat()
     cutoff = (now.date() - timedelta(days=800)).isoformat()   # forget very old keys
@@ -697,6 +704,7 @@ def device_card(dev: dict, today: date) -> str:
     st = status(dev, today)
     cat = CATEGORIES[category(dev)]
     left = st["days_left"]
+    due = [t for t in st["tasks"] if t["in"] is not None and t["in"] <= SERVICE_WARN_DAYS]
     if st["warranty_end"] is None and st["unknown"]:
         rough = st["rough_end"]
         chip = (f"<span class='vchip'>{'Came with the house' if dev.get('date_known') == 'house' else 'Date unknown'} · "
@@ -746,7 +754,11 @@ def device_card(dev: dict, today: date) -> str:
     return (
         f"<div class='card vcard'><h3>{_e(dev.get('name'))}</h3><p class='vsub'>{_e(cat[0])}"
         f"{' · ' + _e(dev.get('brand')) if dev.get('brand') else ''}{src}</p>"
-        f"<div class='vchips'>{chip}</div><dl>{rows}</dl>{long_serial}"
+        f"<div class='vchips'>{chip}</div>"
+        + (f"<p class='vbook'><b>{_e(due[0]['label'])} due{'' if due[0].get('unknown') or due[0]['in'] <= 0 else ' on ' + format(due[0]['next'], '%-d %b')}.</b> "
+           f"A ready-made email to your installer books it in a minute. <a class='vbtn' href='/vault/book/{_e(dev['id'])}'>Book a service</a></p>"
+           if due else "")
+        + f"<dl>{rows}</dl>{long_serial}"
         + (f"<p class='vfiles'>{' '.join(links)}</p>" if links else "")
         + ("<p class='vgone'><b>Installer stopped or bankrupt?</b> The maker's warranty usually still applies: claim it "
            f"from the brand directly. <a href='/claim/{_e(dev['id'])}'>Write to the maker</a> · "
@@ -765,7 +777,9 @@ def device_card(dev: dict, today: date) -> str:
         + _input("Cost (€)", "cost", kind="number")
         + "<label><span>Receipt</span><input type='file' name='f_receipt' multiple accept='image/*,application/pdf'></label>"
         "<div class='wide'><button type='submit'>Log it</button></div></form></details>"
-        f"<p class='vfiles'><a href='/vault/sheet/{_e(dev['id'])}' target='_blank'>Service sheet for an installer</a></p>"
+        f"<p class='vfiles'><a href='/vault/sheet/{_e(dev['id'])}' target='_blank'>Service sheet for an installer</a>"
+        + (f" · <a href='/vault/book/{_e(dev['id'])}'>Book a service (ready-made email)</a>" if st["tasks"] else "")
+        + "</p>"
         f"<details><summary>Edit</summary>{device_form(dev)}"
         "<form method='post' action='/vault' onsubmit=\"return confirm('Remove this device from the vault?')\">"
         f"<input type='hidden' name='action' value='delete'><input type='hidden' name='id' value='{_e(dev['id'])}'>"
@@ -789,6 +803,8 @@ padding:11px 20px;cursor:pointer}button.ghost{background:transparent;color:var(-
 .vcard dt{color:var(--ink2)}.vcard dd{margin:0;overflow-wrap:anywhere}
 .vfiles a{color:var(--car)}.vf{display:inline-flex;align-items:center;gap:2px;margin-right:10px}
 .vf form{display:inline}button.x{background:none;color:var(--ink2);padding:2px 6px;font-size:16px;line-height:1}
+.vbook{background:var(--elec-soft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.vbook .vbtn{display:inline-block;margin-top:6px;font-weight:600;background:var(--pill);color:var(--pill-ink);border-radius:10px;padding:7px 14px;text-decoration:none}
 .vgone{background:var(--gas-soft);border-radius:12px;padding:10px 12px;font-size:14px}.vgone a{color:var(--car)}.vnote{font-size:13px;color:var(--ink2)}.mono{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}
 .vhist{font-size:13.5px;padding-left:18px;margin:6px 0}
 details{margin-top:8px}summary{cursor:pointer;color:var(--car);font-weight:600;font-size:14px}

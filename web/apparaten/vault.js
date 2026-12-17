@@ -201,6 +201,120 @@
     return out.sort(function (a, b) { return a.days - b.days; });
   }
 
+  // ------------------------------------------------------------ book a service: the ready-to-send email
+  // Same text as booking.py on the phone (tests/test_booking.py checks both give the same email).
+
+  var KIND_NL = { solar_inverter: "omvormer", solar_gateway: "zonnepanelen-gateway", solar_panels: "zonnepanelen",
+    battery: "thuisbatterij", boiler: "cv-ketel", heat_pump: "warmtepomp", ev_charger: "laadpaal", energy_meter: "energiemeter",
+    ventilation: "ventilatie-unit (WTW)", floor_heating: "vloerverwarming", dishwasher: "vaatwasser", washer: "wasmachine",
+    dryer: "droger", fridge: "koelkast / vriezer", oven: "oven / kookplaat", other: "apparaat" };
+  var TASK_WORDS = { service: ["onderhoudsbeurt", "service"], filters: ["nieuwe filters", "new filters"] };
+  var LAST_WORDS = { service: ["Laatste onderhoudsbeurt", "Last service"], filters: ["Laatste filterwissel", "Filters last changed"] };
+  var LONG_MONTHS = {
+    nl: ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"],
+    en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  };
+  var EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+  var SITE = "https://zontijd.nl";
+  function longDay(d, lang) { return d ? d.d + " " + LONG_MONTHS[lang === "en" ? "en" : "nl"][d.m - 1] + " " + d.y : ""; }
+  function kindText(cat, nl) {
+    if (nl) return KIND_NL[cat] || "apparaat";
+    var l = CATEGORIES[cat][1];
+    return l.length > 1 && /[A-Z]/.test(l[1]) ? l : l.charAt(0).toLowerCase() + l.slice(1);
+  }
+  function recipient(dev) {
+    var f = ["seller", "notes"];
+    for (var i = 0; i < f.length; i++) { var m = EMAIL.exec(dev[f[i]] || ""); if (m) return m[0]; }
+    return "";
+  }
+  // Upkeep due now or within SERVICE_WARN_DAYS (the same window as the reminders).
+  function dueTasks(dev, day) {
+    return status(dev, day, "en").tasks.filter(function (t) { return t["in"] !== null && t["in"] <= SERVICE_WARN_DAYS; });
+  }
+
+  // {to, subject, body, tips, due}. tips are for the owner, not part of the email.
+  // you: optional {name, phone, address, dates}; what is missing becomes a [placeholder].
+  function booking(dev, day, lang, house, you) {
+    var nl = lang !== "en", L = nl ? "nl" : "en", k = nl ? 0 : 1;
+    var y = {}; you = you || {};
+    ["name", "phone", "address", "dates"].forEach(function (f) { y[f] = String(you[f] || "").trim(); });
+    var st = status(dev, day, "en"), all = st.tasks;
+    var todo = all.filter(function (t) { return t["in"] !== null && t["in"] <= SERVICE_WARN_DAYS; }), due = todo.length > 0;
+    if (!todo.length) { todo = all.filter(function (t) { return t.task === "service"; }); if (!todo.length) todo = all; }
+    var names = todo.map(function (t) { return t.task; });
+    var service = names.indexOf("service") >= 0 || !names.length;
+    var cat = category(dev), kind = kindText(cat, nl);
+    var brand = String(dev.brand || "").trim(), model = String(dev.model || "").trim();
+    var what = [brand, model].filter(Boolean).join(" ") || String(dev.name || "").trim() || kind;
+    var serial = String(dev.serial || "").trim(); if (serial.length > 60) serial = "";
+    var installed = parseDay(dev.installed), bought = parseDay(dev.bought);
+    var seller = String(dev.seller || "").trim();
+    var sellerName = seller ? seller.replace(new RegExp(EMAIL.source, "g"), "").replace(/^[ ,;<>()]+|[ ,;<>()]+$/g, "") : "";
+    var gone = dev.installer_status === "gone";
+    house = house || {};
+    var where = y.address || [house.address, house.postcode].filter(Boolean).join(", ");
+    var start = ["", ""];
+    if (installed) start = [nl ? "Geïnstalleerd op" : "Installed on", longDay(installed, L)];
+    else if (bought) start = [nl ? "Gekocht op" : "Bought on", longDay(bought, L)];
+    else if (dev.date_known === "house") {
+      var yr = String(dev.about_year || "").trim();
+      start = [nl ? "Geïnstalleerd" : "Installed", (nl ? "zat al in het huis" : "came with the house") + (/^\d+$/.test(yr) ? (nl ? ", gemaakt rond " : ", made around ") + yr : "")];
+    }
+    function when(t) {
+      if (t.unknown) return nl ? "laatste keer niet bekend" : "last time not known";
+      if (!t.next) return "";
+      var d = longDay(t.next, L);
+      if (t["in"] <= 0) return (nl ? "nodig sinds " : "due since ") + d;
+      if (t["in"] <= SERVICE_WARN_DAYS) return (nl ? "nodig op " : "due on ") + d;
+      return (nl ? "volgende keer op " : "next on ") + d;
+    }
+    var needs = todo.map(function (t) {
+      var w = when(t), word = (TASK_WORDS[t.task] || [t.label.toLowerCase(), t.label.toLowerCase()])[k];
+      return word + " (" + (nl ? "elke " + t.months + " maanden" : "every " + t.months + " months") + ")" + (w ? ", " + w : "");
+    });
+    var lasts = todo.map(function (t) {
+      return [(LAST_WORDS[t.task] || [t.label, t.label])[k], t.last ? longDay(t.last, L) : (nl ? "niet bekend" : "not known")];
+    });
+    var facts = [[nl ? "Apparaat" : "Device", what === kind ? what : what + ", " + kind], [nl ? "Serienummer" : "Serial number", serial], start]
+      .concat(lasts, [[nl ? "Wat er nodig is" : "What is due", needs.join("; ")],
+        [nl ? "Geïnstalleerd door" : "Installed by", gone && sellerName ? sellerName + (nl ? " (bestaat niet meer)" : " (no longer in business)") : ""],
+        [nl ? "Adres" : "Address", where || (nl ? "[adres]" : "[address]")]]);
+    var lines = facts.filter(function (f) { return f[0] && f[1]; }).map(function (f) { return "- " + f[0] + ": " + f[1]; });
+    var greet = gone || !sellerName ? (nl ? "Geachte heer, mevrouw," : "Dear Sir or Madam,") : (nl ? "Beste " : "Dear ") + sellerName + ",";
+    var intro = service ? (nl ? "Graag maak ik een afspraak voor onderhoud aan het volgende apparaat:" : "I would like to book a service for the following device:")
+      : (nl ? "Mijn " + kind + " heeft nieuwe filters nodig. Het gaat om dit apparaat:" : "My " + kind + " needs new filters. This is the device:");
+    if (gone) {
+      var who = sellerName ? " (" + sellerName + ")" : "";
+      intro = (nl ? "Het bedrijf dat dit apparaat installeerde" + who + " bestaat niet meer. Daarom zoek ik een nieuw bedrijf voor het onderhoud. "
+        : "The company that installed this device" + who + " is no longer in business, so I am looking for a new company to service it. ") + intro;
+    }
+    var dates = y.dates || (nl ? "[2 of 3 dagen die mij uitkomen]" : "[2 or 3 days that suit me]"), ask;
+    if (service) {
+      ask = nl ? "Kunt u een afspraak met mij inplannen? Deze dagen komen mij goed uit: " + dates + ". Laat u ook weten wat de beurt kost, of dat hij onder mijn onderhoudscontract valt?"
+        : "Could you schedule a visit? These days suit me: " + dates + ". Could you also tell me what the service costs, or whether it falls under my service contract?";
+      if (names.indexOf("filters") >= 0) ask += nl ? " Wilt u bij de beurt ook nieuwe filters plaatsen?" : " Could you also fit new filters during the visit?";
+    } else ask = nl ? "Kunt u nieuwe filters leveren? Laat u weten welk type ik nodig heb en wat ze kosten. Komt u ze liever zelf vervangen, dan komen deze dagen mij goed uit: " + dates + "."
+      : "Could you supply new filters? Please let me know which type I need and what they cost. If you'd rather come and replace them, these days suit me: " + dates + ".";
+    var paras = [greet, "", intro, ""].concat(lines, [""]);
+    if (service && st.warranty_end && st.days_left !== null && st.days_left >= 0)
+      paras.push(nl ? "Het apparaat valt nog onder de garantie (tot " + longDay(st.warranty_end, L) + "). Ik laat het onderhoud graag op tijd doen, zodat die blijft gelden."
+        : "The device is still under warranty (until " + longDay(st.warranty_end, L) + "). I want the service done on time so the warranty stays valid.", "");
+    paras.push(ask, "", nl ? "Met vriendelijke groet," : "Kind regards,", "", y.name || (nl ? "[uw naam]" : "[your name]"), y.phone || (nl ? "[telefoonnummer]" : "[phone number]"));
+    var head = service ? (nl ? "Onderhoud inplannen: " : "Booking a service: ") + what : (nl ? "Nieuwe filters: " : "New filters: ") + what;
+    var subject = head + (serial ? (nl ? ", serienummer " : ", serial ") + serial : "");
+    var to = gone ? "" : recipient(dev), tips = [];
+    if (gone) tips.push(nl ? "Je installateur is gestopt: elk erkend installatiebedrijf in de buurt kan het onderhoud doen. Zet hun e-mailadres bij 'Aan'. Tips: " + SITE + "/installateur-weg/"
+      : "Your installer has stopped: any certified installer nearby can do the service. Put their email under 'To'. Tips: " + SITE + "/installateur-weg/");
+    else if (!to) tips.push(nl ? "Geen e-mailadres van de installateur bekend: zet het bij 'Verkoper' (bijv. Zon BV, info@zonbv.nl), dan staat het er de volgende keer in."
+      : "No installer email yet: add it under 'Seller' (e.g. Solar Ltd, info@solar.example) and it is filled in next time.");
+    if (names.indexOf("filters") >= 0) tips.push(nl ? "Filters vervangen lukt meestal ook zelf: het type staat in de handleiding of op de unit." : "You can usually replace filters yourself: the type is in the manual or on the unit.");
+    tips.push(nl ? "Is het gedaan? Noteer het bij het apparaat, dan rekent ZonTijd de volgende keer uit." : "Done? Log it with the device and ZonTijd works out the next one.");
+    return { to: to, subject: subject, body: paras.join("\n"), tips: tips, due: due };
+  }
+  function mailto(d) {
+    return "mailto:" + encodeURIComponent(d.to || "").replace("%40", "@") + "?subject=" + encodeURIComponent(d.subject) + "&body=" + encodeURIComponent(d.body);
+  }
+
   // ------------------------------------------------------------ calendar file (.ics): the reminders
 
   function icsText(s) {
@@ -257,7 +371,8 @@
         if (cmp(first, day) < 0) first = day;
         event(dev.id + "-" + t.task, first, t.label + ": " + name,
           (en ? "Every " + t.months + " months." : "Elke " + t.months + " maanden.") + (t.tip ? " " + t.tip : "") +
-          (en ? " Done? Log it in your ZonTijd device vault, then download this calendar again." : " Gedaan? Zet het in je ZonTijd-apparatenkluis en download de agenda opnieuw."),
+          (en ? "\nBook it with a ready-made email to your installer: " : "\nPlan het met een kant-en-klare e-mail aan je installateur: ") + SITE + "/apparaten/#book-" + dev.id +
+          (en ? "\nDone? Log it in your ZonTijd device vault, then download this calendar again." : "\nGedaan? Zet het in je ZonTijd-apparatenkluis en download de agenda opnieuw."),
           "RRULE:FREQ=MONTHLY;INTERVAL=" + t.months, cmp(first, day) > 0 ? [Math.min(SERVICE_WARN_DAYS, Math.max(1, daysBetween(day, first)))] : []);
         count++;
       });
@@ -402,7 +517,7 @@
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
     category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
-    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar,
+    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, booking: booking, dueTasks: dueTasks, mailto: mailto, longDay: longDay,
     crc32: crc32, zip: zip, unzip: unzip, newId: newId, safeName: safeName, fileName: fileName, validFile: validFile, cleanVault: cleanVault
   };
 });
