@@ -62,7 +62,7 @@
   var T = function (nl, en) { return LANG === "en" ? en : nl; };
   var L = function (nl, en) { return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
 
-  // Brand promise (Sunil, 16 Dec 2026). Full line in the header on wide screens, short line under the name on phones, footer on every page.
+  // Brand promise (Sunil, 16 Dec 2026). Small line under the name in the header at every width (17 Dec), and in the footer on every page.
   var MOTTO_NL = "alle techniek in je huis — bewaakt, onderhouden, nooit vergeten";
   var MOTTO_EN = "everything technical in your house — monitored, maintained, never forgotten";
 
@@ -78,8 +78,7 @@
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
-    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L("Bewaakt, onderhouden, nooit vergeten", "Monitored, maintained, never forgotten") + "</em></span>" +
-      "<small>" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</small></a>" +
+    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</em></span></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
         return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
           (it[0] === "check" ? icon("ext") : "") + "</a>";
