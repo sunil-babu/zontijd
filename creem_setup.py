@@ -35,7 +35,7 @@ CONFIG = os.path.expanduser("~/.zontijd-creem")
 REPORT = ("report", "ZonTijd 2027-rapport", 999, None, "digital-goods-service",
           "Je persoonlijke 2027-rapport: goedkoopste contract, gascontract, batterij, warmtepomp en je top-3 gewoontes. "
           "Digitale inhoud die direct opent: met je akkoord vervalt je bedenktijd van 14 dagen zodra je het rapport opent. "
-          "Nog niet geopend? Annuleren kan via zontijdrapport@gmail.com. "
+          "Nog niet geopend? Annuleren kan via hallo@zontijd.nl. "
           "Scheelt het rapport je minder dan €50 per jaar, dan krijg je je geld terug.")
 PLUS_TEXT = ("Seintjes voor jouw huis: subsidie, goedkoper contract, batterijprijs, nieuwe regels, en een maandbon. "
              "Binnen 14 dagen herroepen via zontijd.nl/plus/mijn/ = volledig geld terug.")

@@ -395,7 +395,7 @@ def main() -> int:
     warns = sum(m == WARN for m, _ in results)
     print()
     print("All good 👍" if not fails and not warns else
-          f"{fails} problem(s), {warns} warning(s). " + ("Stuck? Send a screenshot of this to zontijdrapport@gmail.com."
+          f"{fails} problem(s), {warns} warning(s). " + ("Stuck? Send a screenshot of this to hallo@zontijd.nl."
                                                          if plus_live() else "Send this screen to Claude if unsure."))
     return 1 if fails else 0
 

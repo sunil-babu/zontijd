@@ -297,7 +297,7 @@ async function mailLink(env, to, token, lang) {
   return r.ok;
 }
 const site = (env) => (env.SITE || "https://zontijd.nl").replace(/\/$/, "");
-const contact = (env) => env.CONTACT || "zontijdrapport@gmail.com";
+const contact = (env) => env.CONTACT || "hallo@zontijd.nl";
 
 // A new personal link. The last few stay valid (the emailed one and the one in the browser), older
 // ones stop working.

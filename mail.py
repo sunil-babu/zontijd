@@ -26,7 +26,7 @@ from typing import Callable
 UA = {"User-Agent": "zontijd-mail/1.0"}
 CHANNELS = ("ntfy", "email", "both")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-CONTACT = "zontijdrapport@gmail.com"
+CONTACT = "hallo@zontijd.nl"
 
 Getter = Callable[..., str]
 

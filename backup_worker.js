@@ -79,7 +79,7 @@ const mb = (x, d) => { const n = Number(x); return isFinite(n) && n > 0 ? n : d;
 const quota = (env) => Math.round(mb(env.QUOTA_MB, 50) * 1048576);
 const maxObj = (env) => Math.round(mb(env.MAX_MB, 15) * 1048576);
 const site = (env) => (env.SITE || "https://zontijd.nl").replace(/\/$/, "");
-const contact = (env) => env.CONTACT || "zontijdrapport@gmail.com";
+const contact = (env) => env.CONTACT || "hallo@zontijd.nl";
 
 // ------------------------------------------------------------------ the database (schema made by setup)
 
