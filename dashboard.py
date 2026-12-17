@@ -1092,6 +1092,22 @@ def serve(port: int, max_age_s: float = 900) -> ThreadingHTTPServer:
                 with open(fpath, "rb") as fh:
                     self._send(fh.read(), mimetypes.guess_type(fpath)[0] or "application/octet-stream")
                 return
+            if route == "/vault/book" or route.startswith("/vault/book/"):
+                import booking
+                q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
+                today, bits = datetime.now(z.TZ).date(), urllib.parse.unquote(route).split("/")
+                if route == "/vault/book":
+                    page = booking.render_index(vault.load(), today)
+                elif len(bits) == 4:
+                    page = booking.render_device(vault.load(), bits[3], today, "en" if q.get("lang") == "en" else "nl",
+                                                 booking.query_you(q))
+                else:
+                    page = None
+                if not page:
+                    self.send_error(404)
+                    return
+                self._send(page.encode("utf-8"), "text/html; charset=utf-8")
+                return
             if route == "/claim" or route.startswith("/claim/"):
                 import claims
                 import panels

@@ -130,8 +130,10 @@ def send_email(subject: str, text: str, get: Getter = _env) -> bool:
     return False
 
 
-def deliver(title: str, text: str, ntfy: Callable[[], None] | None, get: Getter = _env) -> bool:
+def deliver(title: str, text: str, ntfy: Callable[[], None] | None, get: Getter = _env,
+            email_text: str | None = None) -> bool:
     """Send a (not urgent) message the way the household chose. ntfy() does the ntfy part.
+    email_text: a longer text for the email only (e.g. with a ready-to-send booking email inside).
     True if at least one channel took it. An email problem never stops the ntfy message."""
     sent = False
     if ntfy and wants_ntfy(get):
@@ -139,7 +141,7 @@ def deliver(title: str, text: str, ntfy: Callable[[], None] | None, get: Getter 
         sent = True
     if wants_email(get):
         try:
-            sent = send_email(subject_for(title, text), text, get) or sent
+            sent = send_email(subject_for(title, text), email_text or text, get) or sent
         except Exception as exc:      # a mail hiccup must not break the daily run
             print(f"Email not sent: {type(exc).__name__}")
     return sent

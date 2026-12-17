@@ -104,11 +104,26 @@ def send_ntfy(topic: str, title: str, text: str, server: str, click: str | None 
     urllib.request.urlopen(req, timeout=30).read()
 
 
-def send_slow(topic: str, title: str, text: str, server: str, click: str | None = None) -> None:
+def send_slow(topic: str, title: str, text: str, server: str, click: str | None = None,
+              email_text: str | None = None) -> None:
     """Reports and reminders (not urgent): ntfy, email or both, as the household chose (mail.py).
     Instant alerts (spare sun now, car, appliances) always use send_ntfy: an email comes too late."""
     import mail
-    mail.deliver(title, text, lambda: send_ntfy(topic, title, text, server, click), lambda k, d="": env(k, d))
+    mail.deliver(title, text, lambda: send_ntfy(topic, title, text, server, click), lambda k, d="": env(k, d),
+                 email_text=email_text)
+
+
+def vault_message(text: str, due: list[str], vault_url: str | None, day, lang: str = "nl") -> tuple[str, str | None, str | None]:
+    """(ntfy text, click URL, email text) for the daily device reminder. When a service or filter change is
+    due, a tap opens the ready-made booking email (booking.py) and the email alert carries it inside."""
+    if not due:
+        return text, vault_url, None
+    import booking
+    import vault
+    base = vault_url[: -len("/vault")] if vault_url and vault_url.endswith("/vault") else ""
+    click = f"{vault_url}/book" + (f"/{due[0]}" if len(due) == 1 else "") if vault_url else None
+    extra = booking.email_text(vault.load(), due, day, lang, base)
+    return text + "\nTap for a ready-made email to book it.", click, (text + extra) if extra else None
 
 
 class SurplusWatcher:
@@ -584,9 +599,11 @@ def main() -> int:
                     return 0                       # the boot script starts it again within a minute
             if vault.daily_due(local, state):
                 try:
-                    n = vault.run_daily(local, state, lambda text: send_slow(
-                        topic, "ZonTijd: your devices", text, server,
-                        click=vault_url))
+                    def vault_notify(text, due):
+                        msg, click, mail_text = vault_message(text, due, vault_url, local.date(),
+                                                              "en" if env("LANGUAGE").lower().startswith("en") else "nl")
+                        send_slow(topic, "ZonTijd: your devices", msg, server, click=click, email_text=mail_text)
+                    n = vault.run_daily(local, state, vault_notify)
                     if n:
                         print(f"{local:%H:%M} {n} device reminder(s) sent", flush=True)
                 except Exception as exc:

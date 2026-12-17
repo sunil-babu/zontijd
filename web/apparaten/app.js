@@ -24,6 +24,8 @@
   var CLOUD_MB = 50, CLOUD_FILE = 15 * 1048576 * 3 / 4;
 
   var data = { devices: [], house: {} }, meta = {}, urls = [], openId = null;
+  // Book a service: which devices have the email panel open, the days typed there, and edited drafts.
+  var booking = {}, bookDates = {}, bookEdited = {};
   // Reading papers (reader.js): per device, either busy {busy, pct, what} or done {fields, from} until confirmed.
   var reads = {}, R = window.ZR;
   var READ_KINDS = ["plate", "invoice", "warranty", "photo", "file"];
@@ -296,6 +298,82 @@
     return save().then(render).then(function () { flash(T("Ingevuld: ", "Filled in: ") + done.join(", ").toLowerCase() + "."); });
   }
 
+  // ------------------------------------------------------------ book a service (the ready-to-send email)
+
+  function you(id) {
+    var y = meta.you || {};
+    return { name: y.name || "", phone: y.phone || "", dates: bookDates[id] || "" };
+  }
+  function dueText(t) {
+    if (t.unknown) return esc(t.label) + T(": laatste keer onbekend", ": last time not known");
+    return esc(t.label) + " " + (t["in"] <= 0 ? T("nodig sinds ", "due since ") : T("nodig op ", "due on ")) + V.fmt(t.next, LANG());
+  }
+  function bookPanel(dev) {
+    var id = esc(dev.id), d = V.booking(dev, day(), LANG(), data.house, you(dev.id)), y = you(dev.id);
+    function inp(label, name, value, hint, type) {
+      return '<label class="f"><span>' + label + '</span><input class="in" data-bk="' + name + '" value="' + esc(value) + '"' +
+        (hint ? ' placeholder="' + esc(hint) + '"' : "") + (type ? ' type="' + type + '" autocomplete="' + (name === "name" ? "name" : "tel") + '"' : "") + "></label>";
+    }
+    return '<div class="vbook" data-bkpanel="' + id + '">' +
+      '<p class="vbtitle"><b>' + T("Kant-en-klare e-mail om het onderhoud in te plannen", "A ready-made email to book the service") + "</b>" +
+      '<button type="button" class="vdel" data-bkclose="' + id + '" aria-label="' + esc(T("Sluiten", "Close")) + '" title="' + esc(T("Sluiten", "Close")) + '">' + ZT.icon("x") + "</button></p>" +
+      '<p class="hint">' + T("Vul eerst je gegevens in, ze komen meteen in de tekst. Daarna kun je de tekst nog aanpassen.", "Fill in your details first, they go straight into the text. Then change the text if you like.") + "</p>" +
+      '<div class="vbfields">' + inp(T("Je naam", "Your name"), "name", y.name, "", "text") + inp(T("Telefoon", "Phone"), "phone", y.phone, "", "tel") +
+      inp(T("Dagen die je uitkomen", "Days that suit you"), "dates", y.dates, T("bijv. di 13 jan ochtend, do 15 jan", "e.g. Tue 13 Jan morning, Thu 15 Jan")) + "</div>" +
+      '<label class="f"><span>' + T("Aan", "To") + '</span><input class="in" data-bkto type="email" value="' + esc(d.to) + '" placeholder="' + esc(T("e-mail van de installateur", "installer email")) + '"></label>' +
+      '<label class="f"><span>' + T("Onderwerp", "Subject") + '</span><input class="in" data-bksub value="' + esc(d.subject) + '"></label>' +
+      '<label class="f"><span>' + T("Bericht (pas aan wat je wilt)", "Message (change what you like)") + '</span><textarea class="in" data-bkbody rows="14">' + esc(d.body) + "</textarea></label>" +
+      '<div class="vbacts"><a class="btn primary sm" data-bkgo href="' + esc(V.mailto(d)) + '">' + ZT.icon("open") + T("Open in mijn mail-app", "Open in my mail app") + "</a>" +
+      '<button type="button" class="btn ghost sm" data-bkcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer de tekst", "Copy the text") + "</span></button></div>" +
+      (d.tips.length ? '<div class="vbtips">' + d.tips.map(function (t) {
+        return "<p>" + esc(t).replace(/https:\/\/zontijd\.nl\/installateur-weg\//, '<a class="textlink" href="../installateur-weg/">zontijd.nl/installateur-weg</a>') + "</p>";
+      }).join("") + "</div>" : "") + "</div>";
+  }
+  function bookUpdate(panel, fromField) {
+    var id = panel.dataset.bkpanel, dev = find(id); if (!dev) return;
+    var to = panel.querySelector("[data-bkto]"), sub = panel.querySelector("[data-bksub]"), body = panel.querySelector("[data-bkbody]");
+    if (fromField && !bookEdited[id]) {
+      var d = V.booking(dev, day(), LANG(), data.house, you(id));
+      sub.value = d.subject; body.value = d.body;
+    }
+    panel.querySelector("[data-bkgo]").href = V.mailto({ to: to.value.trim(), subject: sub.value, body: body.value });
+  }
+  function bookInput(el) {
+    var panel = el.closest("[data-bkpanel]"); if (!panel) return;
+    var id = panel.dataset.bkpanel;
+    if (el.dataset.bk) {
+      if (el.dataset.bk === "dates") bookDates[id] = el.value;
+      else {
+        meta.you = meta.you || {}; meta.you[el.dataset.bk] = el.value.slice(0, 120);
+        clearTimeout(bookInput.t); bookInput.t = setTimeout(function () { put("kv", "meta", meta); }, 600);   // this browser only
+      }
+      bookUpdate(panel, true);
+    } else {
+      if (el.hasAttribute("data-bksub") || el.hasAttribute("data-bkbody")) bookEdited[id] = true;
+      bookUpdate(panel, false);
+    }
+  }
+  function bookOpen(id) {
+    if (!find(id)) return;
+    booking[id] = true;
+    render();
+    var el = document.querySelector('[data-bkpanel="' + id + '"]');
+    if (el) { el.scrollIntoView({ block: "start", behavior: "smooth" }); var f = el.querySelector('[data-bk="name"]'); if (f && !f.value) setTimeout(function () { f.focus({ preventScroll: true }); }, 400); }
+  }
+  function bookCopy(btn) {
+    var panel = btn.closest("[data-bkpanel]");
+    var txt = panel.querySelector("[data-bksub]").value + "\n\n" + panel.querySelector("[data-bkbody]").value;
+    var done = function () { btn.querySelector("span").textContent = T("Gekopieerd", "Copied"); };
+    var fallback = function () { var b = panel.querySelector("[data-bkbody]"); b.select(); document.execCommand("copy"); done(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+  }
+  function bookFromHash() {
+    var m = /^#book-([0-9a-f]{8})$/.exec(location.hash || "");
+    if (m && find(m[1])) bookOpen(m[1]);
+    else if (m) flash(T("Deze herinnering hoort bij een kluis in een andere browser. Open de link daar, of zet hier je backup terug.",
+      "This reminder belongs to a vault in another browser. Open the link there, or restore your backup here."));
+  }
+
   function card(dev, today) {
     var st = V.status(dev, today, LANG()), lang = LANG(), cat = V.category(dev);
     var facts = [[T("Model", "Model"), dev.model], [T("Serienummer", "Serial"), dev.serial && dev.serial.length > 60 ? dev.serial.split(",").length + T(" serienummers", " serial numbers") : dev.serial],
@@ -325,6 +403,7 @@
         T("Gegevens uit je typeplaatje of factuur halen", "Fill in from your type plate or invoice") + "</button></p>" : "") +
       readBox(dev) + "</form>";
     var gone = dev.installer_status === "gone";
+    var due = st.tasks.filter(function (t) { return t["in"] !== null && t["in"] <= V.SERVICE_WARN_DAYS; });
     var goneBox = gone ? '<div class="vgone"><p><b>' + T("Installateur gestopt of failliet?", "Installer stopped or bankrupt?") + "</b> " +
       T("De garantie van de fabrikant geldt meestal gewoon. Die claim je dan rechtstreeks bij het merk.", "The maker's warranty usually still applies. You then claim it from the brand directly.") + "</p>" +
       '<p class="vgacts"><a class="btn primary sm" href="' + esc(claimLink(dev, true)) + '">' + ZT.icon("doc") + T("Schrijf het merk", "Write to the maker") + "</a>" +
@@ -332,7 +411,12 @@
     var note = catNote(cat);
     var today_ = V.iso(today);
     return '<article class="card vcard" id="d-' + esc(dev.id) + '"><div class="vhead"><span class="vico">' + ZT.icon(ICONS[cat] || "wrench") + "</span><div><h3>" + esc(dev.name) + '</h3><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p></div></div>" +
-      '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" + goneBox +
+      '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" +
+      (due.length && !booking[dev.id] ? '<div class="vdue"><p><b>' + due.map(dueText).join(" · ") + ".</b> " +
+        T("Plan het in met een kant-en-klare e-mail aan je installateur: alle gegevens staan er al in.", "Book it with a ready-made email to your installer: all the details are already in it.") + "</p>" +
+        '<p class="vgacts"><button type="button" class="btn primary sm" data-book="' + esc(dev.id) + '">' + ZT.icon("doc") +
+        (due.every(function (t) { return t.task === "filters"; }) ? T("Filters bestellen", "Order filters") : T("Onderhoud inplannen", "Book a service")) + "</button></p></div>" : "") +
+      (booking[dev.id] ? bookPanel(dev) : "") + goneBox +
       (facts.length ? "<dl>" + facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl>" : "") +
       papers +
       (note ? '<p class="hint">' + esc(note) + "</p>" : "") +
@@ -347,6 +431,7 @@
       '<label class="f"><span>' + T("Bon", "Receipt") + '</span><input class="in" type="file" name="f_receipt" multiple accept="image/*,application/pdf"></label>' +
       '<div class="wide row"><button class="btn primary sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
       '<div class="vacts"><button type="button" class="textlink" data-sheet="' + esc(dev.id) + '">' + ZT.icon("doc") + T("Onderhoudsblad voor de installateur", "Service sheet for an installer") + "</button>" +
+      (st.tasks.length && !due.length && !booking[dev.id] ? '<button type="button" class="textlink" data-book="' + esc(dev.id) + '">' + ZT.icon("bell") + T("Onderhoud inplannen (e-mail)", "Book a service (email)") + "</button>" : "") +
       (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Iets kapot? Garantieclaim", "Broken? Warranty claim") + "</a>") +
       '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
   }
@@ -370,7 +455,8 @@
 
     var up = V.upcoming(data, today, lang);
     $("#coming").innerHTML = up.length ? up.map(function (u) {
-      return '<li class="' + (u.days <= 0 ? "late" : "") + '"><span class="when">' + (u.days <= 0 ? T("nu", "now") : u.days + T(" d", " d")) + "</span><span>" + esc(u.text) + "</span></li>";
+      return '<li class="' + (u.days <= 0 ? "late" : "") + '"><span class="when">' + (u.days <= 0 ? T("nu", "now") : u.days + T(" d", " d")) + "</span><span>" + esc(u.text) +
+        (u.kind !== "warranty" ? ' <button type="button" class="textlink vbook-link" data-book="' + esc(u.dev.id) + '">' + T("Kant-en-klare e-mail", "Ready-made email") + "</button>" : "") + "</span></li>";
     }).join("") : '<li class="none"><span>' + (devs.length ? T("Niets in de komende 90 dagen. Je krijgt een seintje in je agenda als je die hieronder toevoegt.", "Nothing in the next 90 days. Add the calendar below to get a nudge in time.") : T("Voeg eerst een apparaat toe.", "Add a device first.")) + "</span></li>";
     var missing = devs.filter(function (d) { return !V.warrantyEnd(d)[0] && !d.date_known; }).length;
     $("#missing").hidden = !missing;
@@ -714,6 +800,9 @@
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
+    else if ((b = e.target.closest("[data-book]"))) bookOpen(b.dataset.book);
+    else if ((b = e.target.closest("[data-bkclose]"))) { delete booking[b.dataset.bkclose]; delete bookEdited[b.dataset.bkclose]; render(); }
+    else if ((b = e.target.closest("[data-bkcopy]"))) bookCopy(b);
     else if ((b = e.target.closest("[data-readall]"))) readStored(b.dataset.readall);
     else if ((b = e.target.closest("[data-readapply]"))) applyRead(b.dataset.readapply);
     else if ((b = e.target.closest("[data-readclose]"))) { delete reads[b.dataset.readclose]; render(); }
@@ -728,6 +817,8 @@
     else if (f.dataset.form === "log") { e.preventDefault(); onLog(f); }
     else if (f.id === "house") { e.preventDefault(); saveHouse(f); }
   });
+  document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("[data-bkpanel]")) bookInput(e.target); });
+  window.addEventListener("hashchange", bookFromHash);
   document.addEventListener("change", function (e) {
     if (e.target.id === "restorefile") { restore(e.target.files[0]); e.target.value = ""; }
     if (e.target.name === "f" && e.target.form && e.target.form.dataset.form === "papers") onPapers(e.target);
@@ -746,7 +837,8 @@
     if (r[0] && Array.isArray(r[0].devices)) data = r[0];
     data.house = data.house || {};
     meta = r[1] || {};
-    ZT.onLang(render);
+    ZT.onLang(function () { bookEdited = {}; render(); });
+    bookFromHash();
     if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; return put("kv", "meta", meta); } });
   }).catch(function () { $("#nodb").hidden = false; });
 })();
