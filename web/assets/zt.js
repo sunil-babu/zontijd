@@ -11,7 +11,7 @@
   // Visitor stats: a GoatCounter site code, filled in at deploy from the GOATCOUNTER repo variable (pages.yml).
   // Empty = no stats. GoatCounter counts page views without cookies and without storing IP addresses.
   var STATS = "__GOATCOUNTER__";
-  var CONTACT = "zontijdrapport@gmail.com";   // public contact address (questions, refunds)
+  var CONTACT = "hallo@zontijd.nl";   // public contact address (questions, refunds)
 
   var P = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',

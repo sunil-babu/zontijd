@@ -683,12 +683,12 @@ link with the same return address also still works.
 Withdrawal right (digital content): before paying, the buyer must tick that they want the report
 straight away and that the 14-day right of withdrawal ends when they open it. Back from paying,
 the report opens only on "Open my report"; until then "Cancel my purchase" opens a ready-made email
-to zontijdrapport@gmail.com. Refund such a cancellation within 14 days (Creem > Transactions > the payment >
+to hallo@zontijd.nl. Refund such a cancellation within 14 days (Creem > Transactions > the payment >
 Refund). The product description repeats the waiver, so it is on the checkout page.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
-zontijdrapport@gmail.com; refund in the Creem dashboard.
+hallo@zontijd.nl; refund in the Creem dashboard.
 
 ## Plus alerts (subsidies, contract, battery, rules)
 
@@ -745,7 +745,7 @@ Then run the "Demo page" workflow once. Try it with card 4111 1111 1111 1111 on
 webhook again in live mode).
 Past a few hundred subscribers, add a paid ntfy token as secret `PLUS_NTFY_TOKEN`.
 
-In Creem, once: set the store's support email to zontijdrapport@gmail.com (My Plus's "Payment and
+In Creem, once: set the store's support email to hallo@zontijd.nl (My Plus's "Payment and
 invoices" opens Creem's customer portal).
 
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)

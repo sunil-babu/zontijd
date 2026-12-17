@@ -17,7 +17,7 @@ class LegalPages(unittest.TestCase):
             html = read("web", page, "index.html")
             self.assertIn('data-l="nl"', html)
             self.assertIn('data-l="en"', html)
-            self.assertIn("zontijdrapport@gmail.com", html)
+            self.assertIn("hallo@zontijd.nl", html)
 
     def test_published_and_linked(self):
         pages = read(".github", "workflows", "pages.yml")
