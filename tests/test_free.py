@@ -3,16 +3,18 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
 
 
 @unittest.skipUnless(shutil.which("node"), "needs node")
 class FreeWorkerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        res = subprocess.run(["node", os.path.join(HERE, "tests", "free_worker_check.mjs"), os.path.join(HERE, "plus_worker.js")],
+        res = subprocess.run(["node", "--no-warnings", os.path.join(HERE, "tests", "free_worker_check.mjs"), os.path.join(HERE, "plus_worker.js")],
                              capture_output=True, text=True, timeout=60)
         if res.returncode:
             raise AssertionError(res.stderr)
@@ -61,7 +63,20 @@ class FreeWorkerTest(unittest.TestCase):
 
     def test_rate_limit_and_cleanup(self):
         self.assertEqual(self.r["rate"], [200] * 6 + [429] * 2)
-        self.assertEqual(self.r["cleanup"], {"before": 6, "pending": 6, "after": 0})
+        self.assertEqual(self.r["cleanup"], {"before": 6, "pending": 0, "after": 0})
+
+    def test_only_the_last_links_work_and_kv_holds_nothing_personal(self):
+        self.assertEqual(self.r["maxLinks"], 4)
+        self.assertEqual(self.r["kvKeys"], ["fr"])
+        self.assertEqual(self.r["noDb"], 503)
+
+    def test_setup_creates_the_same_tables_as_the_worker(self):
+        import plus_cloud
+        with open(os.path.join(HERE, "plus_worker.js"), encoding="utf-8") as fh:
+            js = fh.read()
+        self.assertEqual(len(plus_cloud.free_schema()), 3)
+        for q in plus_cloud.free_schema():
+            self.assertIn(q, js)
 
 
 class FreeSiteTest(unittest.TestCase):
