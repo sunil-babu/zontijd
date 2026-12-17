@@ -122,10 +122,54 @@
   function login(email, code) {
     return call("POST", "/api/login", { email: email, code: code }).then(jsonOf).then(function (b) {
       patch({ email: String(email).trim().toLowerCase(), token: b.token });
-      return b;
+      return keep(b);
     });
   }
-  function list() { return call("GET", "/api/list").then(jsonOf); }
+  // The account's plan as the Worker last told it: {plan: free|plus|live, limit (null = none), devices, quota, used, reminders}
+  var lastInfo = null;
+  function keep(b) { if (b && b.plan) lastInfo = b; return b; }
+  function info() { return lastInfo; }
+  function list() { return call("GET", "/api/list").then(jsonOf).then(keep); }
+
+  // Plus: hand this browser's Plus personal link (assets/plus.js) to the backup Worker, which checks it
+  // with the Plus Worker and remembers only the plan and until when. Once a day at most, quietly.
+  function plusToken() { return window.ZTPlus && ZTPlus.token ? ZTPlus.token() : ""; }
+  function linkPlus(force) {
+    var s = state(), t = plusToken(), today = new Date().toISOString().slice(0, 10);
+    if (!t || !on()) return Promise.resolve(null);
+    var i = lastInfo, soon = i && i.plus_until && i.plus_until * 1000 - Date.now() < 5 * 864e5;
+    if (!force && s.plusTry === today) return Promise.resolve(null);
+    if (!force && i && i.plan !== "free" && !soon) return Promise.resolve(null);
+    patch({ plusTry: today });
+    return call("POST", "/api/plus", { token: t }).then(jsonOf).then(keep);
+  }
+  // Email reminders (Plus): items = [{id, k, d, n, b}]; null switches them off.
+  function reminders(items) {
+    var p = items ? call("PUT", "/api/reminders", { email: state().email, lang: lang(), items: items }) : call("DELETE", "/api/reminders");
+    return p.then(jsonOf).then(function (b) { if (lastInfo) lastInfo.reminders = !!b.on; return b; });
+  }
+
+  // The friendly "this is a Plus thing" box: buy link when Plus is for sale, otherwise "coming soon".
+  // what: "devices" | "space" | "email". Returns HTML; the buttons are plain links.
+  function upsell(what, sellable) {
+    var lead = {
+      devices: T("Gratis bewaart de cloud-backup " + freeN() + " apparaten. In deze browser kun je er zoveel kwijt als je wilt. Met Plus gaan ze allemaal de cloud in, met meer ruimte en herinneringen per mail.",
+        "For free, the cloud backup keeps " + freeN() + " devices. In this browser you can keep as many as you like. With Plus they all go to the cloud, with more space and reminders by email."),
+      space: T("Je gratis cloud-ruimte is vol. Plus geeft je 10 keer zoveel ruimte.", "Your free cloud space is full. Plus gives you 10 times the space."),
+      email: T("Met Plus mailen we je 90 en 30 dagen voordat een garantie afloopt, en voor elke onderhoudsbeurt en filterwissel. De agenda-herinneringen blijven gratis.",
+        "With Plus we email you 90 and 30 days before a warranty ends, and before every service and filter change. Calendar reminders stay free.")
+    }[what] || "";
+    var plus = base + "plus/#apparaten";
+    return '<div class="zbup"><p>' + esc(lead) + "</p>" + (sellable
+      ? '<a class="btn primary sm" href="' + plus + '"><span>' + T("Bekijk Plus · €2,99 per maand", "See Plus · €2.99 a month") + "</span></a>"
+      : '<a class="btn ghost sm" href="' + plus + '"><span>' + T("Plus komt eraan · mail me als het start", "Plus is coming · email me when it opens") + "</span></a>") +
+      '<p class="hint">' + T("Al Plus? Open je persoonlijke Plus-link (uit je mail) in deze browser, dan telt het hier ook.", "Already on Plus? Open your personal Plus link (from your email) in this browser and it counts here too.") + "</p></div>";
+  }
+  var cfgFree = 3;
+  function freeN() { return (lastInfo && lastInfo.limit) || cfgFree; }
+  function sellable() {
+    return window.ZTPlus ? ZTPlus.config().then(function (c) { return !!c.show; }, function () { return false; }) : Promise.resolve(false);
+  }
 
   // Objects: "m-<name>" (JSON) and "f-<hex>" (files). ifVer: the version this change was based on
   // (0 = new); the server answers 409 "changed" when another device saved in between.
@@ -137,15 +181,18 @@
       return r.text().then(function (t) { return open(state().code, name, t); }).then(function (b) { return { ver: ver, bytes: b }; });
     });
   }
-  function putBytes(name, bytes, ifVer) {
+  // devices: how many devices this vault holds (only for "m-vault"; the Worker can't read it to count).
+  function putBytes(name, bytes, ifVer, devices) {
     return seal(state().code, name, bytes).then(function (text) {
-      return call("PUT", "/api/o/" + name, text, ifVer == null ? {} : { "X-If-Ver": String(ifVer) });
+      var h = ifVer == null ? {} : { "X-If-Ver": String(ifVer) };
+      if (devices != null) h["X-Devices"] = String(devices);
+      return call("PUT", "/api/o/" + name, text, h);
     }).then(jsonOf);
   }
   function getJSON(name) {
     return getBytes(name).then(function (o) { return o && { ver: o.ver, data: JSON.parse(dec.decode(o.bytes)) }; });
   }
-  function putJSON(name, data, ifVer) { return putBytes(name, enc.encode(JSON.stringify(data)), ifVer); }
+  function putJSON(name, data, ifVer, devices) { return putBytes(name, enc.encode(JSON.stringify(data)), ifVer, devices); }
   function getBlob(name, type) {
     return getBytes(name).then(function (o) { return o && new Blob([o.bytes], { type: type || "application/octet-stream" }); });
   }
@@ -198,6 +245,13 @@
       code_expired: T("Die code is verlopen. Vraag een nieuwe.", "That code has expired. Ask for a new one."),
       wrong_code: T("Deze herstelcode opent de backup niet. Kijk hem na (op je andere apparaat onder 'Herstelcode tonen').", "This recovery code doesn't open the backup. Check it (on your other device under 'Show recovery code')."),
       quota: T("Je cloud-ruimte is vol. Grote bestanden blijven alleen in deze browser.", "Your cloud space is full. Big files stay in this browser only."),
+      device_limit: T("De cloud-backup is gepauzeerd: je hebt meer apparaten dan er gratis in de cloud passen. Alles staat veilig in deze browser, en de cloud houdt de laatste versie.",
+        "The cloud backup is paused: you have more devices than fit in the cloud for free. Everything is safe in this browser, and the cloud keeps the last version."),
+      full: T("De cloud-backup zit tijdelijk vol. Alles staat veilig in deze browser; probeer het later weer.", "The cloud backup is temporarily full. Everything is safe in this browser; try again later."),
+      plus_needed: T("Dat hoort bij Plus.", "That comes with Plus."),
+      not_active: T("Je Plus is niet (meer) actief. Kijk op Mijn Plus.", "Your Plus isn't active (any more). Check My Plus."),
+      unknown_link: T("Deze Plus-link is onbekend. Open de link uit je Plus-mail opnieuw.", "This Plus link is unknown. Open the link from your Plus email again."),
+      plus_not_open: T("Plus is nog niet te koop.", "Plus isn't for sale yet."),
       logged_out: T("Je bent uitgelogd. Log opnieuw in met je e-mail.", "You're logged out. Log in again with your email."),
       not_open: T("De cloud-backup is nog niet beschikbaar.", "The cloud backup isn't available yet.")
     }[c] || T("Er ging iets mis (" + c + "). Probeer het zo nog eens.", "Something went wrong (" + c + "). Try again shortly.");
@@ -221,7 +275,18 @@
   function mount(el, opts) {
     if (!el || !window.crypto || !crypto.subtle) return;
     var view = on() ? "on" : "off", email = state().email || "", busy = false, msg = "", err = "", info = null, pendingCode = "";
-
+    var upWhat = "", canBuy = false;
+    sellable().then(function (b) { canBuy = b; if (upWhat) draw(); });
+    // "Free · 2 of 3 devices in the cloud" or "Plus · all devices", under the backup's status line.
+    function planLine() {
+      if (!info || !info.plan) return "";
+      var n = opts.count ? opts.count() : info.devices || 0;
+      if (info.plan !== "free") return '<p class="hint"><span class="badge yes">' + (info.plan === "live" ? "Plus Live" : "Plus") + "</span> " +
+        T("Al je apparaten in de cloud, met " + size(info.quota) + " ruimte.", "All your devices in the cloud, with " + size(info.quota) + " of space.") + "</p>";
+      if (n > info.limit) return '<p class="hint warn">' + T("Gratis passen er " + info.limit + " apparaten in de cloud; je hebt er " + n + ". De cloud-backup is gepauzeerd en houdt de laatste versie. Alles staat veilig in deze browser.",
+        "For free, " + info.limit + " devices fit in the cloud; you have " + n + ". The cloud backup is paused and keeps the last version. Everything is safe in this browser.") + "</p>";
+      return '<p class="hint">' + T("Gratis: " + n + " van " + info.limit + " apparaten in de cloud · onbeperkt in deze browser", "Free: " + n + " of " + info.limit + " devices in the cloud · unlimited in this browser") + "</p>";
+    }
     function draw() {
       var s = state(), h = '<h3><i data-i="lock"></i>' + T("Cloud-backup", "Cloud backup") + ' <span class="badge ' + (view === "on" ? "yes" : "info") + '">' +
         (view === "on" ? T("aan", "on") : T("optioneel · gratis", "optional · free")) + "</span></h3>";
@@ -259,6 +324,7 @@
       } else {
         h += "<p>" + T("Staat aan voor ", "On for ") + "<b>" + esc(s.email || "") + "</b>. " + T("Wijzigingen gaan vanzelf versleuteld naar de cloud. ", "Changes go to the cloud by themselves, encrypted. ") +
           T("Laatst bijgewerkt: ", "Last updated: ") + when(s.last) + (info ? " · " + size(info.used) + T(" van ", " of ") + size(info.quota) : "") + "</p>" +
+          planLine() + (upWhat ? upsell(upWhat, canBuy) : "") +
           '<div class="zbrow"><button class="btn ghost sm" type="button" data-zb="sync"' + (busy ? " disabled" : "") + '>' + (busy ? T("Bezig…", "Working…") : T("Nu bijwerken", "Update now")) + "</button>" +
           '<button class="btn ghost sm" type="button" data-zb="show"><i data-i="lock"></i>' + T("Herstelcode tonen", "Show recovery code") + "</button></div>" +
           '<p class="hint">' + T("Op een ander apparaat: open deze pagina, zet cloud-backup aan met hetzelfde e-mailadres en vul je herstelcode in.",
@@ -266,7 +332,7 @@
           '<div class="zbrow"><button class="textlink" type="button" data-zb="logout">' + T("Uitloggen op dit apparaat", "Log out on this device") + "</button>" +
           '<button class="textlink danger" type="button" data-zb="wipe">' + T("Alles in de cloud wissen", "Delete everything in the cloud") + "</button></div>";
       }
-      if (err) h += '<p class="hint warn" role="alert">' + esc(err) + "</p>";
+      if (err && upWhat !== "devices") h += '<p class="hint warn" role="alert">' + esc(err) + "</p>";
       else if (msg) h += '<p class="hint" role="status">' + esc(msg) + "</p>";
       el.innerHTML = h;
       if (window.ZT && ZT.paintIcons) ZT.paintIcons(el);
@@ -276,10 +342,17 @@
     function doSync(quiet) {
       if (!on() || busy) return Promise.resolve();
       busy = true; if (!quiet) { err = ""; msg = ""; draw(); }
-      return Promise.resolve(opts.sync && opts.sync()).then(function () { return list(); }).then(function (l) {
-        info = l; patch({ last: Date.now() }); busy = false; err = ""; draw();
+      // The plan first (a Plus link in this browser lifts the limit before the vault goes up).
+      var first = info ? Promise.resolve() : list().then(function (l) { info = l; }, function () {});
+      return first.then(function () { return linkPlus().then(function (b) { if (b) info = b; }, function () {}); })
+      .then(function () { return opts.sync && opts.sync(); }).then(function () { return list(); }).then(function (l) {
+        info = l; upWhat = ""; patch({ last: Date.now() }); busy = false; err = ""; draw();
+        if (opts.onPlan) opts.onPlan(info);
       }).catch(function (e) {
         busy = false;
+        upWhat = e && e.code === "device_limit" ? "devices" : e && e.code === "quota" && info && info.plan === "free" ? "space" : "";
+        if (e && e.code === "device_limit" && e.info && info) { info.limit = e.info.limit; }
+        if (opts.onPlan && info) opts.onPlan(info);
         if (e && e.code === "wrong_code") { patch({ code: "" }); view = "recover"; }
         if (!on() && state().code && !state().token) view = "email";
         err = errText(e); draw();
@@ -340,6 +413,7 @@
 
     if (window.ZT && ZT.onLang) ZT.onLang(draw); else draw();
     config().then(function (c) {
+      if (c.free_devices) cfgFree = c.free_devices;
       el.hidden = !c.open;
       if (c.open && on()) doSync(true);
     });
@@ -347,10 +421,11 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && Date.now() - lastFocus > 60000) { lastFocus = Date.now(); doSync(true); }
     });
-    return { sync: doSync, redraw: draw };
+    return { sync: doSync, redraw: draw, info: function () { return info; } };
   }
 
   window.ZB = { config: config, on: on, state: state, newCode: newCode, tidy: tidy, codeBytes: codeBytes, seal: seal, open: open,
     sendCode: sendCode, login: login, list: list, getJSON: getJSON, putJSON: putJSON, getBlob: getBlob, putBlob: putBlob,
-    del: del, checkCode: checkCode, fits: fits, fileName: fileName, logout: logout, deleteAll: deleteAll, mount: mount, toB64: toB64, fromB64: fromB64 };
+    del: del, checkCode: checkCode, fits: fits, fileName: fileName, logout: logout, deleteAll: deleteAll, mount: mount, toB64: toB64, fromB64: fromB64,
+    info: info, linkPlus: linkPlus, reminders: reminders, upsell: upsell, sellable: sellable, freeN: freeN, errText: errText };
 })();

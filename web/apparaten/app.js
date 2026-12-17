@@ -557,6 +557,11 @@
     }).then(function () {
       var need = !r || dirty || JSON.stringify(data) !== JSON.stringify(V.cleanVault(r.vault));
       if (!need) return rver;
+      // Free plan: more devices than the cloud keeps? Pause here, before any upload; nothing is lost.
+      var pl = cloud && cloud.info && cloud.info();
+      if (pl && pl.limit != null && data.devices.length > pl.limit) {
+        var e = new Error("device_limit"); e.code = "device_limit"; e.info = { limit: pl.limit, devices: data.devices.length }; throw e;
+      }
       var full = false;
       // New photos and papers go up first, each encrypted on its own; then the list that points to them.
       return fileKeys(data).reduce(function (p, k) {
@@ -576,7 +581,7 @@
         var keep = {};
         fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
         files = keep;
-        return ZB.putJSON("m-vault", { v: 1, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver);
+        return ZB.putJSON("m-vault", { v: 1, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
       }).then(function (res) { return res.ver; });
     }).then(function (ver) {
       meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
@@ -585,7 +590,7 @@
       if (JSON.stringify(data) !== before) render();
       if (skipped && skipped !== c.skipped) flash(T(skipped + (skipped === 1 ? " bestand is" : " bestanden zijn") + " te groot voor de cloud en staan alleen in deze browser.",
         skipped + (skipped === 1 ? " file is" : " files are") + " too big for the cloud and stay in this browser only."));
-      return cleanCloud();
+      return Promise.all([cleanCloud(), pushReminders()]);
     }).catch(function (e) {
       if (e && e.code === "changed" && tries < 2) { data = JSON.parse(before); return syncOnce(tries + 1); }   // another device saved just now
       throw e;
@@ -605,13 +610,76 @@
     }).then(function () { c.gc = today; return put("kv", "meta", meta); }).catch(function () {});
   }
 
+  // ------------------------------------------------------------ email reminders (Plus)
+  // Only dates, kinds and device names go to the server (not encrypted: needed to send the mail), and only
+  // after the person switches them on. Sent again whenever they change.
+  function remItems() {
+    var today = day(), out = [];
+    data.devices.forEach(function (dev) {
+      var st = V.status(dev, today, "en"), n = String(dev.name || "").slice(0, 80);
+      if (st.warranty_end && st.days_left >= 0) out.push({ id: dev.id, k: "warranty", d: V.iso(st.warranty_end), n: n, b: st.basis });
+      st.tasks.forEach(function (t) { if (t.next && !t.unknown) out.push({ id: dev.id, k: t.task, d: V.iso(t.next), n: n }); });
+    });
+    return out;
+  }
+  function pushReminders() {
+    var pl = cloud && cloud.info && cloud.info();
+    if (!pl || !pl.reminders || pl.plan === "free") return Promise.resolve();
+    var items = remItems(), h = JSON.stringify(items) + LANG();
+    if (meta.remSent === h) return Promise.resolve();
+    return ZB.reminders(items).then(function () { meta.remSent = h; return put("kv", "meta", meta); }).catch(function () {});
+  }
+  var remBusy = false, remErr = "";
+  function drawMailRem() {
+    var el = $("#mailrem");
+    if (!el) return;
+    var pl = cloud && cloud.info && cloud.info();
+    if (!window.ZB || !cloud) { el.hidden = true; return; }
+    el.hidden = false;
+    var h = '<h3><i data-i="bell"></i>' + T("Herinneringen per mail", "Reminders by email") + ' <span class="badge info">Plus</span></h3>';
+    if (!ZB.on() || !pl) {
+      h += "<p>" + T("Liever een mail dan een agenda-afspraak? Met Plus mailen we je 90 en 30 dagen voordat een garantie afloopt, en voor elke onderhoudsbeurt. Dat werkt via de cloud-backup (onderaan).",
+        "Rather have an email than a calendar event? With Plus we email you 90 and 30 days before a warranty ends, and before every service. It works through the cloud backup (at the bottom).") + "</p>" +
+        '<a class="btn ghost sm" href="#cloud">' + T("Naar de cloud-backup", "Go to the cloud backup") + "</a>";
+    } else if (pl.plan === "free") {
+      h += ZB.upsell("email", mailCanBuy);
+    } else if (pl.reminders) {
+      h += "<p>" + T("Staat aan. We mailen naar ", "On. We email ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
+        T(": 90 en 30 dagen voor het einde van een garantie, 30 dagen voor onderhoud en op de dag zelf.", ": 90 and 30 days before a warranty ends, 30 days before upkeep and on the day.") + "</p>" +
+        '<button class="btn ghost sm" type="button" data-mailrem="off"' + (remBusy ? " disabled" : "") + ">" + T("Mail uitzetten", "Turn email off") + "</button>";
+    } else {
+      h += "<p>" + T("We mailen naar je inlogadres ", "We email your login address ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
+        T(". Daarvoor bewaren we dat adres, de datums en de namen van je apparaten (niet versleuteld, anders kunnen we niet mailen). Uitzetten wist ze.",
+          ". For that we keep that address, the dates and your devices' names (not encrypted, or we couldn't send the mail). Turning it off deletes them.") + "</p>" +
+        '<button class="btn primary sm" type="button" data-mailrem="on"' + (remBusy ? " disabled" : "") + ">" + T("Mail me herinneringen", "Email me reminders") + "</button>";
+    }
+    if (remErr) h += '<p class="hint warn" role="alert">' + esc(remErr) + "</p>";
+    el.innerHTML = h;
+    if (ZT.paintIcons) ZT.paintIcons(el);
+  }
+  var mailCanBuy = false;
+  if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
+  function mailRem(onOff) {
+    remBusy = true; remErr = ""; drawMailRem();
+    ZB.reminders(onOff ? remItems() : null).then(function () {
+      meta.remSent = onOff ? JSON.stringify(remItems()) + LANG() : ""; put("kv", "meta", meta);
+      remBusy = false; drawMailRem();
+      flash(onOff ? T("Herinneringen per mail staan aan.", "Email reminders are on.") : T("Herinneringen per mail staan uit; je adres en datums zijn gewist.", "Email reminders are off; your address and dates are deleted."));
+    }).catch(function (e) { remBusy = false; remErr = ZB.errText(e); drawMailRem(); });
+  }
+
   function addQuick(cat) {
     var n = data.devices.filter(function (d) { return d.category === cat; }).length;
     var dev = { id: V.newId(), key: "", source: "you", category: cat, name: catLabel(cat) + (n ? " " + (n + 1) : ""), history: [], files: [] };
     data.devices.push(dev);
     openId = dev.id;
     if (data.devices.length === 1) { askPersist(); ZT.rep.count("vault"); }
-    return save().then(render).then(function () { flash(T(dev.name + " toegevoegd. Vul merk en datum in voor de garantie.", dev.name + " added. Fill in brand and date for the warranty.")); });
+    var pl = cloud && cloud.info && cloud.info(), over = window.ZB && ZB.on() && pl && pl.limit != null && data.devices.length > pl.limit;
+    return save().then(render).then(function () {
+      flash(over ? T(dev.name + " toegevoegd, in deze browser. De gratis cloud-backup houdt " + pl.limit + " apparaten; zie onderaan voor Plus.",
+          dev.name + " added, in this browser. The free cloud backup keeps " + pl.limit + " devices; see the bottom for Plus.")
+        : T(dev.name + " toegevoegd. Vul merk en datum in voor de garantie.", dev.name + " added. Fill in brand and date for the warranty."));
+    });
   }
 
   function applyFields(fd, dev) {
@@ -796,7 +864,8 @@
 
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-add]"))) addQuick(b.dataset.add);
+    if ((b = e.target.closest("[data-mailrem]"))) mailRem(b.dataset.mailrem === "on");
+    else if ((b = e.target.closest("[data-add]"))) addQuick(b.dataset.add);
     else if ((b = e.target.closest("[data-remove]"))) remove(b.dataset.remove);
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
@@ -840,6 +909,8 @@
     meta = r[1] || {};
     ZT.onLang(function () { bookEdited = {}; render(); });
     bookFromHash();
-    if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; return put("kv", "meta", meta); } });
+    if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; delete meta.remSent; return put("kv", "meta", meta); },
+      count: function () { return data.devices.length; }, onPlan: drawMailRem });
+    drawMailRem();
   }).catch(function () { $("#nodb").hidden = false; });
 })();
