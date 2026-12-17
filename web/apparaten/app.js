@@ -14,8 +14,14 @@
   // The quick picks shown first: what most Dutch homes with solar have.
   var QUICK = ["solar_panels", "solar_inverter", "boiler", "heat_pump", "ventilation", "ev_charger", "battery",
     "dishwasher", "washer", "dryer", "fridge", "oven", "energy_meter", "other"];
-  var FILE_KINDS = { plate: ["typeplaatje", "type plate"], invoice: ["factuur", "invoice"], manual: ["handleiding", "manual"],
-    service: ["bon onderhoud", "service receipt"], file: ["bestand", "file"] };
+  var FILE_KINDS = { plate: ["typeplaatje", "type plate"], "type-plate": ["typeplaatje", "type plate"], invoice: ["factuur", "invoice"],
+    warranty: ["garantiebewijs", "warranty certificate"], manual: ["handleiding", "manual"], report: ["onderhoudsrapport", "service report"],
+    service: ["bon onderhoud", "service receipt"], receipt: ["bon", "receipt"], photo: ["foto", "photo"], file: ["bestand", "file"] };
+  // What people can pick when they add papers; several files at once all get the kind picked.
+  var PAPER_KINDS = ["invoice", "warranty", "manual", "report", "plate", "photo", "file"];
+  // The cloud backup keeps each file encrypted as text, about 4/3 of its size: 50 MB holds about 37 MB of files,
+  // and one file can be up to 15 MB stored, so about 11 MB before.
+  var CLOUD_MB = 50, CLOUD_FILE = 15 * 1048576 * 3 / 4;
 
   var data = { devices: [], house: {} }, meta = {}, urls = [], openId = null;
 
@@ -90,28 +96,54 @@
     }).catch(function () { return file; });
   }
   function storeFile(dev, kind, file) {
-    if (!file || !file.size) return Promise.resolve();
-    if (file.size > MAX_FILE) { flash(T("Bestand te groot (max 20 MB): ", "File too big (max 20 MB): ") + file.name); return Promise.resolve(); }
+    if (!file || !file.size) return Promise.resolve(0);
+    if (file.size > MAX_FILE) { flash(T("Bestand te groot (max 20 MB): ", "File too big (max 20 MB): ") + file.name); return Promise.resolve(0); }
     return shrink(file).then(function (blob) {
+      if (blob.size > CLOUD_FILE) flash(T(file.name + " is groter dan 11 MB: dat blijft alleen in deze browser, niet in de cloud-backup. Tip: zet bij een handleiding liever de link erin.",
+        file.name + " is over 11 MB: it stays in this browser only, not in the cloud backup. Tip: for a manual, add the link instead."));
       var orig = file.name || "photo.jpg";
       if (blob !== file) orig = orig.replace(/\.[^.]+$/, "") + ".jpg";
       var name = V.fileName(kind, orig);
       for (var n = 2; (dev.files || []).some(function (f) { return f.name === name; }); n++) name = V.fileName(kind + n, orig);
       dev.files = dev.files || [];
       dev.files.push({ name: name, kind: kind, added: V.iso(day()) });
-      return put("files", dev.id + "/" + name, blob);
+      return put("files", dev.id + "/" + name, blob).then(function () { return 1; });
     });
+  }
+  // Several photos or PDFs at once, one after the other (IndexedDB and the phone's memory stay calm).
+  function storeFiles(dev, kind, files) {
+    var n = 0;
+    return Array.prototype.reduce.call(files || [], function (p, f) {
+      return p.then(function () { return storeFile(dev, kind, f); }).then(function (k) { n += k || 0; });
+    }, Promise.resolve()).then(function () { return n; });
+  }
+  function mb(n) { var v = n / 1048576; return (v >= 10 ? Math.round(v) : (Math.round(v * 10) / 10)).toString().replace(".", LANG() === "en" ? "." : ",") + " MB"; }
+  function size(n) { return n >= 1048576 ? mb(n) : Math.max(1, Math.round(n / 1024)) + " kB"; }
+  // Links into the claim helper and the "installer stopped" guide, filled in from this device.
+  function claimLink(dev, toMaker) {
+    var q = { cat: V.category(dev), brand: dev.brand, model: dev.model, serial: dev.serial && dev.serial.length <= 60 ? dev.serial : "",
+      start: (V.parseDay(dev.installed) || V.parseDay(dev.bought)) ? V.iso(V.parseDay(dev.installed) || V.parseDay(dev.bought)) : "",
+      years: dev.warranty_years, end: dev.warranty_end, seller: dev.seller, to: toMaker ? "maker" : "",
+      made: dev.about_year && /^\d{4}$/.test(String(dev.about_year).trim()) ? String(dev.about_year).trim() : "", house: dev.date_known === "house" ? "1" : "" };
+    var parts = [];
+    for (var k in q) if (q[k]) parts.push(k + "=" + encodeURIComponent(q[k]));
+    return "../garantie/" + (parts.length ? "?" + parts.join("&") : "");
   }
 
   // ------------------------------------------------------------ rendering
 
   function chips(dev, st) {
     var out = "", lang = LANG();
-    if (!st.warranty_end) out += '<span class="badge info">' + T("Garantie: vul een aankoop- of installatiedatum in", "Warranty: add a purchase or install date") + "</span>";
+    var yr = day().y;
+    if (!st.warranty_end && st.unknown) out += '<span class="badge info">' + (dev.date_known === "house" ? T("Zat al in het huis", "Came with the house") : T("Datum onbekend", "Date unknown")) +
+      (st.rough_end ? (st.rough_end < yr ? T(" · garantie zo goed als zeker voorbij", " · warranty almost surely over") : T(" · garantie misschien tot ca. ", " · warranty maybe until about ") + st.rough_end) : T(" · geen garantie-aftelling", " · no warranty countdown")) + "</span>" +
+      (dev.about_year ? '<span class="badge info">' + T("ca. ", "about ") + Math.max(0, yr - Math.trunc(parseFloat(dev.about_year) || yr)) + T(" jaar oud", " years old") + "</span>" : "");
+    else if (!st.warranty_end) out += '<span class="badge info">' + T("Garantie: vul een aankoop- of installatiedatum in", "Warranty: add a purchase or install date") + "</span>";
     else if (st.days_left < 0) out += '<span class="badge no">' + T("Garantie verlopen op ", "Warranty ended ") + V.fmt(st.warranty_end, lang) + "</span>";
     else out += '<span class="badge ' + (st.days_left <= V.WARN_DAYS[0] ? "maybe" : "yes") + '">' + T("Garantie tot ", "Warranty until ") + V.fmt(st.warranty_end, lang) + " · " + basisLabel(st.basis) + "</span>";
     st.tasks.forEach(function (t) {
       if (!t.next) return;
+      if (t.unknown) { out += '<span class="badge maybe">' + esc(t.label) + T(": laatste keer onbekend, doe het nu en noteer het", ": last time unknown, do it now and log it") + "</span>"; return; }
       var soon = t["in"] <= V.SERVICE_WARN_DAYS;
       out += '<span class="badge ' + (soon ? "maybe" : "info") + '">' + esc(t.label) + " " + (t["in"] <= 0 ? T("nodig sinds ", "due since ") : T("volgende ", "next ")) + V.fmt(t.next, lang) + "</span>";
     });
@@ -135,19 +167,25 @@
       field(T("Merk", "Brand"), "brand", d.brand) +
       field(T("Model / type", "Model / type"), "model", d.model) +
       field(T("Serienummer", "Serial number"), "serial", d.serial) +
+      '<label class="f"><span>' + T("Weet je wanneer het kwam?", "Do you know when it came?") + '</span><select class="in" name="date_known">' +
+        [["", T("Ja, ik weet de datum", "Yes, I know the date")], ["house", T("Nee, het zat al in het huis", "No, it came with the house")], ["unknown", T("Nee, weet ik niet", "No, I don't know")]]
+          .map(function (o) { return '<option value="' + o[0] + '"' + ((d.date_known || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      (d.date_known ? field(T("Gemaakt of geplaatst rond (jaar)", "Made or installed around (year)"), "about_year", d.about_year, "number", T("bijv. 2012", "e.g. 2012")) +
+        '<p class="hint wide vyear">' + T("Tip: het bouwjaar staat vaak op het typeplaatje (de sticker), bij 'Bj', 'Baujahr', 'Prod. date' of 'Mfg'. Soms zit het jaar in het serienummer, zoals 1408 voor 2014 week 8. De installateur of het merk kan het ook opzoeken met het serienummer.",
+          "Tip: the year is often on the type plate (the sticker), next to 'Bj', 'Baujahr', 'Prod. date' or 'Mfg'. Sometimes the year is in the serial number, like 1408 for 2014 week 8. An installer or the maker can also look it up from the serial number.") + "</p>" : "") +
       field(T("Geïnstalleerd op", "Installed"), "installed", d.installed, "date") +
       field(T("Gekocht op", "Bought"), "bought", d.bought, "date") +
       field(T("Prijs (€)", "Price (€)"), "price", d.price, "number") +
-      field(T("Verkoper / installateur", "Seller / installer"), "seller", d.seller) +
+      field(T("Verkoper / installateur", "Seller / installer"), "seller", d.seller, "text", T("naam, e-mail", "name, email")) +
+      '<label class="f"><span>' + T("Bestaat de installateur nog?", "Is the installer still in business?") + '</span><select class="in" name="installer_status">' +
+        '<option value="">' + T("Ja, of weet ik niet", "Yes, or not sure") + "</option>" +
+        '<option value="gone"' + (d.installer_status === "gone" ? " selected" : "") + ">" + T("Nee, gestopt of failliet", "No, stopped or bankrupt") + "</option></select></label>" +
       field(T("Garantie (jaren)", "Warranty years"), "warranty_years", d.warranty_years, "number", wy[0] + " (" + basisLabel(wy[1]) + ")") +
       field(T("Garantie tot", "Warranty ends"), "warranty_end", d.warranty_end, "date") +
       field(T("Onderhoud elke (maanden)", "Service every (months)"), "service_months", d.service_months, "number", svc ? String(svc) : T("geen", "none")) +
       (cat === "ventilation" ? field(T("Filters elke (maanden)", "Filters every (months)"), "filter_months", d.filter_months, "number", "6") : "") +
       field(T("Handleiding (link)", "Manual (link)"), "manual", d.manual, "url", "https://") +
       '<label class="f wide"><span>' + T("Notities", "Notes") + '</span><textarea class="in" name="notes" rows="2">' + esc(d.notes) + "</textarea></label>" +
-      '<label class="f"><span>' + T("Foto van het typeplaatje", "Photo of the type plate") + '</span><input class="in" type="file" name="f_plate" accept="image/*" capture="environment"></label>' +
-      '<label class="f"><span>' + T("Factuur (foto of PDF)", "Invoice (photo or PDF)") + '</span><input class="in" type="file" name="f_invoice" accept="image/*,application/pdf"></label>' +
-      '<label class="f"><span>' + T("Handleiding (PDF)", "Manual (PDF)") + '</span><input class="in" type="file" name="f_manual" accept="application/pdf,image/*"></label>' +
       '<div class="wide row"><button class="btn primary sm" type="submit">' + (dev ? T("Opslaan", "Save changes") : T("Toevoegen", "Add device")) + "</button></div></form>";
   }
 
@@ -161,15 +199,30 @@
       return "<li>" + esc(V.fmt(V.parseDay(h.date), lang)) + " · " + esc(kinds[h.kind || "service"] || h.kind) + (h.what ? " · " + esc(h.what) : "") + (h.cost ? " · €" + esc(h.cost) : "") + "</li>";
     }).join("");
     var files = (dev.files || []).map(function (f) {
-      return '<button type="button" class="vfile" data-open="' + esc(dev.id) + '" data-name="' + esc(f.name) + '"><span class="thumb" data-thumb="' + esc(dev.id + "/" + f.name) + '">' + ZT.icon("doc") + "</span>" + esc(kindLabel(f.kind)) + "</button>";
+      return '<span class="vfile"><button type="button" class="vopen" data-open="' + esc(dev.id) + '" data-name="' + esc(f.name) + '"><span class="thumb" data-thumb="' + esc(dev.id + "/" + f.name) + '">' + ZT.icon("doc") + "</span><span class=\"vfname\">" + esc(kindLabel(f.kind)) +
+        '<small data-size="' + esc(dev.id + "/" + f.name) + '">' + esc(f.added ? V.fmt(V.parseDay(f.added), lang) : "") + "</small></span></button>" +
+        '<button type="button" class="vdel" data-delfile="' + esc(dev.id) + '" data-name="' + esc(f.name) + '" aria-label="' + esc(T("Verwijder ", "Remove ") + kindLabel(f.kind)) + '" title="' + esc(T("Verwijderen", "Remove")) + '">' + ZT.icon("x") + "</button></span>";
     }).join("");
-    if (/^https?:\/\//.test(dev.manual || "")) files += '<a class="vfile" href="' + esc(dev.manual) + '" target="_blank" rel="noopener"><span class="thumb">' + ZT.icon("ext") + "</span>" + T("handleiding online", "manual online") + "</a>";
+    if (/^https?:\/\//.test(dev.manual || "")) files += '<a class="vfile vopen" href="' + esc(dev.manual) + '" target="_blank" rel="noopener"><span class="thumb">' + ZT.icon("ext") + '</span><span class="vfname">' + T("handleiding online", "manual online") + "</span></a>";
+    var papers = '<form class="vpapers" data-form="papers" onsubmit="return false"><input type="hidden" name="id" value="' + esc(dev.id) + '">' +
+      '<p class="vptitle">' + T("Foto's en papieren", "Photos and papers") + "</p>" +
+      (files ? '<div class="vfiles">' + files + "</div>" : '<p class="hint">' + T("Nog niets. Factuur, garantiebewijs, handleiding, onderhoudsrapport: zet ze er allemaal bij.", "Nothing yet. Invoice, warranty certificate, manual, service report: add them all.") + "</p>") +
+      '<div class="vpadd"><select class="in sm" name="kind" aria-label="' + esc(T("Wat voeg je toe?", "What are you adding?")) + '">' +
+      PAPER_KINDS.map(function (k) { return '<option value="' + k + '">' + esc(kindLabel(k).charAt(0).toUpperCase() + kindLabel(k).slice(1)) + "</option>"; }).join("") + "</select>" +
+      '<label class="btn ghost sm vpick">' + ZT.icon("doc") + T("Kies foto's of PDF's", "Choose photos or PDFs") +
+      '<input type="file" name="f" multiple accept="image/*,application/pdf" class="vhide"></label></div>' +
+      '<p class="hint vptip">' + T("Je kunt er meerdere tegelijk kiezen. Foto's worden kleiner gemaakt.", "You can pick several at once. Photos are made smaller.") + "</p></form>";
+    var gone = dev.installer_status === "gone";
+    var goneBox = gone ? '<div class="vgone"><p><b>' + T("Installateur gestopt of failliet?", "Installer stopped or bankrupt?") + "</b> " +
+      T("De garantie van de fabrikant geldt meestal gewoon. Die claim je dan rechtstreeks bij het merk.", "The maker's warranty usually still applies. You then claim it from the brand directly.") + "</p>" +
+      '<p class="vgacts"><a class="btn primary sm" href="' + esc(claimLink(dev, true)) + '">' + ZT.icon("doc") + T("Schrijf het merk", "Write to the maker") + "</a>" +
+      '<a class="textlink" href="../installateur-weg/">' + T("Wat kun je nog meer doen?", "What else can you do?") + "</a></p></div>" : "";
     var note = catNote(cat);
     var today_ = V.iso(today);
     return '<article class="card vcard" id="d-' + esc(dev.id) + '"><div class="vhead"><span class="vico">' + ZT.icon(ICONS[cat] || "wrench") + "</span><div><h3>" + esc(dev.name) + '</h3><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p></div></div>" +
-      '<div class="vchips">' + chips(dev, st) + "</div>" +
+      '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" + goneBox +
       (facts.length ? "<dl>" + facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl>" : "") +
-      (files ? '<div class="vfiles">' + files + "</div>" : "") +
+      papers +
       (note ? '<p class="hint">' + esc(note) + "</p>" : "") +
       (hist ? '<ul class="vhist">' + hist + "</ul>" : "") +
       '<details class="more"' + (openId === dev.id ? " open" : "") + "><summary>" + T("Gegevens aanvullen", "Fill in details") + "</summary>" + deviceForm(dev) + "</details>" +
@@ -179,9 +232,10 @@
       '<label class="f"><span>' + T("Wat", "What") + '</span><select class="in" name="kind">' + logKinds(dev).map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + "</option>"; }).join("") + "</select></label>" +
       field(T("Details", "Details"), "what", "", "text", T("bijv. jaarlijkse beurt, nieuw filter", "e.g. yearly service, new filter")) +
       field(T("Kosten (€)", "Cost (€)"), "cost", "", "number") +
-      '<label class="f"><span>' + T("Bon", "Receipt") + '</span><input class="in" type="file" name="f_receipt" accept="image/*,application/pdf"></label>' +
+      '<label class="f"><span>' + T("Bon", "Receipt") + '</span><input class="in" type="file" name="f_receipt" multiple accept="image/*,application/pdf"></label>' +
       '<div class="wide row"><button class="btn primary sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
       '<div class="vacts"><button type="button" class="textlink" data-sheet="' + esc(dev.id) + '">' + ZT.icon("doc") + T("Onderhoudsblad voor de installateur", "Service sheet for an installer") + "</button>" +
+      (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Iets kapot? Garantieclaim", "Broken? Warranty claim") + "</a>") +
       '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
   }
 
@@ -206,10 +260,10 @@
     $("#coming").innerHTML = up.length ? up.map(function (u) {
       return '<li class="' + (u.days <= 0 ? "late" : "") + '"><span class="when">' + (u.days <= 0 ? T("nu", "now") : u.days + T(" d", " d")) + "</span><span>" + esc(u.text) + "</span></li>";
     }).join("") : '<li class="none"><span>' + (devs.length ? T("Niets in de komende 90 dagen. Je krijgt een seintje in je agenda als je die hieronder toevoegt.", "Nothing in the next 90 days. Add the calendar below to get a nudge in time.") : T("Voeg eerst een apparaat toe.", "Add a device first.")) + "</span></li>";
-    var missing = devs.filter(function (d) { return !V.warrantyEnd(d)[0]; }).length;
+    var missing = devs.filter(function (d) { return !V.warrantyEnd(d)[0] && !d.date_known; }).length;
     $("#missing").hidden = !missing;
-    $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Open 'Gegevens aanvullen' en vul de datum in (staat op de factuur).",
-      missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Open 'Fill in details' and add the date (it's on the invoice).") : "";
+    $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Open 'Gegevens aanvullen' en vul de datum in (staat op de factuur). Weet je het niet, of zat het al in het huis? Kies dat daar.",
+      missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Open 'Fill in details' and add the date (it's on the invoice). Don't know it, or did it come with the house? Pick that there instead.") : "";
 
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
@@ -230,10 +284,29 @@
   function thumbs() {
     document.querySelectorAll("[data-thumb]").forEach(function (el) {
       get("files", el.dataset.thumb).then(function (blob) {
-        if (!blob || !/^image\//.test(blob.type)) return;
+        if (!blob) return;
+        var s = document.querySelector('[data-size="' + el.dataset.thumb + '"]');
+        if (s) s.textContent = (s.textContent ? s.textContent + " · " : "") + size(blob.size);
+        if (!/^image\//.test(blob.type)) return;
         var u = URL.createObjectURL(blob); urls.push(u);
         el.innerHTML = '<img alt="" src="' + u + '">';
       });
+    });
+    space();
+  }
+  // How much the photos and papers take, next to the 50 MB of the cloud backup.
+  function space() {
+    var keys = fileKeys(data), el = $("#space");
+    if (!el) return;
+    if (!keys.length) { el.hidden = true; return; }
+    Promise.all(keys.map(function (k) { return get("files", k).then(function (b) { return b ? b.size : 0; }); })).then(function (sizes) {
+      var total = sizes.reduce(function (a, b) { return a + b; }, 0), cloudUse = Math.ceil(total * 4 / 3);
+      var pct = Math.round(cloudUse / (CLOUD_MB * 1048576) * 100);
+      el.hidden = false;
+      el.className = "hint" + (pct >= 80 ? " warn" : "");
+      el.textContent = T(keys.length + (keys.length === 1 ? " foto of papier, " : " foto's en papieren, ") + mb(total) + ". In de cloud-backup is dat ongeveer " + mb(cloudUse) + " van de " + CLOUD_MB + " MB (" + pct + "%).",
+        keys.length + (keys.length === 1 ? " photo or paper, " : " photos and papers, ") + mb(total) + ". In the cloud backup that is about " + mb(cloudUse) + " of the " + CLOUD_MB + " MB (" + pct + "%).") +
+        (pct >= 80 ? T(" Bijna vol: zet bij handleidingen liever de link van het merk, dat kost geen ruimte.", " Nearly full: for manuals, add the maker's link instead, which takes no space.") : "");
     });
   }
 
@@ -351,9 +424,9 @@
     if (!dev) return;
     applyFields(fd, dev);
     if (!dev.name) dev.name = [dev.brand, catLabel(V.category(dev)).toLowerCase()].filter(Boolean).join(" ");
-    var jobs = [["f_plate", "type-plate"], ["f_invoice", "invoice"], ["f_manual", "manual"]].map(function (f) { return [fd.get(f[0]), f[1]]; });
-    return jobs.reduce(function (p, j) { return p.then(function () { return storeFile(dev, j[1] === "type-plate" ? "plate" : j[1], j[0]); }); }, Promise.resolve())
-      .then(save).then(render).then(function () { flash(T("Opgeslagen: ", "Saved: ") + dev.name); });
+    return save().then(render).then(function () {
+      flash(T("Opgeslagen: ", "Saved: ") + dev.name + (dev.installer_status === "gone" ? T(". Bij het apparaat staat nu wat je kunt doen nu de installateur weg is.", ". The device now shows what to do now the installer is gone.") : ""));
+    });
   }
 
   function onLog(form) {
@@ -363,9 +436,30 @@
     dev.history = dev.history || [];
     dev.history.push({ date: V.iso(d), kind: String(fd.get("kind") || "service"), what: String(fd.get("what") || "").trim().slice(0, 300), cost: String(fd.get("cost") || "").trim().slice(0, 20) });
     dev.history.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    return storeFile(dev, "service", fd.get("f_receipt")).then(save).then(render).then(function () {
+    return storeFiles(dev, "service", fd.getAll("f_receipt")).then(save).then(render).then(function () {
       flash(T("Genoteerd voor ", "Logged for ") + dev.name + ". " + T("Download de agenda opnieuw zodat de volgende datum klopt.", "Download the calendar again so the next date is right."));
     });
+  }
+
+  function onPapers(input) {
+    var form = input.form, dev = find(form.elements.id.value), kind = form.elements.kind.value, files = Array.prototype.slice.call(input.files || []);
+    input.value = "";
+    if (!dev || !files.length) return;
+    if (PAPER_KINDS.indexOf(kind) < 0) kind = "file";
+    flash(T("Bezig met " + files.length + (files.length === 1 ? " bestand…" : " bestanden…"), "Adding " + files.length + (files.length === 1 ? " file…" : " files…")));
+    return storeFiles(dev, kind, files).then(function (n) {
+      if (!n) return;
+      return save().then(render).then(function () {
+        flash(T(n + (n === 1 ? " bestand" : " bestanden") + " toegevoegd aan " + dev.name + ".", n + (n === 1 ? " file" : " files") + " added to " + dev.name + "."));
+      });
+    }).catch(function (e) { flash(T("Opslaan lukte niet: ", "Couldn't save: ") + (e && e.message || e)); });
+  }
+
+  function removeFile(id, name) {
+    var dev = find(id), f = dev && (dev.files || []).filter(function (x) { return x.name === name; })[0];
+    if (!f || !confirm(T(kindLabel(f.kind) + " van " + dev.name + " verwijderen?", "Remove this " + kindLabel(f.kind) + " from " + dev.name + "?"))) return;
+    dev.files = dev.files.filter(function (x) { return x !== f; });
+    del("files", id + "/" + name).then(save).then(render);
   }
 
   function remove(id) {
@@ -503,6 +597,7 @@
     if ((b = e.target.closest("[data-add]"))) addQuick(b.dataset.add);
     else if ((b = e.target.closest("[data-remove]"))) remove(b.dataset.remove);
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
+    else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
     else if (e.target.closest("#cal")) addCalendar();
     else if (e.target.closest("#backup")) backup();
@@ -517,8 +612,9 @@
   });
   document.addEventListener("change", function (e) {
     if (e.target.id === "restorefile") { restore(e.target.files[0]); e.target.value = ""; }
+    if (e.target.name === "f" && e.target.form && e.target.form.dataset.form === "papers") onPapers(e.target);
     // A new kind changes the defaults shown (warranty years, service months): redraw the form part.
-    if (e.target.name === "category" && e.target.form && e.target.form.dataset.form === "save") {
+    if ((e.target.name === "category" || e.target.name === "date_known") && e.target.form && e.target.form.dataset.form === "save") {
       var dev = find(e.target.form.elements.id.value);
       if (dev) { applyFields(new FormData(e.target.form), dev); openId = dev.id; save().then(render); }
     }

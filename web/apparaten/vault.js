@@ -42,7 +42,8 @@
   var BRAND_WARRANTY = [["solar_inverter", "enphase", 20], ["ev_charger", "zaptec", 5]];
   var HOUSE_FIELDS = ["name", "address", "postcode", "bag_id", "energy_label", "built"];
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
-    "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes"];
+    "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
+    "date_known", "about_year"];
   var BASIS = { papers: ["je papieren", "your papers"], maker: ["standaard van de fabrikant", "maker's standard"], estimate: ["schatting", "estimate"] };
 
   // ------------------------------------------------------------ dates (plain y-m-d, no time zones)
@@ -138,12 +139,27 @@
     });
   }
 
+  // "It came with the house" or "I don't know": no warranty countdown, and upkeep with no date to count from
+  // is due now (unknown = do it and log it), so the cycle starts from the day it is logged.
+  function dateUnknown(dev) {
+    return (dev.date_known === "house" || dev.date_known === "unknown") && !parseDay(dev.installed) && !parseDay(dev.bought);
+  }
+  // A rough warranty end from "made or installed around YEAR" (only for the text, never a reminder).
+  function roughEnd(dev) {
+    var y = Math.trunc(num(dev.about_year) || 0);
+    if (y < 1950 || y > 2100) return null;
+    return y + warrantyYears(dev)[0];
+  }
+
   function status(dev, day, lang) {
-    var w = warrantyEnd(dev), todo = tasks(dev, lang);
-    todo.forEach(function (t) { t["in"] = t.next ? daysBetween(day, t.next) : null; });
+    var w = warrantyEnd(dev), todo = tasks(dev, lang), unknown = dateUnknown(dev);
+    todo.forEach(function (t) {
+      if (!t.next && unknown) { t.next = day; t.unknown = true; }
+      t["in"] = t.next ? daysBetween(day, t.next) : null;
+    });
     var svc = todo.filter(function (t) { return t.task === "service"; })[0];
     return { warranty_end: w[0], basis: w[1], days_left: w[0] ? daysBetween(day, w[0]) : null,
-      next_service: svc ? svc.next : null, tasks: todo };
+      next_service: svc ? svc.next : null, tasks: todo, unknown: unknown, rough_end: unknown ? roughEnd(dev) : null };
   }
 
   var MONTHS = {
@@ -171,7 +187,9 @@
       st.tasks.forEach(function (t) {
         if (t["in"] === null || t["in"] > SERVICE_WARN_DAYS) return;
         var late = t["in"] <= 0, text;
-        if (t.task === "service") text = en ? (late ? name + " is due for its service (since " + fmt(t.next, lang, 1) + ")." : name + " is due for its service on " + fmt(t.next, lang, 1) + ": book it now.")
+        if (t.unknown) text = en ? "Not known when " + name + " last had " + (t.task === "filters" ? "new filters" : "a service") + ": " + (t.task === "filters" ? "replace them" : "book one") + " now and log it, then ZonTijd keeps track."
+          : "Niet bekend wanneer " + name + " voor het laatst " + (t.task === "filters" ? "nieuwe filters kreeg" : "onderhoud had") + ": " + (t.task === "filters" ? "vervang ze" : "plan een beurt") + " nu en noteer het, dan houdt ZonTijd het bij.";
+        else if (t.task === "service") text = en ? (late ? name + " is due for its service (since " + fmt(t.next, lang, 1) + ")." : name + " is due for its service on " + fmt(t.next, lang, 1) + ": book it now.")
           : (late ? name + " moet een onderhoudsbeurt (sinds " + fmt(t.next, lang, 1) + ")." : name + " moet op " + fmt(t.next, lang, 1) + " een onderhoudsbeurt: plan hem nu in.");
         else if (t.task === "filters") text = en ? (late ? "Time for new filters in " + name + " (due " + fmt(t.next, lang, 1) + ")." : name + " needs new filters on " + fmt(t.next, lang, 1) + ": order them now.")
           : (late ? "Tijd voor nieuwe filters in " + name + " (sinds " + fmt(t.next, lang, 1) + ")." : name + " heeft op " + fmt(t.next, lang, 1) + " nieuwe filters nodig: bestel ze nu.");
@@ -383,7 +401,7 @@
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
-    category: category, warrantyYears: warrantyYears, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
+    category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
     tasks: tasks, status: status, upcoming: upcoming, calendar: calendar,
     crc32: crc32, zip: zip, unzip: unzip, newId: newId, safeName: safeName, fileName: fileName, validFile: validFile, cleanVault: cleanVault
   };

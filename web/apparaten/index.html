@@ -42,9 +42,23 @@
 .vcard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0;font-size:14.5px}
 .vcard dt{color:var(--ink2)}.vcard dd{margin:0;overflow-wrap:anywhere}
 .vfiles{display:flex;flex-wrap:wrap;gap:8px}
-.vfile{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--sunken);border:0;border-radius:12px;padding:5px 12px 5px 5px;cursor:pointer;text-decoration:none}
-.vfile .thumb{width:34px;height:34px;border-radius:8px;background:var(--surface);display:grid;place-items:center;overflow:hidden;color:var(--ink2)}
+.vfile{display:inline-flex;align-items:center;gap:2px;background:var(--sunken);border-radius:12px;max-width:100%;text-decoration:none;color:var(--ink)}
+.vopen{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:none;border:0;padding:5px 6px 5px 5px;cursor:pointer;text-align:left;min-width:0;text-decoration:none}
+a.vfile.vopen{padding-right:12px}
+.vfname{display:flex;flex-direction:column;line-height:1.25;min-width:0}.vfname small{font-weight:500;color:var(--ink2);font-size:12px}
+.vfile .thumb{width:34px;height:34px;border-radius:8px;background:var(--surface);display:grid;place-items:center;overflow:hidden;color:var(--ink2);flex:none}
 .vfile .thumb img{width:100%;height:100%;object-fit:cover}
+.vdel{background:none;border:0;padding:8px 9px 8px 4px;cursor:pointer;color:var(--ink2);display:grid;place-items:center;border-radius:0 12px 12px 0}
+.vdel:hover{color:var(--coral-ink)}.vdel .ico{width:15px;height:15px}
+.vpapers{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin:0}
+.vptitle{font-weight:700;font-size:14.5px;margin:0}
+.vpadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vpadd select.in{min-height:42px;padding:8px 12px;flex:1 1 170px;max-width:260px;font-size:14.5px}
+.vpick{cursor:pointer;position:relative}.vhide{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vpick:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+.vptip{margin:-2px 0 0;font-size:13px}
+.vgone{background:var(--coral-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5}
+.vgone p{margin:0}.vgacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px!important}
 .vhist{margin:0;padding-left:18px;font-size:14px;color:var(--ink2)}
 .vform{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px 16px;margin:12px 0 4px}
 .vform label.f{font-size:14px}.vform .in{min-height:46px;padding:10px 14px}
@@ -85,7 +99,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <p class="lead" data-l="nl">Zonnepanelen, ketel, warmtepomp, ventilatie, laadpaal en witgoed. ZonTijd rekent uit tot wanneer de garantie loopt en wanneer het onderhoud nodig is, en zet de herinneringen in je eigen agenda. Geen app, geen kastje, klaar in twee minuten.</p>
   <p class="lead" data-l="en">Solar panels, boiler, heat pump, ventilation, charger and appliances. ZonTijd works out when each warranty ends and when upkeep is due, and puts the reminders in your own calendar. No app, no box, done in two minutes.</p>
   <ul class="ticks">
-    <li><i data-i="check"></i><span data-l="nl">Foto's van typeplaatje en factuur erbij</span><span data-l="en">Photos of the type plate and invoice kept with it</span></li>
+    <li><i data-i="check"></i><span data-l="nl">Factuur, garantiebewijs, handleiding en foto's erbij, zoveel als je wilt</span><span data-l="en">Invoices, warranty certificates, manuals and photos with it, as many as you like</span></li>
     <li><i data-i="bell"></i><span data-l="nl">Seintje vóór de garantie afloopt</span><span data-l="en">A nudge before a warranty ends</span></li>
     <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat. Cloud-backup kan, maar alleen versleuteld</span><span data-l="en">Stays on your device. Cloud backup if you like, encrypted only</span></li>
   </ul>
@@ -127,6 +141,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <section class="band">
   <h2 class="sec" data-l="nl">Jouw apparaten</h2><h2 class="sec" data-l="en">Your devices</h2>
   <div class="vgrid" id="devices"></div>
+  <p class="hint" id="space" style="margin-top:14px" hidden></p>
 </section>
 
 <section class="band">
@@ -168,8 +183,9 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
     </div>
     <div>
       <details><summary>Kan het ook vanzelf?</summary><p>Met de <a class="textlink" href="../alles/">thuisversie</a> vult ZonTijd zonnepanelen, laadpaal, meter en ketel zelf in en stuurt het meldingen naar je telefoon. Directe koppelingen vanaf deze website komen eraan.</p></details>
+      <details><summary>Installateur gestopt of failliet?</summary><p>Zet bij het apparaat onder "Gegevens aanvullen" dat de installateur niet meer bestaat. De garantie van de fabrikant geldt meestal gewoon; ZonTijd zet een e-mail aan het merk voor je klaar. <a class="textlink" href="../installateur-weg/">Lees wat je kunt doen</a>.</p></details>
       <details><summary>Verhuizen?</summary><p>Download de backup en geef hem aan de nieuwe bewoner. Die opent hem hier met "Backup openen" en heeft meteen alle apparaten, datums en handleidingen.</p></details>
-      <details><summary>Wat kost het?</summary><p>Niets. De kluis is gratis en blijft gratis, de cloud-backup ook (tot 50 MB per huis; foto's worden kleiner gemaakt).</p></details>
+      <details><summary>Wat kost het?</summary><p>Niets. De kluis is gratis en blijft gratis, de cloud-backup ook (tot 50 MB per huis; foto's worden kleiner gemaakt). Je ziet onder je apparaten hoeveel je gebruikt.</p></details>
     </div>
   </div>
   <div class="faq" data-l="en">
@@ -181,8 +197,9 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
     </div>
     <div>
       <details><summary>Can it fill itself in?</summary><p>With the <a class="textlink" href="../alles/">home version</a> ZonTijd fills in solar, charger, meter and boiler by itself and sends alerts to your phone. Direct connections from this website are coming.</p></details>
+      <details><summary>Installer stopped or bankrupt?</summary><p>Mark it on the device under "Fill in details". The maker's warranty usually still applies; ZonTijd drafts an email to the brand for you. <a class="textlink" href="../installateur-weg/">Read what you can do</a>.</p></details>
       <details><summary>Moving house?</summary><p>Download the backup and give it to the next owner. They open it here with "Open a backup" and get every device, date and manual at once.</p></details>
-      <details><summary>What does it cost?</summary><p>Nothing. The vault is free and stays free, the cloud backup too (up to 50 MB per home; photos are made smaller).</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. The vault is free and stays free, the cloud backup too (up to 50 MB per home; photos are made smaller). Below your devices you see how much you use.</p></details>
     </div>
   </div>
 </section>
@@ -192,7 +209,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <section id="sheet" aria-hidden="true"></section>
 <script src="../assets/zt.js?v=20261216v"></script>
 <script src="../assets/backup.js?v=20261216a"></script>
-<script src="vault.js?v=20261216b"></script>
-<script src="app.js?v=20261216b"></script>
+<script src="vault.js?v=20261217a"></script>
+<script src="app.js?v=20261217a"></script>
 </body>
 </html>
