@@ -450,13 +450,19 @@ async function unsubRoute(req, env, url) {
 //   GET/PUT/DELETE /api/free/me   see, change, pause or delete (the link works like a password).
 //   POST /api/free/link     "mail me my link again" (says nothing about whether the address exists).
 //   GET  /api/free/active   the daily job (MAIL_TOKEN or JOB_TOKEN): confirmed, not paused, not unsubscribed.
-// Stored per person: email, language, settings (location rounded to 0.1°, about 10 km) and the dates.
-// Off until the Worker has FREE = "on" (sh setup_free.sh); then every route above returns 503 again
-// when it is switched off. Data stays put, sending stops.
-const freeReady = (env) => mailReady(env) && env.FREE === "on";
+// Stored per person in a D1 database in Cloudflare's EU jurisdiction (binding FREEDB, made by
+// setup_free.sh): email, language, settings (location rounded to 0.1°, about 10 km) and the dates.
+// Links are kept only as SHA-256. KV holds just the per-IP rate counters (hashed IP, 2 hours).
+// Off until the Worker has FREE = "on" and FREEDB; switched off again, every route returns 503.
+const freeReady = (env) => mailReady(env) && env.FREE === "on" && !!env.FREEDB;
 const FREE_PENDING_DAYS = 7;          // unconfirmed sign-ups are removed after this
 const FREE_RESEND_SECONDS = 600;      // at most one link mail per address per 10 minutes
 const FREE_IP_PER_HOUR = 6;           // sign-ups and link requests per IP address per hour
+export const FREE_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS free_users (id TEXT PRIMARY KEY, email_hash TEXT NOT NULL UNIQUE, email TEXT NOT NULL, lang TEXT NOT NULL, cfg TEXT NOT NULL, pending_cfg TEXT, status TEXT NOT NULL, created INTEGER NOT NULL, confirmed INTEGER, mailed INTEGER, updated INTEGER)",
+  "CREATE TABLE IF NOT EXISTS free_links (th TEXT PRIMARY KEY, id TEXT NOT NULL, created INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS free_links_id ON free_links (id)",
+];
 const NUM = /^-?\d{1,6}(\.\d{1,4})?$/;
 const FREE_KEYS = {
   ALERTS: /^(email|ntfy|both)$/, NTFY_TOPIC: /^zontijd-[a-z0-9]{6,24}$/, LANGUAGE: /^(nl|en)$/,
@@ -484,27 +490,31 @@ export function cleanFreeCfg(cfg) {
   return out;
 }
 
-const freeGet = (env, id) => get(env, "f:" + id);
+const fq = (env, sql, ...args) => env.FREEDB.prepare(sql).bind(...args);
+const fromRow = (r) => r && { ...r, cfg: JSON.parse(r.cfg), pending_cfg: r.pending_cfg ? JSON.parse(r.pending_cfg) : null };
 const freeView = (rec) => ({ email: rec.email, lang: rec.lang, status: rec.status, cfg: rec.cfg,
   created: rec.created, confirmed: rec.confirmed || null, changes_waiting: !!rec.pending_cfg });
+async function freeSave(env, rec) {
+  await fq(env, "UPDATE free_users SET lang = ?, cfg = ?, pending_cfg = ?, status = ?, confirmed = ?, mailed = ?, updated = ? WHERE id = ?",
+    rec.lang, JSON.stringify(rec.cfg), rec.pending_cfg ? JSON.stringify(rec.pending_cfg) : null, rec.status,
+    rec.confirmed || null, rec.mailed || null, now(), rec.id).run();
+}
 async function freeByToken(env, token) {
   if (!token || token.length < 20) return null;
-  const id = await env.PLUS.get("ft:" + await sha256(token));
-  const rec = id ? await freeGet(env, id) : null;
-  return rec ? { id, rec } : null;
+  return fromRow(await fq(env, "SELECT u.* FROM free_links l JOIN free_users u ON u.id = l.id WHERE l.th = ?", await sha256(token)).first());
 }
-async function freeNewLink(env, id, rec) {
-  const token = newToken(), th = await sha256(token);
-  rec.ths = [...(rec.ths || []), th];
-  while (rec.ths.length > MAX_LINKS) await env.PLUS.delete("ft:" + rec.ths.shift());
-  await env.PLUS.put("ft:" + th, id);
+async function freeNewLink(env, rec) {
+  const token = newToken();
+  await env.FREEDB.batch([
+    fq(env, "INSERT INTO free_links (th, id, created) VALUES (?, ?, ?)", await sha256(token), rec.id, now()),
+    // the last few links stay valid (the mailed one and the one in the browser), older ones stop
+    fq(env, "DELETE FROM free_links WHERE id = ? AND th NOT IN (SELECT th FROM free_links WHERE id = ? ORDER BY created DESC, rowid DESC LIMIT ?)",
+      rec.id, rec.id, MAX_LINKS),
+  ]);
   return token;
 }
-async function freeForget(env, id, rec) {
-  for (const th of rec.ths || []) await env.PLUS.delete("ft:" + th);
-  await env.PLUS.delete("fe:" + await sha256(rec.email));
-  await env.PLUS.delete("f:" + id);
-}
+const freeForget = (env, id) => env.FREEDB.batch([
+  fq(env, "DELETE FROM free_links WHERE id = ?", id), fq(env, "DELETE FROM free_users WHERE id = ?", id)]);
 async function freeMail(env, rec, token) {
   const link = `${site(env)}/tips/#${token}`, nl = rec.lang !== "en";
   const first = rec.status === "pending";
@@ -535,11 +545,11 @@ async function freeTooMany(env, req) {
   return false;
 }
 // Mails a (new) link unless one went out in the last 10 minutes. Never says whether it did.
-async function freeSendLink(env, id, rec) {
-  if (rec.mailed && now() - rec.mailed < FREE_RESEND_SECONDS) { await put(env, "f:" + id, rec); return; }
-  const token = await freeNewLink(env, id, rec);
+async function freeSendLink(env, rec) {
+  if (rec.mailed && now() - rec.mailed < FREE_RESEND_SECONDS) { await freeSave(env, rec); return; }
+  const token = await freeNewLink(env, rec);
   rec.mailed = now();
-  await put(env, "f:" + id, rec);
+  await freeSave(env, rec);
   await freeMail(env, rec, token);
 }
 
@@ -549,23 +559,24 @@ async function freeRoute(req, env, url) {
   if (path === "/api/free/active" && req.method === "GET") {
     const tok = bearer(req);
     if (!((env.MAIL_TOKEN && same(tok, env.MAIL_TOKEN)) || (env.JOB_TOKEN && same(tok, env.JOB_TOKEN)))) return fail(req, env, "forbidden", 403);
-    const list = await env.PLUS.list({ prefix: "f:", cursor: url.searchParams.get("cursor") || undefined, limit: 500 });
+    const old = now() - FREE_PENDING_DAYS * 86400;
+    await env.FREEDB.batch([
+      fq(env, "DELETE FROM free_links WHERE id IN (SELECT id FROM free_users WHERE status = 'pending' AND created < ?)", old),
+      fq(env, "DELETE FROM free_users WHERE status = 'pending' AND created < ?", old),
+    ]);
+    const after = /^[0-9a-f]{32}$/.test(url.searchParams.get("cursor") || "") ? url.searchParams.get("cursor") : "";
+    const rows = (await fq(env, "SELECT id, email, lang, cfg FROM free_users WHERE status = 'active' AND id > ? ORDER BY id LIMIT 500", after).all()).results || [];
     const users = [];
-    let pending = 0, paused = 0, unsubscribed = 0;
-    for (const k of list.keys) {
-      const id = k.name.slice(2), rec = await freeGet(env, id);
-      if (!rec) continue;
-      if (rec.status === "pending") {
-        pending += 1;
-        if (now() - rec.created > FREE_PENDING_DAYS * 86400) await freeForget(env, id, rec);
-        continue;
-      }
-      if (rec.status === "paused") { paused += 1; continue; }
-      const mailOff = await isUnsubbed(env, rec.email);
-      if (mailOff && rec.cfg.ALERTS === "email") { unsubscribed += 1; continue; }
-      users.push({ id, email: rec.email, lang: rec.lang, cfg: rec.cfg });
+    let unsubscribed = 0;
+    for (const r of rows) {
+      const cfg = JSON.parse(r.cfg);
+      if (cfg.ALERTS === "email" && await isUnsubbed(env, r.email)) { unsubscribed += 1; continue; }
+      users.push({ id: r.id, email: r.email, lang: r.lang, cfg });
     }
-    return json(req, env, { users, pending, paused, unsubscribed, cursor: list.list_complete ? null : list.cursor });
+    const counts = {};
+    if (!after) for (const c of (await fq(env, "SELECT status, COUNT(*) AS n FROM free_users GROUP BY status").all()).results || []) counts[c.status] = c.n;
+    return json(req, env, { users, unsubscribed, pending: counts.pending || 0, paused: counts.paused || 0,
+      cursor: rows.length === 500 ? rows[rows.length - 1].id : null });
   }
   let body = {};
   if (req.method === "POST" || req.method === "PUT") {
@@ -582,34 +593,33 @@ async function freeRoute(req, env, url) {
     if (body.consent !== true) return fail(req, env, "consent", 400);
     if (await freeTooMany(env, req)) return fail(req, env, "slow_down", 429);
     const eh = await sha256(email);
-    let id = await env.PLUS.get("fe:" + eh), rec = id ? await freeGet(env, id) : null;
+    let rec = fromRow(await fq(env, "SELECT * FROM free_users WHERE email_hash = ?", eh).first());
     if (rec) {
       rec.pending_cfg = cfg;      // someone else could type this address: applied only via the mailed link
       if (rec.status === "pending") rec.lang = lang;
     } else {
-      id = randomHex(16);
-      rec = { email, lang, cfg, status: "pending", created: now(), ths: [] };
-      await env.PLUS.put("fe:" + eh, id);
+      rec = { id: randomHex(16), email, lang, cfg, status: "pending", created: now() };
+      await fq(env, "INSERT INTO free_users (id, email_hash, email, lang, cfg, status, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        rec.id, eh, email, lang, JSON.stringify(cfg), "pending", rec.created).run();
     }
-    await freeSendLink(env, id, rec);
+    await freeSendLink(env, rec);
     return json(req, env, { ok: true });
   }
   if (path === "/api/free/link" && req.method === "POST") {
     const email = cleanEmail(body.email);
     if (!EMAIL_RE.test(email)) return fail(req, env, "bad_email", 400);
     if (await freeTooMany(env, req)) return fail(req, env, "slow_down", 429);
-    const id = await env.PLUS.get("fe:" + await sha256(email)), rec = id ? await freeGet(env, id) : null;
-    if (rec) await freeSendLink(env, id, rec);
+    const rec = fromRow(await fq(env, "SELECT * FROM free_users WHERE email_hash = ?", await sha256(email)).first());
+    if (rec) await freeSendLink(env, rec);
     return json(req, env, { ok: true });
   }
-  const me = await freeByToken(env, bearer(req));
-  if (!me) return fail(req, env, "unknown_link", 404);
-  const { id, rec } = me;
+  const rec = await freeByToken(env, bearer(req));
+  if (!rec) return fail(req, env, "unknown_link", 404);
   if (path === "/api/free/confirm" && req.method === "POST") {
-    if (rec.pending_cfg) { rec.cfg = rec.pending_cfg; delete rec.pending_cfg; }
+    if (rec.pending_cfg) { rec.cfg = rec.pending_cfg; rec.pending_cfg = null; }
     if (rec.status === "pending") { rec.status = "active"; rec.confirmed = now(); }
     await env.PLUS.delete("u:" + await sha256(rec.email));   // confirming = they want these mails
-    await put(env, "f:" + id, rec);
+    await freeSave(env, rec);
     return json(req, env, freeView(rec));
   }
   if (path === "/api/free/me" && req.method === "GET") return json(req, env, freeView(rec));
@@ -617,16 +627,15 @@ async function freeRoute(req, env, url) {
     if (body.cfg != null) {
       const cfg = cleanFreeCfg(body.cfg);
       if (!cfg) return fail(req, env, "bad_settings", 400);
-      rec.cfg = cfg; delete rec.pending_cfg;
+      rec.cfg = cfg; rec.pending_cfg = null;
     }
     if (body.lang) rec.lang = lang;
     if (typeof body.paused === "boolean" && rec.status !== "pending") rec.status = body.paused ? "paused" : "active";
-    rec.updated = now();
-    await put(env, "f:" + id, rec);
+    await freeSave(env, rec);
     return json(req, env, freeView(rec));
   }
   if (path === "/api/free/me" && req.method === "DELETE") {
-    await freeForget(env, id, rec);
+    await freeForget(env, rec.id);
     return json(req, env, { deleted: true });
   }
   return fail(req, env, "not_found", 404);

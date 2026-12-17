@@ -480,7 +480,9 @@ def deploy(token: str, account: str, kv: str, secrets_: dict, plain: dict) -> No
     bindings = [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv}]
     bindings += [{"type": "secret_text", "name": k, "text": v} for k, v in secrets_.items() if v]
     bindings += [{"type": "plain_text", "name": k, "text": v} for k, v in plain.items() if v]
-    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23", "bindings": bindings}
+    # keep_bindings: the free sign-ups database and its switch (setup_free.sh), the mail token (setup_mail.sh)
+    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23", "bindings": bindings,
+            "keep_bindings": ["d1", "secret_text"]}
     body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
                                    ("worker.js", "worker.js", "application/javascript+module", script)])
     cloud.call(token, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
@@ -595,7 +597,7 @@ def mail_setup() -> int:
     # New code, same keys: keep_bindings leaves the Plus payment keys alone if they are there.
     meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
             "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv}],
-            "keep_bindings": ["secret_text", "plain_text"]}
+            "keep_bindings": ["secret_text", "plain_text", "d1"]}     # d1 = the free sign-ups (setup_free.sh)
     body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
                                    ("worker.js", "worker.js", "application/javascript+module", script)])
     cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
@@ -619,6 +621,33 @@ def mail_setup() -> int:
     return 0
 
 
+FREE_DB = "zontijd-free"
+
+
+def free_schema() -> list[str]:
+    """The CREATE statements, read from plus_worker.js so the two can't drift apart."""
+    import re
+    with open(os.path.join(HERE, "plus_worker.js"), encoding="utf-8") as fh:
+        js = fh.read()
+    block = re.search(r"export const FREE_SCHEMA = \[(.*?)\];", js, re.S).group(1)
+    return re.findall(r'"(CREATE [^"]+)"', block)
+
+
+def free_db(cf: str, account: str) -> tuple[str, str]:
+    """(database id, where it lives): a D1 database in Cloudflare's EU jurisdiction, with its tables."""
+    import cloud
+    listed = cloud.call(cf, "GET", f"/accounts/{account}/d1/database?name={FREE_DB}&per_page=100").get("result") or []
+    found = next((d for d in listed if d.get("name") == FREE_DB), None)
+    if found:
+        db, where = found["uuid"], found.get("jurisdiction") or found.get("running_in_region") or "?"
+    else:
+        db = cloud.call(cf, "POST", f"/accounts/{account}/d1/database", {"name": FREE_DB, "jurisdiction": "eu"})["result"]["uuid"]
+        where = "eu"
+    for sql in free_schema():
+        cloud.call(cf, "POST", f"/accounts/{account}/d1/database/{db}/query", {"sql": sql})
+    return db, where
+
+
 def free_setup(switch: str) -> int:
     """Free daily tips: puts the newest Worker code live and switches self sign-up on or off
     (Worker secret FREE). Uses the keys setup_mail.sh saved in ~/.zontijd-plus; asks nothing else.
@@ -631,18 +660,27 @@ def free_setup(switch: str) -> int:
     if os.path.exists(CONFIG):
         with open(CONFIG, encoding="utf-8") as fh:
             cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
-    cf, account, kv = cfg.get("cf", ""), cfg.get("account", ""), cfg.get("kv", "")
-    if not (cf and account and kv and cfg.get("resend")):
+    account, kv = cfg.get("account", ""), cfg.get("kv", "")
+    if not (cfg.get("cf") and account and kv and cfg.get("resend")):
         print("Run sh setup_mail.sh first (it saves the Cloudflare and Resend keys this needs).")
         return 1
+    import getpass
+    cf = cfg["cf"]
+    if switch == "on":
+        cf = getpass.getpass("Cloudflare API token with D1 Edit (as for setup_backup.sh), Enter = the saved one: ").strip() or cf
+    print("Cloudflare ...")
+    db, where = free_db(cf, account)       # needs the token's "D1 Edit" permission (as for setup_backup.sh)
+    print(f"   Sign-ups database {FREE_DB}: {where}")
+    if where != "eu":
+        print("   Note: not in the EU jurisdiction; the privacy page says EU. Ask before switching on.")
     with open(os.path.join(HERE, "plus_worker.js"), "rb") as fh:
         script = fh.read()
     meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
-            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv}],
+            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv},
+                         {"type": "d1", "name": "FREEDB", "id": db}],
             "keep_bindings": ["secret_text", "plain_text"]}
     body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
                                    ("worker.js", "worker.js", "application/javascript+module", script)])
-    print("Cloudflare ...")
     cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
     cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}/secrets",
                {"name": "FREE", "text": switch, "type": "secret_text"})

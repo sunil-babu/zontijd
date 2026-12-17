@@ -1,8 +1,26 @@
 // Runs the free-tips part of plus_worker.js against a fake KV and a fake Resend.
 // Prints one JSON object with what happened (used by test_free.py).
 import { pathToFileURL } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 
-const W = (await import(pathToFileURL(process.argv[2]).href)).default;
+const mod = await import(pathToFileURL(process.argv[2]).href);
+const W = mod.default;
+// D1 stand-in: in-memory SQLite with the Worker's own schema (prepare/bind/first/all/run, batch = one transaction)
+const sql = new DatabaseSync(":memory:");
+for (const q of mod.FREE_SCHEMA) sql.exec(q);
+const norm = (v) => (v === undefined ? null : v);
+function stmt(q, args = []) {
+  return { q, args, bind: (...a) => stmt(q, a.map(norm)),
+    first: async () => { const r = sql.prepare(q).get(...args); return r ? { ...r } : null; },
+    all: async () => ({ results: sql.prepare(q).all(...args).map((r) => ({ ...r })) }),
+    run: async () => { sql.prepare(q).run(...args); return { success: true }; } };
+}
+const FREEDB = { prepare: (q) => stmt(q), batch: async (list) => {
+  sql.exec("BEGIN");
+  try { for (const x of list) sql.prepare(x.q).run(...x.args); sql.exec("COMMIT"); } catch (e) { sql.exec("ROLLBACK"); throw e; }
+  return list.map(() => ({ success: true }));
+} };
+const rows = (q) => sql.prepare(q).all().map((r) => ({ ...r }));
 const store = new Map();
 const KV = {
   get: async (k) => (store.has(k) ? store.get(k) : null),
@@ -28,7 +46,7 @@ const tokenOf = (m) => ((m && m.text) || "").match(/\/tips\/#([A-Za-z0-9_-]+)/)?
 const out = {};
 const cfg = { ALERTS: "email", LANGUAGE: "nl", CONTRACT: "dynamic", APPLIANCES: "washer,dryer", LAT: "52.264", LON: "4.631", KWP: "4.3", AZIMUTH: "30", TILT: "35" };
 
-const base = { PLUS: KV, RESEND_KEY: "re_x", MAIL_FROM: "ZonTijd <plus@zontijd.nl>", MAIL_TOKEN: "mail-token-123" };
+const base = { PLUS: KV, FREEDB, RESEND_KEY: "re_x", MAIL_FROM: "ZonTijd <plus@zontijd.nl>", MAIL_TOKEN: "mail-token-123" };
 out.off = (await go(base, "/api/free/signup", send("POST", { email: "a@b.nl", cfg, consent: true }))).status;
 const env = { ...base, FREE: "on" };
 out.config = (await go(env, "/config")).body.free;
@@ -52,9 +70,8 @@ out.active = { n: act.users.length, email: act.users[0].email, cfg: act.users[0]
 mails.length = 0;
 await go(env, "/api/free/signup", send("POST", { email: "jan@example.nl", cfg: { ...cfg, CONTRACT: "fixed", FIXED_PRICE: "0.30" }, consent: true }));
 out.withinTenMinutes = mails.length;            // a link went out less than 10 minutes ago
-const rec = () => JSON.parse([...store.entries()].find(([k]) => k.startsWith("f:"))[1]);
-out.notApplied = rec().cfg.CONTRACT;
-const r0 = rec(); r0.mailed -= 3600; store.set([...store.keys()].find((k) => k.startsWith("f:")), JSON.stringify(r0));
+out.notApplied = JSON.parse(rows("SELECT cfg FROM free_users")[0].cfg).CONTRACT;
+sql.exec("UPDATE free_users SET mailed = mailed - 3600");
 await go(env, "/api/free/signup", send("POST", { email: "jan@example.nl", cfg: { ...cfg, CONTRACT: "fixed", FIXED_PRICE: "0.30" }, consent: true }));
 out.secondMail = { n: mails.length, subject: mails[0] && mails[0].subject };
 const tok2 = tokenOf(mails[0]);
@@ -76,7 +93,7 @@ await go(env, "/api/free/confirm", send("POST", {}, tok2));
 out.reconfirmClearsUnsub = !store.has("u:" + await sha("jan@example.nl"));
 out.del = (await go(env, "/api/free/me", send("DELETE", undefined, tok2))).body;
 out.afterDelete = (await go(env, "/api/free/me", send("GET", undefined, tok2))).status;
-out.leftKeys = [...store.keys()].filter((k) => /^f[et]?:/.test(k)).length;
+out.leftKeys = rows("SELECT id FROM free_users").length + rows("SELECT th FROM free_links").length;
 
 // "Mail me my link" for an unknown address says ok but sends nothing.
 mails.length = 0;
@@ -90,8 +107,18 @@ for (let i = 0; i < 8; i++) codes.push((await go(env, "/api/free/signup", send("
 out.rate = codes;
 
 // Old unconfirmed sign-ups are removed by the daily list.
-for (const [k, v] of store.entries()) if (k.startsWith("f:")) { const r = JSON.parse(v); r.created -= 8 * 86400; store.set(k, JSON.stringify(r)); }
-const before = [...store.keys()].filter((k) => k.startsWith("f:")).length;
+// Only the last few links per person stay valid.
+for (let i = 0; i < 6; i++) {
+  ip = "9.9.9." + i;
+  sql.exec("UPDATE free_users SET mailed = 0");
+  await go(env, "/api/free/link", send("POST", { email: "p0@example.nl" }));
+}
+out.maxLinks = Math.max(0, ...rows("SELECT COUNT(*) AS n FROM free_links GROUP BY id").map((r) => r.n));
+sql.exec("UPDATE free_users SET created = created - 8 * 86400");
+const before = rows("SELECT id FROM free_users").length;
 const cleaned = (await go(env, "/api/free/active", send("GET", undefined, "mail-token-123"))).body;
-out.cleanup = { before, pending: cleaned.pending, after: [...store.keys()].filter((k) => /^f[et]?:/.test(k)).length };
+out.cleanup = { before, pending: cleaned.pending, after: rows("SELECT id FROM free_users").length + rows("SELECT th FROM free_links").length };
+// Nothing personal in KV: only hashed per-IP counters.
+out.kvKeys = [...new Set([...store.keys()].map((k) => k.split(":")[0]))].sort();
+out.noDb = (await go({ ...env, FREEDB: undefined }, "/api/free/signup", send("POST", { email: "a@b.nl", cfg, consent: true }))).status;
 console.log(JSON.stringify(out));
