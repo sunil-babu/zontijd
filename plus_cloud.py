@@ -59,9 +59,57 @@ def check_summary(s: dict) -> bool:
                 return False
             if not all(0 <= float(x) <= 60 for x in d["imp"] + d["exp"]):
                 return False
+        c = s.get("contract")
+        if c is not None:
+            if not isinstance(c, dict) or set(c) - {"kind", "end", "bill"}:
+                return False
+            if c.get("kind", "unknown") not in ("fixed", "tou", "variable", "dynamic", "unknown"):
+                return False
+            for k in ("end", "bill"):
+                if k in c:
+                    date.fromisoformat(c[k])
         return True
     except (KeyError, TypeError, ValueError, AttributeError):
         return False
+
+
+# ---------------------------------------------------------------- contract end and the yearly bill
+
+def contract_alerts(state: dict, contract: dict | None, today: date, send) -> None:
+    """Heads-ups from the contract check (zontijd.nl/contract/): 60 and 14 days before the contract
+    (or its fixed price) ends, and a year after the bill a reminder to re-check the new yearly bill.
+    Each once (state key contract_sent), so a new end date or bill starts fresh."""
+    import plus
+    if not contract:
+        return
+    sent = state.setdefault("contract_sent", [])
+    link = "zontijd.nl/contract/"
+    end = contract.get("end")
+    if end:
+        left = (date.fromisoformat(end) - today).days
+        for when in (60, 14):
+            key = f"end{when}:{end}"
+            if 0 <= left <= when and key not in sent and not (when == 60 and left <= 14):
+                sent.append(key)
+                d = date.fromisoformat(end)
+                send(plus.tr(f"Your energy contract ends in {left} days", f"Je energiecontract loopt over {left} dagen af"),
+                     plus.tr(f"Your contract (or its fixed price) ends on {d:%d %b %Y}. Do nothing and it usually carries on at the "
+                             f"supplier's variable rate, often more than new customers pay. Your comparison and ready-written email: {link}",
+                             f"Je contract (of je vaste prijs) loopt af op {d.day}-{d.month}-{d.year}. Doe je niets, dan loopt het meestal door "
+                             f"tegen het variabele tarief van je leverancier, vaak duurder dan wat nieuwe klanten betalen. "
+                             f"Je vergelijking en je mail staan klaar: {link}"))
+    bill = contract.get("bill")
+    if bill:
+        due = date.fromisoformat(bill) + timedelta(days=380)
+        key = f"bill:{bill}"
+        if today >= due and key not in sent and today <= due + timedelta(days=60):
+            sent.append(key)
+            send(plus.tr("Time for your yearly contract check", "Tijd voor je jaarlijkse contract-check"),
+                 plus.tr(f"Your new yearly bill should be in. Upload it at {link}: in a minute you see whether your contract "
+                         "still fits your usage, and your heads-ups move to the new end date.",
+                         f"Je nieuwe jaarafrekening is er waarschijnlijk. Upload hem op {link}: in een minuut zie je of je contract "
+                         "nog bij je verbruik past, en je seintjes schuiven mee naar de nieuwe einddatum."))
+    state["contract_sent"] = sent[-12:]
 
 
 def month_prices(m: int) -> list[float]:
@@ -274,6 +322,7 @@ def run_one(sub: dict, today: date, send) -> tuple[dict, int]:
             sent_box[0] += 1
         first_time = not state.get("plus_base")
         plus.run(state, counted, today, snap)
+        contract_alerts(state, sub["summary"].get("contract"), today, counted)
         if not first_time and sent_box[0]:
             state.setdefault("alerts", {})[month] = state.get("alerts", {}).get(month, 0) + sent_box[0]
         prev = today.replace(day=1) - timedelta(days=1)

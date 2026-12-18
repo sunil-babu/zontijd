@@ -7,7 +7,7 @@
 <meta name="description" content="ZonTijd blijft gratis voor tips en de check. Plus (gepland, €2,99 per maand of €29 per jaar) houdt subsidies, contracten, batterijprijzen en regels voor je huis in de gaten en laat elke maand zien wat ZonTijd je bespaarde.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261217d">
+<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
 <style>
 :root{--s-free:#e6a51f;--s-plus:#0f9a90}
 @media (prefers-color-scheme:dark){:root{--s-free:#c0851c;--s-plus:#2bb3a7}}
@@ -107,12 +107,13 @@ details.tbl th{color:var(--ink2);font-weight:500}
   </div>
 </div>
 
-<div class="plans">
+<div class="plans" id="plans">
   <article class="card plan">
     <div class="top"><h3 data-l="nl">Gratis</h3><h3 data-l="en">Free</h3><span class="badge yes"><i data-i="check"></i><span data-l="nl">Nu beschikbaar</span><span data-l="en">Available now</span></span></div>
     <p class="price">€0</p>
     <p class="for" data-l="nl">Voor iedereen die zelf op de knop drukt.</p><p class="for" data-l="en">For anyone happy to press the button themselves.</p>
     <ul>
+      <li><i data-i="doc"></i><div><b data-l="nl">Contract-check met je jaarafrekening.</b><b data-l="en">Contract check with your yearly bill.</b> <span data-l="nl">Upload je rekening en zie wat een beter passend contract per jaar scheelt. <a href="../contract/">Probeer het</a></span><span data-l="en">Upload your bill and see what a better-fitting contract saves a year. <a href="../contract/">Try it</a></span></div></li>
       <li><i data-i="bell"></i><div><b data-l="nl">Dagelijkse tijd-tips.</b><b data-l="en">Daily timing tips.</b> <span data-l="nl">Elke middag de goedkoopste uren van morgen om te wassen, drogen en laden.</span><span data-l="en">Every afternoon, tomorrow's cheapest hours to wash, dry and charge.</span></div></li>
       <li><i data-i="home"></i><div><b data-l="nl">De "Loont het?"-check.</b><b data-l="en">The "Is it worth it?" check.</b> <span data-l="nl">Batterij, warmtepomp, isolatie, zonnepanelen en dynamisch of vast, met subsidie.</span><span data-l="en">Battery, heat pump, insulation, solar and dynamic or fixed, with subsidies.</span></div></li>
       <li><i data-i="shield"></i><div><b data-l="nl">Geen account.</b><b data-l="en">No account.</b> <span data-l="nl">Je antwoorden blijven in je eigen browser.</span><span data-l="en">Your answers stay in your own browser.</span></div></li>
@@ -126,6 +127,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
     <p class="for" data-l="nl">Of €29 per jaar (ruim 2 maanden gratis). Voor wie niets wil missen dat geld oplevert.</p><p class="for" data-l="en">Or €29 a year (over 2 months free). For people who don't want to miss anything that saves money.</p>
     <ul>
       <li><i data-i="home"></i><div><b data-l="nl">Subsidie-alarm voor jouw huis.</b><b data-l="en">Subsidy alerts for your home.</b> <span data-l="nl">Nieuwe ISDE- of gemeentesubsidie? We rekenen het meteen door: "een hybride warmtepomp verdient zich nu in 9 jaar terug", niet alleen "er is subsidie".</span><span data-l="en">A new ISDE or local council subsidy? We run the numbers straight away: "a hybrid heat pump now pays back in 9 years", not just "there's a subsidy".</span></div></li>
+      <li><i data-i="doc"></i><div><b data-l="nl">Welk contract precies, en je mail klaar.</b><b data-l="en">Exactly which contract, and your email ready.</b> <span data-l="nl">De volledige vergelijking op je jaarafrekening, een kant-en-klare mail aan je leverancier, de overstapstappen, en een seintje 60 en 14 dagen vóór je contract afloopt. Elk jaar opnieuw als je nieuwe rekening komt.</span><span data-l="en">The full comparison on your yearly bill, a ready-made email to your supplier, the switching steps, and a heads-up 60 and 14 days before your contract ends. Again every year when your new bill arrives.</span></div></li>
       <li><i data-i="bolt"></i><div><b data-l="nl">Goedkoper contract.</b><b data-l="en">Cheaper contract.</b> <span data-l="nl">Elke maand je echte verbruik naast alle aanbiedingen. Een seintje als overstappen je minstens €75 per jaar scheelt.</span><span data-l="en">Every month your real usage against every offer. A heads-up when switching saves you at least €75 a year.</span></div></li>
       <li><i data-i="battery"></i><div><b data-l="nl">Batterijprijzen.</b><b data-l="en">Battery prices.</b> <span data-l="nl">Zakt een thuisbatterij in prijs, dan zie je meteen wat dat voor jouw terugverdientijd betekent.</span><span data-l="en">When a home battery gets cheaper, you see straight away what it does to your payback.</span></div></li>
       <li><i data-i="info"></i><div><b data-l="nl">Nieuwe regels.</b><b data-l="en">Rule changes.</b> <span data-l="nl">Energiebelasting, terugleverkosten, einde salderen: wat het jou per jaar kost of oplevert.</span><span data-l="en">Energy tax, feed-in fees, the end of net metering: what it costs or earns you per year.</span></div></li>
@@ -356,7 +358,7 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
 <footer class="foot"></footer>
 <div id="tip"></div>
 
-<script src="../assets/zt.js?v=20261216v"></script>
+<script src="../assets/zt.js?v=20261218a"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
 <script src="../assets/launch.js?v=20261211a"></script>

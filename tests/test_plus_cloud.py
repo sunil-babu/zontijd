@@ -53,6 +53,8 @@ class WorkerTest(unittest.TestCase):
         self.assertTrue(self.r["me"]["topic"])
 
     def test_only_a_small_valid_summary_is_accepted(self):
+        self.assertTrue(self.r["contractOk"])
+        self.assertEqual(self.r["contractBad"], [False, False, False, False])
         self.assertEqual(self.r["badSummary"], 400)
         self.assertEqual(self.r["rawData"], 413)
         self.assertEqual(self.r["badTopic"], 400)

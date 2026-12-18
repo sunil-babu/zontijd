@@ -1,5 +1,5 @@
 /* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
-   Pages mark the top bar with <header class="nav" data-page="start|setup|alles|apparaten|plus|check|insights"></header>
+   Pages mark the top bar with <header class="nav" data-page="contract|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
    and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
 (function () {
   "use strict";
@@ -80,10 +80,12 @@
       ["check", "check/", "Loont het?", "Home check"],
       ["rapport", "rapport/", "2027-rapport", "2027 report"]
     ];
+    // The contract check (upload your yearly bill) is the front door: first in the menu, highlighted.
+    items.unshift(["contract", "contract/", "Check je contract", "Check your contract"]);
     if (FREE_TIPS) items.splice(1, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips"]);
     return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</em></span></a>" +
       '<nav class="links" aria-label="Menu">' + items.map(function (it) {
-        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "rapport" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
+        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "contract" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
           (it[0] === "check" ? icon("ext") : "") + "</a>";
       }).join("") + "</nav>" +
       '<div class="lang" role="group" aria-label="Taal / Language"><button type="button" data-setlang="nl">NL</button>' +

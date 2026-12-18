@@ -328,6 +328,12 @@ export function validSummary(s) {
   if (s.gasM3 != null && !n(s.gasM3, 0, 20000)) return false;
   if (s.house_m2 != null && !n(s.house_m2, 10, 2000)) return false;
   if (s.insulated != null && !(Array.isArray(s.insulated) && s.insulated.every((x) => ["roof", "wall", "floor", "glass"].includes(x)))) return false;
+  if (s.contract != null) {                                  // from the contract check: end date + bill date
+    const k = s.contract, day = (d) => typeof d === "string" && /^20\d\d-\d\d-\d\d$/.test(d);
+    if (typeof k !== "object" || Array.isArray(k) || Object.keys(k).some((x) => !["kind", "end", "bill"].includes(x))) return false;
+    if (k.kind != null && !["fixed", "tou", "variable", "dynamic", "unknown"].includes(k.kind)) return false;
+    if ((k.end != null && !day(k.end)) || (k.bill != null && !day(k.bill))) return false;
+  }
   const c = s.current;
   if (typeof c === "string") return /^[a-z0-9_]{1,40}$/.test(c);
   if (c && typeof c === "object") {

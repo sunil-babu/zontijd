@@ -59,8 +59,8 @@ jobs:
         env:
           GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
-          cp -r web/assets web/start web/setup web/tips web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
-          cp web/index.html site/index.html   # zontijd.nl itself opens the 2027 report
+          cp -r web/assets web/contract web/start web/setup web/tips web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
+          cp web/index.html site/index.html   # zontijd.nl itself opens the contract check (/contract/)
           cp web/launch.json site/launch.json   # the launch offer (end date inside)
           # Visitor stats (GoatCounter site code from the GOATCOUNTER repo variable; empty = none).
           code="$(printf '%s' "$GOATCOUNTER" | tr -cd 'a-z0-9-')"
