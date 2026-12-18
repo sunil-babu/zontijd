@@ -143,4 +143,6 @@ stripeCalls.length = 0;
 const yr = await go("/api/cancel", auth(c4.body.token, { method: "POST" }));
 out.yearStop = { stopped: yr.body.stopped, cents: yr.body.refunded_cents, calls: stripeCalls.slice() };
 out.validSummary = worker.validSummary(summary);
+out.contractOk = worker.validSummary({ ...summary, contract: { kind: "tou", end: "2027-03-31", bill: "2027-01-14" } });
+out.contractBad = [{ kind: "x" }, { end: "31-03-2027" }, { end: "2027-03-31", extra: 1 }, ["2027-03-31"]].map((c) => worker.validSummary({ ...summary, contract: c }));
 console.log(JSON.stringify(out));

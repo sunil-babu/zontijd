@@ -7,7 +7,7 @@
 <meta name="description" content="Vanaf 2027 stopt salderen. Loont een thuisbatterij voor jou, welke maat, en welk van ~25 contracten is dan het goedkoopst? Berekend met je eigen meterdata, in je eigen browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
 <style>
 .offer ul.list{list-style:none;margin:18px 0 22px;padding:0;display:flex;flex-direction:column;gap:12px}
 .offer ul.list li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.5}
@@ -145,6 +145,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .make .tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(--shadow-sm)}
 .make .bill{border:0;padding:4px 0 0;background:none}
 .make .drop{background:var(--sunken)}
+.billdrop{padding:18px 16px}.billdrop .ico{width:28px;height:28px;margin-bottom:6px}.billdrop b{font-size:16.5px}.billdrop .muted{font-size:14px}
 .plans{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
 .plans .card{padding:clamp(22px,3vw,34px)}
 .plans h2{font-size:clamp(22px,2.4vw,27px);margin:14px 0 4px}
@@ -183,10 +184,10 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
   <div class="hero-copy">
     <span class="pill"><i data-i="sun"></i><span data-l="nl">Salderen stopt op 1 januari 2027</span><span data-l="en">Net metering ends on 1 January 2027</span></span>
     <h1 data-l="nl">Wat kost 2027 jou, en wat <em>loont</em> er voor jou?</h1><h1 data-l="en">What will 2027 cost you, and what <em>pays off</em> for you?</h1>
-    <p class="lead" data-l="nl">Vul 3 getallen van je jaarafrekening in. Je ziet direct en gratis wat het einde van salderen jou kost, en daarna welk contract, welke batterij en welke warmtepomp voor jóu loont.</p>
-    <p class="lead" data-l="en">Fill in 3 numbers from your yearly bill. You see right away, for free, what the end of net metering costs you, then which contract, battery and heat pump pay off for you.</p>
+    <p class="lead" data-l="nl">Upload je jaarafrekening of vul er 3 getallen van in. Je ziet direct en gratis wat het einde van salderen jou kost, en daarna welk contract, welke batterij en welke warmtepomp voor jóu loont.</p>
+    <p class="lead" data-l="en">Upload your yearly bill or fill in 3 numbers from it. You see right away, for free, what the end of net metering costs you, then which contract, battery and heat pump pay off for you.</p>
     <div class="cta">
-      <a class="btn primary big" href="#make" data-go="bill"><span data-l="nl">Start gratis met 3 getallen</span><span data-l="en">Start free with 3 numbers</span><i data-i="arrow"></i></a>
+      <a class="btn primary big" href="#make" data-go="bill"><span data-l="nl">Start gratis met je jaarafrekening</span><span data-l="en">Start free with your yearly bill</span><i data-i="arrow"></i></a>
       <a class="btn ghost big" href="#shots"><span data-l="nl">Bekijk een echt rapport</span><span data-l="en">See a real report</span></a>
     </div>
     <ul class="trust">
@@ -225,6 +226,10 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
       <form class="bill" id="billBox" novalidate>
         <p class="muted" style="margin:0" data-l="nl">Pak je laatste jaarafrekening erbij (stroom en gas, meestal in de app of op de website van je leverancier).</p>
         <p class="muted" style="margin:0" data-l="en">Get your last yearly bill (power and gas, usually in your supplier's app or website).</p>
+        <label class="drop billdrop" for="billFile"><i data-i="doc"></i><b data-l="nl">Upload je jaarafrekening (PDF of foto)</b><b data-l="en">Upload your yearly bill (PDF or photo)</b>
+          <span class="muted" data-l="nl">Wij vullen de getallen en je tarieven in. Gelezen op je eigen toestel, niets wordt verstuurd. Of typ ze hieronder.</span><span class="muted" data-l="en">We fill in the numbers and your rates. Read on your own device, nothing is sent. Or type them below.</span>
+          <input type="file" id="billFile" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
+        <p class="hint" id="billReadMsg" hidden></p>
         <label class="f"><span data-l="nl">Stroom van het net per jaar (kWh)</span><span data-l="en">Power from the grid per year (kWh)</span><input class="in" id="billImp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"><small data-l="nl">Op je afrekening: "levering" of "verbruik" (normaal + dal samen).</small><small data-l="en">On your bill: "levering" or "verbruik" (normal + off-peak together).</small></label>
         <div class="checks"><label><input type="checkbox" id="billSolar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label><label><input type="checkbox" id="billEv"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
         <label class="f" id="billExpBox" hidden><span data-l="nl">Teruggeleverd aan het net per jaar (kWh)</span><span data-l="en">Sent back to the grid per year (kWh)</span><input class="in" id="billExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"><small data-l="nl">Op je afrekening: "teruglevering" (normaal + dal samen).</small><small data-l="en">On your bill: "teruglevering" (normal + off-peak together).</small></label>
@@ -472,11 +477,12 @@ Yours is number 7 of 25.
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261216v"></script>
+<script src="../assets/zt.js?v=20261218a"></script>
 <script src="../check/calc.js?v=20261209p"></script>
-<script src="report.js?v=20261209c"></script>
+<script src="report.js?v=20261218a"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
 <script src="../assets/launch.js?v=20261211a"></script>
+<script src="../assets/bill.js?v=20261218a"></script>
 <script>
 (function(){
   "use strict";
@@ -952,7 +958,8 @@ Yours is number 7 of 25.
   $("plusTick").addEventListener("change", function(){ $("plusSend").disabled = !$("plusTick").checked; });
   $("plusSend").addEventListener("click", function(){
     if (!Y || !$("plusTick").checked) return;
-    var body = { summary: ZTReport.summary(Y, opts(), plusExtra()), lang: ZT.lang() }, btn = this;
+    var ex = plusExtra(); if (contractEnd || billDate) ex.contract = { kind: "unknown", end: contractEnd || undefined, bill: billDate || undefined };
+    var body = { summary: ZTReport.summary(Y, opts(), ex), lang: ZT.lang() }, btn = this;
     btn.disabled = true; $("plusMsg").hidden = false; $("plusMsg").textContent = T("Versturen…", "Sending…");
     ZTPlus.call("/api/plus", "PUT", body).then(function(r){
       btn.disabled = false;
@@ -985,6 +992,36 @@ Yours is number 7 of 25.
   $("tabBill").addEventListener("click", function(){ setTab("bill"); keepOpts(); if (bill) run(); });
   $("tabFile").addEventListener("click", function(){ setTab("file"); keepOpts(); if (hours) run(); });
   $("billSolar").addEventListener("change", showBill);
+  /* Upload the yearly bill: read on this device (assets/bill.js), fill the 3 numbers and, when the bill
+     shows them, your own rates and contract end date (sent with Plus alerts for the end-date heads-up). */
+  var contractEnd = null, billDate = null;
+  try { var ce = JSON.parse(localStorage.getItem("zt-rep-contract") || "null"); if (ce) { contractEnd = ce.end || null; billDate = ce.bill || null; } } catch (e) {}
+  $("billFile").addEventListener("change", function(){
+    var files = this.files, msg = $("billReadMsg"); if (!files.length) return;
+    msg.hidden = false; msg.textContent = T("Rekening lezen… (de eerste keer laadt het leesprogramma, ongeveer 10 MB)", "Reading the bill… (the first time loads the reader, about 10 MB)");
+    ZBill.read(files, null, "../").then(function(res){
+      var f = res.fields, y = ZBill.yearly(f), got = [];
+      if (y.imp != null) { $("billImp").value = y.imp; got.push(num(y.imp) + T(" kWh van het net", " kWh from the grid")); }
+      if (y.exp) { $("billSolar").checked = true; $("billExp").value = y.exp; showBill(); got.push(num(y.exp) + T(" kWh terug", " kWh back")); }
+      if (y.gas != null) { $("billGas").value = $("gas").value = y.gas; got.push(num(y.gas) + " m³ gas"); }
+      if (f.gasPrice) $("gasPrice").value = f.gasPrice;
+      var c = ZBill.ownRates(f, D ? D.switch.tax : 0.1065);
+      if (ZTReport.validOwn(c) && (c.kwh || c.high || c.type === "dynamic")) {
+        $("cur").value = "own"; $("ownType").value = c.type;
+        [["kwh", "ownKwh"], ["high", "ownHigh"], ["low", "ownLow"], ["markup", "ownMarkup"], ["gas", "ownGas"], ["fees", "ownFees"]].forEach(function(p){ if (c[p[0]] != null) $(p[1]).value = c[p[0]]; });
+        if (c.feed != null) { if (c.type === "dynamic") $("ownFee").value = -c.feed; else $("ownFeed").value = c.feed; }
+        showOwn(); got.push(T("je tarieven (stap 2)", "your rates (step 2)"));
+      }
+      contractEnd = f.end || null; billDate = f.billDate || null;
+      try { localStorage.setItem("zt-rep-contract", JSON.stringify({ end: contractEnd, bill: billDate })); } catch (e) {}
+      if (contractEnd) got.push(T("einddatum contract ", "contract end ") + contractEnd.split("-").reverse().join("-"));
+      keepOpts();
+      msg.textContent = got.length ? T("Gelezen: ", "Read: ") + got.join(", ") + ". " + T("Controleer de getallen; tekstherkenning kan zich vergissen.", "Check the numbers; text recognition can make mistakes.")
+        : T("We vonden geen getallen. Probeer de PDF of een scherpere foto, of typ ze hieronder.", "We found no numbers. Try the PDF or a sharper photo, or type them below.");
+      rep.count("contract-read");
+    }).catch(function(){ msg.textContent = T("Lezen lukte niet. Typ de getallen hieronder.", "Reading failed. Type the numbers below."); });
+    this.value = "";
+  });
   $("billGas").addEventListener("change", function(){ $("gas").value = $("billGas").value || 0; });
   $("billBox").addEventListener("submit", function(e){
     e.preventDefault();

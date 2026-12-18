@@ -614,7 +614,7 @@
 
   /* What "Add Plus alerts" sends: per month an average sunny day and an average grey day (24 hours of
      kWh in and out, rounded), how many days each stands for, plus gas and your contract. No dates, no
-     single days, no meter readings: about 6 KB. extra: {house_m2, insulated: ["roof", ...]}. */
+     single days, no meter readings: about 6 KB. extra: {house_m2, insulated: ["roof", ...], contract: {kind, end, bill}}. */
   function summary(year, opts, extra) {
     opts = opts || {}; extra = extra || {};
     const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -641,6 +641,14 @@
     const out = { v: 1, days, gasM3: Math.max(0, Math.round(+opts.gasM3 || 0)), current };
     if (extra.house_m2 > 0) out.house_m2 = Math.min(2000, Math.max(10, Math.round(+extra.house_m2)));
     if (Array.isArray(extra.insulated) && extra.insulated.length) out.insulated = extra.insulated.filter((x) => ["roof", "wall", "floor", "glass"].includes(x));
+    // The contract's end date and the bill's date (from /contract/ or the report's own-rates box), for the
+    // Plus heads-ups before the end date and the yearly re-check (plus_cloud.py contract_alerts).
+    const c = extra.contract, day = (d) => typeof d === "string" && /^20\d\d-\d\d-\d\d$/.test(d);
+    if (c && (day(c.end) || day(c.bill))) {
+      out.contract = { kind: ["fixed", "tou", "variable", "dynamic"].includes(c.kind) ? c.kind : "unknown" };
+      if (day(c.end)) out.contract.end = c.end;
+      if (day(c.bill)) out.contract.bill = c.bill;
+    }
     return out;
   }
 

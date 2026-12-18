@@ -7,7 +7,7 @@
 <meta name="description" content="Loont een thuisbatterij, warmtepomp, isolatie of meer zonnepanelen voor jouw huis, met subsidie? En dynamisch of vast? Gratis, eerlijk, zonder account.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261216m">
+<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:clamp(32px,4vw,48px)}
 .chip{display:inline-flex;align-items:center;gap:10px;font:500 16px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);
@@ -82,11 +82,11 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
   </div>
 </div>
 
-<a class="promo" href="../rapport/"><i data-i="battery"></i><div>
-  <b data-l="nl">Nieuw: jouw persoonlijke 2027-rapport</b><b data-l="en">New: your personal 2027 report</b>
-  <span class="s" data-l="nl">Loont een batterij voor jóu, en welk contract is na het salderen het goedkoopst? Met je eigen meterdata.</span>
-  <span class="s" data-l="en">Does a battery pay off for you, and which contract is cheapest once net metering ends? From your own meter data.</span></div>
-  <span class="btn primary sm"><span data-l="nl">Naar het rapport</span><span data-l="en">Go to the report</span><i data-i="arrow"></i></span></a>
+<a class="promo" href="../contract/"><i data-i="doc"></i><div>
+  <b data-l="nl">Nieuw: upload je jaarafrekening</b><b data-l="en">New: upload your yearly bill</b>
+  <span class="s" data-l="nl">Past je energiecontract bij jóuw verbruik in 2027? PDF of foto, gelezen op je eigen toestel. Gratis.</span>
+  <span class="s" data-l="en">Does your energy contract fit your usage in 2027? PDF or photo, read on your own device. Free.</span></div>
+  <span class="btn primary sm"><span data-l="nl">Check mijn contract</span><span data-l="en">Check my contract</span><i data-i="arrow"></i></span></a>
 
 <div class="chips" role="group" aria-label="Onderwerp / Topic" id="chips">
   <button type="button" class="chip" data-cat="all" aria-pressed="true"><i data-i="home"></i><span data-l="nl">Alle verbeteringen</span><span data-l="en">All improvements</span></button>
@@ -241,7 +241,7 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261216v"></script>
+<script src="../assets/zt.js?v=20261218a"></script>
 <script src="calc.js?v=20261209p"></script>
 <script>
 (function(){
@@ -393,7 +393,8 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
           : T("Je zit dicht bij het goedkoopste aanbod; overstappen levert weinig op.", "You're close to the cheapest offer; switching gains little.")) + " " +
         T("Per jaar onder de regels van 2027, incl. gas en vaste leveringskosten (die van jouw contract geschat op €", "A year under the 2027 rules, incl. gas and fixed supply fees (yours guessed at €") + D.switch.fee_guess +
         T(" per maand per product). Netbeheer en belastingkorting zijn overal gelijk en tellen niet mee. Aanbod gecheckt ", " a month per product). Grid costs and the tax refund are the same everywhere and left out. Offers checked ") + esc(D.switch.checked) +
-        T("; check het aanbod voor je tekent. Met ZonTijd op een oude telefoon rekent hij met je echte uurverbruik.", "; check the offer before you sign. With ZonTijd on an old phone it uses your real hourly use.") + "</p></div>");
+        T("; check het aanbod voor je tekent.", "; check the offer before you sign.") + "</p>" +
+        '<p><a class="textlink" href="../contract/">' + T("Preciezer met je eigen tarieven: upload je jaarafrekening", "More precise with your own rates: upload your yearly bill") + ZT.icon("arrow") + "</a></p></div>");
       out.push('<details class="more" data-cat="contract"><summary>' + T("Alle ", "All ") + sw.rows.length + T(" aanbiedingen", " offers") + "</summary><ul>" + all + "</ul></details>");
       if (sw.gain >= D.switch.small) kpis.push([T("Overstappen scheelt", "Switching saves"), "−" + eur(sw.gain), "contract"]);
     }
