@@ -45,6 +45,8 @@
     plug: '<path d="M9 2.5v5M15 2.5v5M6 7.5h12v4a6 6 0 0 1-12 0zM12 17.5v4"/>',
     star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    chev: '<path d="m6 9 6 6 6-6"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'
   };
   function icon(name, cls) {
@@ -64,36 +66,90 @@
   var T = function (nl, en) { return LANG === "en" ? en : nl; };
   var L = function (nl, en) { return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
 
-  // Brand promise (Sunil, 16 Dec 2026). Small line under the name in the header at every width (17 Dec), and in the footer on every page.
+  // Brand promise (Sunil, 16 Dec 2026). In the footer on every page and in the home page body; not in the top bar since 18 Dec.
   var MOTTO_NL = "alle techniek in je huis — bewaakt, onderhouden, nooit vergeten";
   var MOTTO_EN = "everything technical in your house — monitored, maintained, never forgotten";
 
   var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
 
-  function nav(page) {
-    var items = [
-      ["insights", "demo/", "Inzichten", "Insights"],
-      // /start/ and /setup/ stay out of the menu until free sign-up is on (then /setup/ needs no GitHub and gets its item below).
-      ["alles", "alles/", "Eén plek", "One place"],
-      ["apparaten", "apparaten/", "Apparaten", "Devices"],
-      ["plus", "plus/", "Gratis of Plus", "Free or Plus"],
-      ["check", "check/", "Loont het?", "Home check"],
-      ["rapport", "rapport/", "2027-rapport", "2027 report"]
+  // Top bar: the front door (contract check), two groups, the plans page, and the NL/EN switch.
+  // The motto lives in the footer and on the home page, not in the bar (18 Dec 2026: the bar was cramped).
+  // Each entry: [page id, path, NL label, EN label, NL hint, EN hint, external-arrow].
+  function menu() {
+    var tools = [
+      ["check", "check/", "Loont het?", "Home check", "Is een batterij, warmtepomp of isolatie het waard?", "Is a battery, heat pump or insulation worth it?"],
+      ["rapport", "rapport/", "2027-rapport", "2027 report", "Wat kost 2027 jou, op je eigen meterdata?", "What 2027 costs you, on your own meter data?"],
+      ["insights", "demo/", "Inzichten", "Insights", "Voorbeelddashboard met verzonnen cijfers", "Example dashboard with made-up numbers"]
     ];
-    // The contract check (upload your yearly bill) is the front door: first in the menu, highlighted.
-    items.unshift(["contract", "contract/", "Check je contract", "Check your contract"]);
-    if (FREE_TIPS) items.splice(1, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips"]);
-    return '<div class="wrap"><a class="brand" href="' + base + '"><span class="logo">' + icon("sun") + "</span><span class=\"bt\"><b>ZonTijd</b><em class=\"sub\">" + L(cap(MOTTO_NL), cap(MOTTO_EN)) + "</em></span></a>" +
-      '<nav class="links" aria-label="Menu">' + items.map(function (it) {
-        return '<a href="' + base + it[1] + '"' + (it[0] === page ? ' aria-current="page"' : "") + (it[0] === "contract" ? ' class="hot"' : "") + ">" + L(it[2], it[3]) +
-          (it[0] === "check" ? icon("ext") : "") + "</a>";
-      }).join("") + "</nav>" +
+    if (FREE_TIPS) tools.splice(0, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
+    var house = [
+      ["apparaten", "apparaten/", "Apparaten", "Devices", "Garantie en onderhoud van je apparaten, nooit vergeten", "Warranty and service for your devices, never forgotten"],
+      ["alles", "alles/", "Eén plek", "One place", "Zon, auto, gas en apparaten samen in beeld", "Solar, car, gas and devices in one view"]
+    ];
+    return [
+      { page: "contract", nl: "Check je contract", en: "Check your contract", href: "contract/", hot: true },
+      { nl: "Tools", en: "Tools", items: tools },
+      { nl: "Je huis", en: "Your house", items: house },
+      { page: "plus", nl: "Gratis of Plus", en: "Free or Plus", href: "plus/" }
+    ];
+  }
+
+  function nav(page) {
+    var cur = page === "setup" || page === "start" ? "setup" : page;
+    var g = 0;
+    var links = menu().map(function (m) {
+      if (m.href) {
+        return '<a class="top' + (m.hot ? " hot" : "") + '" href="' + base + m.href + '"' + (m.page === cur ? ' aria-current="page"' : "") + ">" + L(m.nl, m.en) + "</a>";
+      }
+      var id = "zt-menu-" + (g++), here = m.items.some(function (it) { return it[0] === cur; });
+      return '<div class="grp' + (here ? " here" : "") + '"><button type="button" class="top" aria-expanded="false" aria-controls="' + id + '">' + L(m.nl, m.en) + icon("chev") + "</button>" +
+        '<div class="zdrop" id="' + id + '"><b class="gh">' + L(m.nl, m.en) + "</b>" + m.items.map(function (it) {
+          return '<a href="' + base + it[1] + '"' + (it[0] === cur ? ' aria-current="page"' : "") + "><span>" + L(it[2], it[3]) + "</span><small>" + L(it[4], it[5]) + "</small></a>";
+        }).join("") + "</div></div>";
+    }).join("");
+    return '<div class="wrap"><a class="brand" href="' + base + '" aria-label="ZonTijd"><span class="logo">' + icon("sun") + "</span><b>ZonTijd</b></a>" +
+      '<nav class="links" id="zt-links" aria-label="Menu">' + links + "</nav>" +
       '<div class="lang" role="group" aria-label="Taal / Language"><button type="button" data-setlang="nl">NL</button>' +
-      '<button type="button" data-setlang="en">EN</button></div></div>';
+      '<button type="button" data-setlang="en">EN</button></div>' +
+      '<button type="button" class="burger" aria-expanded="false" aria-controls="zt-links">' + icon("menu") + '<span class="sr">' + L("Menu", "Menu") + "</span></button></div>";
+  }
+
+  // Dropdowns: click or Enter/Space opens, Escape or a click elsewhere closes. On phones the same
+  // groups show open inside the slide-down panel (CSS), so nothing needs hover.
+  function wireMenu() {
+    var bar = document.querySelector("header.nav");
+    if (!bar) return;
+    function closeAll(except) {
+      bar.querySelectorAll(".grp > button[aria-expanded=true]").forEach(function (b) {
+        if (b !== except) b.setAttribute("aria-expanded", "false");
+      });
+    }
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest(".grp > button");
+      if (b) {
+        var open = b.getAttribute("aria-expanded") !== "true";
+        closeAll(b); b.setAttribute("aria-expanded", String(open)); return;
+      }
+      var bg = e.target.closest(".burger");
+      if (bg) {
+        var o = bg.getAttribute("aria-expanded") !== "true";
+        bg.setAttribute("aria-expanded", String(o)); bar.classList.toggle("open", o);
+      }
+    });
+    document.addEventListener("click", function (e) { if (!bar.contains(e.target)) closeAll(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var openBtn = bar.querySelector(".grp > button[aria-expanded=true]");
+      closeAll();
+      if (openBtn) openBtn.focus();
+    });
+    bar.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && !bar.contains(e.relatedTarget)) closeAll();
+    });
   }
 
   function footer() {
-    return '<div class="wrap"><span>' + L("ZonTijd: " + MOTTO_NL, "ZonTijd: " + MOTTO_EN) + "</span>" +
+    return '<div class="wrap"><span class="motto"><b>ZonTijd</b> · ' + L(MOTTO_NL, MOTTO_EN) + "</span>" +
       '<nav><button type="button" class="link" data-feedback>' + icon("chat") + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
@@ -194,6 +250,7 @@
     var f = document.querySelector("footer.foot");
     if (f && !f.children.length) f.innerHTML = footer();
     paintIcons();
+    wireMenu();
     document.addEventListener("click", function (e) {
       var b = e.target.closest("[data-setlang]"); if (b) setLang(b.dataset.setlang);
       var fb = e.target.closest("[data-feedback]");
