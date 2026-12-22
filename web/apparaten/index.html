@@ -18,8 +18,20 @@
 .gallery img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);box-shadow:var(--shadow);display:block}
 .swipe{margin:-6px 0 10px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
-#shots{scroll-margin-top:84px}
-@media (max-width:900px){#shots{scroll-margin-top:136px}}
+#shots,#score{scroll-margin-top:84px}
+.hs{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:20px clamp(22px,3vw,40px);align-items:center}
+.hs .ring{position:relative;width:132px;height:132px}.hs .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hs .ring circle{fill:none;stroke-width:11;stroke:var(--chip)}.hs .ring circle.v{stroke:var(--teal);stroke-linecap:round;transition:stroke-dashoffset .6s}
+.hs .ring b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.hs .ring small{display:block;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:0;margin-top:3px}
+.hs h2{font-size:22px;margin-bottom:6px}.hs p{color:var(--ink2);font-size:14.5px;line-height:1.55}
+.hs ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hs li a{display:flex;gap:12px;align-items:center;text-decoration:none;background:var(--sunken);border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:600;line-height:1.35}
+.hs li a:hover{background:var(--chip)}.hs li a b{flex:none;min-width:38px;color:var(--teal-ink)}
+.hs li a span{flex:1;min-width:0;overflow-wrap:anywhere}.hs li .ico{width:16px;height:16px;color:var(--ink2)}
+@media (max-width:900px){.hs{grid-template-columns:auto minmax(0,1fr)}.hs ul{grid-column:1/-1}}
+@media (max-width:480px){.hs .ring{width:104px;height:104px}.hs .ring b{font-size:31px}.hs{gap:16px}}
+@media (max-width:900px){#shots,#score{scroll-margin-top:136px}}
 @media (min-width:1700px){.swipe{display:none}}
 .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .qpick{display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;
@@ -151,6 +163,10 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <p class="hint" style="margin-top:14px"><span data-l="nl">Al een cloud-backup op een ander apparaat? <a class="textlink" href="#cloud">Open hem hier</a>.</span><span data-l="en">Already have a cloud backup on another device? <a class="textlink" href="#cloud">Open it here</a>.</span></p>
 </section>
 
+<section class="band" id="score" style="margin-top:clamp(32px,4vw,48px)">
+  <div class="card panel hs" id="scorebox"></div>
+</section>
+
 <section class="band" id="shots">
   <div class="msgs-head"><h2 class="sec" data-l="nl">Zo ziet het eruit</h2><h2 class="sec" data-l="en">This is what you get</h2><span class="badge info"><i data-i="info"></i><span data-l="nl">Voorbeeld: een verzonnen huis, geen echte gegevens</span><span data-l="en">Example: a made-up home, no real details</span></span></div>
   <p class="hint swipe" data-l="nl">Veeg voor meer → · tik om te vergroten</p><p class="hint swipe" data-l="en">Swipe for more → · tap to enlarge</p>
@@ -265,11 +281,12 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <p class="vmsg" id="vmsg" role="status" hidden></p>
 <footer class="foot"></footer>
 <section id="sheet" aria-hidden="true"></section>
-<script src="../assets/zt.js?v=20261218a"></script>
+<script src="../assets/zt.js?v=20261222a"></script>
 <script src="../assets/plus.js?v=20261217d"></script>
 <script src="../assets/backup.js?v=20261217d"></script>
 <script src="vault.js?v=20261217k"></script>
 <script src="reader.js?v=20261217b"></script>
-<script src="app.js?v=20261217d2"></script>
+<script src="../assets/engage.js?v=20261222a"></script>
+<script src="app.js?v=20261222a"></script>
 </body>
 </html>

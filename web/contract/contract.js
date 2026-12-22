@@ -151,16 +151,9 @@
 
   // ------------------------------------------------------------ the sums
   function current() {
-    var t = $("type").value, tax = $("taxIn").checked ? 0 : D.switch.tax, c = { type: "fixed" };
-    var fee = v("feeFee"), pay = v("feed");
-    if (t === "dynamic") { c.type = "dynamic"; if (v("markup") != null) c.markup = v("markup"); c.feed = -(fee || 0); }
-    else if (t === "tou") { if (v("high") == null || v("low") == null) return null; c.type = "tou"; c.high = v("high") + tax; c.low = v("low") + tax; }
-    else if (t === "fixed" || t === "variable") { if (v("kwh") == null) return null; c.kwh = v("kwh") + tax; }
-    else return null;
-    if (t !== "dynamic" && (fee != null || pay != null)) c.feed = (pay || 0) - (fee || 0);
-    if (v("gasPrice") != null) c.gas = v("gasPrice");
-    if (v("fees") != null) c.fees = v("fees");
-    return c;
+    var f = { type: $("type").value, taxIn: $("taxIn").checked };
+    ["kwh", "high", "low", "markup", "feeFee", "feed", "gasPrice", "fees"].forEach(function (k) { f[k] = $(k).value; });
+    return ZTEngage.contractOf(f, D.switch.tax);
   }
   function run(scroll) {
     if (!D) return;
@@ -193,6 +186,29 @@
     return { text: day(e), note: days <= 90 ? T("Over " + days + " dagen. Kies nu: daarna loopt je contract meestal door tegen het variabele tarief.", "In " + days + " days. Choose now: after that your contract usually carries on at the variable rate.")
       : T("Over " + Math.round(days / 30.4) + " maanden. Eerder overstappen kan een opzegvergoeding kosten.", "In " + Math.round(days / 30.4) + " months. Switching earlier may cost an exit fee.") };
   }
+  /* The leak counter: what not being on the best-fitting contract costs, counted from 1 January. The sums
+     are for the 2027 rules, so before 2027 it only says what will start (ZTEngage.leak). */
+  function cents(x) { return "€" + num(x, 2); }
+  function leakPart(g, unknown) {
+    var now = new Date(), l = ZTEngage.leak(g, now, $("end").value);
+    if (!l) return "";
+    var why = unknown ? T("Gerekend met een gewoon vast contract, want je eigen tarieven kennen we niet. ", "Based on a typical fixed contract, as we don't know your own rates. ") : "";
+    var lock = l.locked ? T("Je contract loopt nog tot " + day($("end").value) + ": eerder weg kan een opzegvergoeding kosten, dus vergelijk die eerst.", "Your contract runs until " + day($("end").value) + ": leaving earlier may cost an exit fee, so compare that first.")
+      : T("Overstappen kan het hele jaar door.", "You can switch at any time of the year.");
+    return '<div class="leak"><i data-i="euro"></i><div><span class="k">' + (l.started ? T("Weggelekt sinds 1 januari " + l.year, "Leaked away since 1 January " + l.year) : T("Dit begint op 1 januari " + l.year + " te lekken", "This starts leaking on 1 January " + l.year)) + "</span>" +
+      '<b id="leakNow">' + (l.started ? cents(l.sofar) : cents(l.perDay) + T(" per dag", " a day")) + "</b>" +
+      "<p>" + (l.started ? T("Dat is ongeveer " + cents(l.perDay) + " per dag die je met een beter passend contract had gehouden. ", "That's about " + cents(l.perDay) + " a day you'd have kept with a better-fitting contract. ")
+        : T("Ongeveer " + eur(l.perMonth) + " per maand, elke maand dat je niets doet. " + (l.days === 1 ? "Nog 1 dag. " : "Nog " + l.days + " dagen. "), "About " + eur(l.perMonth) + " a month, every month you do nothing. " + (l.days === 1 ? "1 day to go. " : l.days + " days to go. "))) +
+      why + lock + " " + T("Schatting, gelijk verdeeld over het jaar.", "Estimate, spread evenly over the year.") + "</p></div></div>";
+  }
+  var leakTimer = null;
+  function tickLeak(g) {
+    clearInterval(leakTimer);
+    leakTimer = setInterval(function () {
+      var l = ZTEngage.leak(g, new Date(), $("end").value), el = $("leakNow");
+      if (l && l.started && el) el.textContent = cents(l.sofar);
+    }, 5000);
+  }
   function render() {
     if (!R) return;
     var r = R, g = gain(), g10 = Math.round(g / 10) * 10, inf = r.info, unknown = !r.currentOffer.own;
@@ -208,7 +224,7 @@
         "Worked out for 2027 on your usage (" + use + "), against " + D.offers.length + " contracts with prices from " + esc(D.switch.checked) + ", incl. VAT, energy tax and feed-in fees. Grid costs are the same everywhere and left out.") +
       (unknown ? " " + T("Je huidige tarieven kennen we niet, dus we vergelijken met een gewoon vast contract. Vul je prijs per kWh in voor een preciezer getal.", "We don't know your current rates, so we compare with a typical fixed contract. Fill in your price per kWh for a more precise figure.") : "") + "</p></div>";
     var e = endInfo();
-    h += '<div class="kp">' +
+    h += leakPart(g, unknown) + '<div class="kp">' +
       kpi("doc", "t-teal", T("Past het best bij jou", "Fits you best"), KIND(r.best.offer.kind),
         r.best.offer.kind === "dynamic" ? T("Uurprijzen: goedkoop als je veel op zonnige of nachtelijke uren gebruikt.", "Hourly prices: cheap if you use a lot at sunny or night hours.") : T("Zekerheid: één prijs, wat er ook gebeurt op de markt.", "Certainty: one price, whatever the market does.")) +
       kpi("bell", "t-coral", T("Je contract loopt af", "Your contract ends"), e.text, e.note) +
@@ -216,8 +232,11 @@
         T("met je huidige contract, omdat je " + num(inf.exp) + " kWh teruglevering niet meer wegstreept.", "on your current contract, as your " + num(inf.exp) + " kWh sent back no longer offsets what you buy.")) : "") +
       "</div>" +
       '<p class="hint" style="margin-top:12px">' + T("Schatting: je jaarverbruik verdeeld over typische uren. Voor precieze uren (batterij, dynamisch) upload je een jaar meterdata in het ", "Estimate: your yearly usage spread over typical hours. For exact hours (battery, dynamic) upload a year of meter data in the ") +
-      '<a href="../rapport/">' + T("2027-rapport", "2027 report") + "</a>.</p>";
+      '<a href="../rapport/">' + T("2027-rapport", "2027 report") + "</a>.</p>" +
+      (isSample ? "" : '<a class="promo" href="../jaar/" style="margin:18px 0 0"><i data-i="star"></i><div><b>' + T("Hoe doet jouw huis het naast huizen zoals dat van jou?", "How does your home compare with homes like yours?") + '</b><span class="s">' +
+        T("Je getallen staan klaar. Maak je energiejaar in één kaart en deel hem als je wilt.", "Your numbers are ready. Make your energy year in one card, and share it if you like.") + '</span></div><span class="btn primary sm">' + T("Maak mijn kaart", "Make my card") + ZT.icon("arrow") + "</span></a>");
     $("free").innerHTML = h;
+    tickLeak(g);
     $("lock").hidden = plus;
     $("lockMath").textContent = g >= 60 ? T("Scheelt het je " + eur(g10) + " per jaar, dan verdien je Plus (€29 per jaar) " + num(Math.max(1, Math.floor(g10 / 29))) + " keer terug.", "If it saves you " + eur(g10) + " a year, Plus (€29 a year) pays for itself " + num(Math.max(1, Math.floor(g10 / 29))) + " times.") : "";
     $("full").innerHTML = (table ? tablePart(r) : "") + (plus ? mailPart(r) + stepsPart() + remindPart() : "");

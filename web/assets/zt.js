@@ -1,5 +1,5 @@
 /* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
-   Pages mark the top bar with <header class="nav" data-page="contract|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
+   Pages mark the top bar with <header class="nav" data-page="contract|jaar|vandaag|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
    and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
 (function () {
   "use strict";
@@ -77,13 +77,15 @@
   // Each entry: [page id, path, NL label, EN label, NL hint, EN hint, external-arrow].
   function menu() {
     var tools = [
+      ["jaar", "jaar/", "Jouw energiejaar", "Your energy year", "Eén kaart: jouw huis naast huizen zoals dat van jou", "One card: your home next to homes like yours"],
+      ["vandaag", "vandaag/", "Tip van vandaag", "Today's tip", "Eén kleine tip per dag, en versla je vorige maand", "One small tip a day, and beat your last month"],
       ["check", "check/", "Loont het?", "Home check", "Is een batterij, warmtepomp of isolatie het waard?", "Is a battery, heat pump or insulation worth it?"],
       ["rapport", "rapport/", "2027-rapport", "2027 report", "Wat kost 2027 jou, op je eigen meterdata?", "What 2027 costs you, on your own meter data?"],
       ["insights", "demo/", "Inzichten", "Insights", "Voorbeelddashboard met verzonnen cijfers", "Example dashboard with made-up numbers"]
     ];
-    if (FREE_TIPS) tools.splice(0, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
+    if (FREE_TIPS) tools.splice(2, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
     var house = [
-      ["apparaten", "apparaten/", "Apparaten", "Devices", "Garantie en onderhoud van je apparaten, nooit vergeten", "Warranty and service for your devices, never forgotten"],
+      ["apparaten", "apparaten/", "Apparaten", "Devices", "Je huisscore, garantie en onderhoud, nooit vergeten", "Your house score, warranty and service, never forgotten"],
       ["alles", "alles/", "Eén plek", "One place", "Zon, auto, gas en apparaten samen in beeld", "Solar, car, gas and devices in one view"]
     ];
     return [

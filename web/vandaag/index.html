@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tip van vandaag · ZonTijd</title>
+<meta name="description" content="Eén kleine energietip per dag die past bij jouw huis en contract, met wat hij ongeveer scheelt. Houd je reeks bij en versla je vorige maand. Gratis, zonder account.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://zontijd.nl/vandaag/">
+<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<style>
+.day{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.tip{background:linear-gradient(135deg,var(--amber-soft),var(--surface) 75%);display:flex;flex-direction:column;gap:14px}
+.tip .k{color:var(--amber-ink);font-weight:700;font-size:14.5px;display:flex;gap:8px;align-items:center}
+.tip h2{font-size:clamp(25px,3.4vw,36px);line-height:1.15;letter-spacing:-.025em;font-weight:800}
+.tip p{color:var(--ink2);line-height:1.6;max-width:60ch}
+.tip .save{align-self:flex-start}
+.tip .foot2{margin-top:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn.done{background:var(--teal-soft);color:var(--teal-ink);box-shadow:none}
+.strip{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:1px solid var(--line)}
+.strip i{flex:1;border-radius:4px 4px 0 0;background:var(--ink3);opacity:.45;min-width:0}
+.strip i.on{background:var(--teal);opacity:1}
+.hours{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink2);margin-top:4px}
+.stk{display:flex;flex-direction:column;gap:14px}
+.stk .big{font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.stk .big small{font-size:16px;font-weight:600;color:var(--ink2);letter-spacing:0}
+.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;list-style:none;margin:0;padding:0;text-align:center;font-size:12.5px;color:var(--ink2)}
+.dots i{display:grid;place-items:center;aspect-ratio:1;max-width:42px;margin:0 auto 4px;width:100%;border-radius:50%;background:var(--sunken);border:2px solid transparent}
+.dots .on i{background:var(--teal);color:var(--surface)}.dots .now i{border-color:var(--teal)}
+.dots .ico{width:18px;height:18px;stroke-width:2.6}
+.pick{display:flex;flex-wrap:wrap;gap:10px}
+.pick label{display:flex;gap:9px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:500;cursor:pointer;background:var(--surface)}
+.pick label:has(input:checked){background:var(--teal-soft);border-color:transparent}
+.pick input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.pick.sub{margin-top:14px}
+.mon{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+.mon form{display:flex;flex-direction:column;gap:16px}
+.tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.tab th{text-align:left;font-size:13.5px;color:var(--ink2);font-weight:600;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+.tab td{padding:10px 10px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tab small{display:block;color:var(--ink2);font-size:13px}.tab small.win{color:var(--teal-ink);font-weight:700}
+.tab button{background:none;border:0;color:var(--ink2);cursor:pointer;padding:4px}.tab button .ico{width:16px;height:16px}
+.bad{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:22px 0 0;padding:0;list-style:none}
+.bad li{border:1px dashed var(--line);border-radius:var(--r-sm);padding:16px 14px;text-align:center;color:var(--ink2);font-size:13.5px;line-height:1.4}
+.bad .ico{width:30px;height:30px;margin:0 auto 8px;opacity:.5}
+.bad b{display:block;font-size:15px;color:var(--ink2)}
+.bad .got{background:var(--amber-soft);border:1px solid transparent}.bad .got b{color:var(--ink)}.bad .got .ico{opacity:1;color:var(--amber-ink)}
+@media (max-width:900px){.day,.mon{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Tip van vandaag · ZonTijd" data-title-en="Today's tip · ZonTijd"></span>
+<header class="nav" data-page="vandaag"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow" id="date"></p>
+  <h1 data-l="nl">Eén kleine tip per dag</h1><h1 data-l="en">One small tip a day</h1>
+  <p class="lead" data-l="nl">Een tip die past bij jouw huis en contract. Doe je er drie in een week, dan groeit je reeks.</p>
+  <p class="lead" data-l="en">A tip that fits your home and contract. Do three in a week and your streak grows.</p>
+</div>
+
+<div class="day">
+  <section class="card pad tip" id="tip" aria-live="polite"></section>
+  <section class="card pad stk" id="streak"></section>
+</div>
+
+<section class="card pad" style="margin-top:20px">
+  <h3 style="margin-bottom:14px" data-l="nl">Laat de tip bij jou passen</h3><h3 style="margin-bottom:14px" data-l="en">Make the tip fit you</h3>
+  <div class="pick" id="kind" role="radiogroup" aria-label="Contract">
+    <label><input type="radio" name="kind" value="fixed"><span data-l="nl">Vaste of variabele prijs</span><span data-l="en">Fixed or variable price</span></label>
+    <label><input type="radio" name="kind" value="tou"><span data-l="nl">Dag- en nachttarief</span><span data-l="en">Day and night rate</span></label>
+    <label><input type="radio" name="kind" value="dynamic"><span data-l="nl">Dynamisch (uurprijzen)</span><span data-l="en">Dynamic (hourly prices)</span></label>
+  </div>
+  <div class="pick sub" id="have">
+    <label><input type="checkbox" value="solar"><span data-l="nl">Zonnepanelen</span><span data-l="en">Solar panels</span></label>
+    <label><input type="checkbox" value="dish"><span data-l="nl">Vaatwasser</span><span data-l="en">Dishwasher</span></label>
+    <label><input type="checkbox" value="wash"><span data-l="nl">Wasmachine</span><span data-l="en">Washing machine</span></label>
+    <label><input type="checkbox" value="dry"><span data-l="nl">Droger</span><span data-l="en">Dryer</span></label>
+    <label><input type="checkbox" value="car"><span data-l="nl">Elektrische auto</span><span data-l="en">Electric car</span></label>
+  </div>
+</section>
+
+<section class="band" id="maand" style="margin-top:clamp(32px,5vw,56px)">
+  <h2 class="sec" data-l="nl">Versla je vorige maand</h2><h2 class="sec" data-l="en">Beat your last month</h2>
+  <p class="muted" style="margin:-12px 0 22px;max-width:70ch" data-l="nl">Vul per maand je verbruik in. We rekenen het seizoen eruit: in januari stook je nu eenmaal meer dan in oktober, dus dat telt niet tegen je.</p>
+  <p class="muted" style="margin:-12px 0 22px;max-width:70ch" data-l="en">Fill in your usage per month. We take the season out: you simply heat more in January than in October, so that doesn't count against you.</p>
+  <div class="mon">
+    <form class="card pad" id="mform" novalidate>
+      <label class="f"><span data-l="nl">Maand</span><span data-l="en">Month</span><select class="in" id="month"></select></label>
+      <div class="grid2">
+        <label class="f"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="mp" type="number" inputmode="decimal" min="0" max="10000" step="any" placeholder="240"></label>
+        <label class="f"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" id="mg" type="number" inputmode="decimal" min="0" max="3000" step="any" placeholder="90"></label>
+      </div>
+      <p class="note coral" id="merr" role="alert" hidden></p>
+      <button class="btn primary"><span data-l="nl">Bewaar deze maand</span><span data-l="en">Save this month</span></button>
+      <p class="hint" data-l="nl">Staat in de app van je energieleverancier of slimme meter, meestal onder "Verbruik". Eén van de twee invullen mag ook. Blijft in deze browser.</p>
+      <p class="hint" data-l="en">In your energy supplier's or smart meter app, usually under "Verbruik" (usage). Filling in just one is fine. Stays in this browser.</p>
+    </form>
+    <div class="card pad" id="mlist"></div>
+  </div>
+  <ul class="bad" id="badges"></ul>
+</section>
+
+<section class="band">
+  <a class="promo" href="../apparaten/#score" style="margin:0"><i data-i="home"></i><div><b id="scoreT"></b><span class="s" data-l="nl">Apparaten, garanties, onderhoud en contract op één plek.</span><span class="s" data-l="en">Devices, warranties, upkeep and contract in one place.</span></div>
+    <span class="btn primary sm"><span data-l="nl">Naar mijn huisscore</span><span data-l="en">See my house score</span><i data-i="arrow"></i></span></a>
+  <p class="hint" style="margin-top:20px"><span data-l="nl">Zo rekenen we: een vaatwasbeurt is ongeveer 1 kWh, een was 0,5 kWh (<a href="https://www.anwb.nl/energie/energieverbruik/hoeveel-stroom-verbruikt-een-wasmachine">ANWB</a>), een droogbeurt 1,5 kWh en een laadbeurt 10 kWh. Uurprijzen vergelijken we met aanzetten om 18:00. Alle bedragen zijn schattingen.</span><span data-l="en">How we count: a dishwasher run is about 1 kWh, a wash 0.5 kWh (<a href="https://www.anwb.nl/energie/energieverbruik/hoeveel-stroom-verbruikt-een-wasmachine">ANWB</a>), a dryer run 1.5 kWh and a charge 10 kWh. Hourly prices are compared with starting at 18:00. All amounts are estimates.</span></p>
+  <button type="button" class="btn ghost sm" id="forget" style="margin-top:16px"><span data-l="nl">Wis mijn reeks en maanden</span><span data-l="en">Delete my streak and months</span></button>
+</section>
+</main>
+<footer class="foot"></footer>
+<script src="../assets/zt.js?v=20261222a"></script>
+<script src="../check/calc.js?v=20261209p"></script>
+<script src="../assets/engage.js?v=20261222a"></script>
+<script src="vandaag.js?v=20261222a"></script>
+</body>
+</html>
