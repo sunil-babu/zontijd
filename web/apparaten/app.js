@@ -436,6 +436,40 @@
       '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
   }
 
+  // ------------------------------------------------------------ house score (assets/engage.js score())
+  // How complete and on time this house's paperwork is, worked out here from the vault and the numbers the
+  // visitor gave the contract check and /jaar/. Stays in this browser (localStorage zt-score, for /vandaag/).
+  function stored(k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }
+  function drawScore() {
+    var el = $("#scorebox"); if (!el || !window.ZTEngage) return;
+    var today = day(), c = stored("zt-contract"), y = stored("zt-year"), ids = {};
+    var devs = data.devices.map(function (d) {
+      var st = V.status(d, today, LANG()), n = d.name || catLabel(V.category(d)); ids[n] = ids[n] || d.id;
+      return { name: n, dated: !!V.warrantyEnd(d)[0] || !!d.date_known, papers: !!(d.files || []).length,
+        tasks: st.tasks.map(function (t) { return { label: t.label.toLowerCase(), known: !!t.last || (!!t.next && !t.unknown && t["in"] > 0), late: !t.unknown && t["in"] !== null && t["in"] <= 0 }; }) };
+    });
+    var mail = cloud && cloud.info && cloud.info();
+    var s = ZTEngage.score(devs, { energy: +c.imp > 0, contract: !!c.type && c.type !== "unknown", end: !!c.end || c.type === "dynamic" || c.type === "variable", home: !!y.home,
+      reminders: !!meta.cal || !!(mail && mail.reminders), backup: !!meta.backup || !!(window.ZB && ZB.on()) });
+    var text = function (p) {
+      var n = esc(p.name), dev = ids[p.name] ? "#d-" + ids[p.name] : "#addtitle";
+      return { device: ["#addtitle", T("Voeg een apparaat toe", "Add a device")], date: [dev, n + T(": vul de aankoopdatum in", ": add the purchase date")],
+        papers: [dev, n + T(": bewaar de factuur of een foto", ": keep the invoice or a photo")], last: [dev, n + T(": wanneer was de laatste keer ", ": when was the last ") + esc(p.task) + "?"],
+        late: [dev, n + ": " + esc(p.task) + T(" is aan de beurt", " is due")], energy: ["../jaar/", T("Vul je stroom en gas per jaar in", "Fill in your yearly power and gas")],
+        contract: ["../contract/#up", T("Vul in wat voor energiecontract je hebt", "Fill in what kind of energy contract you have")], end: ["../contract/#up", T("Vul de einddatum van je contract in", "Fill in your contract's end date")],
+        home: ["../jaar/", T("Kies wat voor huis je hebt", "Pick what kind of home you have")], reminders: ["#cal", T("Zet de herinneringen in je agenda", "Put the reminders in your calendar")], backup: ["#backup", T("Maak een backup", "Make a backup")] }[p.key];
+    };
+    var t = s.total, R0 = 58, len = 2 * Math.PI * R0;
+    var word = t >= 90 ? T("Alles op orde", "All in order") : t >= 65 ? T("Bijna op orde", "Nearly there") : t >= 30 ? T("Goed op weg", "Well on your way") : T("Een mooi begin", "A good start");
+    if (!t) word = T("Hoe goed is jouw huis op orde?", "How well is your house in order?");
+    el.innerHTML = '<div class="ring" role="img" aria-label="' + T("Huisscore ", "House score ") + t + T(" van 100", " out of 100") + '"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="58"/>' +
+      (t ? '<circle class="v" cx="66" cy="66" r="58" stroke-dasharray="' + len.toFixed(1) + '" stroke-dashoffset="' + (len * (1 - t / 100)).toFixed(1) + '"/>' : "") + "</svg><b>" + t + "<small>" + T("van 100", "out of 100") + "</small></b></div>" +
+      "<div><h2>" + word + "</h2><p>" + T("Je huisscore telt wat je hebt vastgelegd en of het onderhoud bij is. Het is geen energielabel.", "Your house score counts what you've recorded and whether upkeep is on time. It's not an energy label.") + "</p></div>" +
+      (s.steps.length ? "<ul>" + s.steps.slice(0, 3).map(function (p) { var x = text(p); return '<li><a href="' + x[0] + '"><b>+' + p.pts + "</b><span>" + x[1] + "</span>" + ZT.icon("arrow") + "</a></li>"; }).join("") + "</ul>"
+        : "<p>" + T("Niets meer te doen. Wij houden de datums in de gaten.", "Nothing left to do. We keep an eye on the dates.") + "</p>");
+    try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
+  }
+
   function render() {
     urls.forEach(URL.revokeObjectURL); urls = [];
     var today = day(), lang = LANG(), devs = data.devices.slice();
@@ -472,6 +506,7 @@
     $("#backupnote").className = "hint" + (devs.length && (!meta.backup || (meta.changed && meta.changed.slice(0, 10) > meta.backup)) ? " warn" : "");
     var h = data.house || {};
     document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
+    drawScore();
     thumbs();
     if (openId) {
       var el = document.getElementById("d-" + openId);
@@ -761,6 +796,7 @@
       navigator.share({ files: [file], title: T("ZonTijd herinneringen", "ZonTijd reminders") }).catch(function () { download("zontijd-apparaten.ics", blob); });
     } else download("zontijd-apparaten.ics", blob);
     ZT.rep.count("vault-cal");
+    meta.cal = V.iso(day()); put("kv", "meta", meta); drawScore();
   }
 
   function backup() {

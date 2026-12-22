@@ -7,7 +7,10 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 6 * * 1"   # Mondays, so the demo dates stay fresh
+    # Every afternoon, once tomorrow's power prices are out (about 13:00-14:00 Dutch time), for /vandaag/;
+    # twice because GitHub sometimes skips a scheduled run. Also keeps the demo dates fresh.
+    - cron: "40 13 * * *"
+    - cron: "10 17 * * *"
   workflow_dispatch:
     inputs:
       live:
@@ -59,7 +62,7 @@ jobs:
         env:
           GOATCOUNTER: ${{ vars.GOATCOUNTER }}
         run: |
-          cp -r web/assets web/contract web/start web/setup web/tips web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
+          cp -r web/assets web/contract web/jaar web/vandaag web/start web/setup web/tips web/alles web/apparaten web/huispaspoort web/plus web/rapport web/privacy web/voorwaarden web/garantie web/installateur-weg site/
           cp web/index.html site/index.html   # zontijd.nl itself opens the contract check (/contract/)
           cp web/launch.json site/launch.json   # the launch offer (end date inside)
           # Visitor stats (GoatCounter site code from the GOATCOUNTER repo variable; empty = none).
@@ -79,6 +82,7 @@ jobs:
         run: |
           python web/rapport_prices.py site/rapport/prices.json
           python web/rapport_pay.py site/rapport/pay.json
+          python web/day_prices.py site/vandaag/prices.json
       # Plus sign-up: where the Plus Worker lives (none set = Plus stays "planned", no buy buttons).
       - name: Plus settings
         env:

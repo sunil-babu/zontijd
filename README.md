@@ -690,6 +690,18 @@ The unlock is an honesty lock: the report runs in the buyer's browser, so someon
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
 hallo@zontijd.nl; refund in the Creem dashboard.
 
+### Energy year card, house score and today's tip (free, in the browser)
+
+- `/jaar/`: three bill numbers become a card to share (`web/jaar/card.js` draws it) with "homes like yours" below it.
+  The averages are CBS table 81528NED (per kind of home), typed into `BENCH` in `web/assets/engage.js`: **update them
+  once a year**. The link preview picture is `web/jaar/og.jpg` (`node tools/jaar_og.js <local site>`).
+- `/contract/`: the "money leaking" counter counts from 1 January, starting in 2027.
+- `/apparaten/`: the house score (0-100) counts what is recorded and on time. It is not an energy label.
+- `/vandaag/`: one tip a day, a weekly streak (3 tips a week) and monthly badges corrected for the season. Hourly
+  prices come from `web/day_prices.py`, run by `pages.yml` every afternoon; without them the page uses a typical day and says so.
+
+All sums are in `web/assets/engage.js` (`tests/test_engage.py`). Nothing the visitor fills in is sent anywhere.
+
 ## Free daily tips: self sign-up (no GitHub for the user)
 
 Anyone can sign up on zontijd.nl/setup/ ("Email me the tips"): they confirm their address by the link in
