@@ -1104,6 +1104,7 @@ Yours is number 7 of 25.
     var hadFile = restore();
     if (hadFile) mode = "file";
     loadOpts(); showOwn(); setTab(mode);
+    if (location.hash === "#meterdata") { setTab("file"); $("make").scrollIntoView({ block: "start" }); }   // from /jaar/: how to get the file
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.
     var m = location.search.match(/[?&]paid=([^&]+)/);
     var fromCreem = creemReturn();

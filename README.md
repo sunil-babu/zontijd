@@ -695,6 +695,10 @@ hallo@zontijd.nl; refund in the Creem dashboard.
 - `/jaar/`: three bill numbers become a card to share (`web/jaar/card.js` draws it) with "homes like yours" below it.
   The averages are CBS table 81528NED (per kind of home), typed into `BENCH` in `web/assets/engage.js`: **update them
   once a year**. The link preview picture is `web/jaar/og.jpg` (`node tools/jaar_og.js <local site>`).
+  With your own meter it fills itself in: the trends page on the phone or Pi has a "Make my card" button (`yearcard.py`),
+  and `/jaar/` reads a CSV of meter data. The button puts the yearly totals behind the `#` of the link, which a browser
+  never sends to a website. Fewer than 330 days of readings = an estimate, and the card says from how many days. Set
+  `YEAR_IMPORT_KWH`, `YEAR_EXPORT_KWH` and `YEAR_GAS_M3` from your bill to use those until the log covers a year.
 - `/contract/`: the "money leaking" counter counts from 1 January, starting in 2027.
 - `/apparaten/`: the house score (0-100) counts what is recorded and on time. It is not an energy label.
 - `/vandaag/`: one tip a day, a weekly streak (3 tips a week) and monthly badges corrected for the season. Hourly

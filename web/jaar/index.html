@@ -31,6 +31,10 @@
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 .acts .btn{flex:1 1 180px}
 .cardbox .checks{font-size:14.5px}
+.own{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;font-size:15px}
+.own summary{cursor:pointer;font-weight:700}.own p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:10px 0 0}
+.own .btn{margin-top:12px}.own input:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
+.src .btn{margin-top:12px}
 .like{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .like .card{padding:22px 24px}
 .like h3{display:flex;gap:10px;align-items:center;margin-bottom:4px}
@@ -62,6 +66,7 @@
 
 <div class="yr">
   <form class="card pad" id="form" novalidate>
+    <div class="note teal src" id="src" role="status" hidden><span id="srcText"></span><button type="button" class="btn ghost sm" id="useBill" hidden><span data-l="nl">Gebruik de getallen van mijn rekening</span><span data-l="en">Use the numbers from my bill</span></button></div>
     <label class="f"><span data-l="nl">Wat voor huis heb je?</span><span data-l="en">What kind of home do you have?</span>
       <select class="in" id="home">
         <option value="" data-nl="Kies je huis" data-en="Pick your home">Kies je huis</option>
@@ -78,6 +83,14 @@
     <div class="checks"><label><input type="checkbox" id="solar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label>
       <label><input type="checkbox" id="ev"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
     <label class="f" id="expBox" hidden><span data-l="nl">Teruggeleverd aan het net (kWh per jaar)</span><span data-l="en">Sent back to the grid (kWh a year)</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"><small data-l="nl">"Teruglevering", normaal en dal samen.</small><small data-l="en">"Teruglevering", normal and off-peak together.</small></label>
+    <details class="own" id="own">
+      <summary><span data-l="nl">Liever je eigen meterdata gebruiken?</span><span data-l="en">Rather use your own meter data?</span></summary>
+      <p data-l="nl"><b>Een bestand met meterdata.</b> Kies een CSV van je P1-meter, leverancier of netbeheerder, liefst een heel jaar. Je kunt stroom en gas samen kiezen. Het bestand wordt in deze browser gelezen en niet verstuurd. <a href="../rapport/#meterdata">Zo kom je eraan</a>.</p>
+      <p data-l="en"><b>A meter data file.</b> Pick a CSV from your P1 meter, supplier or grid operator, a whole year if you can. You can pick power and gas together. The file is read in this browser and not sent anywhere. <a href="../rapport/#meterdata">How to get it</a>.</p>
+      <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr" multiple><label class="btn ghost sm" for="file"><i data-i="doc"></i><span data-l="nl">Kies bestand</span><span data-l="en">Choose file</span></label>
+      <p data-l="nl"><b>ZonTijd op je eigen telefoon of Pi?</b> Open daar de trendpagina en tik op "Make my card". Je kaart staat dan ingevuld met je eigen meter.</p>
+      <p data-l="en"><b>ZonTijd on your own phone or Pi?</b> Open its trends page and tap "Make my card". Your card is then filled in from your own meter.</p>
+    </details>
     <p class="note coral" id="err" role="alert" hidden></p>
     <button class="btn primary" id="go"><span data-l="nl">Maak mijn kaart</span><span data-l="en">Make my card</span><i data-i="arrow"></i></button>
     <p class="hint"><span data-l="nl">Je getallen blijven in deze browser. Rekening niet bij de hand? <a href="../contract/#up">Upload hem bij de contract-check</a>, dan staan ze hier ook ingevuld.</span><span data-l="en">Your numbers stay in this browser. Don't want to type? <a href="../contract/#up">Upload your bill in the contract check</a> and they're filled in here too.</span></p>
@@ -110,7 +123,7 @@
 <section class="band">
   <h2 class="sec" data-l="nl">Wat kun je ermee?</h2><h2 class="sec" data-l="en">What can you do with it?</h2>
   <div class="next">
-    <a class="card" href="../contract/"><i data-i="doc" class="t-teal"></i><b data-l="nl">Past je contract nog?</b><b data-l="en">Does your contract still fit?</b><span data-l="nl">Je getallen staan al klaar. Zie wat een beter passend contract per jaar scheelt.</span><span data-l="en">Your numbers are already there. See what a better-fitting contract saves a year.</span></a>
+    <a class="card" href="../contract/"><i data-i="doc" class="t-teal"></i><b data-l="nl">Past je contract nog?</b><b data-l="en">Does your contract still fit?</b><span data-l="nl">Zie wat een beter passend contract per jaar scheelt.</span><span data-l="en">See what a better-fitting contract saves a year.</span></a>
     <a class="card" href="../vandaag/"><i data-i="sun" class="t-amber"></i><b data-l="nl">De tip van vandaag</b><b data-l="en">Today's tip</b><span data-l="nl">Eén kleine tip per dag, en kijk of je vorige maand verslaat.</span><span data-l="en">One small tip a day, and see whether you beat last month.</span></a>
     <a class="card" href="../check/"><i data-i="home" class="t-coral"></i><b data-l="nl">Loont het?</b><b data-l="en">Is it worth it?</b><span data-l="nl">Batterij, warmtepomp of isolatie: wat verdient zich terug in jouw huis?</span><span data-l="en">Battery, heat pump or insulation: what pays for itself in your home?</span></a>
   </div>
@@ -122,7 +135,7 @@
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../rapport/report.js?v=20261218a"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
-<script src="card.js?v=20261222a"></script>
-<script src="jaar.js?v=20261222a"></script>
+<script src="card.js?v=20261222b"></script>
+<script src="jaar.js?v=20261222b"></script>
 </body>
 </html>
