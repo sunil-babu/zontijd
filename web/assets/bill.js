@@ -128,6 +128,24 @@
     var gq = gasQ.filter(function (x) { return x.tot; })[0] || gasQ.filter(function (x) { return x.gas; })[0] || gasQ[0];
     if (gq) f.gas = Math.round(gq.v);
 
+    // For the bill check (/rekening/): kWh per rate, and the meter readings printed on the bill
+    // ("Levering normaal 12.345 14.195 1.850 kWh": begin, end, used).
+    f.qty = {};
+    if (q.imp.high != null) f.qty.high = q.imp.high;
+    if (q.imp.low != null) f.qty.low = q.imp.low;
+    if (imp != null) f.qty.kwh = imp;
+    if (exp != null) f.qty.exp = exp;
+    if (gq) f.qty.gas = gq.v;
+    f.meter = [];
+    ls.forEach(function (l) {
+      if (/€|eur\b/i.test(l)) return;
+      var three = new RegExp(NUM + "\\s+" + NUM + "\\s+" + NUM + "\\s*(kwh|m³|m3)", "i").exec(l);
+      if (!three) return;
+      var gasRow = /^m/i.test(three[4]), row = { start: qty(three[1]), end: qty(three[2]), billed: qty(three[3]) };
+      row.key = gasRow ? "gas" : EXPORT.test(l) ? "exp" : LOW.test(l) ? "low" : HIGH.test(l) ? "high" : "imp";
+      if (row.end >= row.start && f.meter.length < 6) f.meter.push(row);
+    });
+
     // ---------------------------------------------------------------- the period and the bill date
     var per = null;
     ls.some(function (l, i) {
@@ -220,6 +238,15 @@
       var gAll = p.gasD + (p.gasTax || 0);
       if (gAll >= 0.6 && gAll <= 3.5 && (p.gasTax != null || p.gasD >= 0.9)) f.gasPrice = r4(gAll);
     }
+    if (p.gasD != null) f.gasBase = r4(p.gasD);
+    ls.some(function (l) {                               // what you already paid, taken off the bill
+      if (!/voorschot|termijnbedrag|reeds\s*(?:betaald|voldaan|in\s*rekening)|al\s*betaald|advance|instal?lments?/i.test(l) || /nieuw|new|wordt|per\s*maand|a\s*month/i.test(l)) return false;
+      var a = l.match(/€\s*-?\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})(?!\d)/g);
+      if (!a) return false;
+      var t = a[a.length - 1].replace(/[^\d.,]/g, ""), cents = t.slice(-2), whole = t.slice(0, -3).replace(/[.,]/g, "");
+      f.adv = +(whole + "." + cents);
+      return true;
+    });
     if (fees.e != null || fees.g != null) f.fees = Math.round(((fees.e || 0) + (fees.g || 0)) * 100) / 100;
 
     // Is this a bill at all? Count the energy-bill words.
@@ -234,7 +261,12 @@
     list.forEach(function (r) {
       if (!r) return;
       out.bill = out.bill || r.bill;
-      Object.keys(r.fields).forEach(function (k) { if (out.fields[k] == null) out.fields[k] = r.fields[k]; });
+      Object.keys(r.fields).forEach(function (k) {
+        var have = out.fields[k], v = r.fields[k];
+        if (have == null) out.fields[k] = k === "qty" ? Object.assign({}, v) : k === "meter" ? v.slice() : v;
+        else if (k === "qty") Object.keys(v).forEach(function (q) { if (have[q] == null) have[q] = v[q]; });
+        else if (k === "meter") v.forEach(function (m) { if (!have.some(function (x) { return x.key === m.key; })) have.push(m); });
+      });
     });
     out.found = Object.keys(out.fields).filter(function (k) { return ["imp", "exp", "gas", "kwh", "high", "low", "end", "fees", "feed", "feeFee", "markup", "gasPrice", "type"].indexOf(k) >= 0; });
     return out;

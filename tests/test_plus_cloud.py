@@ -146,6 +146,8 @@ class CreemWorkerTest(unittest.TestCase):
         self.assertIn("consent_at", b["metadata"])
         self.assertEqual(self.r["checkoutOldCode"], 200)   # unknown code: retried at the normal price
         self.assertEqual(self.r["checkoutRetried"], 2)
+        self.assertTrue(self.r["checkout"]["discount"])
+        self.assertFalse(self.r["oldDiscount"])            # the site warns before the buyer pays
         self.assertEqual(self.r["checkoutNoConsent"], 400)
         self.assertEqual(self.r["checkoutUnknown"], 404)
         self.assertEqual(self.r["checkoutBad"], 400)
@@ -156,6 +158,15 @@ class CreemWorkerTest(unittest.TestCase):
         self.assertTrue(self.r["passEndSame"])       # claim + webhook = one year, not two
         self.assertEqual(self.r["passDays"], 365)
         self.assertEqual(self.r["passStop"], 409)    # nothing to stop: it never renews
+
+    def test_bill_guard_keeps_only_the_outcome(self):
+        g = self.r["guard"]
+        self.assertEqual(g["status"], 200)
+        self.assertEqual(g["saved"]["set"], 300)
+        self.assertTrue(g["paidAt"])
+        self.assertEqual(self.r["guardBad"], [400, 400, 400, 401])   # extra field, text, no date, wrong link
+        self.assertEqual(self.r["jobGuard"], {"guard": g["saved"], "once": True})
+        self.assertIsNone(self.r["guardOff"])
 
     def test_report_checkouts_are_ignored(self):
         self.assertTrue(self.r["reportIgnored"])

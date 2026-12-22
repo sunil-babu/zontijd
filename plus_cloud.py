@@ -112,6 +112,58 @@ def contract_alerts(state: dict, contract: dict | None, today: date, send) -> No
     state["contract_sent"] = sent[-12:]
 
 
+# ---------------------------------------------------------------- the Bill Guard's monthly reminder
+
+GUARD_EVERY = 28       # days after the last check
+
+
+def check_guard(g) -> bool:
+    """Same rules as validGuard() in plus_worker.js."""
+    try:
+        if set(g) - {"at", "to", "pay", "set", "balance"}:
+            return False
+        date.fromisoformat(g["at"])
+        date.fromisoformat(g["to"])
+        return 0 <= float(g["pay"]) <= 5000 and 0 <= float(g["set"]) <= 5000 and abs(float(g["balance"])) <= 50000
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def guard_alerts(state: dict, guard: dict | None, today: date, send) -> None:
+    """Bill Guard (zontijd.nl/rekening/): four weeks after the last check, and then every four weeks until
+    there is a new one, a reminder to check the meter with last time's outcome; and one when the bill
+    year is over, to check the yearly bill itself."""
+    import plus
+    if not guard or not check_guard(guard):
+        return
+    link = "zontijd.nl/rekening/"
+    end = date.fromisoformat(guard["to"])
+    if today >= end + timedelta(days=21):              # the bill usually arrives within a few weeks
+        if state.get("guard_bill") != guard["to"]:
+            state["guard_bill"] = guard["to"]
+            send(plus.tr("Is your yearly bill right?", "Klopt je jaarafrekening?"),
+                 plus.tr(f"Your bill year ended on {end.day}-{end.month}-{end.year}, so the bill should be in. Compare it with your contract "
+                         f"and your meter, and start a new bill year: {link}#jaar",
+                         f"Je rekeningjaar eindigde op {end.day}-{end.month}-{end.year}, dus de afrekening is er waarschijnlijk. Leg hem naast "
+                         f"je contract en je meter, en begin een nieuw rekeningjaar: {link}#jaar"))
+        return
+    last = max(guard["at"], state.get("guard_sent") or "")
+    if today >= end or (today - date.fromisoformat(last)).days < GUARD_EVERY:
+        return
+    state["guard_sent"] = today.isoformat()
+    b, pay, best = float(guard["balance"]), float(guard["pay"]), float(guard["set"])
+    if abs(b) < 25:
+        was = plus.tr("Last time you were on track.", "Vorige keer zat je goed.")
+    elif b > 0:
+        was = plus.tr(f"Last time you were heading for about {plus.eur(b)} extra to pay (you pay {plus.eur(pay)} a month, our advice was {plus.eur(best)}).",
+                      f"Vorige keer koerste je af op ongeveer {plus.eur(b)} bijbetalen (je betaalt {plus.eur(pay)} per maand, ons advies was {plus.eur(best)}).")
+    else:
+        was = plus.tr(f"Last time you were heading for about {plus.eur(-b)} back.", f"Vorige keer koerste je af op ongeveer {plus.eur(-b)} terug.")
+    send(plus.tr("Bill Guard: time for your monthly check", "Rekeningwacht: tijd voor je maandcheck"),
+         was + " " + plus.tr(f"Fill in your meter or the usage from your supplier's app; it takes a minute: {link}",
+                             f"Vul je meter in of het verbruik uit de app van je leverancier; het kost een minuut: {link}"))
+
+
 def month_prices(m: int) -> list[float]:
     """Typical day-ahead price per hour of day for month m, scaled to MARKET_AVG like overstap.my_year."""
     import battery
@@ -267,7 +319,7 @@ def snapshot_for(summary: dict, today: date) -> dict:
     return snap
 
 
-def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None) -> str:
+def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None, once: bool = False) -> str:
     """The 1st-of-month note: what Plus checked and found last month, next to what it cost."""
     import plus
     key = month.strftime("%Y-%m")
@@ -303,6 +355,10 @@ def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None
     else:
         lines.append(plus.tr("Nothing worth acting on right now; Plus keeps watching.",
                              "Nu niets dat de moeite loont; Plus blijft opletten."))
+    if once:                                           # a year pass: paid once, nothing this month
+        lines.append(plus.tr("Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/",
+                             "Je jaar is betaald en loopt vanzelf af. Alles erover: zontijd.nl/plus/mijn/"))
+        return "\n".join(lines)
     lines.append(plus.tr(f"Plus cost you €{fee:.2f}. Stop or change any time: zontijd.nl/plus/mijn/",
                          f"Plus kostte je €{fee:.2f}".replace(".", ",") + ". Stoppen of wijzigen kan altijd: zontijd.nl/plus/mijn/"))
     return "\n".join(lines)
@@ -323,12 +379,14 @@ def run_one(sub: dict, today: date, send) -> tuple[dict, int]:
         first_time = not state.get("plus_base")
         plus.run(state, counted, today, snap)
         contract_alerts(state, sub["summary"].get("contract"), today, counted)
+        guard_alerts(state, sub.get("guard"), today, counted)
         if not first_time and sent_box[0]:
             state.setdefault("alerts", {})[month] = state.get("alerts", {}).get(month, 0) + sent_box[0]
         prev = today.replace(day=1) - timedelta(days=1)
         if not first_time and state.get("receipt") != prev.strftime("%Y-%m"):
             state["receipt"] = prev.strftime("%Y-%m")
-            counted("ZonTijd Plus", receipt(state, snap, prev, sub.get("plan", "plus"), sub.get("started")))
+            counted("ZonTijd Plus", receipt(state, snap, prev, sub.get("plan", "plus"), sub.get("started"),
+                                            bool(sub.get("once"))))
         if first_time:
             state["receipt"] = prev.strftime("%Y-%m")      # first receipt next month, not for a month they weren't in
         state["alerts"] = {k: v for k, v in (state.get("alerts") or {}).items() if k >= (today - timedelta(days=95)).strftime("%Y-%m")}

@@ -169,7 +169,11 @@
     OPTS = { current: c && ZTReport.validOwn(c) ? c : "unknown", gasM3: v("gas") || 0, gasPrice: v("gasPrice") || 0, heat: "gas" };
     R = ZTReport.report(Y, D, OPTS);
     render();
-    if (!isSample) rep.count("contract");
+    if (!isSample) {
+      rep.count("contract"); rep.count("result");
+      // The Plus page shows this saving next to its price (only in this browser).
+      try { localStorage.setItem("zt-found", JSON.stringify({ at: new Date().toISOString().slice(0, 10), contract: Math.round(gain()), own: !!R.currentOffer.own })); } catch (e) {}
+    }
     if (scroll) $("res").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -234,11 +238,13 @@
       '<p class="hint" style="margin-top:12px">' + T("Schatting: je jaarverbruik verdeeld over typische uren. Voor precieze uren (batterij, dynamisch) upload je een jaar meterdata in het ", "Estimate: your yearly usage spread over typical hours. For exact hours (battery, dynamic) upload a year of meter data in the ") +
       '<a href="../rapport/">' + T("2027-rapport", "2027 report") + "</a>.</p>" +
       (isSample ? "" : '<a class="promo" href="../jaar/" style="margin:18px 0 0"><i data-i="star"></i><div><b>' + T("Hoe doet jouw huis het naast huizen zoals dat van jou?", "How does your home compare with homes like yours?") + '</b><span class="s">' +
-        T("Je getallen staan klaar. Maak je energiejaar in één kaart en deel hem als je wilt.", "Your numbers are ready. Make your energy year in one card, and share it if you like.") + '</span></div><span class="btn primary sm">' + T("Maak mijn kaart", "Make my card") + ZT.icon("arrow") + "</span></a>");
+        T("Je getallen staan klaar. Maak je energiejaar in één kaart en deel hem als je wilt.", "Your numbers are ready. Make your energy year in one card, and share it if you like.") + '</span></div><span class="btn primary sm">' + T("Maak mijn kaart", "Make my card") + ZT.icon("arrow") + "</span></a>" +
+        '<a class="promo" href="../rekening/" style="margin:18px 0 0"><i data-i="shield"></i><div><b>' + T("Betaal je per maand genoeg voor 2027?", "Do you pay enough a month for 2027?") + '</b><span class="s">' +
+        T("Je getallen staan klaar. Zie of je moet bijbetalen en wat je termijnbedrag moet zijn.", "Your numbers are ready. See whether you'll have to pay extra and what your monthly payment should be.") + '</span></div><span class="btn primary sm">' + T("Doe de gratis check", "Do the free check") + ZT.icon("arrow") + "</span></a>");
     $("free").innerHTML = h;
     tickLeak(g);
     $("lock").hidden = plus;
-    $("lockMath").textContent = g >= 60 ? T("Scheelt het je " + eur(g10) + " per jaar, dan verdien je Plus (€29 per jaar) " + num(Math.max(1, Math.floor(g10 / 29))) + " keer terug.", "If it saves you " + eur(g10) + " a year, Plus (€29 a year) pays for itself " + num(Math.max(1, Math.floor(g10 / 29))) + " times.") : "";
+    $("lockMath").textContent = g >= 60 ? T("Jouw besparing: ongeveer " + eur(g10) + " per jaar.", "Your saving: about " + eur(g10) + " a year.") : T("Voor de besparing alleen heb je Plus nu niet nodig: je contract zit al goed.", "For the saving alone you don't need Plus now: your contract is already fine.");
     $("full").innerHTML = (table ? tablePart(r) : "") + (plus ? mailPart(r) + stepsPart() + remindPart() : "");
     ZT.paintIcons($("res"));
     if (plus && !isSample) wireRemind();
@@ -357,7 +363,7 @@
   $("heroSample").addEventListener("click", sample);
   $("byhand").addEventListener("click", function () { isSample = false; $("form").hidden = false; $("readNote").hidden = true; showType(); $("imp").focus(); });
   $("forget").addEventListener("click", function () {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem("zt-found"); } catch (e) {}
     clearForm(); showType(); $("form").hidden = true; $("res").hidden = true; $("forget").hidden = true; R = null; err("");
   });
   $("form").addEventListener("submit", function (e) { e.preventDefault(); if (isSample) { isSample = false; LETTERS = {}; } keep(); run(true); });

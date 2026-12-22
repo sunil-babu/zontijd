@@ -1,5 +1,5 @@
 /* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
-   Pages mark the top bar with <header class="nav" data-page="contract|jaar|vandaag|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
+   Pages mark the top bar with <header class="nav" data-page="contract|rekening|jaar|vandaag|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
    and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
 (function () {
   "use strict";
@@ -77,13 +77,14 @@
   // Each entry: [page id, path, NL label, EN label, NL hint, EN hint, external-arrow].
   function menu() {
     var tools = [
+      ["rekening", "rekening/", "Rekeningwacht", "Bill Guard", "Betaal je genoeg per maand? En klopt je jaarafrekening?", "Do you pay enough a month? And is your yearly bill right?"],
       ["jaar", "jaar/", "Jouw energiejaar", "Your energy year", "Eén kaart: jouw huis naast huizen zoals dat van jou", "One card: your home next to homes like yours"],
       ["vandaag", "vandaag/", "Tip van vandaag", "Today's tip", "Eén kleine tip per dag, en versla je vorige maand", "One small tip a day, and beat your last month"],
       ["check", "check/", "Loont het?", "Home check", "Is een batterij, warmtepomp of isolatie het waard?", "Is a battery, heat pump or insulation worth it?"],
       ["rapport", "rapport/", "2027-rapport", "2027 report", "Wat kost 2027 jou, op je eigen meterdata?", "What 2027 costs you, on your own meter data?"],
       ["insights", "demo/", "Inzichten", "Insights", "Voorbeelddashboard met verzonnen cijfers", "Example dashboard with made-up numbers"]
     ];
-    if (FREE_TIPS) tools.splice(2, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
+    if (FREE_TIPS) tools.splice(3, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
     var house = [
       ["apparaten", "apparaten/", "Apparaten", "Devices", "Je huisscore, garantie en onderhoud, nooit vergeten", "Your house score, warranty and service, never forgotten"],
       ["alles", "alles/", "Eén plek", "One place", "Zon, auto, gas en apparaten samen in beeld", "Solar, car, gas and devices in one view"]
@@ -156,8 +157,8 @@
       '<a href="mailto:' + CONTACT + '">' + L("Contact: ", "Contact: ") + CONTACT + "</a>" +
       "<span>" + L("Stroom · Zon · Verwarming · Mobiliteit", "Electricity · Solar · Heating · Mobility") + "</span></nav>" +
       '<div class="legal"><p class="privacy" id="privacy"><b>' + L("Privacy.", "Privacy.") + "</b> " + L(
-        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Meld je je aan voor de gratis dagtips, dan bewaren we je e-mailadres en je antwoorden (plaats afgerond op ongeveer 10 km) tot je stopt. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht en je ntfy-onderwerp) tot je stopt.",
-        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. If you sign up for the free daily tips, we keep your email address and answers (location rounded to about 10 km) until you stop. With Plus we keep only what you send (a year summary and your ntfy topic) until you stop.") +
+        "Geen account, geen cookies, geen advertenties. Je antwoorden en je bestand blijven in je eigen browser. Om interesse te meten telt de site anoniem bezoek, gebruik en aankopen (zonder antwoorden of persoonsgegevens). Koop je het 2027-rapport, dan ziet ZonTijd via de betaaldienst alleen je naam en e-mailadres. Meld je je aan voor de gratis dagtips, dan bewaren we je e-mailadres en je antwoorden (plaats afgerond op ongeveer 10 km) tot je stopt. Neem je Plus, dan bewaren we alleen wat je zelf instuurt (een jaaroverzicht, je ntfy-onderwerp en je laatste rekeningcheck) tot je stopt.",
+        "No account, no cookies, no ads. Your answers and your file stay in your own browser. To measure interest the site counts visits, use and purchases anonymously (no answers or personal details). If you buy the 2027 report, ZonTijd only sees your name and email address, through the payment provider. If you sign up for the free daily tips, we keep your email address and answers (location rounded to about 10 km) until you stop. With Plus we keep only what you send (a year summary, your ntfy topic and your last bill check) until you stop.") +
       "</p>" + '<p class="privacy">' + L(
         "Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk en niet verbonden aan HomeWizard, Enphase, Zaptec of een energieleverancier; merknamen zeggen alleen waarmee het werkt.",
         "All amounts are estimates, not financial advice. ZonTijd is independent and not affiliated with HomeWizard, Enphase, Zaptec or any energy supplier; brand names only say what it works with.") +

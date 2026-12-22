@@ -42,6 +42,7 @@
     <li><code>zt-topic</code>: het ntfy-onderwerp dat de vragenlijst voor je maakt</li>
     <li><code>zt-rep</code>: welke prijs je ziet bij het 2027-rapport en welke anonieme tellingen al zijn verstuurd (zie hieronder)</li>
     <li><code>zt-contract</code> en <code>zt-year</code>: je getallen, contract en soort huis van de contract-check en je energiejaar, ook als die uit je eigen meter komen</li>
+    <li><code>zt-guard</code> en <code>zt-found</code>: je termijnbedrag, meterstanden en eerdere uitkomsten van de Rekeningwacht, en de besparing die je laatste check vond</li>
     <li><code>zt-today</code> en <code>zt-score</code>: je keuzes, afgevinkte tips en maandstanden op <code>/vandaag/</code>, en je huisscore</li>
     <li><code>zt-pack</code>: je huispaspoort (<code>/huispaspoort/</code>)</li>
     <li><code>zt-backup</code>: alleen als je de cloud-backup aanzet: je e-mailadres, je inlogsleutel en je herstelcode (zie hieronder)</li>
@@ -93,6 +94,7 @@
     <li><b>Betalen</b> gaat via Creem (zie hierboven). Creem bewaart je abonnement, betalingen en bonnen.</li>
     <li><b>Bij ZonTijd</b> (opslag bij <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>) staan: je klantnummer bij Creem, je abonnement (soort, status, periode), je taal, je ntfy-onderwerp, een onleesbaar gemaakte versie (hash) van je persoonlijke link, en wanneer je apparaat thuis zich voor het laatst meldde (Plus Live).</li>
     <li><b>Je jaaroverzicht</b>, alleen als je bij Plus zelf op "Verstuur mijn jaaroverzicht" drukt: per maand een gemiddelde zonnige en grijze dag (kWh per uur, in en uit), je gas per jaar, je contract en, als je ze invult, je woonoppervlak en isolatie. Geen meterstanden, geen data per dag, geen adres. Daarbij bewaren we de laatste cijfers waarover je een seintje kreeg, zodat je alleen hoort wat verandert.</li>
+    <li><b>Je laatste rekeningcheck</b>, alleen als je bij de Rekeningwacht met Plus op "Zet mijn rekeningwacht aan" drukt: de datum, je termijnbedrag, ons advies, het verwachte bedrag dat je bijbetaalt of terugkrijgt, en wanneer je rekeningjaar eindigt. Zo kunnen we je laatste stand in de herinnering zetten. Geen meterstanden en geen rekening.</li>
     <li><b>De dagelijkse controle</b> draait op GitHub Actions (GitHub, onderdeel van Microsoft). Die leest de jaaroverzichten, rekent en stuurt de seintjes via <a href="https://ntfy.sh">ntfy.sh</a>. Het logboek bevat alleen aantallen. Wie je ntfy-onderwerp kent, kan je seintjes meelezen; het onderwerp is daarom lang en willekeurig.</li>
     <li><b>Plus Live</b>: je meterstanden en verbruik blijven op je telefoon of Pi thuis. Dat apparaat vraagt ons één keer per dag alleen of je abonnement nog loopt.</li>
     <li><b>E-mail met je link</b> (als die aan staat) gaat via <a href="https://resend.com/legal/privacy-policy">Resend</a>. Dan bewaren we ook een hash van je e-mailadres, zodat je een nieuwe link kunt aanvragen.</li>
@@ -106,7 +108,7 @@
 
   <h2>Je rechten</h2>
   <p>Je mag je gegevens inzien, laten verbeteren of wissen, en bezwaar maken. Mail daarvoor naar <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>. Ben je niet tevreden, dan kun je klagen bij de <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Bijgewerkt op 16 december 2026.</p>
+  <p class="upd">Bijgewerkt op 22 december 2026.</p>
 </div>
 
 <div data-l="en">
@@ -121,6 +123,7 @@
     <li><code>zt-topic</code>: the ntfy topic the questionnaire makes for you</li>
     <li><code>zt-rep</code>: which price you see for the 2027 report and which anonymous counts were already sent (see below)</li>
     <li><code>zt-contract</code> and <code>zt-year</code>: your numbers, contract and kind of home from the contract check and your energy year, also when they come from your own meter</li>
+    <li><code>zt-guard</code> and <code>zt-found</code>: your monthly payment, meter readings and earlier outcomes in the Bill Guard, and the saving your last check found</li>
     <li><code>zt-today</code> and <code>zt-score</code>: your choices, ticked-off tips and monthly figures on <code>/vandaag/</code>, and your house score</li>
     <li><code>zt-pack</code>: your house passport (<code>/huispaspoort/</code>)</li>
     <li><code>zt-backup</code>: only if you turn on the cloud backup: your email address, your login key and your recovery code (see below)</li>
@@ -172,6 +175,7 @@
     <li><b>Payment</b> goes through Creem (see above). Creem keeps your subscription, payments and receipts.</li>
     <li><b>At ZonTijd</b> (stored with <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>): your Creem customer number, your subscription (kind, status, period), your language, your ntfy topic, an unreadable version (hash) of your personal link, and when your home device last checked in (Plus Live).</li>
     <li><b>Your year summary</b>, only if you press "Send my year summary" with Plus yourself: per month an average sunny and grey day (kWh per hour, in and out), your gas per year, your contract and, if you fill them in, your floor area and insulation. No meter readings, no data per day, no address. With it we keep the last numbers you were alerted about, so you only hear what changes.</li>
+    <li><b>Your last bill check</b>, only if you press "Watch my bill" in the Bill Guard with Plus: the date, your monthly payment, our advice, the expected amount to pay or get back, and when your bill year ends. That lets us put your last outcome in the reminder. No meter readings and no bill.</li>
     <li><b>The daily check</b> runs on GitHub Actions (GitHub, part of Microsoft). It reads the year summaries, does the sums and sends alerts through <a href="https://ntfy.sh">ntfy.sh</a>. Its log holds counts only. Anyone who knows your ntfy topic can read your alerts; that's why the topic is long and random.</li>
     <li><b>Plus Live</b>: your meter readings and usage stay on your phone or Pi at home. That device only asks us once a day whether your subscription is still running.</li>
     <li><b>Email with your link</b> (if on) goes through <a href="https://resend.com/legal/privacy-policy">Resend</a>. We then also keep a hash of your email address, so you can ask for a new link.</li>
@@ -185,11 +189,11 @@
 
   <h2>Your rights</h2>
   <p>You may see, correct or delete your data, and object. Email <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>. If you're not satisfied, you can complain to the Dutch Data Protection Authority, the <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Updated 16 December 2026.</p>
+  <p class="upd">Updated 22 December 2026.</p>
 </div>
 </article>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261222a"></script>
+<script src="../assets/zt.js?v=20261222b"></script>
 </body>
 </html>

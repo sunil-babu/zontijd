@@ -9,6 +9,8 @@ The website (/check/ and /rapport/, via web/assets/zt.js) posts anonymous events
                   /rapport/ (once per browser)
   "upload p=19"   they loaded their own meter file on /report/ (once per browser)
   "paid p=19"     they came back from the payment page with a valid unlock (once per browser)
+  "result p=10"   they saw their own outcome on /contract/ or /rekening/ (once per browser)
+  "buy p=10"      they pressed a Plus buy button; "plus p=10": they came back from paying for Plus
 p is the price that browser was shown (now €9.99 for everyone; before 10 Dec half saw €12, half €19). Nothing personal is sent.
 
 ntfy only keeps messages for 12 hours, so a GitHub workflow (interest.yml) runs this every
@@ -33,12 +35,12 @@ INTEREST_TOPIC = "zontijd-interest-3b385324"   # same name as in web/assets/zt.j
 NEWS_TOPIC = "zontijd-nieuws-8b81eeb5"         # launch news, people subscribe in the ntfy app
 PRICES = ("12", "19", "10")   # "10" = €9.99, the one price since 10 Dec 2026 (no more A/B)
 LABEL = {"12": "€12", "19": "€19", "10": "€9.99"}
-KINDS = ("visit", "check", "report", "reserve", "upload", "paid")
+KINDS = ("visit", "check", "report", "reserve", "upload", "paid", "result", "buy", "plus")
 GO_RATE = 0.02            # go if at least 2% of the people who saw the offer reserve
 TEST_DAYS = 7
 REPORT_UTC_HOUR = 8       # first run after 09:00 Dutch winter time sends the day's summary
 SEEN_KEEP_S = 26 * 3600   # longer than ntfy's 12 h cache, so nothing is counted twice
-EVENT = re.compile(r"^(visit|check|report|reserve|upload|paid) p=(12|19|10)$")
+EVENT = re.compile(r"^(visit|check|report|reserve|upload|paid|result|buy|plus) p=(12|19|10)$")
 UA = {"User-Agent": "ZonTijd/1.0"}
 
 
@@ -91,6 +93,9 @@ def summary(store: dict, now: float) -> str:
             continue
         lines.append(f"{LABEL[p]}: {seen(c)} saw it, {c.get('reserve', 0)} reserved ({rate(c):.1%})"
                      + (f", {c.get('paid', 0)} paid" if tot["paid"] else "") + ".")
+    if tot["result"] or tot["buy"] or tot["plus"]:
+        lines.append(f"Plus test: {tot['result']} finished a free bill check, {tot['buy']} pressed buy, {tot['plus']} paid. "
+                     "Goal: 2 to 3 paid per 100 finished checks.")
     if tot["upload"] or tot["paid"]:
         lines.append(f"Report page: {tot['upload']} uploaded a meter file, {tot['paid']} paid.")
     if seen(tot) < 50:
