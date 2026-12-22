@@ -34,6 +34,7 @@ import monthly
 import selfuse
 import vault
 import weekly
+import yearcard
 import zontijd as z
 
 WEEKS = 8
@@ -530,6 +531,10 @@ padding-top:16px}
 .pb.ok{background:color-mix(in srgb,var(--elec) 18%,transparent);color:var(--ink)}
 .pb.bad{background:color-mix(in srgb,var(--gas) 14%,transparent);color:var(--gas)}
 @media (max-width:560px){.upg .pay{display:none}.upg th,.upg td{padding:10px 8px}.upg td:first-child{min-width:0}}
+.ycard{display:flex;gap:16px;align-items:center;padding:18px 20px;line-height:1.45}.ycard>div{flex:1}
+.ycard p{margin:4px 0 0;color:var(--ink2);font-size:14px}.ycard a{background:var(--pill);color:var(--pill-ink);
+border-radius:999px;padding:11px 20px;font-weight:600;text-decoration:none;white-space:nowrap}
+@media (max-width:640px){.ycard{flex-wrap:wrap}.ycard>div{flex:1 1 60%}.ycard a{flex:1 1 100%;text-align:center}}
 .alert{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;margin-bottom:16px;line-height:1.45}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
@@ -610,6 +615,7 @@ def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] |
     if data.get("contract"):
         parts.append(contract_section(data["contract"], generated))
     parts.append(savings_section(data.get("savings") or [], generated))
+    parts.append(card_section(data.get("yearcard")))
     if not has_meter and not any(w["ev_kwh"] or w.get("gas_m3") or w.get("floor_kwh") for w in weeks):
         parts.append(note("No data yet. The phone logs your meter every hour, so the first "
                           "charts appear after a day and the weekly trends fill in over the coming weeks."))
@@ -934,6 +940,22 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
     return "".join(out)
 
 
+def card_section(fig: dict | None) -> str:
+    """The button to the energy year card on the website, filled in from this home's meter (yearcard.py)."""
+    if not fig:
+        return ""
+    days = [fig[k] for f, k in (("power", "power_days"), ("gas_from", "gas_days")) if fig.get(f) == "est"]
+    bits = [f"{fig['imp']:,.0f} kWh from the grid" if "imp" in fig else "", f"{fig['gas']:,.0f} m³ gas" if "gas" in fig else ""]
+    src = (f"an estimate for a whole year from {min(days)} days of your own meter; it gets better every week" if days
+           else "from your own meter" if "measured" in (fig.get("power"), fig.get("gas_from")) else "from your yearly bill")
+    more = "" if "imp" in fig else " Power is left empty: that needs a longer log, your panels' yearly kWh or your bill."
+    return ("<h2>Your energy year card</h2><div class='card ycard'><span class='ic elec'>" + icon("sun") + "</span><div>"
+            f"<b>How does your home compare with homes like yours?</b><p>{' and '.join(b for b in bits if b)}: {src}.{more} "
+            "The figures go straight to your own browser and are not sent to the website.</p></div>"
+            f"<a href='{html.escape(yearcard.link(fig, SITE), quote=True)}' target='_blank' rel='noopener noreferrer'>"
+            "Make my card</a></div>")
+
+
 def upgrades_section(data: dict) -> str:
     """'Loont het?': each upgrade's price after subsidy, yearly saving and payback."""
     c = data.get("upgrades")
@@ -992,8 +1014,13 @@ def make_html(now: datetime | None = None, local: bool = False) -> str:
     prices = z.fetch_market_prices(start, end)
     ev = weekly.ev_sessions_between(start, end)
     solar, source = selfuse.load_solar()
-    data = collect(today, monthly.hourly_usage(monthly.read_log()), prices, z.tariff_from_env(today), ev,
-                   feedback.load(), solar, source, weekly.heat_data(), read_dish_runs())
+    usage, heat = monthly.hourly_usage(monthly.read_log()), weekly.heat_data()
+    data = collect(today, usage, prices, z.tariff_from_env(today), ev,
+                   feedback.load(), solar, source, heat, read_dish_runs())
+    try:
+        data["yearcard"] = yearcard.figures(today, usage, solar, selfuse.year_kwh(), heat["gas"], bool(ev))
+    except Exception as exc:
+        print(f"Year card figures failed: {exc}", file=sys.stderr)
     links = [(label, href if href == "#" else SITE.rstrip("/") + "/" + href, cur) for label, href, cur in SITE_LINKS]
     if local:   # on the phone, Devices opens the phone's own vault instead of the website one
         links = [("Devices", "/vault", False) if label == "Devices" else (label, href, cur) for label, href, cur in links]

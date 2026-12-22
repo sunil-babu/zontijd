@@ -179,10 +179,18 @@ def energy(today: date) -> dict:
     try:
         import monthly
         usage = monthly.hourly_usage(monthly.read_log())
+        part = None
         for key, idx in (("import", 0), ("export", 1)):
             got = year_total({h: u[idx] for h, u in usage.items()}, today, seasonal=(key == "export"))
-            if got:
-                out[key] = (got[0], "measured" if got[1] >= FULL_YEAR_DAYS else "est", got[1])
+            if got and got[1] >= FULL_YEAR_DAYS:
+                out[key] = (got[0], "measured", got[1])
+            elif got:
+                if part is None:   # with panels a few winter weeks say little about a year: use the model
+                    import selfuse
+                    import yearcard
+                    part = yearcard.partial_year(usage, selfuse.hourly_solar(selfuse.read_solar_log()),
+                                                 selfuse.year_kwh()) or ()
+                out[key] = (part[idx] if part else got[0], "est", got[1])
     except Exception:
         pass
     try:

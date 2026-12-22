@@ -42,6 +42,12 @@
     return out;
   }
 
+  /* The label on a card made from meter data. src: jaar.js' live numbers -> "" when the numbers were typed in. */
+  function basis(src) {
+    if (!src) return "";
+    return src.est ? T("SCHATTING UIT ", "ESTIMATE FROM ") + src.est + T(" DAGEN METERDATA", " DAYS OF METER DATA") : src.measured && !src.bill && src.imp != null && src.gas != null ? T("GEMETEN MET MIJN EIGEN METER", "MEASURED WITH MY OWN METER") : "";
+  }
+
   function wrap(g, text, max) {
     var out = [], line = "";
     text.split(" ").forEach(function (w) {
@@ -67,7 +73,8 @@
     g.textBaseline = "alphabetic"; g.textAlign = "left";
     g.fillStyle = C.ink; g.font = font(800, 44); g.fillText("ZonTijd", M, 122);
     g.fillStyle = C.ink2; g.font = font(600, 34); g.fillText(T("Mijn energiejaar ", "My energy year ") + opt.year, M, 176);
-    if (opt.example) { g.font = font(700, 26); var ex = T("VOORBEELD", "EXAMPLE"), ew = g.measureText(ex).width; box(g, M, 206, ew + 36, 46, 23, "rgba(255,255,255,.14)"); g.fillStyle = C.ink; g.fillText(ex, M + 18, 238); }
+    var tag = opt.example ? T("VOORBEELD", "EXAMPLE") : basis(c.src);
+    if (tag) { g.font = font(700, 26); var ew = g.measureText(tag).width; box(g, M, 206, ew + 36, 46, 23, "rgba(255,255,255,.14)"); g.fillStyle = C.ink; g.fillText(tag, M + 18, 238); }
     // the nickname
     g.fillStyle = C.ink2; g.font = font(600, 36); g.fillText(T("Mijn huis is een", "My home is a"), M, 372);
     var name = T(p[0], p[1]);
@@ -98,11 +105,12 @@
   /* The same card as one sentence: the canvas' text alternative and the message to share. */
   function words(c) {
     var p = PERSONA[c.persona], r = rows(c);
-    return T("Mijn huis is een ", "My home is a ") + T(p[0], p[1]) + ". " + r.slice(0, 2).map(function (x) { return x.big + " " + x.small; }).join("\n").replace(/\n(.)/, function (m, a) { return T(" en ", " and ") + a.toLowerCase(); }) + ".";
+    return T("Mijn huis is een ", "My home is a ") + T(p[0], p[1]) + ". " + r.slice(0, 2).map(function (x) { return x.big + " " + x.small; }).join("\n").replace(/\n(.)/, function (m, a) { return T(" en ", " and ") + a.toLowerCase(); }) + "." +
+      (c.src && c.src.est ? T(" (Schatting uit " + c.src.est + " dagen meterdata.)", " (Estimate from " + c.src.est + " days of meter data.)") : "");
   }
   function ready() {   // the canvas needs the site font loaded, or it falls back silently
     var d = document.fonts;
     return d && d.load ? Promise.all([500, 600, 700, 800].map(function (w) { return d.load(w + " 40px Manrope"); })).catch(function () {}) : Promise.resolve();
   }
-  window.ZTCard = { draw: draw, rows: rows, words: words, ready: ready, persona: function (k) { return PERSONA[k]; } };
+  window.ZTCard = { draw: draw, rows: rows, words: words, basis: basis, ready: ready, persona: function (k) { return PERSONA[k]; } };
 })();
