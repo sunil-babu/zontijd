@@ -343,6 +343,13 @@ export function validSummary(s) {
   }
   return false;
 }
+// The Bill Guard (zontijd.nl/rekening/): only the outcome of the last check, for the monthly reminder:
+// date, monthly payment, advised payment, expected end balance (> 0 = to pay) and when the bill year ends.
+export function validGuard(g) {
+  const day = (d) => typeof d === "string" && /^20\d\d-\d\d-\d\d$/.test(d);
+  return !!g && typeof g === "object" && !Array.isArray(g) && Object.keys(g).every((k) => ["at", "to", "pay", "set", "balance"].includes(k))
+    && day(g.at) && day(g.to) && n(g.pay, 0, 5000) && n(g.set, 0, 5000) && n(g.balance, -50000, 50000);
+}
 const validTopic = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(t);
 
 function publicView(rec) {
@@ -356,6 +363,7 @@ function publicView(rec) {
     lang: rec.lang || "nl", device_seen: rec.device_seen || null,
     once: !!rec.once, provider: rec.provider || "stripe",
     alerts: rec.alerts || "ntfy", email: rec.email || "",
+    guard: rec.guard || null, paid_at: paidAt || null,
   };
 }
 
@@ -676,7 +684,7 @@ async function webhook(req, env) {
       const sid = await sidOf(o.customer);
       const rec = await bySid(env, sid);
       if (rec) {             // unpaid / incomplete: alerts stop, data goes
-        Object.assign(rec, { status: o.status, summary: null, summary_at: null, state: null });
+        Object.assign(rec, { status: o.status, summary: null, summary_at: null, state: null, guard: null });
         await save(env, sid, rec);
       }
     }
@@ -746,7 +754,7 @@ async function creemWebhook(req, env) {
     } else if (CREEM_ACTIVE.includes(o.status)) {
       if (rec || type !== "subscription.update") await upsertCreemSub(env, o);
     } else if (rec && rec.subscription === o.id) {   // paused / expired (unpaid): alerts stop
-      Object.assign(rec, { status: o.status, summary: null, summary_at: null, state: null });
+      Object.assign(rec, { status: o.status, summary: null, summary_at: null, state: null, guard: null });
       await save(env, sid, rec);
     }
   }
@@ -776,15 +784,16 @@ async function startCheckout(req, env) {
     metadata: { zontijd: key, lang, consent_at: new Date().toISOString(), terms: "zontijd.nl/voorwaarden/#plus" } };
   const code = String(body.code || "").toUpperCase();
   if (CODE.test(code)) co.discount_code = code;
-  let out;
+  let out, discount = !!co.discount_code;
   try { out = await creem(env, "POST", "/checkouts", co); }
   catch (e) {
     if (!co.discount_code) throw e;
-    delete co.discount_code;                         // offer over or code unknown: sell at the normal price
+    delete co.discount_code;                         // offer over or code unknown: sell at the normal price,
+    discount = false;                                // and say so, so the site can warn before the buyer pays
     out = await creem(env, "POST", "/checkouts", co);
   }
   if (!out || !/^https:\/\//.test(out.checkout_url || "")) return fail(req, env, "server", 502);
-  return json(req, env, { url: out.checkout_url });
+  return json(req, env, { url: out.checkout_url, discount });
 }
 
 const CREEM_ID = /^ch_[A-Za-z0-9]{6,64}$/;
@@ -892,8 +901,19 @@ async function account(req, env, url) {
     await save(env, sid, rec);
     return json(req, env, publicView(rec));
   }
+  if (path === "/api/guard" && (req.method === "PUT" || req.method === "DELETE")) {   // the monthly Bill Guard reminder
+    if (req.method === "PUT") {
+      if (!ACTIVE.includes(rec.status)) return fail(req, env, "not_active", 402);
+      let body; try { body = await req.json(); } catch (e) { return fail(req, env, "bad_json", 400); }
+      if (!validGuard(body.guard)) return fail(req, env, "bad_guard", 400);
+      rec.guard = body.guard;
+      if (body.lang === "en" || body.lang === "nl") rec.lang = body.lang;
+    } else rec.guard = null;
+    await save(env, sid, rec);
+    return json(req, env, publicView(rec));
+  }
   if (path === "/api/plus" && req.method === "DELETE") {
-    Object.assign(rec, { summary: null, summary_at: null, state: null });
+    Object.assign(rec, { guard: null, summary: null, summary_at: null, state: null });
     await save(env, sid, rec);
     return json(req, env, publicView(rec));
   }
@@ -1010,7 +1030,8 @@ async function job(req, env, url) {
       if (rec && ACTIVE.includes(rec.status) && rec.summary && rec.topic) {
         subs.push({ sid: k.name.slice(2), plan: rec.plan || "plus", topic: rec.topic, lang: rec.lang || "nl",
           alerts: rec.alerts || "ntfy", email: rec.email || "",
-          summary: rec.summary, state: rec.state || {}, started: rec.started || rec.created });
+          summary: rec.summary, state: rec.state || {}, started: rec.started || rec.created,
+          guard: rec.guard || null, once: !!rec.once, interval: rec.interval || "month" });
       }
     }
     return json(req, env, { subs, cursor: list.list_complete ? null : list.cursor, scanned: list.keys.length });

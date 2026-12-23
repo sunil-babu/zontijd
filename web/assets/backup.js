@@ -161,7 +161,7 @@
     }[what] || "";
     var plus = base + "plus/#apparaten";
     return '<div class="zbup"><p>' + esc(lead) + "</p>" + (sellable
-      ? '<a class="btn primary sm" href="' + plus + '"><span>' + T("Bekijk Plus · €2,99 per maand", "See Plus · €2.99 a month") + "</span></a>"
+      ? '<a class="btn primary sm" href="' + plus + '"><span>' + T("Bekijk Plus · één jaar, geen abonnement", "See Plus · one year, no subscription") + "</span></a>"
       : '<a class="btn ghost sm" href="' + plus + '"><span>' + T("Plus komt eraan · mail me als het start", "Plus is coming · email me when it opens") + "</span></a>") +
       '<p class="hint">' + T("Al Plus? Open je persoonlijke Plus-link (uit je mail) in deze browser, dan telt het hier ook.", "Already on Plus? Open your personal Plus link (from your email) in this browser and it counts here too.") + "</p></div>";
   }

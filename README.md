@@ -706,6 +706,16 @@ hallo@zontijd.nl; refund in the Creem dashboard.
 
 All sums are in `web/assets/engage.js` (`tests/test_engage.py`). Nothing the visitor fills in is sent anywhere.
 
+### Bill Guard / Rekeningwacht (`/rekening/`)
+
+- Monthly check: last year's usage and/or this year's (typed, from a bill, or from a meter photo) gives the expected
+  yearly bill, the extra to pay or money back, and the monthly payment that fits. Netting counts up to 31 December 2026.
+- Yearly bill check: prices, feed-in costs, readings and advance payments on the bill next to the contract and the meter.
+- Free: the first check (it can be redone for 7 days) and whether the yearly bill is off, and by how much. Plus: every
+  month, a reminder every four weeks (`guard_alerts` in `plus_cloud.py`), the line-by-line table and the letter.
+- Sums in `web/assets/guard.js` (`tests/test_guard.py`). **Update `LAW` (energy tax) and `GRID` (grid costs) every January.**
+- The browser is the only place with the readings. With Plus, the Worker keeps the outcome of the last check (`/api/guard`).
+
 ## Free daily tips: self sign-up (no GitHub for the user)
 
 Anyone can sign up on zontijd.nl/setup/ ("Email me the tips"): they confirm their address by the link in
@@ -748,7 +758,7 @@ per customer. All free to run: Cloudflare Workers + KV (free plan), GitHub Actio
 
 | Piece | What it does |
 |---|---|
-| `/plus/` | Buy buttons (Creem product links; Stripe Payment Links still work), shown only once Plus is set up. Subscriptions by card; "No credit card? Pay one year with iDEAL" = a one-time year pass. Test mode: only with `?test` in the address. |
+| `/plus/` | Buy buttons (Creem product links; Stripe Payment Links still work), shown only once Plus is set up. One year paid once (`plus_once`, also iDEAL, no renewal) is the main button; the monthly subscription is a text link. The yearly subscription is no longer offered. Guarantee on the one-off year (terms, `#garantie`): claims come by email within 180 days; refund in the Creem dashboard, then Plus ends. Test mode: only with `?test` in the address. |
 | `/plus/mijn/` | My Plus: personal link, ntfy topic + test message, stop, withdraw (14 days, full refund), payment portal, delete data. |
 | `/rapport/` | With a Plus link on the device: "Add Plus alerts" sends a year summary (average sunny/grey day per month, gas, contract). |
 | `/plus/live/` | Plus Live guide: old Android phone and Raspberry Pi, separate steps, troubleshooting. |

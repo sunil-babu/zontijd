@@ -16,7 +16,8 @@ class InterestTest(unittest.TestCase):
                 {"id": "e", "time": 1004, "message": "reserve p=99"}]
         self.assertEqual(I.merge(s, rows, 1010.0), 3)
         self.assertEqual(I.merge(s, rows, 1020.0), 0)   # same ids again: not counted twice
-        self.assertEqual(s["counts"]["19"], {"visit": 1, "check": 1, "report": 0, "reserve": 0, "upload": 0, "paid": 0})
+        self.assertEqual(s["counts"]["19"], {"visit": 1, "check": 1, "report": 0, "reserve": 0, "upload": 0, "paid": 0,
+                                              "result": 0, "buy": 0, "plus": 0})
         self.assertEqual(s["counts"]["12"]["reserve"], 1)
 
     def test_report_page_is_the_base_and_old_files_work(self):

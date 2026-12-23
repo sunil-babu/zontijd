@@ -101,8 +101,8 @@
   </article>
   <article class="card" id="stepPlus">
     <h3><i data-i="doc"></i><span data-l="nl">Stap 2: jouw jaar toevoegen</span><span data-l="en">Step 2: add your year</span></h3>
-    <p data-l="nl">Open het 2027-rapport, laad je meterbestand en vink <b>Plus-seintjes toevoegen</b> aan. We bewaren alleen een jaaroverzicht (een gemiddelde zonnige en grijze dag per maand, je gas en je contract), nooit je meterstanden.</p>
-    <p data-l="en">Open the 2027 report, load your meter file and tick <b>Add Plus alerts</b>. We only keep a year summary (an average sunny and grey day per month, your gas and your contract), never your meter readings.</p>
+    <p data-l="nl">Snelste weg: doe je maandcheck bij de Rekeningwacht en zet hem aan. Preciezer: open het 2027-rapport, laad je meterbestand en vink <b>Plus-seintjes toevoegen</b> aan. We bewaren alleen een jaaroverzicht (een gemiddelde zonnige en grijze dag per maand, je gas en je contract), nooit je meterstanden.</p>
+    <p data-l="en">Quickest: do your monthly check in the Bill Guard and switch it on. More precise: open the 2027 report, load your meter file and tick <b>Add Plus alerts</b>. We only keep a year summary (an average sunny and grey day per month, your gas and your contract), never your meter readings.</p>
     <p id="alertState"></p>
     <div class="row"><a class="btn primary sm" href="../../rapport/#plus"><span data-l="nl">Naar het rapport</span><span data-l="en">To the report</span><i data-i="arrow"></i></a>
       <button type="button" class="btn ghost sm" id="delData" hidden><span data-l="nl">Wis mijn jaaroverzicht</span><span data-l="en">Delete my year summary</span></button></div>
@@ -115,20 +115,36 @@
     <div class="row"><a class="btn primary sm" href="../live/"><span data-l="nl">Stap-voor-stap gids</span><span data-l="en">Step-by-step guide</span><i data-i="arrow"></i></a></div>
   </article>
 
+  <article class="card" id="guardCard" hidden>
+    <h3><i data-i="shield"></i><span data-l="nl">Rekeningwacht</span><span data-l="en">Bill Guard</span></h3>
+    <p data-l="nl">Check elke maand waar je jaarafrekening op uitkomt en reken je rekening na als hij er is. Je krijgt elke vier weken een herinnering.</p>
+    <p data-l="en">Check every month where your yearly bill is heading, and check the bill itself when it arrives. You get a reminder every four weeks.</p>
+    <p id="guardState"></p>
+    <div class="row"><a class="btn primary sm" href="../../rekening/#up"><span data-l="nl">Doe mijn maandcheck</span><span data-l="en">Do my monthly check</span><i data-i="arrow"></i></a><a class="btn ghost sm" href="../../rekening/#jaar"><span data-l="nl">Check mijn jaarafrekening</span><span data-l="en">Check my yearly bill</span></a></div>
+  </article>
+  <article class="card" id="reviewCard">
+    <h3><i data-i="star"></i><span data-l="nl">Wat vind je ervan?</span><span data-l="en">What do you think?</span></h3>
+    <p data-l="nl">ZonTijd is nieuw en heeft nog geen reviews. Een eerlijke review, ook met kritiek, helpt andere huishoudens. We plaatsen hem alleen als jij dat goed vindt.</p>
+    <p data-l="en">ZonTijd is new and has no reviews yet. An honest review, criticism included, helps other households. We only publish it if you agree.</p>
+    <div class="row"><a class="btn ghost sm" id="reviewMail" href="#"><span data-l="nl">Mail mijn review</span><span data-l="en">Email my review</span></a></div>
+  </article>
+
   <article class="card wide">
     <h3><i data-i="euro"></i><span data-l="nl">Abonnement</span><span data-l="en">Subscription</span></h3>
     <div class="row">
       <button type="button" class="btn ghost sm" id="portal"><span data-l="nl">Betaling en facturen</span><span data-l="en">Payment and invoices</span></button>
       <button type="button" class="btn ghost sm" id="stopBtn"><span data-l="nl">Abonnement stoppen</span><span data-l="en">Stop subscription</span></button>
       <button type="button" class="btn ghost sm" id="resumeBtn" hidden><span data-l="nl">Toch doorgaan</span><span data-l="en">Keep going after all</span></button>
+      <a class="btn ghost sm" id="guarBtn" href="#" hidden><span data-l="nl">Vraag de geld-terug-garantie aan</span><span data-l="en">Claim the money-back guarantee</span></a>
       <button type="button" class="btn ghost sm danger" id="withdrawBtn" hidden><span data-l="nl">Herroepen: geld terug</span><span data-l="en">Withdraw: money back</span></button>
     </div>
     <p class="hint" id="subHint" style="margin-top:12px"></p>
+    <p class="hint" id="guarHint" hidden></p>
   </article>
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../../assets/zt.js?v=20261222a"></script>
+<script src="../../assets/zt.js?v=20261222b"></script>
 <script src="../../assets/plus.js?v=20261209a"></script>
 <script>
 (function(){
@@ -155,8 +171,8 @@
     var live = m.plan === "live";
     $("planName").textContent = live ? "Plus Live" : "Plus";
     var st = m.status === "active" ? (m.cancel_at_period_end ? T("stopt op " + day(m.period_end), "ends on " + day(m.period_end)) : T("actief", "active")) : T("niet actief", "not active");
-    var price = PRICE[live ? "live" : "plus"][m.interval === "year" ? "year" : "month"] +
-      (m.once ? T(" voor 1 jaar, eenmalig", " for 1 year, one payment") : m.interval === "year" ? T(" per jaar", " a year") : T(" per maand", " a month"));
+    var price = m.once ? T("1 jaar, eenmalig betaald", "1 year, paid once") : PRICE[live ? "live" : "plus"][m.interval === "year" ? "year" : "month"] +
+      (m.interval === "year" ? T(" per jaar", " a year") : T(" per maand", " a month"));
     var now = Date.now() / 1000;
     $("facts").innerHTML = [
       [T("Status", "Status"), st], [T("Prijs", "Price"), price],
@@ -175,6 +191,17 @@
     $("deviceState").innerHTML = m.device_seen ? "<b>✅ " + T("Je apparaat meldde zich op ", "Your device checked in on ") + m.device_seen + "</b>" : "<b>" + T("Nog geen apparaat gezien.", "No device seen yet.") + "</b>";
     $("stopBtn").hidden = m.once || m.cancel_at_period_end || m.status !== "active";
     $("resumeBtn").hidden = m.once || !m.cancel_at_period_end;
+    $("guardCard").hidden = live;
+    $("guardState").innerHTML = m.guard ? "<b>✅ " + T("Staat aan", "Switched on") + "</b> · " + T("laatste check ", "last check ") + new Date(m.guard.at + "T12:00:00Z").toLocaleDateString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" })
+      : "<b>" + T("Nog niet aan: doe je eerste check en druk op 'Zet mijn rekeningwacht aan'.", "Not on yet: do your first check and press 'Watch my bill'.") + "</b>";
+    // The guarantee: 180 days after paying for a one-off year of Plus (terms, #garantie). Handled by email.
+    var guarUntil = (m.paid_at || (m.withdraw_until ? m.withdraw_until - 14 * 86400 : 0)) + 180 * 86400, guar = m.once && !live && guarUntil > now && !(m.withdraw_until > now);
+    $("guarBtn").hidden = $("guarHint").hidden = !(m.once && !live && guarUntil > now);
+    if (!guar) $("guarBtn").hidden = true;
+    $("guarHint").innerHTML = T('Garantie tot ' + day(guarUntil) + ': vonden we niet minstens wat je betaalde aan besparing, dan krijg je alles terug. <a href="../../voorwaarden/#garantie">Zo werkt het</a>.', 'Guarantee until ' + day(guarUntil) + ": if we didn't find at least what you paid in savings, you get everything back. <a href=\"../../voorwaarden/#guarantee\">How it works</a>.");
+    var mail = function(sub, body){ return "mailto:" + ZT.contact + "?subject=" + encodeURIComponent(sub) + "&body=" + encodeURIComponent(body); };
+    $("guarBtn").href = mail(T("Geld-terug-garantie Plus", "Plus money-back guarantee"), T("Hallo,\n\nPlus vond voor mij niet minstens wat ik betaalde aan besparing. Graag krijg ik mijn geld terug.\n\nDe contract-check liet deze besparing per jaar zien: €\nIk betaalde op: " + day(m.paid_at) + "\n\n(Stuur deze mail vanaf het adres waarmee je betaalde.)\n", "Hello,\n\nPlus didn't find at least what I paid in savings. Please refund me.\n\nThe contract check showed this saving a year: €\nI paid on: " + day(m.paid_at) + "\n\n(Send this from the address you paid with.)\n"));
+    $("reviewMail").href = mail(T("Mijn ZonTijd-review", "My ZonTijd review"), T("Wat ik probeerde:\n\nWat goed was:\n\nWat tegenviel of onduidelijk was:\n\nSterren (1 tot 5):\n\nJullie mogen deze review op zontijd.nl zetten met mijn voornaam en woonplaats: ja / nee\nVoornaam en woonplaats:\n", "What I tried:\n\nWhat was good:\n\nWhat was disappointing or unclear:\n\nStars (1 to 5):\n\nYou may put this review on zontijd.nl with my first name and town: yes / no\nFirst name and town:\n"));
     $("withdrawBtn").hidden = !(m.withdraw_until > now);
     $("subHint").textContent = (m.withdraw_until > now ? T("Spijt? Tot " + day(m.withdraw_until) + " herroep je met één klik: je krijgt alles terug en we wissen je gegevens. ", "Changed your mind? Until " + day(m.withdraw_until) + " you withdraw with one click: full refund and your data is deleted. ") : "") +
       (m.once ? T("Je jaar loopt op " + day(m.period_end) + " vanzelf af; je hoeft niets op te zeggen. Daarna wissen we alles over jou. Wil je door, koop dan nog een jaar.", "Your year ends by itself on " + day(m.period_end) + "; nothing to cancel. Then we delete everything about you. To carry on, buy another year.")
@@ -295,7 +322,7 @@
       (function claim(){
         ZTPlus.call("/api/claim", "POST", { session_id: decodeURIComponent(s[1]), lang: ZT.lang() }, "-").then(function(r){
           if (r.ok) {
-            ZTPlus.setToken(r.body.token); ME = r.body; render();
+            ZTPlus.setToken(r.body.token); ME = r.body; render(); ZT.rep.count("plus");
             say(T("Welkom bij " + (r.body.plan === "live" ? "Plus Live" : "Plus") + "! Bewaar je persoonlijke link hieronder" + (r.body.emailed ? " (hij staat ook in je mail)" : "") + ".",
               "Welcome to " + (r.body.plan === "live" ? "Plus Live" : "Plus") + "! Save your personal link below" + (r.body.emailed ? " (it's in your email too)" : "") + "."));
           } else if (r.status === 402 && tries++ < 5) setTimeout(claim, 3000);
