@@ -690,6 +690,11 @@ The unlock is an honesty lock: the report runs in the buyer's browser, so someon
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
 hallo@zontijd.nl; refund in the Creem dashboard.
 
+### Demo video on the home page
+
+`web/assets/video/` (30 seconds, NL/EN, wide and tall) is filmed from the real pages with made-up data by
+`node tools/demo_video.js <local site>`. Film it again when a page in it changes a lot, and when Plus Live opens.
+
 ### Energy year card, house score and today's tip (free, in the browser)
 
 - `/jaar/`: three bill numbers become a card to share (`web/jaar/card.js` draws it) with "homes like yours" below it.
