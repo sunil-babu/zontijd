@@ -145,4 +145,22 @@ out.checkoutNoConsent = (await post({ plan: "plus_month" })).status;
 out.checkoutUnknown = (await post({ plan: "live_year", consent: true })).status;
 out.checkoutBad = (await post({ plan: "report", consent: true })).status;
 
+// Cancelling the 2027 report: owner told, buyer gets a confirmation with date and time, nothing sent twice
+const sentMails = [], realFetch = globalThis.fetch;
+let mailOk = true;
+globalThis.fetch = async (url, init = {}) => {
+  if (String(url) !== "https://api.resend.com/emails") return realFetch(url, init);
+  sentMails.push(JSON.parse(init.body));
+  return new Response("{}", { status: mailOk ? 200 : 500 });
+};
+const wd = (b, origin = "https://zontijd.nl") => go("/api/report/withdraw", { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(b) });
+const buyer = { name: "Jan\nBcc: x@y.nl", email: "Jan@Example.nl", date: "2026-12-20", order: "ord_abc12345", lang: "nl" };
+out.wdNoMail = (await wd(buyer)).status;
+env.RESEND_KEY = "re_x"; env.MAIL_FROM = "ZonTijd <plan@zontijd.nl>";
+out.wdBad = [(await wd({ ...buyer, email: "nope" })).status, (await wd({ ...buyer, name: "" })).status, (await wd(buyer, "https://evil.example")).status];
+mailOk = false; out.wdFailed = (await wd(buyer)).status; mailOk = true; sentMails.length = 0;
+const w1 = await wd(buyer), w2 = await wd(buyer);
+out.wd = { status: w1.status, body: w1.body, again: w2.body, mails: sentMails.slice() };
+for (let i = 0; i < 25; i++) out.wdLast = (await wd({ ...buyer, email: `a${i}@example.nl` })).status;
+
 console.log(JSON.stringify(out));

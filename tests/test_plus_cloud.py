@@ -135,6 +135,23 @@ class CreemWorkerTest(unittest.TestCase):
         self.assertTrue(self.r["cancelNow"])
         self.assertEqual(self.r["afterWithdraw"], 401)
 
+    def test_report_withdrawal(self):
+        self.assertEqual(self.r["wdNoMail"], 503)            # the page then offers a normal email
+        self.assertEqual(self.r["wdBad"], [400, 400, 403])
+        self.assertEqual(self.r["wdFailed"], 502)            # owner not told = never "received"
+        w = self.r["wd"]
+        self.assertEqual(w["status"], 200)
+        self.assertTrue(w["body"]["confirmed"])
+        self.assertEqual(w["again"], w["body"])              # pressed twice: no extra emails
+        owner, buyer = w["mails"]
+        self.assertEqual(owner["to"], ["hallo@zontijd.nl"])
+        self.assertIn("Name: Jan Bcc: x@y.nl\n", owner["text"])
+        self.assertIn("ord_abc12345", owner["text"])
+        self.assertEqual(buyer["to"], ["jan@example.nl"])
+        self.assertIn("Ontvangen op: ", buyer["text"])
+        self.assertNotIn("Bcc", buyer["text"])               # nothing the visitor typed goes to others
+        self.assertEqual(self.r["wdLast"], 429)
+
     def test_checkout_from_buy_button(self):
         self.assertIn("checkout/", self.r["checkout"]["url"])
         b = self.r["checkoutBody"]

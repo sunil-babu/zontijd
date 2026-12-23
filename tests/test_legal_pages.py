@@ -35,6 +35,11 @@ class LegalPages(unittest.TestCase):
                 self.assertNotIn("fonts.googleapis", fh.read(), f)
         self.assertTrue(os.path.exists(os.path.join(ROOT, "web", "assets", "manrope.woff2")))
 
+    def test_no_claims_about_other_comparison_sites(self):
+        html = read("web", "contract", "index.html").lower()
+        self.assertNotIn("vergelijkingssite", html)
+        self.assertNotIn("comparison site", html)
+
     def test_counting_respects_do_not_track(self):
         js = read("web", "assets", "zt.js")
         self.assertIn("globalPrivacyControl", js)

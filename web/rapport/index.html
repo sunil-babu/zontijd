@@ -173,6 +173,7 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
 .lockcard{border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 65%)!important}
 @media (max-width:900px){.hero2,.plans{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.hero2::before{inset:-60px 0 auto auto}}
 @media (max-width:520px){.trust{grid-template-columns:minmax(0,1fr)}.pv-v{font-size:18px}.make{border-radius:22px;padding:14px}.flow li{padding:16px}.part h3 .ico{width:36px!important;height:36px!important;padding:8px}}
+.cancel-fields{display:flex;flex-direction:column;gap:16px}.cancel-fields[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -308,9 +309,8 @@ a.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
     <p class="note amber" id="paidNoData" hidden><span data-l="nl">We vinden je meterbestand niet in deze browser. Laad het hieronder opnieuw; je rapport opent daarna.</span><span data-l="en">We can't find your meter file in this browser. Load it again below; your report then opens.</span></p>
     <div class="row2">
       <button type="button" class="btn primary" id="openBtn"><span data-l="nl">Open mijn rapport</span><span data-l="en">Open my report</span><i data-i="arrow"></i></button>
-      <a class="btn ghost" id="cancelBtn" href="#"><span data-l="nl">Aankoop annuleren</span><span data-l="en">Cancel my purchase</span></a>
+      <button type="button" class="btn ghost" id="cancelBtn"><span data-l="nl">Aankoop annuleren</span><span data-l="en">Cancel my purchase</span></button>
     </div>
-    <p class="hint" id="cancelDone" hidden><span data-l="nl">Je e-mail om te annuleren staat klaar in je mailprogramma: verstuur hem vanaf het adres waarmee je betaalde. Lukt dat niet? Mail naar hallo@zontijd.nl. Het rapport blijft dicht.</span><span data-l="en">Your cancellation email is ready in your mail app: send it from the address you paid with. Doesn't work? Email hallo@zontijd.nl. The report stays closed.</span></p>
   </div>
 
   <div class="res" id="res" hidden>
@@ -465,8 +465,8 @@ Yours is number 7 of 25.
       <p data-l="nl">Vindt het rapport samen minder dan €50 per jaar aan besparing (beter contract of gasprijs, batterij of warmtepomp die loont, of gewoontes), dan krijg je je geld terug. Mail binnen 30 dagen naar <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>, vanaf het adres waarmee je betaalde.</p>
       <p data-l="en">If the report finds less than €50 a year in savings altogether (a better contract or gas price, a battery or heat pump that pays off, or habits), you get your money back. Email <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a> within 30 days, from the address you paid with.</p></details>
     <details><summary><span data-l="nl">Hoe annuleer ik mijn aankoop?</span><span data-l="en">How do I cancel my purchase?</span></summary>
-      <p data-l="nl">Zolang je het rapport nog niet hebt geopend, kun je binnen 14 dagen annuleren: <a href="#" data-cancel>aankoop annuleren</a> (opent een e-mail aan hallo@zontijd.nl). Je krijgt je geld binnen 14 dagen terug. Na het openen is het rapport geleverd en vervalt het herroepingsrecht; de €50-geld-terug-belofte blijft gelden.</p>
-      <p data-l="en">As long as you haven't opened the report, you can cancel within 14 days: <a href="#" data-cancel>cancel my purchase</a> (opens an email to hallo@zontijd.nl). You get your money back within 14 days. Once opened, the report has been delivered and the right of withdrawal ends; the €50 money-back promise still applies.</p></details>
+      <p data-l="nl">Zolang je het rapport nog niet hebt geopend, kun je binnen 14 dagen annuleren: <a href="#" data-cancel>aankoop annuleren</a> (kort formulier, met een bevestiging per e-mail). Je krijgt je geld binnen 14 dagen terug. Na het openen is het rapport geleverd en vervalt het herroepingsrecht; de €50-geld-terug-belofte blijft gelden.</p>
+      <p data-l="en">As long as you haven't opened the report, you can cancel within 14 days: <a href="#" data-cancel>cancel my purchase</a> (short form, with a confirmation by email). You get your money back within 14 days. Once opened, the report has been delivered and the right of withdrawal ends; the €50 money-back promise still applies.</p></details>
     <details><summary><span data-l="nl">Wie maakt dit?</span><span data-l="en">Who makes this?</span></summary>
       <p data-l="nl">Een onafhankelijke ontwikkelaar die het eerst voor het eigen huis bouwde. ZonTijd verkoopt geen batterijen of contracten en krijgt niets van leveranciers. Vragen? Mail <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>.</p>
       <p data-l="en">An independent developer who first built it for their own home. ZonTijd sells no batteries or contracts and gets nothing from suppliers. Questions? Email <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>.</p></details>
@@ -480,6 +480,26 @@ Yours is number 7 of 25.
 </section>
 
 </main>
+<dialog class="fb" id="cancelDlg" aria-labelledby="cancelTitle">
+  <form method="dialog" id="cancelForm">
+    <button type="button" class="x" id="cancelClose" aria-label="Sluiten / Close"><i data-i="x"></i></button>
+    <h3 id="cancelTitle"><span data-l="nl">Aankoop annuleren</span><span data-l="en">Cancel my purchase</span></h3>
+    <div id="cancelFields" class="cancel-fields">
+      <p class="hint" data-l="nl">Hiermee herroep je je aankoop van het 2027-rapport. Dat kan binnen 14 dagen, zolang je het rapport niet hebt geopend.</p>
+      <p class="hint" data-l="en">This withdraws you from your purchase of the 2027 report. You can do so within 14 days, as long as you haven't opened the report.</p>
+      <label class="f"><span data-l="nl">Je naam</span><span data-l="en">Your name</span><input class="in" id="cName" required maxlength="100" autocomplete="name"></label>
+      <label class="f"><span data-l="nl">E-mailadres waarmee je betaalde</span><span data-l="en">Email address you paid with</span><input class="in" id="cEmail" type="email" required maxlength="200" autocomplete="email"></label>
+      <label class="f"><span data-l="nl">Aankoopdatum (als je die weet)</span><span data-l="en">Purchase date (if you know it)</span><input class="in" id="cDate" type="date"></label>
+      <p class="hint" data-l="nl">Ik herroep mijn aankoop en heb het rapport niet geopend.</p>
+      <p class="hint" data-l="en">I withdraw from my purchase and have not opened the report.</p>
+      <p class="note amber" id="cancelFail" role="alert" hidden><span data-l="nl">Versturen lukte niet. <a href="#" data-cancelmail>Annuleer per e-mail</a>: de tekst staat al klaar. Dat telt net zo goed.</span><span data-l="en">Sending didn't work. <a href="#" data-cancelmail>Cancel by email</a>: the text is ready for you. That counts just the same.</span></p>
+      <p class="hint" id="cancelState" role="status"></p>
+      <div class="row"><button class="btn primary sm" id="cancelSend" value="send"><span data-l="nl">Herroeping bevestigen</span><span data-l="en">Confirm withdrawal</span></button></div>
+    </div>
+    <p class="note amber" id="cancelOpened" hidden><span data-l="nl">Je hebt het rapport in deze browser geopend. Daarmee is het geleverd en is je herroepingsrecht vervallen. Vond het minder dan €50 besparing per jaar? Dan krijg je je geld terug: mail <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>.</span><span data-l="en">You opened the report in this browser. That means it was delivered and your right of withdrawal has ended. Did it find less than €50 a year in savings? Then you get your money back: email <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>.</span></p>
+    <p class="note" id="cancelOk" role="status" tabindex="-1" hidden></p>
+  </form>
+</dialog>
 <footer class="foot"></footer>
 
 <script src="../assets/zt.js?v=20261222b"></script>
@@ -498,7 +518,7 @@ Yours is number 7 of 25.
   var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
   var hours = null, isSample = false, R = null, Y = null, PLUS = null, unlocked = false, price = rep.price();
   var mode = "bill", bill = null;   // "bill": three numbers from the yearly bill; "file": a year of meter data
-  var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent";
+  var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent", ORDER_KEY = "zt-rep-order";
   var paid = false;
   try { paid = !!localStorage.getItem(PAID_KEY); } catch (e) {}
   try { unlocked = !!localStorage.getItem(OPEN_KEY); } catch (e) {}
@@ -568,8 +588,10 @@ Yours is number 7 of 25.
   function creemReturn(){
     if (PAY.via !== "creem" || !PAY.product) return false;
     var q = new URLSearchParams(location.search);
-    return q.get("product_id") === PAY.product && /^ch_\w{6,}$/.test(q.get("checkout_id") || "") &&
+    var ok = q.get("product_id") === PAY.product && /^ch_\w{6,}$/.test(q.get("checkout_id") || "") &&
       /^ord_\w{6,}$/.test(q.get("order_id") || "") && /^[0-9a-f]{64}$/.test(q.get("signature") || "");
+    if (ok) try { localStorage.setItem(ORDER_KEY, q.get("order_id")); } catch (e) {}   // for the cancel form
+    return ok;
   }
 
   function openReport(){
@@ -589,6 +611,16 @@ Yours is number 7 of 25.
     var body = T("Ik herroep mijn aankoop van het ZonTijd 2027-rapport en heb het rapport niet geopend.\n\nNaam:\nE-mailadres waarmee ik betaalde:\nDatum van aankoop: ",
       "I withdraw from my purchase of the ZonTijd 2027 report and have not opened the report.\n\nName:\nEmail address I paid with:\nDate of purchase: ") + at + "\n";
     return "mailto:" + ZT.contact + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  }
+
+  // The withdrawal form. Opened reports have been delivered: say so, and point to the money-back promise.
+  function openCancel(){
+    var at = "", opened = false;
+    try { at = (localStorage.getItem(PAID_KEY) || "").slice(0, 10); opened = !!at && !!localStorage.getItem(OPEN_KEY); } catch (e) {}
+    $("cancelFields").hidden = opened; $("cancelOpened").hidden = !opened;
+    $("cancelOk").hidden = true; $("cancelFail").hidden = true; $("cancelState").textContent = "";
+    if (at) $("cDate").value = at;
+    $("cancelDlg").showModal();
   }
 
   // ------------------------------------------------------------ keeping the data in this browser only
@@ -1077,8 +1109,30 @@ Yours is number 7 of 25.
   document.addEventListener("click", function(e){
     var c = e.target.closest("#cancelBtn,[data-cancel]"); if (!c) return;
     e.preventDefault();
-    location.href = cancelMail();
-    $("cancelDone").hidden = false;
+    openCancel();
+  });
+  $("cancelClose").addEventListener("click", function(){ $("cancelDlg").close(); });
+  $("cancelForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var btn = $("cancelSend"), order = "";
+    try { order = localStorage.getItem(ORDER_KEY) || ""; } catch (x) {}
+    btn.disabled = true; $("cancelFail").hidden = true;
+    $("cancelState").textContent = T("Versturen…", "Sending…");
+    ZTPlus.call("/api/report/withdraw", "POST", { name: $("cName").value.trim(), email: $("cEmail").value.trim(),
+      date: $("cDate").value, order: order, lang: ZT.lang() }, "-").then(function(r){
+      btn.disabled = false; $("cancelState").textContent = "";
+      if (!r.ok) { document.querySelectorAll("[data-cancelmail]").forEach(function(a){ a.href = cancelMail(); }); $("cancelFail").hidden = false; return; }
+      var when = new Date(r.body.at).toLocaleString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { dateStyle: "long", timeStyle: "short" });
+      $("cancelOk").textContent = T("Je annulering is ontvangen op " + when + ". ", "Your cancellation was received on " + when + ". ") +
+        (r.body.confirmed ? T("De bevestiging is onderweg naar je mail. ", "The confirmation is on its way to your email. ")
+          : T("De bevestigingsmail lukte niet; maak een schermafdruk van deze melding. ", "The confirmation email failed; take a screenshot of this message. ")) +
+        T("Je krijgt je geld binnen 14 dagen terug via Creem.", "You get your money back within 14 days through Creem.");
+      $("cancelFields").hidden = true; $("cancelOk").hidden = false; $("cancelOk").focus();
+      // Cancelled: this browser no longer counts as paid, so the report stays closed.
+      paid = false;
+      try { [PAID_KEY, ORDER_KEY].forEach(function(k){ localStorage.removeItem(k); }); } catch (x) {}
+      showPaid(); if (R) render();
+    });
   });
   $("codeForm").addEventListener("submit", function(e){
     e.preventDefault();

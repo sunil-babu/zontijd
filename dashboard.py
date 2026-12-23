@@ -527,7 +527,7 @@ code{font-size:13px;background:var(--grid);padding:1px 5px;border-radius:5px}
 .upg tr.ugrp td{color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
 padding-top:16px}
 .pb{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600}
-.pb.good{background:color-mix(in srgb,var(--car) 16%,transparent);color:var(--car)}
+.pb.good{background:color-mix(in srgb,var(--car) 16%,transparent);color:color-mix(in srgb,var(--car) 55%,var(--ink))}
 .pb.ok{background:color-mix(in srgb,var(--elec) 18%,transparent);color:var(--ink)}
 .pb.bad{background:color-mix(in srgb,var(--gas) 14%,transparent);color:var(--gas)}
 @media (max-width:560px){.upg .pay{display:none}.upg th,.upg td{padding:10px 8px}.upg td:first-child{min-width:0}}
@@ -687,7 +687,7 @@ def render(data: dict, generated: datetime, links: list[tuple[str, str, bool]] |
                 f"€{st['avg_paid']:.3f}" if st and st["import"] else "–",
                 f"{st['cheap_share']:.0%}" if st else "–",
                 eur(w["saved"]) if w["saved"] else "–")) + "</tr>")
-        parts.append("<h2>The numbers</h2><div class='card scroll'><table><thead><tr><th>Week of</th><th>Grid kWh</th>"
+        parts.append("<h2>The numbers</h2><div class='card scroll' tabindex='0'><table><thead><tr><th>Week of</th><th>Grid kWh</th>"
                      "<th>Grid €</th><th>Sent back kWh</th><th>Car kWh</th><th>Avg €/kWh</th>"
                      "<th>In cheap hours</th><th>Saved by tips</th></tr></thead><tbody>"
                      + "".join(rows) + "</tbody></table></div>")
@@ -927,7 +927,7 @@ def solar_section(data: dict, labels: list[str], wtips: list[str]) -> str:
             f"<td>€{x['price']:,.0f}</td><td>€{x['saving']:,.0f}</td><td>{payback_text(x['payback'])}</td></tr>"
             for x in b["sizes"])
         real = len(b["real_months"])
-        out.append("<h2>Would a home battery pay off?</h2><div class='card scroll'><table><thead><tr><th>Battery</th>"
+        out.append("<h2>Would a home battery pay off?</h2><div class='card scroll' tabindex='0'><table><thead><tr><th>Battery</th>"
                    "<th>Usable</th><th>Price</th><th>Saves/year</th><th>Payback</th>"
                    f"</tr></thead><tbody>{rows}</tbody></table></div>")
         out.append(note("Plug-in batteries go in a wall socket; installed prices include standard "
@@ -990,7 +990,7 @@ def upgrades_section(data: dict) -> str:
             star = " ⭐" if r is best else ""
             body.append(f"<tr><td>{html.escape(r['name'])}{star}<br>{sub}</td><td class='pay'>€{r['net']:,.0f}</td>"
                         f"<td>€{max(0.0, r['saving']):,.0f}</td><td><span class='pb {tone}'>{word}</span></td></tr>")
-    out.append("<div class='card scroll upg'><table><thead><tr><th>Upgrade</th><th class='pay'>You pay</th><th>Saves/yr</th>"
+    out.append("<div class='card scroll upg' tabindex='0'><table><thead><tr><th>Upgrade</th><th class='pay'>You pay</th><th>Saves/yr</th>"
                f"<th>Payback</th></tr></thead><tbody>{''.join(body)}</tbody></table></div>")
     src = (f"{inp.gas_days} days of your gas meter, scaled to a year" if inp.gas_src == "meter" else "your yearly bill")
     out.append(note(f"Based on {inp.gas_m3:,.0f} m³ gas a year ({src}), gas €{inp.gas_price:.2f}/m³ and "
