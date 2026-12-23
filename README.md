@@ -682,8 +682,10 @@ link with the same return address also still works.
 
 Withdrawal right (digital content): before paying, the buyer must tick that they want the report
 straight away and that the 14-day right of withdrawal ends when they open it. Back from paying,
-the report opens only on "Open my report"; until then "Cancel my purchase" opens a ready-made email
-to hallo@zontijd.nl. Refund such a cancellation within 14 days (Creem > Transactions > the payment >
+the report opens only on "Open my report"; until then "Cancel my purchase" opens a
+short form. It goes through the Plus Worker (`POST /api/report/withdraw`): you get an email with the
+details, the buyer a confirmation with date and time. If the Worker can't be reached (or is older than
+this form: run `sh setup_plus.sh` again), the page offers a ready-made email instead. Refund such a cancellation within 14 days (Creem > Transactions > the payment >
 Refund). The product description repeats the waiver, so it is on the checkout page.
 
 The unlock is an honesty lock: the report runs in the buyer's browser, so someone handy could get

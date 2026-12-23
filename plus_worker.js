@@ -32,6 +32,9 @@
 // Unsubscribed addresses are kept only as SHA-256 (u:<hash>), and are never mailed again until that
 // person picks email again on My Plus or clicks "mail me again".
 //
+// Cancelling the 2027 report (withdrawal button on /rapport/): POST /api/report/withdraw emails the request
+// to the owner and a confirmation with date and time to the buyer. The refund itself is done by hand in Creem.
+//
 // Free daily tips (FREE = "on"): self sign-up for the daily plan by email, see "free daily tips" below.
 
 const STRIPE = "https://api.stripe.com/v1";
@@ -404,6 +407,59 @@ export async function sendAlert(env, origin, to, subject, text, lang) {
       headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
   });
   return r.ok ? { sent: true } : { sent: false, reason: "mail_service_" + r.status };
+}
+
+// ------------------------------------------------------------------ cancelling the 2027 report
+// The page only calls it "done" when the owner's email went out; anything else makes it offer a normal
+// email instead. The buyer's text is fixed (nothing the visitor typed), so it can't be used to send spam.
+
+const WITHDRAWALS_A_DAY = 25;                 // each is two emails; Resend's free plan has 100 a day
+
+async function reportWithdraw(req, env) {
+  if (!mailReady(env)) return fail(req, env, "mail_off", 503);
+  if (!origins(env).includes(req.headers.get("Origin"))) return fail(req, env, "forbidden", 403);
+  const body = await req.json().catch(() => null);
+  const line = (x, n) => String(x || "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
+  const name = line(body && body.name, 100), email = line(body && body.email, 201).toLowerCase();
+  if (!name || email.length > 200 || !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email)) return fail(req, env, "bad_request", 400);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : "";
+  const order = /^(ch|ord)_\w{6,80}$/.test(body.order || "") ? body.order : "";
+  const nl = body.lang !== "en";
+  const once = "rw:" + await sha256(email), today = "rwd:" + new Date().toISOString().slice(0, 10);
+  const earlier = await env.PLUS.get(once);
+  if (earlier) return json(req, env, JSON.parse(earlier));          // pressed twice: same answer, no new emails
+  const n = Number(await env.PLUS.get(today)) || 0;
+  if (n >= WITHDRAWALS_A_DAY) return fail(req, env, "too_many", 429);
+  await env.PLUS.put(today, String(n + 1), { expirationTtl: 2 * 86400 });
+
+  const at = new Date();
+  const when = at.toLocaleString(nl ? "nl-NL" : "en-GB", { timeZone: "Europe/Amsterdam", dateStyle: "long", timeStyle: "short" });
+  const send = async (to, subject, text, replyTo) => {
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, reply_to: replyTo }),
+      });
+      return r.ok;
+    } catch (e) { return false; }
+  };
+  const told = await send(contact(env), "ZonTijd 2027 report: cancellation, refund to do",
+    `A buyer cancelled the 2027 report on zontijd.nl.\n\nName: ${name}\nEmail paid with: ${email}\nBought on: ${date || "not given"}\n` +
+    `Creem number: ${order || "not known (search on the email address)"}\nReceived: ${at.toISOString()}\n\n` +
+    "They state they have not opened the report. Check the purchase in Creem (Transactions), and refund it within 14 days of this message.", email);
+  if (!told) return fail(req, env, "server", 502);
+  const confirmed = await send(email,
+    nl ? "Bevestiging: je annulering van het ZonTijd 2027-rapport" : "Confirmation: you cancelled the ZonTijd 2027 report",
+    nl
+      ? `We hebben je herroeping ontvangen.\n\nAankoop: ZonTijd 2027-rapport${date ? `, gekocht op ${date}` : ""}\nOntvangen op: ${when} (Nederlandse tijd)\n${order ? `Betaalnummer: ${order}\n` : ""}\n` +
+        `We zoeken je aankoop op. Klopt alles, dan krijg je je geld binnen 14 dagen terug via Creem, op dezelfde manier als je betaalde.\n\nHeb jij dit niet gevraagd, of heb je een vraag? Antwoord op deze mail of mail ${contact(env)}.`
+      : `We received your withdrawal.\n\nPurchase: ZonTijd 2027 report${date ? `, bought on ${date}` : ""}\nReceived on: ${when} (Dutch time)\n${order ? `Payment number: ${order}\n` : ""}\n` +
+        `We will look up your purchase. If everything is right, you get your money back within 14 days through Creem, the same way you paid.\n\nDidn't ask for this, or have a question? Reply to this email or write to ${contact(env)}.`,
+    contact(env));
+  const answer = { ok: true, at: at.toISOString(), confirmed };
+  await env.PLUS.put(once, JSON.stringify(answer), { expirationTtl: 600 });
+  return json(req, env, answer);
 }
 
 async function mailRoute(req, env, url) {
@@ -1064,6 +1120,7 @@ export default {
     }
     try {
       if (url.pathname === "/api/mail" && req.method === "POST") return await mailRoute(req, env, url);
+      if (url.pathname === "/api/report/withdraw" && req.method === "POST") return await reportWithdraw(req, env);
       if (url.pathname === "/u" && (req.method === "GET" || req.method === "POST")) return await unsubRoute(req, env, url);
       if (url.pathname.startsWith("/api/free/")) return await freeRoute(req, env, url);
     } catch (e) {

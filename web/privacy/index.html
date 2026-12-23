@@ -15,7 +15,7 @@
 .doc ul{padding-left:20px;margin:8px 0}
 .doc li+li{margin-top:6px}
 .doc code{background:var(--sunken);border-radius:6px;padding:1px 6px;font-size:14px}
-.doc .upd{font-size:14px;color:var(--ink3);margin-top:30px}
+.doc .upd{font-size:14px;color:var(--ink2);margin-top:30px}
 </style>
 </head>
 <body>
@@ -41,6 +41,7 @@
     <li><code>zt-check</code> en <code>zt-plus</code>: je antwoorden in de "Loont het?"-check en op de Plus-pagina</li>
     <li><code>zt-topic</code>: het ntfy-onderwerp dat de vragenlijst voor je maakt</li>
     <li><code>zt-rep</code>: welke prijs je ziet bij het 2027-rapport en welke anonieme tellingen al zijn verstuurd (zie hieronder)</li>
+    <li><code>zt-rep-data</code>, <code>zt-rep-opts</code>, <code>zt-rep-paid</code>, <code>zt-rep-open</code>, <code>zt-rep-consent</code> en <code>zt-rep-order</code>: je gegevens voor het 2027-rapport, en of en wanneer je het kocht, akkoord gaf en opende, met het betaalnummer van Creem</li>
     <li><code>zt-contract</code> en <code>zt-year</code>: je getallen, contract en soort huis van de contract-check en je energiejaar, ook als die uit je eigen meter komen</li>
     <li><code>zt-guard</code> en <code>zt-found</code>: je termijnbedrag, meterstanden en eerdere uitkomsten van de Rekeningwacht, en de besparing die je laatste check vond</li>
     <li><code>zt-today</code> en <code>zt-score</code>: je keuzes, afgevinkte tips en maandstanden op <code>/vandaag/</code>, en je huisscore</li>
@@ -68,7 +69,17 @@
   <p>De site staat op GitHub Pages (GitHub, onderdeel van Microsoft). Zoals elke webserver ziet GitHub je IP-adres en houdt het logs bij om de dienst veilig te houden. Wij krijgen die logs niet. Zie de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacyverklaring van GitHub</a>.</p>
 
   <h2>Anoniem tellen</h2>
-  <p>Om te weten of mensen het 2027-rapport willen, telt de site per browser één keer: een bezoek, het gebruik van de check, een reservering, een upload of een aankoop. Zo'n telling bevat alleen het soort gebeurtenis en de getoonde prijs, bijvoorbeeld <code>visit p=19</code>. Geen antwoorden, geen naam, geen bestand.</p>
+  <p>Om te weten welke onderdelen mensen gebruiken en willen, telt de site deze gebeurtenissen, elk één keer per browser:</p>
+  <ul>
+    <li>de "Loont het?"-check of het 2027-rapport openen, en de check gebruiken</li>
+    <li>een bestand of je getallen invoeren, een contract laten lezen, en een uitkomst zien bij de contract-check of de Rekeningwacht</li>
+    <li>op een knop drukken om te reserveren, Plus te kopen of bericht over Plus te vragen</li>
+    <li>een aankoop van het rapport of Plus</li>
+    <li>je aanmelden voor de gratis dagtips, en die aanmelding bevestigen</li>
+    <li>in de apparatenkluis: je eerste apparaat, je eerste agendabestand en een foto of papier laten lezen</li>
+    <li>het huispaspoort afdrukken</li>
+  </ul>
+  <p>Zo'n telling bevat alleen het soort gebeurtenis en de rapportprijs, bijvoorbeeld <code>visit p=10</code>. Geen antwoorden, geen naam, geen bestand.</p>
   <p>De telling gaat via de meldingendienst <a href="https://ntfy.sh">ntfy.sh</a>. Die ziet daarbij je IP-adres en bewaart het kort in zijn logs voor storingen en misbruik; wij zien het niet. Staat in je browser "Do Not Track" of "Global Privacy Control" aan, dan wordt er niets geteld. Grondslag: gerechtvaardigd belang (weten of het product gewenst is).</p>
   <p><b>Bezoekersstatistiek.</b> Om te zien hoeveel mensen de site bezoeken en waarvandaan (bijvoorbeeld LinkedIn), meldt elke pagina een bezoek aan <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>: de pagina, de site waar je vandaan kwam, de paginatitel en je schermgrootte. GoatCounter gebruikt geen cookies, bewaart je IP-adres niet en volgt je niet over andere sites. Met "Do Not Track" of "Global Privacy Control" aan gebeurt ook dit niet.</p>
   <p><b>Factuur of typeplaatje lezen.</b> Voeg je in de <a href="../apparaten/">apparatenkluis</a> een foto of PDF toe, dan leest je eigen browser de tekst (Tesseract en pdf.js). Die leeshulp haalt je browser één keer op bij <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr</a>, net als elk ander open-source bestand. Je foto of PDF gaat niet mee: die blijft op je apparaat.</p>
@@ -87,6 +98,7 @@
 
   <h2>Betalen (rapport en Plus)</h2>
   <p>Je koopt via <a href="https://www.creem.io/privacy">Creem</a> (Armitage Labs OÜ, Estland), onze wederverkoper. Creem is voor de betaling zelf verantwoordelijk voor je gegevens: naam, e-mailadres, land, betaalgegevens en bonnen. Creem werkt met betaalbedrijven die gegevens ook buiten de EU kunnen verwerken; zie de privacyverklaring van Creem. ZonTijd ziet in Creem je naam, e-mailadres, land, bedrag en datum, voor vragen, terugbetalingen en de boekhouding, en bewaart die 7 jaar, omdat de belastingwet dat eist.</p>
+  <p><b>Het rapport annuleren.</b> Gebruik je het annuleerformulier op de rapportpagina, dan krijgen wij je naam, e-mailadres, aankoopdatum en het betaalnummer per e-mail (via Resend), en jij een bevestiging. We gebruiken dat alleen om je terug te betalen en bewaren het bij de aankoop. Tegen misbruik houden we een hash van je e-mailadres 10 minuten vast.</p>
 
   <h2 id="plus">ZonTijd Plus en Plus Live (abonnement)</h2>
   <p>Neem je Plus of Plus Live, dan bewaren we zo weinig mogelijk, en alleen zolang je abonnement loopt:</p>
@@ -108,7 +120,7 @@
 
   <h2>Je rechten</h2>
   <p>Je mag je gegevens inzien, laten verbeteren of wissen, en bezwaar maken. Mail daarvoor naar <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>. Ben je niet tevreden, dan kun je klagen bij de <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Bijgewerkt op 22 december 2026.</p>
+  <p class="upd">Bijgewerkt op 23 december 2026.</p>
 </div>
 
 <div data-l="en">
@@ -122,6 +134,7 @@
     <li><code>zt-check</code> and <code>zt-plus</code>: your answers in the "Is it worth it?" check and on the Plus page</li>
     <li><code>zt-topic</code>: the ntfy topic the questionnaire makes for you</li>
     <li><code>zt-rep</code>: which price you see for the 2027 report and which anonymous counts were already sent (see below)</li>
+    <li><code>zt-rep-data</code>, <code>zt-rep-opts</code>, <code>zt-rep-paid</code>, <code>zt-rep-open</code>, <code>zt-rep-consent</code> and <code>zt-rep-order</code>: your data for the 2027 report, and whether and when you bought it, agreed and opened it, with Creem's payment number</li>
     <li><code>zt-contract</code> and <code>zt-year</code>: your numbers, contract and kind of home from the contract check and your energy year, also when they come from your own meter</li>
     <li><code>zt-guard</code> and <code>zt-found</code>: your monthly payment, meter readings and earlier outcomes in the Bill Guard, and the saving your last check found</li>
     <li><code>zt-today</code> and <code>zt-score</code>: your choices, ticked-off tips and monthly figures on <code>/vandaag/</code>, and your house score</li>
@@ -149,7 +162,17 @@
   <p>The site runs on GitHub Pages (GitHub, part of Microsoft). Like any web server, GitHub sees your IP address and keeps logs to keep the service secure. We don't get those logs. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 
   <h2>Anonymous counting</h2>
-  <p>To learn whether people want the 2027 report, the site counts once per browser: a visit, use of the check, a reservation, an upload or a purchase. A count holds only the kind of event and the price shown, for example <code>visit p=19</code>. No answers, no name, no file.</p>
+  <p>To learn which parts people use and want, the site counts these events, each once per browser:</p>
+  <ul>
+    <li>opening the "Is it worth it?" check or the 2027 report, and using the check</li>
+    <li>entering a file or your numbers, having a contract read, and seeing an outcome in the contract check or the Bill Guard</li>
+    <li>pressing a button to reserve, to buy Plus or to ask for news about Plus</li>
+    <li>a purchase of the report or Plus</li>
+    <li>signing up for the free daily tips, and confirming that sign-up</li>
+    <li>in the device vault: your first device, your first calendar file and having a photo or paper read</li>
+    <li>printing the house passport</li>
+  </ul>
+  <p>A count holds only the kind of event and the report price, for example <code>visit p=10</code>. No answers, no name, no file.</p>
   <p>Counts go through the notification service <a href="https://ntfy.sh">ntfy.sh</a>. It sees your IP address and keeps it briefly in its logs for troubleshooting and abuse; we don't see it. If your browser has "Do Not Track" or "Global Privacy Control" on, nothing is counted. Legal basis: legitimate interest (knowing whether the product is wanted).</p>
   <p><b>Visitor statistics.</b> To see how many people visit the site and where they come from (for example LinkedIn), each page reports a visit to <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>: the page, the site you came from, the page title and your screen size. GoatCounter uses no cookies, doesn't store your IP address and doesn't follow you across sites. With "Do Not Track" or "Global Privacy Control" on, this doesn't happen either.</p>
   <p><b>Reading an invoice or type plate.</b> When you add a photo or PDF in the <a href="../apparaten/">device vault</a>, your own browser reads the text (Tesseract and pdf.js). Your browser fetches that reader once from <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr</a>, like any other open-source file. Your photo or PDF doesn't go with it: it stays on your device.</p>
@@ -168,6 +191,7 @@
 
   <h2>Payment (report and Plus)</h2>
   <p>You buy through <a href="https://www.creem.io/privacy">Creem</a> (Armitage Labs OÜ, Estonia), our reseller. For the payment itself Creem is responsible for your data: name, email address, country, payment details and receipts. Creem works with payment companies that may also process data outside the EU; see Creem's privacy policy. In Creem, ZonTijd sees your name, email address, country, amount and date, for questions, refunds and the books, and keeps them for 7 years because Dutch tax law requires it.</p>
+  <p><b>Cancelling the report.</b> If you use the cancel form on the report page, we receive your name, email address, purchase date and the payment number by email (through Resend), and you get a confirmation. We only use that to pay you back and keep it with the purchase. Against abuse we hold a hash of your email address for 10 minutes.</p>
 
   <h2 id="plus-en">ZonTijd Plus and Plus Live (subscription)</h2>
   <p>If you take Plus or Plus Live, we keep as little as possible, and only while your subscription runs:</p>
@@ -189,7 +213,7 @@
 
   <h2>Your rights</h2>
   <p>You may see, correct or delete your data, and object. Email <a href="mailto:hallo@zontijd.nl">hallo@zontijd.nl</a>. If you're not satisfied, you can complain to the Dutch Data Protection Authority, the <a href="https://autoriteitpersoonsgegevens.nl">Autoriteit Persoonsgegevens</a>.</p>
-  <p class="upd">Updated 22 December 2026.</p>
+  <p class="upd">Updated 23 December 2026.</p>
 </div>
 </article>
 </main>

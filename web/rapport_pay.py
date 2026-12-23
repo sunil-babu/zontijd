@@ -14,7 +14,7 @@ repository (Settings > Secrets and variables > Actions):
 Only a SHA-256 hash of each word goes into pay.json, so the public site doesn't show it. Before paying, the
 buyer must tick that they want the report straight away and that the 14-day right of withdrawal
 ends when they open it; back from paying, the report opens only on "Open my report", and until
-then "Cancel my purchase" is offered (an email to the contact address). With no
+then "Cancel my purchase" is offered (a form with a confirmation by email). With no
 link set, the page keeps the free "Reserve" button (the interest test) and nobody can buy.
 
 This is an honesty lock, not a vault: the report runs in the buyer's browser, so someone handy
