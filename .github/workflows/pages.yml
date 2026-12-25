@@ -71,7 +71,7 @@ jobs:
           echo "Visitor stats: ${code:-off}"
           mkdir -p site/check
           python web/check_data.py site/check/data.json
-          cp web/check/index.html web/check/calc.js web/check/brands.json site/check/
+          cp web/check/index.html web/check/check.js web/check/calc.js web/check/brands.json site/check/
       # The 2027 report (/rapport/) runs in the buyer's browser too: real hourly prices for the
       # replay, and the payment settings from the repository (none set = the free Reserve button).
       - name: 2027 report prices and payment settings
