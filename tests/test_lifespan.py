@@ -209,5 +209,43 @@ class FreeSection(unittest.TestCase):
         self.assertIn("Ketel &lt;zolder&gt;", section([HOME[1]]))
 
 
+@unittest.skipUnless(NODE, "node not installed")
+class PlusPlan(unittest.TestCase):
+    def test_who_sees_it(self):
+        ok = [node(f"console.log(JSON.stringify(F.active({json.dumps(me)})))") for me in
+              ({"status": "active", "plan": "plus"}, {"status": "active", "plan": "live"}, {"status": "canceled", "plan": "plus"}, {"status": "expired"}, {}, None)]
+        self.assertEqual(ok, [True, True, False, False, False, False])
+        with open(os.path.join(WEB, "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        self.assertIn("meWait = !!(window.ZTPlus && ZTPlus.token());", app)              # no personal link: nothing is asked
+        self.assertIn('if (meWait) ZTPlus.call("/api/me")', app)
+        self.assertEqual(app.count("/api/me"), 1)
+
+    def test_lock_or_plan(self):
+        for lang, line in (("nl", "Wat komt er de komende 5 jaar op je af? Dat zit in Plus."), ("en", "That's in Plus.")):
+            free, plus, wait = section(HOME, lang), section(HOME, lang, plus=True), section(HOME, lang, wait=True)
+            self.assertEqual((free.count("lockcard"), plus.count("lockcard"), wait.count("lockcard")), (1, 0, 0))
+            self.assertIn(line, free)
+            self.assertIn('href="../plus/?van=eerst#plans"', free)
+            self.assertNotIn("eplan", free + wait)
+            self.assertNotIn("Droger geheim", wait)
+            for d in ("Wasmachine Bosch", "Ketel &lt;zolder&gt;", "Droger geheim", "Panelen op dak", "Oventje", "Vaatwasser zonder datum"):
+                self.assertIn(d, plus)
+            self.assertNotIn("<zolder>", plus)
+
+    def test_plan_amounts(self):
+        h = section(HOME, plus=True)
+        for want in ("Zet per maand ongeveer <b>€\u00a085</b> opzij", "Niet meegeteld, want de kosten zijn nog niet ingevuld: Ketel &lt;zolder&gt;, Panelen op dak.", "<td>2030</td>"):
+            self.assertIn(want, h)                                                      # 649/12 + 900/29
+        self.assertIn("Set aside about <b>€\u00a085</b> a month", section(HOME, "en", plus=True))
+        self.assertNotIn("opzij", section([HOME[1]], plus=True))
+
+    def test_paper(self):
+        for lang in ("nl", "en"):
+            h = node(f"console.log(JSON.stringify(F.paper({json.dumps(HOME)},D('2026-12-25'),{{lang:'{lang}'}})))")
+            self.assertIn("Ketel &lt;zolder&gt;", h)
+            self.assertNotRegex(h, "<form|<button|undefined|NaN")
+
+
 if __name__ == "__main__":
     unittest.main()

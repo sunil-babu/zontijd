@@ -13,7 +13,7 @@
   // Plus or Plus Live that is still running (the answer of /api/me), the same rule as /rekening/.
   function active(me) { return !!(me && me.status === "active"); }
 
-  // o: {lang, plus, icon(name)}
+  // o: {lang, plus, icon(name, class)}
   function kit(o) {
     var en = o.lang === "en", T = function (nl, e) { return en ? e : nl; };
     return { en: en, T: T, icon: o.icon || function () { return ""; },
@@ -73,7 +73,48 @@
     return out.map(function (t) { return '<p class="hint">' + t.replace("?.", "?") + "</p>"; }).join("");
   }
 
-  // The whole section. o: {lang, plus, icon}
+  // ------------------------------------------------------------ Plus: the 5-year plan
+  function lock(k) {
+    var T = k.T;
+    return '<div class="card lockcard one"><div><h3>' + k.icon("lock", "t-amber") + T("Wat komt er de komende 5 jaar op je af? Dat zit in Plus.", "What's coming in the next 5 years? That's in Plus.") + "</h3><p>" +
+      T("Al je apparaten op volgorde, wat het per jaar ongeveer kost en wat je per maand opzij kunt zetten.", "All your devices in order, roughly what each year costs and what to set aside a month.") +
+      '</p></div><div class="pay"><a class="btn primary" href="../plus/?van=eerst#plans"><span>' + T("Bekijk Plus", "See Plus") + "</span>" + k.icon("arrow") + "</a></div></div>";
+  }
+  function yearTable(k, rows) {
+    var T = k.T;
+    return '<div class="etable"><table><thead><tr><th>' + T("Jaar", "Year") + "</th><th>" + T("Gemiddeld aan de beurt", "Due on average") + '</th><th class="n">' + T("Kosten", "Cost") + "</th></tr></thead><tbody>" + rows.map(function (y) {
+      return "<tr><td>" + y.year + "</td><td>" + (y.items.map(function (x) { return k.name(x.dev) + (x.cost && x.cost.paid ? "<small>" + costText(k, x) + "</small>" : !x.cost ? "<small>" + T("kosten nog niet ingevuld", "cost not filled in yet") + "</small>" : ""); }).join("<br>") || "–") +
+        '</td><td class="n">' + (y.sum ? k.eur(y.sum) + (y.open ? " + ?" : "") : y.open ? "?" : "–") + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+  }
+  function monthBlock(k, m) {
+    var T = k.T, h = "";
+    if (m.items.length) h += '<p class="emonth">' + T("Zet per maand ongeveer <b>" + k.eur(m.total) + "</b> opzij", "Set aside about <b>" + k.eur(m.total) + "</b> a month") + '</p><div class="etable"><table><thead><tr><th>' + T("Apparaat", "Device") + '</th><th class="n">' + T("Kosten", "Cost") + '</th><th class="n">' + T("Maanden", "Months") + '</th><th class="n">' + T("Per maand", "A month") + "</th></tr></thead><tbody>" +
+      m.items.map(function (i) { return "<tr><td>" + k.name(i.x.dev) + '</td><td class="n">' + k.eur(i.x.cost.value) + (i.x.cost.paid ? "<small>" + T("wat jij toen betaalde", "what you paid then") + "</small>" : "") + '</td><td class="n">' + i.months + '</td><td class="n">' + k.eur(i.amount) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="hint">' + T("De kosten, gedeeld door de maanden tot vervangen gemiddeld aan de orde is. We rekenen met minstens 12 maanden.", "The cost, divided by the months until replacing is due on average. We count at least 12 months.") + "</p>";
+    if (m.open.length) h += '<p class="hint">' + T("Niet meegeteld, want de kosten zijn nog niet ingevuld: ", "Not counted, because the cost isn't filled in yet: ") + m.open.map(function (x) { return k.name(x.dev); }).join(", ") + ".</p>";
+    return h;
+  }
+  // The years and the amount per month, on the page and on paper.
+  function tables(k, r, day) {
+    return "<h4>" + k.T("Per jaar", "Per year") + "</h4>" + yearTable(k, L.years(r.ranked, day)) + "<h4>" + k.T("Per maand", "Per month") + "</h4>" + monthBlock(k, L.monthly(r.ranked, day));
+  }
+  function plan(k, r, day) {
+    var T = k.T;
+    return '<div class="card panel eplan"><h3>' + T("Je 5-jarenplan", "Your 5-year plan") + ' <span class="badge yes">Plus</span></h3><ol class="elist">' + r.ranked.map(function (x, i) {
+      return "<li><b>" + k.name(x.dev) + "</b><span>" + esc(L.text(x, k.en ? "en" : "nl")) + "</span>" + (x.cost ? "<span>" + costText(k, x) + "</span>" : "") + (i && (!x.cost || x.cost.paid) ? costForm(k, x.dev, "plan") : "") + "</li>";
+    }).join("") + "</ol>" + tables(k, r, day) +
+      '<div><button type="button" class="btn ghost sm" data-planprint>' + k.icon("doc") + T("Print of bewaar als PDF", "Print or save as PDF") + "</button></div></div>";
+  }
+  // The same plan for paper (the #sheet of /apparaten/).
+  function paper(devices, day, o) {
+    var k = kit(o), T = k.T, r = L.rank(devices, day);
+    return "<h1>" + T("5-jarenplan voor je apparaten", "5-year plan for your devices") + '</h1><p class="sub">' + V.fmt(day, k.en ? "en" : "nl") + "</p><h2>" + T("Op volgorde", "In order") + "</h2><table><tr><th>" + T("Apparaat", "Device") + "</th><th>" + T("Leeftijd", "Age") + "</th><th>" + T("Gaat gemiddeld mee", "Lasts on average") + "</th><th>" + T("Vervangen gemiddeld", "Replacing on average") + "</th></tr>" +
+      r.ranked.map(function (x) { return "<tr><td>" + k.name(x.dev) + "</td><td>" + (x.about ? T("ca. ", "about ") : "") + x.age + T(" jaar", x.age === 1 ? " year" : " years") + "</td><td>" + k.life(x.life) + "</td><td>" + k.when(x) + "</td></tr>"; }).join("") + "</table>" + tables(k, r, day).replace(/(<\/?)h4>/g, "$1h2>") +
+      "<footer>" + T("Gemiddelden, geen voorspelling: een apparaat kan eerder stoppen of veel langer meegaan. Hulp bij het plannen, geen financieel advies. Gemaakt met ZonTijd, zontijd.nl.", "Averages, not a prediction: a device can stop sooner or last much longer. Planning help, not financial advice. Made with ZonTijd, zontijd.nl.") + "</footer>";
+  }
+
+  // The whole section. o: {lang, plus, icon, wait}. wait = still asking whether Plus runs: show neither the plan nor the lock.
   function html(devices, day, o) {
     var k = kit(o), T = k.T, r = L.rank(devices, day), first = r.ranked[0], more = r.ranked.slice(1).filter(function (x) { return x.soon; }).length, h = "";
     if (first && !first.soon) h += '<p class="note teal">' + T("Goed nieuws: de komende 5 jaar verwachten we niets groots.", "Good news: we don't expect anything big in the next 5 years.") + "</p>";
@@ -82,8 +123,9 @@
       : T("Voor deze apparaten is geen betrouwbaar gemiddelde bekend. Voeg bijvoorbeeld je ketel, wasmachine of zonnepanelen toe.", "No reliable average is known for these devices. Add your boiler, washing machine or solar panels, for example.")) + "</p></div>";
     if (more) h += '<p class="emore">' + (more === 1 ? T("Nog <b>1 ander apparaat</b> is binnen 5 jaar gemiddeld aan vervanging toe.", "<b>1 other device</b> is due for replacing within 5 years on average.") : T("Nog <b>" + more + " andere apparaten</b> zijn binnen 5 jaar gemiddeld aan vervanging toe.", "<b>" + more + " other devices</b> are due for replacing within 5 years on average.")) + "</p>";
     h += rest(k, r, o.plus);
+    if (first) h += o.plus ? plan(k, r, day) : o.wait ? "" : lock(k);
     return h + how(k) + '<p class="hint">' + T("Dit is hulp bij het plannen, geen financieel advies.", "This is planning help, not financial advice.") + "</p>";
   }
 
-  return { html: html, active: active };
+  return { html: html, paper: paper, active: active };
 });

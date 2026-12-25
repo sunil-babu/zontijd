@@ -137,6 +137,12 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 .etips li{display:flex;gap:10px}.etips .ico{width:18px;height:18px;flex:none;margin-top:2px;color:var(--teal)}
 .etable{overflow-x:auto;margin:12px 0}.etable table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}
 .etable td,.etable th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}.etable th{color:var(--ink2);font-weight:600}.etable small{display:block;color:var(--ink2)}
+.etable .n{text-align:right;white-space:nowrap}.etable .n small{white-space:normal}.etable th:last-child,.etable td:last-child{padding-right:0}
+.eplan{display:flex;flex-direction:column;gap:14px}.eplan h3{font-size:20px}.eplan h4{margin:8px 0 -8px;font-size:16px}.emonth{font-size:18px}
+.elist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5}.elist li>b,.elist li>span{display:block;overflow-wrap:anywhere}.elist li>span{color:var(--ink2)}.elist .ecost{margin-top:8px}
+.lockcard{padding:clamp(20px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 60%)}
+.lockcard h3{font-size:20px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.lockcard p{color:var(--ink2)}
+@media (max-width:640px){.lockcard{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:480px){.efirst dl{grid-template-columns:minmax(0,1fr);gap:0}.efirst dd{margin-bottom:8px}}
 #sheet{display:none}
 .head .hook{font-size:clamp(17px,2.2vw,20px);color:var(--teal-ink);margin:4px 0 10px}
@@ -149,7 +155,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   #sheet h1{font-size:22px;margin:0 0 2px}#sheet h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6574}
   #sheet .sub{color:#5d6574;margin:0 0 10px}#sheet table{width:100%;border-collapse:collapse}
   #sheet td,#sheet th{text-align:left;padding:5px 8px;border-bottom:1px solid #e8e2d7;vertical-align:top}#sheet th{color:#5d6574;font-weight:600}
-  #sheet .facts th{width:34%}#sheet .due{font-weight:700;color:#c2452b}#sheet footer{margin-top:22px;color:#5d6574;font-size:11px}
+  #sheet .facts th{width:34%}#sheet .due{font-weight:700;color:#c2452b}#sheet small{display:block;color:#5d6574}#sheet .n{text-align:right}#sheet footer{margin-top:22px;color:#5d6574;font-size:11px}
 }
 </style>
 </head>

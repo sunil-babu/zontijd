@@ -578,9 +578,11 @@
   }
 
   // ------------------------------------------------------------ "Wat gaat er eerst stuk?" (lifespan.js, eerst.js)
-  function drawFirst() {
-    $("#first").innerHTML = ZVFirst.html(data.devices, day(), { lang: LANG(), icon: ZT.icon });
-  }
+  // The 5-year plan is for a running Plus or Plus Live. No personal link in this browser = no question to the server.
+  var ME = null, meWait = !!(window.ZTPlus && ZTPlus.token());
+  if (meWait) ZTPlus.call("/api/me").then(function (r) { ME = r.ok ? r.body : null; meWait = false; drawFirst(); });
+  function firstOpts() { return { lang: LANG(), icon: ZT.icon, plus: ZVFirst.active(ME), wait: meWait }; }
+  function drawFirst() { $("#first").innerHTML = ZVFirst.html(data.devices, day(), firstOpts()); }
   function onCost(form) {
     var dev = find(form.elements.id.value), v = form.elements.replace_cost.value.trim(), id = form.elements.replace_cost.id;
     if (!dev) return;
@@ -1019,7 +1021,10 @@
     if ((dev.files || []).length) html += "<h2>" + T("Papieren", "Papers on file") + "</h2><p>" + dev.files.map(function (f) { return esc(kindLabel(f.kind)) + " (" + esc(f.added) + ")"; }).join(", ") + "</p>";
     if (dev.notes) html += "<h2>" + T("Notities", "Notes") + "</h2><p>" + esc(dev.notes) + "</p>";
     html += "<footer>" + T("Gemaakt met ZonTijd op ", "Made with ZonTijd on ") + V.fmt(today, lang) + ". " + T("Installateur: geef de eigenaar de datum en wat je hebt gedaan, zodat de volgende beurt daarop wordt gepland.", "Installer: please give the owner the date and what you did, so the next service is planned from it.") + "</footer>";
-    var el = $("#sheet"); el.innerHTML = html;
+    printSheet(html);
+  }
+  function printSheet(html) {
+    $("#sheet").innerHTML = html;
     document.body.classList.add("printing");
     var done = function () { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done);
@@ -1037,6 +1042,7 @@
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
+    else if (e.target.closest("[data-planprint]")) printSheet(ZVFirst.paper(data.devices, day(), firstOpts()));
     else if ((b = e.target.closest("[data-book]"))) bookOpen(b.dataset.book);
     else if ((b = e.target.closest("[data-bkclose]"))) { delete booking[b.dataset.bkclose]; delete bookEdited[b.dataset.bkclose]; render(); }
     else if ((b = e.target.closest("[data-bkcopy],[data-stcopy]"))) bookCopy(b);
