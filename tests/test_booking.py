@@ -147,5 +147,46 @@ class Phone(unittest.TestCase):
         self.assertIn("href='/vault/book/a1b2c3d4'", card)
 
 
+class Street(unittest.TestCase):
+    """"Samen met de straat": the group request and the message to the neighbours."""
+
+    def test_one_home_changes_nothing(self):
+        for dev in (BOILER, WTW_GONE):
+            for lang in ("nl", "en"):
+                plain = booking.draft(dev, TODAY, lang, HOUSE)
+                for homes in ("", "0", "1", "x", 1):
+                    self.assertEqual(booking.draft(dev, TODAY, lang, HOUSE, {"homes": homes, "brands": "Remeha"}), plain)
+
+    def test_six_homes(self):
+        d = booking.draft(BOILER, TODAY, "nl", HOUSE, {"homes": "6"})
+        for part in ("We zijn met 6 woningen", "alles op één dag", "[merken en types]", "Elke woning maakt zelf de afspraak"):
+            self.assertIn(part, d["body"])
+        self.assertNotIn("Kunt u een afspraak met mij inplannen", d["body"])
+        self.assertIn("Groepsprijs voor onderhoud, 6 woningen", d["subject"])
+        self.assertTrue(any("normale prijs" in t for t in d["tips"]))
+        e = booking.draft(BOILER, TODAY, "en", HOUSE, {"homes": 6, "brands": "Remeha,\n Nefit"})
+        for part in ("We are 6 homes", "on one day", "Brands: Remeha, Nefit."):
+            self.assertIn(part, e["body"])
+        self.assertIn("50 woningen", booking.draft(BOILER, TODAY, "nl", HOUSE, {"homes": "900"})["body"])
+
+    def test_installer_gone_still_looks_for_a_new_company(self):
+        d = booking.draft(dict(BOILER, installer_status="gone"), TODAY, "nl", HOUSE, {"homes": 3})
+        self.assertIn("Daarom zoek ik een nieuw bedrijf", d["body"])
+        self.assertIn("We zijn met 3 woningen", d["body"])
+        self.assertEqual(d["to"], "")
+
+    def test_asks_about_the_service_even_when_filters_are_due_first(self):
+        d = booking.draft(WTW_GONE, TODAY, "nl", None, {"homes": 4})
+        self.assertIn("onderhoudsbeurt", d["body"])
+        self.assertNotIn("nieuwe filters leveren", d["body"])
+
+    @unittest.skipUnless(NODE, "node not installed")
+    def test_phone_and_website_agree(self):
+        for dev in (BOILER, WTW_GONE, dict(BOILER, installer_status="gone")):
+            for lang in ("nl", "en"):
+                for you in ({"homes": "6"}, {"homes": "1"}, {"homes": "12", "brands": "Remeha & Nefit", "name": "Sam"}, {"homes": "99"}):
+                    self.assertEqual(js_booking(dev, lang, HOUSE, you), booking.draft(dev, TODAY, lang, HOUSE, you), (lang, you))
+
+
 if __name__ == "__main__":
     unittest.main()

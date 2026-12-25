@@ -9,6 +9,8 @@
 
   var WARN_DAYS = [90, 30];
   var SERVICE_WARN_DAYS = 30;
+  var STREET_DAYS = 60;                      // ask the neighbours this long before a service: that takes longer than one visit
+  var HOMES_MAX = 50;
 
   // Same table as CATEGORIES in vault.py: key -> [nl, en, typical warranty years, service every N months, note nl, note en]
   var CATEGORIES = {
@@ -43,7 +45,8 @@
   var HOUSE_FIELDS = ["name", "address", "postcode", "bag_id", "energy_label", "built"];
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
     "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
-    "date_known", "about_year"];
+    "date_known", "about_year",
+    "claim_check", "street_yearly"];   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year
   var BASIS = { papers: ["je papieren", "your papers"], maker: ["standaard van de fabrikant", "maker's standard"], estimate: ["schatting", "estimate"] };
 
   // ------------------------------------------------------------ dates (plain y-m-d, no time zones)
@@ -232,15 +235,44 @@
     return status(dev, day, "en").tasks.filter(function (t) { return t["in"] !== null && t["in"] <= SERVICE_WARN_DAYS; });
   }
 
+  // "Samen met de straat": the service (not a filter order) that is overdue or due within STREET_DAYS, or null.
+  function streetTask(dev, day) {
+    return status(dev, day, "en").tasks.filter(function (t) { return t.task === "service" && t["in"] !== null && t["in"] <= STREET_DAYS; })[0] || null;
+  }
+  /* The message to the neighbours, to share in your own WhatsApp group. by = answer before this day (default: in 7 days).
+     Only the kind of device and the month: never a name, address, serial number or installer. */
+  function streetMessage(dev, day, lang, by) {
+    var nl = lang !== "en", cat = category(dev), kind = cat === "ventilation" ? (nl ? "ventilatie-unit" : "ventilation unit") : kindText(cat, nl);
+    var t = streetTask(dev, day), soon = !t || t.unknown || !t.next || t["in"] <= 0, many = cat === "solar_panels";
+    var when = soon ? (nl ? "binnenkort" : "soon") : "in " + LONG_MONTHS[nl ? "nl" : "en"][t.next.m - 1], until = longDay(by || addDays(day, 7), nl ? "nl" : "en");
+    return nl ? "Hoi buren! Onze " + kind + (many ? " hebben " : " heeft ") + when + " onderhoud nodig. Ik vraag een groepsprijs aan. Wie doet mee? Reageer vóór " + until +
+        " met je huisnummer en het merk. Je zit nog nergens aan vast.\n\nZelf bijhouden wanneer iets onderhoud nodig heeft? Gratis: " + SITE + "/apparaten/"
+      : "Hi neighbours! Our " + kind + (many ? " need" : " needs") + " a service " + when + ". I'm asking for a group price. Who wants to join? Reply before " + until +
+        " with your house number and the brand. You're not committed to anything yet.\n\nWant to keep track of when things need a service? Free: " + SITE + "/apparaten/";
+  }
+  function whatsapp(text) { return "https://wa.me/?text=" + encodeURIComponent(text); }
+  function homesOf(v) { var n = Math.trunc(num(v) || 0); return n >= 2 ? Math.min(n, HOMES_MAX) : 0; }
+
+  /* The reminders switched on per device, for the email reminder list (Plus): [[kind, date]].
+     claim: until a week after its date. street: the next service; logging a service moves it along. */
+  function extraReminders(dev, day) {
+    var out = [], check = parseDay(dev.claim_check), t = tasks(dev, "en").filter(function (x) { return x.task === "service"; })[0];
+    if (check && daysBetween(check, day) <= 7) out.push(["claim", check]);
+    if (dev.street_yearly === "1" && t && t.next) out.push(["street", t.next]);
+    return out;
+  }
+
   // {to, subject, body, tips, due}. tips are for the owner, not part of the email.
   // you: optional {name, phone, address, dates}; what is missing becomes a [placeholder].
+  // With {homes: 2 or more, brands} it asks a group price for the street instead of planning one visit.
   function booking(dev, day, lang, house, you) {
     var nl = lang !== "en", L = nl ? "nl" : "en", k = nl ? 0 : 1;
     var y = {}; you = you || {};
     ["name", "phone", "address", "dates"].forEach(function (f) { y[f] = String(you[f] || "").trim(); });
     var st = status(dev, day, "en"), all = st.tasks;
     var todo = all.filter(function (t) { return t["in"] !== null && t["in"] <= SERVICE_WARN_DAYS; }), due = todo.length > 0;
-    if (!todo.length) { todo = all.filter(function (t) { return t.task === "service"; }); if (!todo.length) todo = all; }
+    var serviceTask = all.filter(function (t) { return t.task === "service"; }), homes = serviceTask.length ? homesOf(you.homes) : 0;
+    if (!todo.length || homes) { todo = serviceTask; if (!todo.length) todo = all; }
     var names = todo.map(function (t) { return t.task; });
     var service = names.indexOf("service") >= 0 || !names.length;
     var cat = category(dev), kind = kindText(cat, nl);
@@ -283,6 +315,7 @@
     var greet = gone || !sellerName ? (nl ? "Geachte heer, mevrouw," : "Dear Sir or Madam,") : (nl ? "Beste " : "Dear ") + sellerName + ",";
     var intro = service ? (nl ? "Graag maak ik een afspraak voor onderhoud aan het volgende apparaat:" : "I would like to book a service for the following device:")
       : (nl ? "Mijn " + kind + " heeft nieuwe filters nodig. Het gaat om dit apparaat:" : "My " + kind + " needs new filters. This is the device:");
+    if (homes) intro = nl ? "Graag vraag ik een groepsprijs aan voor onderhoud. Bij mij gaat het om dit apparaat:" : "I would like to ask for a group price for a service. In my home it is this device:";
     if (gone) {
       var who = sellerName ? " (" + sellerName + ")" : "";
       intro = (nl ? "Het bedrijf dat dit apparaat installeerde" + who + " bestaat niet meer. Daarom zoek ik een nieuw bedrijf voor het onderhoud. "
@@ -295,12 +328,18 @@
       if (names.indexOf("filters") >= 0) ask += nl ? " Wilt u bij de beurt ook nieuwe filters plaatsen?" : " Could you also fit new filters during the visit?";
     } else ask = nl ? "Kunt u nieuwe filters leveren? Laat u weten welk type ik nodig heb en wat ze kosten. Komt u ze liever zelf vervangen, dan komen deze dagen mij goed uit: " + dates + "."
       : "Could you supply new filters? Please let me know which type I need and what they cost. If you'd rather come and replace them, these days suit me: " + dates + ".";
+    if (homes) {
+      var brands = String(you.brands || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      ask = nl ? "We zijn met " + homes + " woningen in dezelfde straat die onderhoud willen laten doen. Merken: " + (brands || "[merken en types]") + ". Wat is uw prijs per woning als u alles op één dag doet? Kunt u al deze merken onderhouden, en blijft de fabrieksgarantie daarbij geldig? Elke woning maakt zelf de afspraak en betaalt zelf."
+        : "We are " + homes + " homes in the same street that want a service. Brands: " + (brands || "[brands and types]") + ". What is your price per home if you do them all on one day? Can you service all these brands, and does the maker's warranty stay valid? Each home makes its own appointment and pays its own bill.";
+    }
     var paras = [greet, "", intro, ""].concat(lines, [""]);
     if (service && st.warranty_end && st.days_left !== null && st.days_left >= 0)
       paras.push(nl ? "Het apparaat valt nog onder de garantie (tot " + longDay(st.warranty_end, L) + "). Ik laat het onderhoud graag op tijd doen, zodat die blijft gelden."
         : "The device is still under warranty (until " + longDay(st.warranty_end, L) + "). I want the service done on time so the warranty stays valid.", "");
     paras.push(ask, "", nl ? "Met vriendelijke groet," : "Kind regards,", "", y.name || (nl ? "[uw naam]" : "[your name]"), y.phone || (nl ? "[telefoonnummer]" : "[phone number]"));
     var head = service ? (nl ? "Onderhoud inplannen: " : "Booking a service: ") + what : (nl ? "Nieuwe filters: " : "New filters: ") + what;
+    if (homes) head = (nl ? "Groepsprijs voor onderhoud, " + homes + " woningen: " : "Group price for a service, " + homes + " homes: ") + what;
     var subject = head + (serial ? (nl ? ", serienummer " : ", serial ") + serial : "");
     var to = gone ? "" : recipient(dev), tips = [];
     if (gone) tips.push(nl ? "Je installateur is gestopt: elk erkend installatiebedrijf in de buurt kan het onderhoud doen. Zet hun e-mailadres bij 'Aan'. Tips: " + SITE + "/installateur-weg/"
@@ -308,6 +347,7 @@
     else if (!to) tips.push(nl ? "Geen e-mailadres van de installateur bekend: zet het bij 'Verkoper' (bijv. Zon BV, info@zonbv.nl), dan staat het er de volgende keer in."
       : "No installer email yet: add it under 'Seller' (e.g. Solar Ltd, info@solar.example) and it is filled in next time.");
     if (names.indexOf("filters") >= 0) tips.push(nl ? "Filters vervangen lukt meestal ook zelf: het type staat in de handleiding of op de unit." : "You can usually replace filters yourself: the type is in the manual or on the unit.");
+    if (homes) tips.push(nl ? "Vergelijk de groepsprijs met je normale prijs, en kijk eerst in je eigen onderhoudscontract." : "Compare the group price with your normal price, and check your own service contract first.");
     tips.push(nl ? "Is het gedaan? Noteer het bij het apparaat, dan rekent ZonTijd de volgende keer uit." : "Done? Log it with the device and ZonTijd works out the next one.");
     return { to: to, subject: subject, body: paras.join("\n"), tips: tips, due: due };
   }
@@ -334,24 +374,30 @@
   }
   function icsDay(d) { return String(d.y) + pad(d.m) + pad(d.d); }
 
+  function icsStamp(when) { return (when || new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""); }
+  // One all-day event as .ics lines, with an alarm the given numbers of days beforehand.
+  function icsEvent(uid, d, summary, desc, rrule, alarms, dtstamp) {
+    var L = ["BEGIN:VEVENT", "UID:" + uid + "@zontijd.nl", "DTSTAMP:" + dtstamp,
+      "DTSTART;VALUE=DATE:" + icsDay(d), "DTEND;VALUE=DATE:" + icsDay(addDays(d, 1)),
+      "SUMMARY:" + icsText(summary), "DESCRIPTION:" + icsText(desc), "TRANSP:TRANSPARENT"];
+    if (rrule) L.push(rrule);
+    alarms.forEach(function (days) {
+      L.push("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER;RELATED=START:-P" + days + "D", "DESCRIPTION:" + icsText(summary), "END:VALARM");
+    });
+    return L.concat("END:VEVENT");
+  }
+  function icsFile(name, events) {
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZonTijd//Apparatenkluis//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + name]
+      .concat(events, "END:VCALENDAR").map(fold).join("\r\n") + "\r\n";
+  }
+  // A calendar file with one reminder (also used by /garantie/).
+  function reminder(uid, d, summary, desc, stamp) { return icsFile("ZonTijd", icsEvent(uid, d, summary, desc, "", [0], icsStamp(stamp))); }
+
   // One calendar file with every warranty end and upkeep date, each with alarms beforehand. The UIDs stay
   // the same, so importing a newer file again updates the events in most calendar apps.
   function calendar(data, day, lang, stamp) {
-    var en = lang === "en", L = [], now = stamp || new Date();
-    var dtstamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    function alarm(days, text) {
-      L.push("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER;RELATED=START:-P" + days + "D", "DESCRIPTION:" + icsText(text), "END:VALARM");
-    }
-    function event(uid, d, summary, desc, rrule, alarms) {
-      L.push("BEGIN:VEVENT", "UID:" + uid + "@zontijd.nl", "DTSTAMP:" + dtstamp,
-        "DTSTART;VALUE=DATE:" + icsDay(d), "DTEND;VALUE=DATE:" + icsDay(addDays(d, 1)),
-        "SUMMARY:" + icsText(summary), "DESCRIPTION:" + icsText(desc), "TRANSP:TRANSPARENT");
-      if (rrule) L.push(rrule);
-      alarms.forEach(function (a) { alarm(a, summary); });
-      L.push("END:VEVENT");
-    }
-    L.push("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZonTijd//Apparatenkluis//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "X-WR-CALNAME:" + (en ? "ZonTijd devices" : "ZonTijd apparaten"));
+    var en = lang === "en", L = [], dtstamp = icsStamp(stamp);
+    function event(uid, d, summary, desc, rrule, alarms) { L = L.concat(icsEvent(uid, d, summary, desc, rrule, alarms, dtstamp)); }
     var count = 0;
     (data.devices || []).forEach(function (dev) {
       var st = status(dev, day, lang), name = dev.name || (en ? "Device" : "Apparaat");
@@ -377,8 +423,7 @@
         count++;
       });
     });
-    L.push("END:VCALENDAR");
-    return { text: L.map(fold).join("\r\n") + "\r\n", events: count };
+    return { text: icsFile(en ? "ZonTijd devices" : "ZonTijd apparaten", L), events: count };
   }
 
   // ------------------------------------------------------------ the zip backup (same layout as the phone's export)
@@ -515,9 +560,9 @@
     mergeVault: mergeVault,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
-    parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
+    parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween, fmt: fmt,
     category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
-    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, booking: booking, dueTasks: dueTasks, mailto: mailto, longDay: longDay,
+    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, reminder: reminder, booking: booking, dueTasks: dueTasks, streetTask: streetTask, extraReminders: extraReminders, streetMessage: streetMessage, whatsapp: whatsapp, STREET_DAYS: STREET_DAYS, HOMES_MAX: HOMES_MAX, mailto: mailto, longDay: longDay,
     crc32: crc32, zip: zip, unzip: unzip, newId: newId, safeName: safeName, fileName: fileName, validFile: validFile, cleanVault: cleanVault
   };
 });

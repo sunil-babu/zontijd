@@ -540,8 +540,39 @@ and since when. Nothing is sent until you press send in your own mail app, and n
 phone. Put the installer's email in the device's Seller field (e.g. `Zon BV, info@zonbv.nl`).
 Enphase replacements go through the installer (an RMA), and the email asks for that.
 
-New users without a phone setup: https://zontijd.nl/garantie/ makes the same email in the browser
-from what they type in (nothing stored), and points solar owners to the automatic check.
+A device that is too old for a claim gets a goodwill email instead (more than 2 years past the lifespan
+table for its price; without a price or a table 10 years, solar panels 25). The legal guarantee
+counts from the purchase date; the install date is listed separately.
+
+### Maintenance package
+
+Three parts around the device vault. The first step is free, the follow-up is in Plus.
+
+| Part | Free | Plus |
+|---|---|---|
+| On time (`/apparaten/`) | Calendar reminders, service email | The same reminders by email |
+| Broken? What now? (`/garantie/`) | Check, claim email, the rule when the shop says no, repair or replace, calendar file | The full replies to the shop, an email if you hear nothing after 14 days |
+| With your street (`/apparaten/`) | Message for the neighbours, group price request | A yearly email, 60 days before the service, to ask again |
+
+**With your street.** From 60 days before a service, a device card shows "Ask your street too": a WhatsApp message
+(`streetMessage()` in `web/apparaten/vault.js`) and, once you fill in how many homes join, the service email turns into
+a group request (`booking()` with `you.homes` of 2 or more; `booking.py` writes the same text). Neighbours
+answer in their own group; the number of homes and the brands are not stored.
+
+**Email reminders.** The two new ones are switched on per device (vault fields `claim_check`, a date, and
+`street_yearly`, `"1"`) and go into the list that `backup_worker.js` mails from (kinds `claim` and `street`, timing in
+`STEPS`). Deploy that Worker (`sh setup_backup.sh`) before the website: an older one mails them at the wrong moment.
+
+**Broken? What now?** For everyone, without a phone setup: https://zontijd.nl/garantie/ ("Kapot? Wat nu?" / "Broken? What
+now?"). Six fields give an outcome (claim, ask for goodwill, repair or replace), then the same email,
+the rule for when the shop says no (the full reply is in Plus, a fair-use lock in the page, like `/rekening/`), a 14-day calendar reminder, and a repair-or-replace sum that
+includes electricity at the visitor's own rate from the contract check. Nothing is sent or stored; links from
+the device vault carry their details after a `#`, which browsers don't send to the server.
+
+- Rules, texts and the lifespan table (`LIFESPAN`, trade guideline of November 2014) live in
+  `web/garantie/advice.js`; `claim.js` is only the page. `claims.py` has a copy of the table for large
+  appliances and the same goodwill rule, and `tests/test_garantie_web.py` checks that they match.
+- After checking the rules and links again, update `CHECKED` in `advice.js`: it is the date on the page.
 
 ### Free-power alerts
 

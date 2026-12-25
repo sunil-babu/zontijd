@@ -150,14 +150,16 @@
   }
 
   // The friendly "this is a Plus thing" box: buy link when Plus is for sale, otherwise "coming soon".
-  // what: "devices" | "space" | "email". Returns HTML; the buttons are plain links.
+  // what: "devices" | "space" | "email" | "claim" | "street". Returns HTML; the buttons are plain links.
   function upsell(what, sellable) {
     var lead = {
       devices: T("Gratis bewaart de cloud-backup " + freeN() + " apparaten. In deze browser kun je er zoveel kwijt als je wilt. Met Plus gaan ze allemaal de cloud in, met meer ruimte en herinneringen per mail.",
         "For free, the cloud backup keeps " + freeN() + " devices. In this browser you can keep as many as you like. With Plus they all go to the cloud, with more space and reminders by email."),
       space: T("Je gratis cloud-ruimte is vol. Plus geeft je 10 keer zoveel ruimte.", "Your free cloud space is full. Plus gives you 10 times the space."),
       email: T("Met Plus mailen we je 90 en 30 dagen voordat een garantie afloopt, en voor elke onderhoudsbeurt en filterwissel. De agenda-herinneringen blijven gratis.",
-        "With Plus we email you 90 and 30 days before a warranty ends, and before every service and filter change. Calendar reminders stay free.")
+        "With Plus we email you 90 and 30 days before a warranty ends, and before every service and filter change. Calendar reminders stay free."),
+      claim: T("Met Plus mailen we je op deze dag als je nog niets van de winkel hebt gehoord. Een agenda-herinnering blijft gratis.", "With Plus we email you on this day if you have heard nothing from the shop. A calendar reminder stays free."),
+      street: T("Met Plus mailen we je elk jaar 60 dagen vooraf om je straat weer te vragen. Het bericht en de aanvraag blijven gratis.", "With Plus we email you every year, 60 days ahead, to ask your street again. The message and the request stay free.")
     }[what] || "";
     var plus = base + "plus/#apparaten";
     return '<div class="zbup"><p>' + esc(lead) + "</p>" + (sellable

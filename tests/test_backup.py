@@ -179,6 +179,22 @@ class FreeAndPlus(unittest.TestCase):
         self.assertEqual((o["due_steps"], o["due_late"], o["due_old"]), ([90], [0], 0))
         self.assertEqual(o["free_reminders"], "plus_needed")
 
+    def test_shop_and_street_reminders(self):
+        n = self.out["nudges"]
+        self.assertEqual((n["claim"], n["street"]), ([0], [60]))           # once each, on their own day
+        self.assertEqual(n["street_late"], [45])                          # switched on late: next run
+        self.assertEqual((n["service"], n["warranty"]), ([30, 0], [90, 30]))
+        self.assertEqual((n["claim_missed"], n["claim_old"], n["street_soon"]), (1, 0, 0))
+        (claim_nl, claim_en), (street_nl, street_en) = self.out["nudge_text"]
+        for text in (claim_nl, claim_en):
+            self.assertIn("https://zontijd.nl/garantie/#nee", text)
+            self.assertNotRegex(text, "kant-en-klare|ready-made")
+        for text in (street_nl, street_en):
+            self.assertIn("https://zontijd.nl/apparaten/#book-a1b2c3d4", text)
+        self.assertIn("winkel al gereageerd", claim_nl)
+        self.assertIn("Vraag je straat mee", street_nl)
+        self.assertEqual(self.out["clean"], [{"id": "a1b2c3d4", "k": "claim", "d": "2027-01-01", "n": "Ketel"}])
+
     def test_stop_link(self):
         o = self.out
         self.assertEqual((o["stop_get"], o["still_there"], o["stop_post"], o["after_stop"], o["bad_stop"]), (200, 1, 200, 0, 400))

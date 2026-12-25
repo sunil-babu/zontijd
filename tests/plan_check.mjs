@@ -132,6 +132,17 @@ out.rem_mail = { to: m.to[0], subject: m.subject, has_both: /Remeha/.test(m.text
   stop: /\/stop\?u=[0-9a-f]{40}&s=[0-9a-f]{32}/.test(m.text), unsub: !!(m.headers && m.headers["List-Unsubscribe"]), no_html: !/<b>/.test(m.text) };
 out.cron_again = await worker.sendReminders(env);
 out.mails_new = mails.length - before;
+// "Has the shop replied?" and "ask your street": their own days, once each.
+{
+  const mk = (k, d) => [{ id: "a1b2c3d4", k, d, n: "Ketel" }], add = (n) => new Date(Date.UTC(2027, 0, 1 + n)).toISOString().slice(0, 10);
+  const run = (k, off) => { const sent = [], days = []; for (let n = 0; n < 120; n++) { const due = worker.dueToday(mk(k, add(off)), sent, add(n)); due.forEach((x) => { sent.push(x.key); days.push(off - n); }); } return days; };
+  out.nudges = { claim: run("claim", 14), street: run("street", 90), street_late: run("street", 45), service: run("service", 90), warranty: run("warranty", 100),
+    claim_missed: worker.dueToday(mk("claim", add(0)), [], add(7)).length, claim_old: worker.dueToday(mk("claim", add(0)), [], add(8)).length,
+    street_soon: worker.dueToday(mk("street", add(30)), [], add(0)).length };
+  const text = (k, off, lang) => worker.reminderText(worker.dueToday(mk(k, add(off)), [], add(0)), lang, "https://zontijd.nl", "STOP");
+  out.nudge_text = ["claim", "street"].map((k) => ["nl", "en"].map((l) => { const m = text(k, k === "claim" ? 0 : 60, l); return m.subject + "\n" + m.text; }));
+  out.clean = worker.cleanItems([{ id: "a1b2c3d4", k: "claim", d: "2027-01-01", n: "Ketel", shop: "Witgoed", fault: "lekt", serial: "SN1", b: "papers" }]);
+}
 out.due_steps = worker.dueToday([{ id: "a", k: "warranty", d: "2027-04-01" }], [], "2027-01-01").map((d) => d.w);
 out.due_late = worker.dueToday([{ id: "a", k: "service", d: "2027-01-01" }], [], "2027-01-03").map((d) => d.w);
 out.due_old = worker.dueToday([{ id: "a", k: "service", d: "2026-12-01" }], [], "2027-01-03").length;

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 import zipfile
 from datetime import date
 
@@ -184,6 +185,79 @@ class SameAsPhone(unittest.TestCase):
         self.assertEqual(out[0], vault.safe_name("../a b/ç.jpg"))
         self.assertEqual(out[1], vault.safe_name("..."))
         self.assertEqual(out[2:], [True, False, False, True])
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class ExtraReminders(unittest.TestCase):
+    DEV = {"id": "a1b2c3d4", "name": "Ketel", "category": "boiler", "installed": "2026-02-10"}
+
+    def rem(self, day, **extra):
+        return json.loads(node(f"console.log(JSON.stringify(V.extraReminders({json.dumps({**self.DEV, **extra})},V.parseDay('{day}')).map(x=>[x[0],V.iso(x[1])])))"))
+
+    def test_off_unless_switched_on(self):
+        self.assertEqual(self.rem("2026-12-25"), [])
+        self.assertEqual(self.rem("2026-12-25", claim_check="2027-01-08", street_yearly="1"), [["claim", "2027-01-08"], ["street", "2027-02-10"]])
+        self.assertEqual(self.rem("2027-01-16", claim_check="2027-01-08"), [])                  # over
+        self.assertEqual(self.rem("2027-02-12", street_yearly="1", last_service="2027-02-11"), [["street", "2028-02-11"]])
+        self.assertEqual(self.rem("2027-02-12", street_yearly="1", installed="", date_known="unknown"), [])
+
+    def test_fields_survive_export_and_import(self):
+        self.assertEqual(json.loads(node("console.log(JSON.stringify(V.FIELDS))")), list(vault.FIELDS))
+        dev = {**self.DEV, "claim_check": "2027-01-08", "street_yearly": "1"}
+        web = json.loads(node(f"console.log(JSON.stringify(V.cleanVault({json.dumps({'devices': [dev, self.DEV]})}).devices))"))
+        self.assertEqual((web[0]["claim_check"], web[0]["street_yearly"]), ("2027-01-08", "1"))
+        self.assertNotIn("claim_check", web[1])                                                 # an old vault still opens
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "v.json")
+            vault.save({"devices": [dev], "house": {}}, path)
+            self.assertEqual(vault.load(path)["devices"][0]["claim_check"], "2027-01-08")
+            with zipfile.ZipFile(io.BytesIO(vault.export_zip(path, os.path.join(tmp, "f")))) as z:
+                back = json.loads(z.read("vault.json"))["devices"][0]
+            self.assertEqual((back["claim_check"], back["street_yearly"]), ("2027-01-08", "1"))
+
+    def test_only_name_kind_and_date_leave_the_browser(self):
+        with open(os.path.join(os.path.dirname(JS), "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        self.assertIn("out.push({ id: dev.id, k: x[0], d: V.iso(x[1]), n: n });", app)
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class StreetMessage(unittest.TestCase):
+    DEV = {"id": "a1b2c3d4", "name": "Ketel van Jansen", "category": "boiler", "brand": "Remeha", "serial": "SN12345", "seller": "Warmte BV info@warmte.example",
+           "installed": "2020-02-10", "service_months": "12", "last_service": "2026-02-10", "notes": "Dorpsstraat 1"}
+
+    def msg(self, day, lang="nl", by="null", **extra):
+        dev = {**self.DEV, **extra}
+        return json.loads(node(f"console.log(JSON.stringify([V.streetMessage({json.dumps(dev)},V.parseDay('{day}'),'{lang}',V.parseDay({by})),"
+                    f"!!V.streetTask({json.dumps(dev)},V.parseDay('{day}'))]))"))
+
+    def test_message(self):
+        nl, show = self.msg("2026-12-25")
+        self.assertTrue(show)
+        self.assertIn("Onze cv-ketel heeft in februari onderhoud nodig.", nl)
+        self.assertIn("Reageer vóór 1 januari 2027 met je huisnummer", nl)
+        en, _ = self.msg("2026-12-25", "en", "'2027-01-10'")
+        self.assertIn("Our boiler needs a service in February.", en)
+        self.assertIn("before 10 January 2027", en)
+        for text in (nl, en):
+            for private in ("Jansen", "Dorpsstraat", "SN12345", "Warmte", "warmte.example", "Remeha"):
+                self.assertNotIn(private, text)
+
+    def test_overdue_says_soon(self):
+        self.assertIn("heeft binnenkort onderhoud nodig", self.msg("2027-03-01")[0])
+        self.assertIn("needs a service soon.", self.msg("2027-03-01", "en")[0])
+
+    def test_from_sixty_days_and_only_for_a_service(self):
+        self.assertFalse(self.msg("2026-12-11")[1])      # 61 days
+        self.assertTrue(self.msg("2026-12-12")[1])       # 60 days
+        self.assertFalse(self.msg("2026-12-25", category="ventilation", service_months="0", filter_months="1")[1])
+
+    def test_whatsapp_link_keeps_the_text(self):
+        text = "Hoi & hallo 👋\nregel 2 #1 +1"
+        link = json.loads(node(f"console.log(JSON.stringify(V.whatsapp({json.dumps(text)})))"))
+        self.assertTrue(link.startswith("https://wa.me/?text="))
+        self.assertEqual(urllib.parse.unquote(link.split("text=", 1)[1]), text)
+        self.assertNotRegex(link.split("text=", 1)[1], r"[&#+\s]")
 
 
 if __name__ == "__main__":
