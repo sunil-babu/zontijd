@@ -35,6 +35,7 @@
   }
   /* The year pass (one payment, no renewal): today's price wherever a page has [data-yp].
        data-yp="price"  the price now          data-yp="offer"  "30% launch discount until ... Then €29."
+       data-yp="next"   "From 1 February 2027 €29."
      Without an offer the page keeps its own €29 and the offer line stays hidden. */
   var YEAR = 29;
   function year() {
@@ -50,7 +51,10 @@
       var both = function (f) { return '<span data-l="nl">' + f("nl") + '</span><span data-l="en">' + f("en") + "</span>"; };
       document.querySelectorAll("[data-yp]").forEach(function (el) {
         if (el.dataset.yp === "price") el.innerHTML = both(function (l) { return eur(y.price, l); });
-        else {
+        else if (el.dataset.yp === "next") {
+          el.innerHTML = both(function (l) { return (l === "nl" ? "Vanaf " : "From ") + day(next(y.until), l) + " " + eur(y.normal, l) + "."; });
+          el.hidden = false;
+        } else {
           el.innerHTML = both(function (l) {
             return l === "nl" ? "<b>" + y.pct + "% introductiekorting tot en met " + day(y.until, l) + ".</b> Vanaf " + day(next(y.until), l) + " kost een jaar " + eur(y.normal, l) + "."
               : "<b>" + y.pct + "% launch discount until " + day(y.until, l) + ".</b> From " + day(next(y.until), l) + " a year costs " + eur(y.normal, l) + ".";
