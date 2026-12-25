@@ -1,13 +1,21 @@
 """Gift years of Plus: the Worker (gift_worker_check.mjs), the setup and terminal tool, and the pages."""
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from datetime import date
+from unittest import mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
+import cloud  # noqa: E402
+import gift  # noqa: E402
+import plus_cloud  # noqa: E402
 
 
 def read(*parts):
@@ -69,6 +77,129 @@ class GiftWorkerTest(unittest.TestCase):
 
     def test_device_vault_sees_the_gift(self):
         self.group("device vault")
+
+
+class GiftSetupTest(unittest.TestCase):
+    def run_setup(self, cfg, switch="on", codes=0):
+        """gift_setup against a fake Cloudflare. Returns (exit code, output, calls, saved settings)."""
+        calls = []
+
+        def fake(token, method, path, body=None, *a, **k):
+            calls.append((method, path, body))
+            if "/d1/database?" in path:
+                return {"result": [{"name": "zontijd-free", "uuid": "db1", "jurisdiction": "eu"}]}
+            if path.endswith("/query") and "COUNT" in body["sql"]:
+                return {"result": [{"results": [{"n": codes}]}]}
+            return {"result": {}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "plus")
+            cloud.save_config(cfg, path)
+            box = io.StringIO()
+            with mock.patch.object(plus_cloud, "CONFIG", path), mock.patch.object(cloud, "call", fake), \
+                    mock.patch("getpass.getpass", return_value=""), redirect_stdout(box):
+                rc = plus_cloud.gift_setup(switch)
+            with open(path, encoding="utf-8") as fh:
+                saved = dict(line.rstrip("\n").split("=", 1) for line in fh)
+        return rc, box.getvalue(), calls, saved
+
+    CFG = {"cf": "tok", "account": "acc", "kv": "kv1", "job": "j", "url": "https://w", "resend": "re_x"}
+
+    @staticmethod
+    def secrets_of(calls):
+        return {b["name"]: b["text"] for m, p, b in calls if p.endswith("/secrets")}
+
+    def test_on_makes_tables_keeps_every_key_and_leaves_free_tips_alone(self):
+        rc, _, calls, saved = self.run_setup(self.CFG)
+        self.assertEqual(rc, 0)
+        sql = [b["sql"] for m, p, b in calls if p.endswith("/query")]
+        for q in plus_cloud.gift_schema():
+            self.assertIn(q, sql)
+        upload = next(b for m, p, b in calls if m == "PUT" and p.endswith("/scripts/zontijd-plus")).decode()
+        meta = json.loads(upload[upload.index("{"):upload.index("\r\n", upload.index("{"))])
+        self.assertEqual({b["name"] for b in meta["bindings"]}, {"PLUS", "FREEDB"})
+        self.assertEqual(set(meta["keep_bindings"]), {"secret_text", "plain_text"})
+        self.assertEqual(self.secrets_of(calls), {"GIFT_KEY": saved["gift_key"], "GIFT": "on"})
+        self.assertEqual({k: saved[k] for k in self.CFG}, self.CFG)
+        self.assertGreater(len(saved["gift_key"]), 40)
+
+    def test_saved_key_is_used_again(self):
+        _, _, calls, saved = self.run_setup({**self.CFG, "gift_key": "old-key"}, codes=5)
+        self.assertEqual((saved["gift_key"], self.secrets_of(calls)["GIFT_KEY"]), ("old-key", "old-key"))
+
+    def test_a_lost_key_is_never_replaced(self):
+        rc, text, calls, saved = self.run_setup(self.CFG, codes=5)
+        self.assertEqual(rc, 1)
+        self.assertIn("5 codes already", text)
+        self.assertNotIn("gift_key", saved)
+        self.assertEqual(self.secrets_of(calls), {})
+
+    def test_off_and_wrong_use(self):
+        _, _, calls, saved = self.run_setup(self.CFG, "off", codes=5)
+        self.assertEqual(self.secrets_of(calls), {"GIFT": "off"})
+        self.assertNotIn("gift_key", saved)
+        self.assertEqual(self.run_setup(self.CFG, "")[0], 1)
+        self.assertEqual(self.run_setup({}, "on")[0], 1)
+
+    def test_tables_match_the_worker_and_other_setups_keep_the_switch(self):
+        js, py = read("plus_worker.js"), read("plus_cloud.py")
+        self.assertEqual(len(plus_cloud.gift_schema()), 4)
+        self.assertTrue(all(q in js for q in plus_cloud.gift_schema()))
+        # setup_plus, setup_mail and setup_free all keep secrets (GIFT and GIFT_KEY) in place.
+        self.assertEqual(py.count('"keep_bindings"'), 4)
+        for part in py.split('"keep_bindings"')[1:]:
+            self.assertIn("secret_text", part[:60])
+
+
+class GiftToolTest(unittest.TestCase):
+    BATCH = {"id": "abc123abc123", "created": 1798200000, "label": "Makelaar X & Zn", "valid_until": "2099-12-31",
+             "codes": [{"num": 1, "status": "open", "code": "AAAA-BBBB-CCCC"}, {"num": 2, "status": "used", "code": "DDDD-EEEE-FFFF"}]}
+
+    def run_tool(self, argv, answer="", batch=None):
+        calls = []
+
+        def api(base, token, method, path, body=None):
+            calls.append((method, path, body))
+            if path.endswith("/void"):
+                return {"voided": 1}
+            if path == "/api/job/gift" and method == "GET":
+                return {"batches": [{**self.BATCH, "count": 2, "used": 1, "void": 0}]}
+            return batch or self.BATCH
+        box = io.StringIO()
+        with mock.patch.dict(os.environ, {"PLUS_API": "https://w", "PLUS_JOB_TOKEN": "j"}), mock.patch.object(plus_cloud, "CONFIG", "/nowhere"), \
+                mock.patch.object(plus_cloud, "api", api), mock.patch("builtins.input", return_value=answer), redirect_stdout(box):
+            gift.main(argv)
+        return box.getvalue(), calls
+
+    def test_make_prints_codes_date_and_a_card_link_with_open_codes_only(self):
+        text, calls = self.run_tool(["make", "--count", "2", "--from", "Makelaar X & Zn"])
+        self.assertEqual(calls, [("POST", "/api/job/gift", {"count": 2, "label": "Makelaar X & Zn"})])
+        self.assertIn("31-12-2099", text)
+        self.assertIn("https://zontijd.nl/cadeau/kaart/#codes=AAAA-BBBB-CCCC&van=Makelaar%20X%20%26%20Zn\n", text)
+        self.assertIn("DDDD-EEEE-FFFF  (used)", text)
+
+    def test_list(self):
+        self.assertIn("1 of 2 used", self.run_tool(["list"])[0])
+
+    def test_void_asks_first(self):
+        self.assertEqual([c[0] for c in self.run_tool(["void", "abc123abc123"], "no")[1]], ["GET"])
+        self.assertEqual(self.run_tool(["void", "abc123abc123"], "yes")[1][-1], ("POST", "/api/job/gift/void", {"batch": "abc123abc123"}))
+
+    def test_too_many_or_too_long_is_refused_before_calling(self):
+        for argv in (["make", "--count", "51"], ["make", "--count", "0"], ["make", "--from", "x" * 61]):
+            with self.assertRaises(SystemExit):
+                self.run_tool(argv)
+
+
+class GiftReceiptTest(unittest.TestCase):
+    def test_a_gift_year_is_not_called_paid(self):
+        for lang, own, paid in (("nl", "Je cadeaujaar loopt vanzelf af", "betaald"), ("en", "Your gift year ends by itself", "paid")):
+            with plus_cloud.subscriber_env({"lang": lang}):
+                text = plus_cloud.receipt({}, {}, date(2027, 1, 1), "plus", None, True, True)
+                bought = plus_cloud.receipt({}, {}, date(2027, 1, 1), "plus", None, True)
+            self.assertIn(own, text)
+            self.assertNotIn(paid, text)
+            self.assertNotIn("€", text)
+            self.assertIn(paid, bought)
 
 
 if __name__ == "__main__":
