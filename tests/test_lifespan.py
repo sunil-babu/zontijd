@@ -240,6 +240,34 @@ class PlusPlan(unittest.TestCase):
         self.assertIn("Set aside about <b>€\u00a085</b> a month", section(HOME, "en", plus=True))
         self.assertNotIn("opzij", section([HOME[1]], plus=True))
 
+    def test_email_switches(self):
+        def plan(state, **dev):
+            return section([{**HOME[2], **dev}, HOME[0]], plus=True, mail={"state": state})
+        self.assertNotIn("6 maanden vooraf", section(HOME, plus=True))                    # the Worker can't write this email yet
+        self.assertNotIn("6 maanden vooraf", section(HOME, mail={"state": "on"}))          # not without Plus
+        h = plan("on")
+        self.assertEqual((h.count("data-remon"), h.count("data-remoff")), (1, 0))           # off by default; the washer's date has passed
+        self.assertIn("De mail komt rond 3 dec 2028", h)
+        self.assertEqual(plan("on", replace_mail="1").count("data-remoff"), 1)
+        self.assertIn("Hiermee zet je ook de gewone herinneringen per mail aan", plan("ready"))
+        self.assertIn('href="#cloud"', plan("cloud"))
+        self.assertNotIn("data-remon", plan("cloud") + plan("free"))
+        mail = lambda day, **d: node(f"console.log(JSON.stringify(V.iso(L.mailDate({json.dumps(d)},D('{day}')))))")   # noqa: E731
+        self.assertEqual([mail(d, **HOME[2]) for d in ("2026-12-25", "2029-05-31", "2029-06-01")], ["2029-06-01", "2029-06-01", ""])
+        self.assertEqual(mail("2026-12-25", category="oven", installed="2020-01-01"), "")
+        with open(os.path.join(WEB, "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        self.assertIn('out.push({ id: dev.id, k: "replace", d: V.iso(old), n: n });', app)    # only name, kind and date
+        self.assertIn('dev.replace_mail === "1" && canReplace && ZVLife.mailDate(dev, today)', app)
+
+    def test_replace_mail_survives(self):
+        dev = {**HOME[0], "replace_mail": "1", "replace_cost": "800"}
+        old = {k: v for k, v in dev.items() if k not in ("replace_mail", "replace_cost")}
+        m = lambda unknown: node(f"console.log(JSON.stringify(V.mergeVault({{devices:[{json.dumps(dev)}]}},{{devices:[{json.dumps(old)}]}},[],false,{json.dumps(unknown)}).devices[0]))")   # noqa: E731
+        self.assertEqual([m(["replace_mail"]).get(k) for k in ("replace_mail", "replace_cost")], ["1", None])
+        self.assertEqual([m(True).get(k) for k in ("replace_mail", "replace_cost")], ["1", "800"])
+        self.assertNotIn("replace_mail", m([]))                                             # really switched off elsewhere
+
     def test_paper(self):
         for lang in ("nl", "en"):
             h = node(f"console.log(JSON.stringify(F.paper({json.dumps(HOME)},D('2026-12-25'),{{lang:'{lang}'}})))")

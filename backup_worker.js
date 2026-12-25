@@ -27,7 +27,8 @@
 //   - Email reminders (Plus): the person switches them on, which stores their login address and a short
 //     list of dates with device names (NOT encrypted: needed to send the mail). Daily cron sends what is
 //     due (warranty 90 and 30 days before, upkeep 30 days before and on the day; switched on per device: "has the
-//     shop replied?" on its date, "ask your street" 60 days before a service), one email a day at most.
+//     shop replied?" on its date, "ask your street" 60 days before a service, "a good age"
+//     180 days before replacing is due on average), one email a day at most.
 //     Off, unsubscribe or Plus ended = the address and list are deleted.
 //
 // Bindings (set by backup_setup.py): DB (D1), PEPPER (secret), RESEND_KEY (secret), MAIL_FROM;
@@ -387,8 +388,9 @@ const dayNum = (d) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400000);
 
 // Days before the date to mail, and the last day it still makes sense (a missed run is caught up until then).
 // claim = "has the shop replied?", on the day; street = "ask your street again", once, 60 days before a
-// service, and never in the last 30 days, because the service mail comes then.
-const STEPS = { warranty: [WARN, 0], claim: [[0], -7], street: [[60], TASK_WARN + 1] };
+// service, and never in the last 30 days, because the service mail comes then. replace = "a good age", once, 180 days
+// before replacing is due on average; switched on later it still comes, but not once that day is there.
+const STEPS = { warranty: [WARN, 0], claim: [[0], -7], street: [[60], TASK_WARN + 1], replace: [[180], 1] };
 const UPKEEP = [[TASK_WARN, 0], -7];
 // What is due today for one list: [{item, w}] with w = days before (90/30 warranty, 30/0 upkeep).
 export function dueToday(items, sent, today) {
@@ -406,7 +408,8 @@ export function dueToday(items, sent, today) {
 }
 
 const KIND = { warranty: ["Garantie loopt af", "Warranty ends"], service: ["Onderhoudsbeurt", "Service"], filters: ["Nieuwe filters", "New filters"],
-  claim: ["Antwoord van de winkel", "Reply from the shop"], street: ["Je straat vragen", "Asking your street"] };
+  claim: ["Antwoord van de winkel", "Reply from the shop"], street: ["Je straat vragen", "Asking your street"],
+  replace: ["Vooruitkijken", "Planning ahead"] };   // /config lists these, so the page only offers a mail this Worker can write
 function longDate(d, en) {
   const [y, m, dd] = d.split("-").map(Number);
   const M = en ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -431,15 +434,22 @@ export function reminderText(due, lang, site, stop) {
       return en ? `- ${name}: the next service is ${when}. Ask your street to join in for a group price: ${site}/apparaten/#book-${item.id}`
         : `- ${name}: de volgende onderhoudsbeurt is ${when}. Vraag je straat mee voor een groepsprijs: ${site}/apparaten/#book-${item.id}`;
     }
+    if (item.k === "replace") {
+      return en ? `- ${name}: ${when} it reaches the age at which replacing is due on average. It can still last for years. This is a good time to compare calmly: ${site}/apparaten/#eerst`
+        : `- ${name}: ${when} komt de leeftijd waarop vervangen gemiddeld aan de orde is. Hij kan nog jaren mee. Dit is een goed moment om rustig te vergelijken: ${site}/apparaten/#eerst`;
+    }
     const what = (KIND[item.k] || [item.k, item.k])[en ? 1 : 0].toLowerCase();
     return en ? `- ${name}: ${what} due ${when}. Book it with a ready-made email: ${site}/apparaten/#book-${item.id}`
       : `- ${name}: ${what} ${left <= 0 ? "vandaag" : when}. Plan het met een kant-en-klare e-mail: ${site}/apparaten/#book-${item.id}`;
   });
   const subject = en ? (due.length === 1 ? `ZonTijd: ${(KIND[due[0].item.k] || ["", "Reminder"])[1].toLowerCase()} for ${due[0].item.n || "a device"}` : `ZonTijd: ${due.length} reminders for your devices`)
     : (due.length === 1 ? `ZonTijd: ${(KIND[due[0].item.k] || ["Herinnering"])[0].toLowerCase()} voor ${due[0].item.n || "een apparaat"}` : `ZonTijd: ${due.length} herinneringen voor je apparaten`);
+  const log = due.some(({ item }) => item.k !== "replace");      // nothing to log for "a good age"
   const text = (en ? "Hi,\n\nA reminder from your ZonTijd device vault:\n\n" : "Hoi,\n\nEen seintje uit je ZonTijd-apparatenkluis:\n\n") + lines.join("\n") +
-    (en ? `\n\nDone? Log it in ${site}/apparaten/ and the next date moves along by itself.\n\nThese reminders come with ZonTijd Plus. Stop them: ${stop}\n`
-      : `\n\nGedaan? Zet het in ${site}/apparaten/, dan schuift de volgende datum vanzelf op.\n\nDeze herinneringen horen bij ZonTijd Plus. Stoppen: ${stop}\n`);
+    (!log ? "" : en ? `\n\nDone? Log it in ${site}/apparaten/ and the next date moves along by itself.`
+      : `\n\nGedaan? Zet het in ${site}/apparaten/, dan schuift de volgende datum vanzelf op.`) +
+    (en ? `\n\nThese reminders come with ZonTijd Plus. Stop them: ${stop}\n`
+      : `\n\nDeze herinneringen horen bij ZonTijd Plus. Stoppen: ${stop}\n`);
   return { subject, text };
 }
 
@@ -552,7 +562,7 @@ export default {
     if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: BASE });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...BASE, ...cors(req, env) } });
     if (url.pathname === "/config") return json(req, env, { open: ready(env), quota: quota(env), max: maxObj(env),
-      free_devices: freeDevices(env), plus_quota: plusQuota(env), plus: !!plusApi(env) });
+      free_devices: freeDevices(env), plus_quota: plusQuota(env), plus: !!plusApi(env), kinds: Object.keys(KIND) });
     if (!ready(env)) return fail(req, env, "not_open", 503);
     try {
       if (url.pathname === "/" || url.pathname === "/health") return json(req, env, { ok: true });

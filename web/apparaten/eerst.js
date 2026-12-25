@@ -99,11 +99,27 @@
   function tables(k, r, day) {
     return "<h4>" + k.T("Per jaar", "Per year") + "</h4>" + yearTable(k, L.years(r.ranked, day)) + "<h4>" + k.T("Per maand", "Per month") + "</h4>" + monthBlock(k, L.monthly(r.ranked, day));
   }
-  function plan(k, r, day) {
+  // The email 6 months ahead, one switch per device, nothing on by default. m: {state, busy, err}; null = the Worker can't write it.
+  function mails(k, r, day, m) {
+    var T = k.T, h, wait = r.ranked.filter(function (x) { return x.state === "before"; });
+    if (!m || !m.state || !wait.length) return "";
+    h = "<h4>" + T("Een mail, 6 maanden vooraf", "An email, 6 months ahead") + "</h4>";
+    if (m.state === "cloud" || m.state === "free") return h + '<p class="hint">' + (m.state === "cloud" ? T('Deze mail werkt via de <a href="#cloud">cloud-backup</a>. Zet die eerst aan.', 'This email works through the <a href="#cloud">cloud backup</a>. Turn that on first.')
+      : T('Je cloud-backup kent je Plus nog niet. Koppel die <a href="#cloud">onderaan</a>, dan kun je de mail aanzetten.', 'Your cloud backup doesn\'t know your Plus yet. Link it <a href="#cloud">at the bottom</a>, then you can turn the email on.')) + "</p>";
+    if (m.state === "ready") h += '<p class="hint">' + T("Hiermee zet je ook de gewone herinneringen per mail aan, over garantie en onderhoud. We bewaren daarvoor je e-mailadres, de datums en de namen van je apparaten.",
+      "This also turns on the ordinary email reminders about warranty and service. For that we keep your email address, the dates and your devices' names.") + "</p>";
+    h += '<ul class="emails">' + wait.map(function (x) {
+      var on = m.state === "on" && x.dev.replace_mail === "1", at = V.addDays(x.from, -L.MAIL_DAYS), soon = V.daysBetween(day, at) <= 0;
+      return "<li><span><b>" + k.name(x.dev) + "</b><small>" + (on ? T("Staat aan. ", "On. ") : "") + (soon ? T("De mail komt binnen een paar dagen.", "The email comes within a few days.") : T("De mail komt rond ", "The email comes around ") + V.fmt(at, k.en ? "en" : "nl") + ".") + "</small></span>" +
+        '<button type="button" class="btn ghost sm" ' + (on ? "data-remoff" : "data-remon") + '="replace" data-id="' + esc(x.dev.id) + '" aria-label="' + (on ? T("Zet de mail uit voor ", "Turn off the email for ") : T("Mail me over ", "Email me about ")) + k.name(x.dev) + '"' + (m.busy ? " disabled" : "") + ">" + (on ? T("Zet uit", "Turn off") : k.icon("bell") + T("Mail me", "Email me")) + "</button></li>";
+    }).join("") + "</ul>";
+    return h + (m.err ? '<p class="hint warn" role="alert">' + esc(m.err) + "</p>" : "");
+  }
+  function plan(k, r, day, o) {
     var T = k.T;
     return '<div class="card panel eplan"><h3>' + T("Je 5-jarenplan", "Your 5-year plan") + ' <span class="badge yes">Plus</span></h3><ol class="elist">' + r.ranked.map(function (x, i) {
       return "<li><b>" + k.name(x.dev) + "</b><span>" + esc(L.text(x, k.en ? "en" : "nl")) + "</span>" + (x.cost ? "<span>" + costText(k, x) + "</span>" : "") + (i && (!x.cost || x.cost.paid) ? costForm(k, x.dev, "plan") : "") + "</li>";
-    }).join("") + "</ol>" + tables(k, r, day) +
+    }).join("") + "</ol>" + tables(k, r, day) + mails(k, r, day, o.mail) +
       '<div><button type="button" class="btn ghost sm" data-planprint>' + k.icon("doc") + T("Print of bewaar als PDF", "Print or save as PDF") + "</button></div></div>";
   }
   // The same plan for paper (the #sheet of /apparaten/).
@@ -114,7 +130,7 @@
       "<footer>" + T("Gemiddelden, geen voorspelling: een apparaat kan eerder stoppen of veel langer meegaan. Hulp bij het plannen, geen financieel advies. Gemaakt met ZonTijd, zontijd.nl.", "Averages, not a prediction: a device can stop sooner or last much longer. Planning help, not financial advice. Made with ZonTijd, zontijd.nl.") + "</footer>";
   }
 
-  // The whole section. o: {lang, plus, icon, wait}. wait = still asking whether Plus runs: show neither the plan nor the lock.
+  // The whole section. o: {lang, plus, icon, wait, mail}. wait = still asking whether Plus runs: show neither the plan nor the lock.
   function html(devices, day, o) {
     var k = kit(o), T = k.T, r = L.rank(devices, day), first = r.ranked[0], more = r.ranked.slice(1).filter(function (x) { return x.soon; }).length, h = "";
     if (first && !first.soon) h += '<p class="note teal">' + T("Goed nieuws: de komende 5 jaar verwachten we niets groots.", "Good news: we don't expect anything big in the next 5 years.") + "</p>";
@@ -123,7 +139,7 @@
       : T("Voor deze apparaten is geen betrouwbaar gemiddelde bekend. Voeg bijvoorbeeld je ketel, wasmachine of zonnepanelen toe.", "No reliable average is known for these devices. Add your boiler, washing machine or solar panels, for example.")) + "</p></div>";
     if (more) h += '<p class="emore">' + (more === 1 ? T("Nog <b>1 ander apparaat</b> is binnen 5 jaar gemiddeld aan vervanging toe.", "<b>1 other device</b> is due for replacing within 5 years on average.") : T("Nog <b>" + more + " andere apparaten</b> zijn binnen 5 jaar gemiddeld aan vervanging toe.", "<b>" + more + " other devices</b> are due for replacing within 5 years on average.")) + "</p>";
     h += rest(k, r, o.plus);
-    if (first) h += o.plus ? plan(k, r, day) : o.wait ? "" : lock(k);
+    if (first) h += o.plus ? plan(k, r, day, o) : o.wait ? "" : lock(k);
     return h + how(k) + '<p class="hint">' + T("Dit is hulp bij het plannen, geen financieel advies.", "This is planning help, not financial advice.") + "</p>";
   }
 

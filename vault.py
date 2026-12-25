@@ -83,7 +83,7 @@ HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built"
 FIELDS = ("name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
           "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes",
           "installer_status", "date_known", "about_year",
-          "claim_check", "street_yearly",        # email reminders switched on at zontijd.nl/apparaten/; kept in backups
+          "claim_check", "street_yearly", "replace_mail",  # email reminders switched on at zontijd.nl/apparaten/; kept in backups
           "replace_cost")                        # what a new one would cost (euro)
 # The website's house-sitter card (/oppaskaart/) and yearly house check, kept with the vault so a backup is complete.
 # Same tables as web/apparaten/vault.js: key -> longest text.

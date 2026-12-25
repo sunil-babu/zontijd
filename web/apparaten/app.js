@@ -391,6 +391,7 @@
       '<div class="vrem" data-rem="claim" data-id="' + esc(dev.id) + '"></div></div>';
   }
   function drawRems() {
+    drawFirst();      // its emails follow the same switch
     var st = mailState();
     document.querySelectorAll("[data-rem]").forEach(function (el) {
       var dev = find(el.dataset.id), claim = el.dataset.rem === "claim", h = ""; if (!dev) return;
@@ -422,9 +423,13 @@
       if (on && !d) return flash(T("Kies eerst een datum.", "Pick a date first."));
       if (d) dev.claim_check = V.iso(d); else delete dev.claim_check;
       delete claimDay[id];
-    } else if (on) dev.street_yearly = "1"; else delete dev.street_yearly;
+    } else {
+      var key = kind === "replace" ? "replace_mail" : "street_yearly";
+      if (on) dev[key] = "1"; else delete dev[key];
+    }
     var start = on && mailState() === "ready";
     save().then(function () { if (start) return mailRem(true); return pushReminders(); }).then(render)
+      .then(function () { var b = kind === "replace" && document.querySelector('#first [data-id="' + id + '"][data-remon],#first [data-id="' + id + '"][data-remoff]'); if (b) b.focus({ preventScroll: true }); })
       .then(function () { if (!start) flash(on ? T("De mail staat aan.", "The email is on.") : T("De mail staat uit.", "The email is off.")); });
   }
 
@@ -581,8 +586,15 @@
   // The 5-year plan is for a running Plus or Plus Live. No personal link in this browser = no question to the server.
   var ME = null, meWait = !!(window.ZTPlus && ZTPlus.token());
   if (meWait) ZTPlus.call("/api/me").then(function (r) { ME = r.ok ? r.body : null; meWait = false; drawFirst(); });
-  function firstOpts() { return { lang: LANG(), icon: ZT.icon, plus: ZVFirst.active(ME), wait: meWait }; }
-  function drawFirst() { $("#first").innerHTML = ZVFirst.html(data.devices, day(), firstOpts()); }
+  function firstOpts() { return { lang: LANG(), icon: ZT.icon, plus: ZVFirst.active(ME), wait: meWait,
+    mail: canReplace ? { state: mailState(), busy: remBusy, err: remErr } : null }; }
+  function drawFirst() {
+    var typing = document.activeElement, id = typing && typing.name === "replace_cost" && typing.closest("#first") && typing.id, text = id && typing.value, how = $("#first .ehow");
+    var opened = how && how.open;
+    $("#first").innerHTML = ZVFirst.html(data.devices, day(), firstOpts());
+    if (opened) $("#first .ehow").open = true;
+    if (id && (typing = document.getElementById(id))) { typing.value = text; typing.focus({ preventScroll: true }); }   // a sync may redraw while someone types
+  }
   function onCost(form) {
     var dev = find(form.elements.id.value), v = form.elements.replace_cost.value.trim(), id = form.elements.replace_cost.id;
     if (!dev) return;
@@ -622,7 +634,6 @@
     $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Open 'Gegevens aanvullen' en vul de datum in (staat op de factuur). Weet je het niet, of zat het al in het huis? Kies dat daar.",
       missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Open 'Fill in details' and add the date (it's on the invoice). Don't know it, or did it come with the house? Pick that there instead.") : "";
 
-    drawFirst();
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
     $("#calcount").textContent = cal.events ? T(cal.events + " herinneringen", cal.events + " reminders") : "";
@@ -677,7 +688,8 @@
   // The cloud holds one encrypted "m-vault" object ({vault, gone, files}) plus one encrypted object per
   // photo or paper ("f-<random>"). meta.cloud remembers the version last synced, which file went where,
   // and the meta.changed stamp of that moment: a different stamp means this browser changed since.
-  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks.
+  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks;
+  // fields = the device fields it knows, so a field that an older script dropped is not taken for "emptied".
 
   var cloud = null, syncing = null, syncTimer = null;
   function syncSoon() {
@@ -706,7 +718,8 @@
       files = {};
       [r && r.files, c.files].forEach(function (m) { for (var k in m || {}) files[k] = m[k]; });
       gone = (c.gone || []).concat((r && r.gone) || []).filter(function (id, i, a) { return a.indexOf(id) === i; }).slice(-500);
-      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty, r.f !== 2);
+      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty,
+        V.FIELDS.filter(function (k) { return r.fields ? r.fields.indexOf(k) < 0 : k === "replace_mail" || (k === "replace_cost" && r.f !== 2); }));
       // Photos and papers this browser doesn't have yet come down from the cloud.
       return fileKeys(data).reduce(function (p, k) {
         return p.then(function () { return get("files", k); }).then(function (have) {
@@ -744,7 +757,7 @@
         var keep = {};
         fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
         files = keep;
-        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
+        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, fields: V.FIELDS, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
       }).then(function (res) { return res.ver; });
     }).then(function (ver) {
       meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
@@ -783,10 +796,18 @@
       if (st.warranty_end && st.days_left >= 0) out.push({ id: dev.id, k: "warranty", d: V.iso(st.warranty_end), n: n, b: st.basis });
       st.tasks.forEach(function (t) { if (t.next && !t.unknown) out.push({ id: dev.id, k: t.task, d: V.iso(t.next), n: n }); });
       V.extraReminders(dev, today).forEach(function (x) { out.push({ id: dev.id, k: x[0], d: V.iso(x[1]), n: n }); });
+      var old = dev.replace_mail === "1" && canReplace && ZVLife.mailDate(dev, today);
+      if (old) out.push({ id: dev.id, k: "replace", d: V.iso(old), n: n });
     });
     return out;
   }
-  function pushReminders() {
+  // The backup Worker says which emails it can write. An older one would turn "replace" into "book a service": then it isn't offered.
+  var canReplace = false, kindsAsked = !window.ZB ? Promise.resolve(false) : ZB.config().then(function (c) {
+    canReplace = (c.kinds || []).indexOf("replace") >= 0;
+    return !!c.open;      // no answer from the Worker: leave the list there as it is
+  });
+  function pushReminders() { return kindsAsked.then(function (known) { return known ? pushList() : null; }); }
+  function pushList() {
     var pl = cloud && cloud.info && cloud.info();
     if (!pl || !pl.reminders || pl.plan === "free") return Promise.resolve();
     var items = remItems(), h = JSON.stringify(items) + LANG();
@@ -824,9 +845,10 @@
   }
   var mailCanBuy = false;
   if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
+  kindsAsked.then(drawFirst);
   function mailRem(onOff) {
     remBusy = true; remErr = ""; drawMailRem();
-    return ZB.reminders(onOff ? remItems() : null).then(function () {
+    return kindsAsked.then(function () { return ZB.reminders(onOff ? remItems() : null); }).then(function () {
       meta.remSent = onOff ? JSON.stringify(remItems()) + LANG() : ""; put("kv", "meta", meta);
       remBusy = false; drawMailRem();
       flash(onOff ? T("Herinneringen per mail staan aan.", "Email reminders are on.") : T("Herinneringen per mail staan uit; je adres en datums zijn gewist.", "Email reminders are off; your address and dates are deleted."));
