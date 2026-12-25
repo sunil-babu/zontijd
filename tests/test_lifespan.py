@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,7 @@ WEB = os.path.join(ROOT, "web", "apparaten")
 
 
 def node(script):
-    head = f"const V=require({json.dumps(os.path.join(WEB, 'vault.js'))}),L=require({json.dumps(os.path.join(WEB, 'lifespan.js'))});const D=s=>V.parseDay(s);"
+    head = f"const V=require({json.dumps(os.path.join(WEB, 'vault.js'))}),L=require({json.dumps(os.path.join(WEB, 'lifespan.js'))}),F=require({json.dumps(os.path.join(WEB, 'eerst.js'))});const D=s=>V.parseDay(s);"
     return json.loads(subprocess.run([NODE, "-e", head + script], check=True, capture_output=True, text=True).stdout)
 
 
@@ -151,6 +152,61 @@ class Words(unittest.TestCase):
         self.assertEqual(self.say("nl", category="solar_panels", installed="2000-01-01"), "Je zonnepanelen zijn 26 jaar. Dat is al een mooie leeftijd. Ze kunnen nog jaren mee, maar houd er rekening mee.")
         self.assertIn("nog geen jaar oud", self.say("nl", category="washer", installed="2026-10-01"))
         self.assertIn("is 1 year old", self.say("en", category="washer", installed="2025-10-01"))
+
+
+HOME = [{"id": "00000001", "name": "Wasmachine Bosch", "category": "washer", "installed": "2014-06-01", "price": "649"},
+        {"id": "00000002", "name": "Ketel <zolder>", "category": "boiler", "installed": "2013-02-01"},
+        {"id": "00000003", "name": "Droger geheim", "category": "dryer", "installed": "2021-06-01", "replace_cost": "900"},
+        {"id": "00000004", "name": "Panelen op dak", "category": "solar_panels", "installed": "2020-01-01"},
+        {"id": "00000005", "name": "Oventje", "category": "oven", "installed": "2020-01-01"},
+        {"id": "00000006", "name": "Vaatwasser zonder datum", "category": "dishwasher"}]
+
+
+def section(devices, lang="nl", day="2026-12-25", **opts):
+    return node(f"console.log(JSON.stringify(F.html({json.dumps(devices)},D('{day}'),{json.dumps({'lang': lang, **opts})})))")
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class FreeSection(unittest.TestCase):
+    def test_first_device_in_full_and_no_other_names(self):
+        for lang in ("nl", "en"):
+            h = section(HOME, lang)
+            self.assertIn("Wasmachine Bosch", h)
+            for d in HOME[1:]:
+                self.assertNotIn(d["name"].split()[0], re.sub(r"<details.*?</details>", "", h), d["name"])
+                self.assertNotIn(d["id"], h)
+            self.assertIn("consumentenbond.nl/wasmachine", h)
+            self.assertIn("649", h)
+            self.assertEqual(h.count("<li>"), 3)                                         # three tips
+        h = section(HOME)
+        for want in ("Je wasmachine is 12 jaar.", "ongeveer 12 jaar", "rond 2026", "wat jij toen betaalde", "2 andere apparaten</b> zijn binnen 5 jaar",
+                     "1 apparaat heeft nog geen datum", "geen betrouwbaar gemiddelde bekend", "Wat zou een nieuwe kosten?", "geen financieel advies", "bekeken op 25 dec 2026"):
+            self.assertIn(want, h)
+        for want in ("what you paid then", "2 other devices</b>", "What would a new one cost?", "not financial advice"):
+            self.assertIn(want, section(HOME, "en"))
+
+    def test_calm_words(self):
+        for lang in ("nl", "en"):
+            h = section(HOME, lang) + section(HOME[2:], lang)
+            self.assertNotRegex(h, r"gaat stuk in|will break|breaks in|%|class=\"[^\"]*(coral|warn|badge no)")
+
+    def test_good_news(self):
+        self.assertIn("de komende 5 jaar verwachten we niets groots", section([HOME[3]]))
+        self.assertIn("don't expect anything big", section([HOME[3]], "en"))
+        self.assertIn("Panelen op dak", section([HOME[3]]))
+        self.assertNotIn("Goed nieuws", section([HOME[2]]))
+
+    def test_nothing_to_rank(self):
+        self.assertIn("Vul bij een apparaat de datum", section([HOME[5]]))
+        h = section([HOME[4]])
+        self.assertIn("geen betrouwbaar gemiddelde bekend", h)
+        self.assertNotIn("efirst", h)
+
+    def test_old_boiler_goes_to_the_check(self):
+        self.assertIn('href="../check/"', section([HOME[1]]))
+        self.assertNotIn('href="../check/"', section([{**HOME[1], "installed": "2024-01-01"}]))
+        self.assertNotIn('href="../check/"', section([HOME[0]]))
+        self.assertIn("Ketel &lt;zolder&gt;", section([HOME[1]]))
 
 
 if __name__ == "__main__":

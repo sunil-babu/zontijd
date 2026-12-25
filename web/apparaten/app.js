@@ -180,6 +180,7 @@
       field(T("Geïnstalleerd op", "Installed"), "installed", d.installed, "date") +
       field(T("Gekocht op", "Bought"), "bought", d.bought, "date") +
       field(T("Prijs (€)", "Price (€)"), "price", d.price, "number") +
+      field(T("Een nieuwe kost nu ongeveer (€)", "A new one costs about (€)"), "replace_cost", d.replace_cost, "number") +
       field(T("Verkoper / installateur", "Seller / installer"), "seller", d.seller, "text", T("naam, e-mail", "name, email")) +
       '<label class="f"><span>' + T("Bestaat de installateur nog?", "Is the installer still in business?") + '</span><select class="in" name="installer_status">' +
         '<option value="">' + T("Ja, of weet ik niet", "Yes, or not sure") + "</option>" +
@@ -576,6 +577,21 @@
     try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
   }
 
+  // ------------------------------------------------------------ "Wat gaat er eerst stuk?" (lifespan.js, eerst.js)
+  function drawFirst() {
+    $("#first").innerHTML = ZVFirst.html(data.devices, day(), { lang: LANG(), icon: ZT.icon });
+  }
+  function onCost(form) {
+    var dev = find(form.elements.id.value), v = form.elements.replace_cost.value.trim(), id = form.elements.replace_cost.id;
+    if (!dev) return;
+    if (v && ZVLife.euro(v) === null) { flash(T("Vul een bedrag in, zoals 1500.", "Fill in an amount, such as 1500.")); return; }
+    if (v) dev.replace_cost = v; else delete dev.replace_cost;
+    return save().then(render).then(function () {
+      var el = document.getElementById(id); if (el) el.focus({ preventScroll: true });
+      flash(T("Opgeslagen.", "Saved."));
+    });
+  }
+
   function render() {
     urls.forEach(URL.revokeObjectURL); urls = [];
     var today = day(), lang = LANG(), devs = data.devices.slice();
@@ -604,6 +620,7 @@
     $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Open 'Gegevens aanvullen' en vul de datum in (staat op de factuur). Weet je het niet, of zat het al in het huis? Kies dat daar.",
       missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Open 'Fill in details' and add the date (it's on the invoice). Don't know it, or did it come with the house? Pick that there instead.") : "";
 
+    drawFirst();
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
     $("#calcount").textContent = cal.events ? T(cal.events + " herinneringen", cal.events + " reminders") : "";
@@ -1040,6 +1057,7 @@
   document.addEventListener("submit", function (e) {
     var f = e.target;
     if (f.dataset.form === "save") { e.preventDefault(); onSave(f); }
+    else if (f.dataset.form === "cost") { e.preventDefault(); onCost(f); }
     else if (f.dataset.form === "log") { e.preventDefault(); onLog(f); }
     else if (f.id === "house") { e.preventDefault(); saveHouse(f); }
   });
