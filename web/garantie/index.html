@@ -24,7 +24,7 @@ h2:focus{outline:none}
 .rnotes{margin:14px 0 0;padding:0 0 0 18px;color:var(--ink2);font-size:14.5px;line-height:1.5}.rnotes li{margin:6px 0}
 .mail label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px}
 .mail textarea.in{min-height:460px;width:100%;font:inherit;font-size:14.5px;line-height:1.55;resize:vertical}
-#replyBox textarea.in{min-height:380px}
+#replyBox textarea.in{min-height:380px}#full label:first-of-type{margin-top:0}
 .mail .in{width:100%}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .acts .btn{flex:0 1 auto}
@@ -35,6 +35,12 @@ h2:focus{outline:none}
 .no:hover{background:var(--sunken)}
 .no[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal)}
 .no:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.rule{margin:0 0 16px;border:0;padding:0;line-height:1.6}.rule b{display:block}
+.quote{border-left:3px solid var(--teal);padding:4px 0 4px 16px;margin:8px 0 0;line-height:1.6}
+.lockcard{margin-top:20px;border:2px solid color-mix(in srgb,var(--amber) 55%,transparent);background:var(--amber-soft);border-radius:var(--r-sm);padding:18px 20px}
+.lockcard h3{font-size:18px;line-height:1.3;margin:0 0 8px;display:flex;gap:10px}.lockcard h3 .ico{flex:none;width:20px;height:20px;color:var(--amber-ink)}
+.lockcard p{margin:0;line-height:1.55;color:var(--ink2)}.lockcard .hint{margin-top:10px}
+.nudge{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.nudge p{margin:0}.nudge .acts{margin-top:12px}.nudge .hint{margin-top:10px}.nudge .hint:empty{display:none}
 .next{margin-top:24px}.next h3{margin:0 0 8px;font-size:17px}.next ul{margin:0;padding-left:18px;line-height:1.6;font-size:15px}.next li{margin:6px 0}
 .pw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px}
 #calcOut h3{font-size:clamp(20px,2.4vw,25px);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}
@@ -111,13 +117,14 @@ h2:focus{outline:none}
       <button class="btn ghost sm" type="button" id="copy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
     </div>
     <p class="hint" style="margin-top:12px" data-l="nl">De tekst wordt in je eigen browser gemaakt en pas verstuurd als jij dat in je mail-app doet. Stuur een foto van het typeplaatje en je factuur mee.</p><p class="hint" style="margin-top:12px" data-l="en">The text is made in your own browser and only sent when you do so in your mail app. Attach a photo of the type plate and your invoice.</p>
+    <div class="nudge" data-nudge></div>
   </div>
   </div>
 </section>
 
 <section class="sec" id="nee">
   <h2 tabindex="-1" data-l="nl">De winkel zegt nee</h2><h2 tabindex="-1" data-l="en">The shop says no</h2>
-  <p class="hint" data-l="nl">Dat is vaak niet het laatste woord. Kies wat ze zeiden, dan staat er een rustig en feitelijk antwoord klaar.</p><p class="hint" data-l="en">That is often not the last word. Pick what they said and a calm, factual reply is ready.</p>
+  <p class="hint" data-l="nl">Dat is vaak niet het laatste woord. Kies wat ze zeiden, dan zie je welke regel geldt en hoe je rustig antwoordt.</p><p class="hint" data-l="en">That is often not the last word. Pick what they said to see which rule applies and how to answer calmly.</p>
   <div class="two">
   <div>
     <div class="noes" id="noes"></div>
@@ -136,17 +143,29 @@ h2:focus{outline:none}
     </div>
   </div>
   <div class="card pad mail" id="replyBox" hidden>
-    <label for="rsubj" style="margin-top:0" data-l="nl">Onderwerp</label><label for="rsubj" style="margin-top:0" data-l="en">Subject</label>
-    <input class="in" id="rsubj">
-    <label for="rbody" data-l="nl">Bericht (pas aan wat je wilt)</label><label for="rbody" data-l="en">Message (change what you like)</label>
-    <textarea class="in" id="rbody"></textarea>
-    <div class="acts">
-      <a class="btn primary sm" id="rgo" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
-      <button class="btn ghost sm" type="button" id="rcopy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
-      <button class="btn ghost sm" type="button" id="ics"><span data-l="nl">Zet in mijn agenda</span><span data-l="en">Add to my calendar</span></button>
+    <p class="rule" id="rule"></p>
+    <div id="preview">
+      <p class="hint" data-l="nl">Zo begint je antwoord:</p><p class="hint" data-l="en">Your reply starts like this:</p>
+      <p class="quote" id="previewText"></p>
     </div>
-    <p class="hint" id="calState" aria-live="polite" style="margin-top:12px"></p>
-    <p class="hint" style="margin-top:8px" data-l="nl">De 14 dagen zijn een redelijk verzoek, geen wettelijke termijn. De agenda herinnert je eraan om te kijken of er antwoord is.</p><p class="hint" style="margin-top:8px" data-l="en">The 14 days are a reasonable request, not a legal deadline. The calendar reminds you to check for a reply.</p>
+    <div id="full" hidden>
+      <label for="rsubj" data-l="nl">Onderwerp</label><label for="rsubj" data-l="en">Subject</label>
+      <input class="in" id="rsubj">
+      <label for="rbody" data-l="nl">Bericht (pas aan wat je wilt)</label><label for="rbody" data-l="en">Message (change what you like)</label>
+      <textarea class="in" id="rbody"></textarea>
+      <div class="acts">
+        <a class="btn primary sm" id="rgo" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
+        <button class="btn ghost sm" type="button" id="rcopy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
+      </div>
+      <p class="hint" style="margin-top:12px" data-l="nl">Een voorbeeldtekst, geen juridisch advies. De 14 dagen erin zijn een redelijk verzoek, geen wettelijke termijn.</p><p class="hint" style="margin-top:12px" data-l="en">A template, not legal advice. The 14 days in it are a reasonable request, not a legal deadline.</p>
+    </div>
+    <div class="lockcard" id="lock">
+      <h3><i data-i="lock"></i><span data-l="nl">Het hele antwoord, klaar om te versturen? Dat zit in Plus.</span><span data-l="en">The full reply, ready to send? That's in Plus.</span></h3>
+      <p data-l="nl">Met jouw gegevens erin, voor elk van deze vijf antwoorden. Met de regel hierboven kun je ook zelf reageren.</p><p data-l="en">With your details in it, for each of these five answers. You can also reply yourself with the rule above.</p>
+      <p class="hint" id="lockErr" role="status" hidden><span data-l="nl">We konden nu niet nagaan of je Plus hebt. Probeer het later opnieuw; de rest van de pagina werkt gewoon.</span><span data-l="en">We couldn't check your Plus right now. Try again later; the rest of the page works as usual.</span></p>
+      <div class="acts"><a class="btn primary sm" id="lockGo" href="../plus/?van=garantie#plans"></a></div>
+    </div>
+    <div class="nudge" data-nudge></div>
   </div>
   </div>
 </section>
@@ -202,6 +221,7 @@ h2:focus{outline:none}
 <script src="../assets/zt.js?v=20261225a"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
+<script src="../assets/plus.js?v=20261217d"></script>
 <script src="../apparaten/vault.js?v=20261225a"></script>
 <script src="advice.js?v=20261225a"></script>
 <script src="claim.js?v=20261225a"></script>

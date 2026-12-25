@@ -316,6 +316,20 @@
     fault: ["“Het is uw eigen schuld.”", "“It's your own fault.”"],
     part: ["“U krijgt maar een deel van het geld.”", "“You only get part of the money.”"]
   };
+  var ACM = "https://consument.acm.nl/garantie-reparatie-geld-terug/garantie";
+  var GOV = "https://www.rijksoverheid.nl/onderwerpen/bescherming-van-consumenten/vraag-en-antwoord/welke-garanties-heb-ik-op-een-product";
+  var RULES = {          // the rule behind each answer, free for everyone: [nl, en, official link, its name]
+    years: ["De wettelijke garantie heeft geen vaste termijn. Het hangt af van wat je van dit product mag verwachten, gezien het soort, de prijs en het merk.",
+      "The legal guarantee has no fixed term. It depends on what you may expect of this product, given its type, price and brand.", GOV, "Rijksoverheid"],
+    maker: ["De verkoper moet voor een oplossing zorgen, niet de fabrikant.", "The seller has to provide the solution, not the maker.", ACM, "ACM ConsuWijzer"],
+    costs: ["Onder de wettelijke garantie is repareren of vervangen gratis. Vraag waarop de winkel de kosten baseert.",
+      "Under the legal guarantee, repair or replacement is free. Ask the shop what the costs are based on.", ACM, "ACM ConsuWijzer"],
+    fault: ["In de eerste 12 maanden moet de verkoper laten zien dat het jouw schuld is. Daarna moet jij laten zien dat het aan het product ligt.",
+      "In the first 12 months the seller has to show that it is your fault. After that, you have to show that the product is at fault.", GOV, "Rijksoverheid"],
+    part: ["Eerst komt repareren of vervangen aan bod, pas daarna geld terug. Vraag hoe het bedrag is berekend.",
+      "Repair or replacement comes first, and only then money back. Ask how the amount was calculated.", ACM, "ACM ConsuWijzer"]
+  };
+  /* The full reply (Plus): {subject, body, preview}. preview = its first two sentences, which everybody sees. */
   function reply(key, o, today, lang) {
     var nl = lang === "nl", T = function (a, b) { return nl ? a : b; }, cat = CATS[o.cat] ? o.cat : "other", kind = kindOf(cat, lang);
     var name = [o.brand, o.model].filter(Boolean).join(" "), start = isDay(o.start) && o.start <= today ? o.start : "";
@@ -340,7 +354,7 @@
     var body = [o.seller ? (nl ? "Beste " : "Dear ") + o.seller + "," : nl ? "Geachte heer, mevrouw," : "Dear Sir or Madam,", "",
       T("Dank u voor uw reactie over " + it + bought + ".", "Thank you for your reply about " + it + bought + "."), "", P[key], "",
       T("Ik vraag u vriendelijk om binnen " + REPLY_DAYS + " dagen te reageren.", "I kindly ask you to respond within " + REPLY_DAYS + " days."), "", sign(lang)].join("\n");
-    return { subject: T("Reactie op uw antwoord: ", "Reply to your answer: ") + (name || kind), body: body };
+    return { subject: T("Reactie op uw antwoord: ", "Reply to your answer: ") + (name || kind), body: body, preview: P[key].match(/[^.!?]+[.!?]+/g).slice(0, 2).join("").trim() };
   }
 
   // ------------------------------------------------------------ repair or replace
@@ -391,6 +405,7 @@
       });
     });
     var f = { open: !!(q.cat || q.brand || q.to) };
+    if (/^[0-9a-f]{8}$/.test(q.id || "")) f.id = q.id;
     if (q.cat) f.cat = CATS[q.cat] ? q.cat : "other";
     ["brand", "model", "serial"].forEach(function (k) { if (q[k]) f[k] = q[k]; });
     var bought = isDay(q.bought) ? q.bought : "", start = isDay(q.start) ? q.start : "";
@@ -410,7 +425,7 @@
   }
 
   return { CHECKED: CHECKED, CATS: CATS, LIFESPAN: LIFESPAN, MAYBE_YEARS: MAYBE_YEARS, GOODWILL_AGE: GOODWILL_AGE, GOODWILL_AGE_PANELS: GOODWILL_AGE_PANELS,
-    REPLIES: REPLIES, REPLY_DAYS: REPLY_DAYS, EXTRA_YEARS: EXTRA_YEARS, lifespan: lifespan, warranty: warranty, outcome: outcome, goodwill: goodwill,
+    REPLIES: REPLIES, RULES: RULES, REPLY_DAYS: REPLY_DAYS, EXTRA_YEARS: EXTRA_YEARS, lifespan: lifespan, warranty: warranty, outcome: outcome, goodwill: goodwill,
     message: message, letter: letter, reply: reply, yearly: yearly, repairOrReplace: repairOrReplace, kwhPrice: kwhPrice, fromLink: fromLink,
     isDay: isDay, addYears: addYears, addDays: addDays, dayText: dayText, euro: euro, money: money, esc: esc };
 });

@@ -49,26 +49,30 @@ def letter(lang="nl", **o):
 STUB = """
 const fs=require('fs'),els={},html=fs.readFileSync(ROOT+'/web/garantie/index.html','utf8');
 const mk=(id)=>({id,_v:'',get value(){return this._v},set value(x){this._v=String(x)},textContent:'',innerHTML:'',hidden:false,dataset:{},href:'',max:'',on:{},
-  addEventListener(k,f){this.on[k]=f},querySelector(){return mk('x')},querySelectorAll(){return[]},focus(){},scrollIntoView(){}});
+  addEventListener(k,f){this.on[k]=f},querySelector(){return mk('x')},closest(){return null},querySelectorAll(){return[]},focus(){},scrollIntoView(){}});
 for(const m of html.matchAll(/ id="([^"]+)"/g))els[m[1]]=mk(m[1]);
 for(const m of html.matchAll(/ id="([^"]+)"[^>]* hidden>/g))els[m[1]].hidden=true;
 els.from.value='shop';els.used.value='0';els.damage.value='no';els.who.value='seller';els.oldPer.value=els.newPer.value='1';
-let bar='';const hits=[];
-global.document={getElementById:(i)=>{if(!els[i])throw new Error('no element '+i);return els[i]},createElement:()=>mk('a'),body:{appendChild(){}}};
+let bar='';const hits=[],nudge=mk('nudge');
+global.document={getElementById:(i)=>{if(!els[i])throw new Error('no element '+i);return els[i]},createElement:()=>mk('a'),addEventListener(){},querySelectorAll:()=>[nudge],body:{appendChild(){}}};
 global.location={search:SEARCH,hash:HASH,pathname:'/garantie/'};
 global.history={replaceState:(a,b,u)=>{bar=u}};
-global.localStorage={getItem:()=>null};global.fetch=(u)=>{hits.push(String(u));return Promise.reject(1)};
+global.localStorage={getItem:()=>null};global.fetch=(u)=>{hits.push(String(u));return Promise.resolve({json:()=>({api:SALE?'https://plus.example':''})})};
 global.matchMedia=()=>({matches:false});
 global.window={ZTAdvice:require(ROOT+'/web/garantie/advice.js'),addEventListener(){},history:global.history,ZT:{lang:()=>LANG,onLang(){}}};
 global.ZT=window.ZT;
+global.ZTPlus=window.ZTPlus={token:()=>ME?'tok':'',call:(p)=>{hits.push('PLUS '+p);return Promise.resolve(ME)}};
 require(ROOT+'/web/garantie/claim.js');
-const v={};for(const k in els)v[k]={value:els[k].value,html:els[k].innerHTML,hidden:els[k].hidden,href:els[k].href};
-console.log(JSON.stringify({els:v,bar,hits}));
+if(NO)els.noes.on.click({target:{closest:()=>({dataset:{no:NO}})}});
+setTimeout(()=>{const v={nudge:{html:nudge.innerHTML}};for(const k in els)v[k]={value:els[k].value,text:els[k].textContent,html:els[k].innerHTML,hidden:els[k].hidden,href:els[k].href};
+console.log(JSON.stringify({els:v,bar,hits}));},5);
 """
 
 
-def page(search="", hash_="", lang="nl"):
-    head = "".join(f"const {k}={json.dumps(v)};" for k, v in (("ROOT", ROOT), ("SEARCH", search), ("HASH", hash_), ("LANG", lang)))
+def page(search="", hash_="", lang="nl", me=None, no="", sale=True):
+    """me = what /api/me answers ({ok, status, body}); None = no Plus link in this browser. no = the shop answer picked."""
+    head = "".join(f"const {k}={json.dumps(v)};" for k, v in (("ROOT", ROOT), ("SEARCH", search), ("HASH", hash_), ("LANG", lang),
+                                                             ("ME", me), ("NO", no), ("SALE", sale)))
     return node(head + STUB)
 
 
@@ -222,6 +226,12 @@ class ShopSaysNo(unittest.TestCase):
             self.assertIn("1 mei 2023 voor € 649", nl)
             self.assertIn("binnen 14 dagen te reageren", nl)
             self.assertIn("respond within 14 days", en)
+            for lang, body in (("nl", nl), ("en", en)):
+                d = js(f"A.reply('{key}',{json.dumps(o)},t,'{lang}')")
+                self.assertEqual(len(re.findall(r"[.!?](?=\s|$)", d["preview"])), 2, key)
+                self.assertIn(d["preview"], body)
+            rule = js(f"A.RULES['{key}']")
+            self.assertTrue(rule[0] and rule[1] and rule[2].startswith("https://"))
         self.assertEqual(len(js("Object.keys(A.REPLIES)")), 5)
         self.assertIsNone(js("A.reply('x',{},t,'nl')"))
 
@@ -274,7 +284,7 @@ class Page(unittest.TestCase):
     def test_old_and_new_links_fill_in_the_form(self):
         for search, hash_ in ((self.OLD, ""), ("", "#" + self.OLD[1:] + "&bought=2022-12-01&price=649%2C00")):
             p = page(search, hash_)
-            e = {k: v["value"] for k, v in p["els"].items()}
+            e = {k: v.get("value") for k, v in p["els"].items()}
             self.assertEqual((e["cat"], e["brand"], e["model"], e["serial"], e["seller"], e["to"], e["years"]),
                              ("washer", "Bosch", "WAN28", "FD9901", "Witgoed BV", "info@witgoed.example", "5"))
             self.assertEqual((e["start"], e["installed"], e["price"]),
@@ -293,7 +303,7 @@ class Page(unittest.TestCase):
         self.assertEqual(p["bar"], "/garantie/?lang=en")
         p = page()
         self.assertTrue(p["els"]["mail"]["hidden"])
-        self.assertEqual(p["hits"], [])
+        self.assertEqual(p["hits"], ["../plus/config.json"])      # our own file, nothing about the visitor
 
     def test_input_is_text_not_html(self):
         evil = "%3Cscript%3Ealert(1)%3C%2Fscript%3E"
@@ -310,6 +320,40 @@ class Page(unittest.TestCase):
         zt = read("web", "assets", "zt.js")
         self.assertIn("p: location.pathname", zt)
         self.assertNotRegex(zt, r"location\.href")
+
+    FILL = "?cat=washer&brand=Bosch&seller=Witgoed&start=2023-05-01"
+
+    def test_full_reply_only_with_plus(self):
+        active = [{"ok": True, "status": 200, "body": {"status": "active", "plan": p}} for p in ("plus", "live")]
+        for lang, start, end in (("nl", "U schrijft dat de garantie maar 2 jaar is.", "binnen 14 dagen te reageren"),
+                                 ("en", "You say that the warranty is only 2 years.", "respond within 14 days")):
+            for me in active:
+                e = page(self.FILL, lang=lang, me=me, no="years")["els"]
+                self.assertEqual((e["full"]["hidden"], e["lock"]["hidden"], e["preview"]["hidden"]), (False, True, True))
+                self.assertIn(end, e["rbody"]["value"])
+            for me in (None, {"ok": True, "status": 200, "body": {"status": "ended"}}, {"ok": False, "status": 401, "body": {}}):
+                e = page(self.FILL, lang=lang, me=me, no="years")["els"]
+                self.assertEqual((e["full"]["hidden"], e["lock"]["hidden"], e["preview"]["hidden"]), (True, False, False))
+                self.assertIn("Rijksoverheid", e["rule"]["html"])
+                self.assertIn("https://www.rijksoverheid.nl/", e["rule"]["html"])
+                self.assertIn(start, e["previewText"]["text"])
+                self.assertTrue(e["lockErr"]["hidden"])
+                self.assertNotIn(end, json.dumps(e, ensure_ascii=False))       # not blurred or hidden: not there
+
+    def test_plus_service_is_only_asked_with_a_link(self):
+        self.assertEqual([h for h in page(self.FILL, no="fault")["hits"] if "PLUS" in h], [])
+        p = page(self.FILL, me={"ok": False, "status": 0, "body": {"error": "offline"}}, no="fault")
+        self.assertEqual([h for h in p["hits"] if "PLUS" in h], ["PLUS /api/me"])
+        self.assertFalse(p["els"]["lockErr"]["hidden"])                        # says it couldn't check
+        self.assertIn("Bosch", p["els"]["body"]["value"])                      # and the free email still works
+        self.assertIn("Plus komt eraan", page(no="fault", sale=False)["els"]["lockGo"]["text"])
+        self.assertEqual(page(no="fault")["els"]["lockGo"]["text"], "Bekijk Plus")
+
+    def test_reminder_free_for_all_and_by_mail_from_the_vault(self):
+        self.assertIn("data-ics", page()["els"]["nudge"]["html"])
+        self.assertNotIn("#claim-", page("", "#cat=washer&id=nope")["els"]["nudge"]["html"])
+        self.assertRegex(page("", "#cat=washer&id=a1b2c3d4&serial=SN1")["els"]["nudge"]["html"],
+                         r'href="\.\./apparaten/#claim-a1b2c3d4-\d{4}-\d{2}-\d{2}"')
 
     def test_menu_scripts_and_languages(self):
         self.assertIn('["garantie", "garantie/", "Kapot? Wat nu?", "Broken? What now?"', read("web", "assets", "zt.js"))

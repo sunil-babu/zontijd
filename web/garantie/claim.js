@@ -1,11 +1,13 @@
 /* "Kapot? Wat nu?" (/garantie/): the page around advice.js. One set of fields feeds the check, the email,
-   the replies to the shop and the repair-or-replace sum. Runs only in the browser: nothing is sent or stored,
-   and nothing is counted beyond the ordinary page view. */
+   the replies to the shop and the repair-or-replace sum. Runs only in the browser: nothing typed here is sent or
+   stored, and nothing is counted beyond the ordinary page view. The full replies to the shop are part of Plus: only a
+   browser with a Plus link asks the Plus service whether it is active (a fair-use lock; this code is public). */
 (function () {
   "use strict";
   var A = window.ZTAdvice, $ = function (id) { return document.getElementById(id); };
   var touchedYears = false, edited = false, made = "", replyKey = "", replyEdited = false;
-  var autoNew = true, priceNote = "", ownPrice = null;
+  var autoNew = true, priceNote = "", ownPrice = null, vaultId = "";
+  var plus = "", onSale = true;   // plus: "" (no Plus), "yes" or "error" (couldn't check)
 
   function lang() { return window.ZT && ZT.lang ? ZT.lang() : "nl"; }
   function T(nl, en) { return lang() === "nl" ? nl : en; }
@@ -77,11 +79,37 @@
     }).join("");
     $("replyBox").hidden = !replyKey;
     if (!replyKey) return;
-    var d = A.reply(replyKey, o, today(), lang());
+    var d = A.reply(replyKey, o, today(), lang()), rule = A.RULES[replyKey], full = plus === "yes";
+    $("rule").innerHTML = "<b>" + T("De regel", "The rule") + "</b> " + A.esc(rule[lang() === "nl" ? 0 : 1]) + ' <a href="' + rule[2] + '">' + rule[3] + "</a>";
+    $("full").hidden = !full; $("preview").hidden = full; $("lock").hidden = full;
+    $("previewText").textContent = "“" + d.preview + " …”";
+    $("lockErr").hidden = plus !== "error";
+    $("lockGo").textContent = onSale ? T("Bekijk Plus", "See Plus") : T("Plus komt eraan · mail me als het start", "Plus is coming · email me when it opens");
+    if (!full) { $("rsubj").value = $("rbody").value = ""; return; }   // the full reply isn't in the page without Plus
     if (!replyEdited) { $("rsubj").value = d.subject; $("rbody").value = d.body; }
     link("rgo", "rsubj", "rbody");
   }
-  function toCalendar() {
+  // Only with a Plus link in this browser: is it active? Without one, only our own plus/config.json is read (is Plus for sale?).
+  function checkPlus() {
+    if (window.ZTPlus && ZTPlus.token()) {
+      return ZTPlus.call("/api/me").then(function (r) {
+        plus = r.ok ? (r.body && r.body.status === "active" ? "yes" : "") : r.status === 401 || r.status === 404 ? "" : "error"; draw();
+      });
+    }
+    return fetch("../plus/config.json").then(function (r) { return r.json(); }).then(function (c) { onSale = !!c.api; draw(); }).catch(function () {});
+  }
+  // "Remind me": a calendar file for everyone, and by email for a device in the vault (switched on there, Plus).
+  function drawNudges() {
+    var d = A.addDays(today(), A.REPLY_DAYS);
+    document.querySelectorAll("[data-nudge]").forEach(function (el) {
+      el.innerHTML = "<p><b>" + T("Niets gehoord na 14 dagen?", "Heard nothing after 14 days?") + "</b> " + T("Laat je eraan herinneren.", "Get a reminder.") + "</p>" +
+        '<div class="acts"><button class="btn ghost sm" type="button" data-ics>' + T("Zet in mijn agenda", "Add to my calendar") + "</button>" +
+        (vaultId ? '<a class="btn ghost sm" href="../apparaten/#claim-' + vaultId + "-" + d + '">' + T("Mail me als ik niets hoor", "Email me if I hear nothing") + ' <span class="badge info">Plus</span></a>' : "") + "</div>" +
+        '<p class="hint" data-icsstate aria-live="polite"></p>' +
+        (vaultId ? "" : '<p class="hint">' + T('Liever een mail? <a href="../apparaten/">Zet het apparaat in je kluis</a>; met Plus mailen we je dan.', 'Rather have an email? <a href="../apparaten/">Add the device to your vault</a>; with Plus we then email you.') + "</p>");
+    });
+  }
+  function toCalendar(state) {
     var d = A.addDays(today(), A.REPLY_DAYS), what = A.CATS[$("cat").value] ? A.CATS[$("cat").value][lang() === "nl" ? 4 : 5] : T("apparaat", "device");
     var ics = ZV.reminder("garantie-" + d, ZV.parseDay(d), T("Heeft de winkel gereageerd? (", "Has the shop replied? (") + what + ")",
       T("Je vroeg om binnen 14 dagen te reageren. Geen antwoord? Kijk wat je nu kunt doen: ", "You asked for a reply within 14 days. No answer? See what you can do now: ") + "https://zontijd.nl/garantie/#nee");
@@ -89,7 +117,7 @@
     a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = T("zontijd-herinnering.ics", "zontijd-reminder.ics");
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    $("calState").textContent = T("Open het bestand om de herinnering toe te voegen: ", "Open the file to add the reminder: ") + A.dayText(d, lang()) + ".";
+    state.textContent = T("Open het bestand om de herinnering toe te voegen: ", "Open the file to add the reminder: ") + A.dayText(d, lang()) + ".";
   }
 
   // ------------------------------------------------------------ repair or replace
@@ -142,6 +170,7 @@
   // Links from the device vault carry a brand, serial number and shop: read them, then take them out of the address bar.
   function prefill() {
     var f = A.fromLink(location.search, location.hash);
+    vaultId = f.id || "";
     ["cat", "start", "price", "from", "brand", "model", "serial", "installed", "who", "seller", "to"].forEach(function (k) { if (f[k] != null) $(k).value = f[k]; });
     made = f.made || "";
     if (f.years) { $("years").value = f.years; touchedYears = true; }
@@ -178,7 +207,10 @@
     replyKey = b.dataset.no; replyEdited = false; draw();
     $("noes").querySelector('[data-no="' + replyKey + '"]').focus();
   });
-  $("ics").addEventListener("click", toCalendar);
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ics]");
+    if (b) toCalendar(b.closest("[data-nudge]").querySelector("[data-icsstate]"));
+  });
   [["copy", "subj", "body"], ["rcopy", "rsubj", "rbody"]].forEach(function (c) {
     $(c[0]).addEventListener("click", function () {
       var b = this, txt = $(c[1]).value + "\n\n" + $(c[2]).value;
@@ -187,10 +219,11 @@
       if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, old); else old();
     });
   });
-  function all() { fillCats(); edited = replyEdited = false; $("checked").textContent = A.dayText(A.CHECKED, lang()); draw(); }
+  function all() { fillCats(); edited = replyEdited = false; $("checked").textContent = A.dayText(A.CHECKED, lang()); drawNudges(); draw(); }
   if (window.ZT && ZT.onLang) ZT.onLang(all);
   all();
   if (open) openMail(false);
   if (open) window.addEventListener("load", function () { $("mail").scrollIntoView({ block: "start" }); });
   readPrice();
+  checkPlus();
 })();
