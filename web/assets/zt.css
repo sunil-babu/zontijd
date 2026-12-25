@@ -354,3 +354,13 @@ textarea.in.mail{min-height:300px;font-size:16px;line-height:1.5;font-family:inh
 @media (max-width:520px){.tab .sm-hide{display:none}}
 .read{list-style:none;padding:0;margin:0}.read li{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);min-height:64px;padding:8px 0}
 .read b{display:block;font-size:18px}.read span span{color:var(--ink2)}
+td small{font-size:14px}
+button.textlink{min-height:48px;background:none;border:0;padding:0;font:600 16px/1.3 var(--font);cursor:pointer}button.textlink.danger{color:var(--coral-ink)}
+main details:not(.fold)>summary{min-height:48px;align-content:center}
+/* very narrow, or enlarged to 200% on a small phone: smaller titles, and only the name of the step you are on */
+@media (max-width:270px){
+  :root{--gutter:12px}.top h1,.top h2,.head h1,.start h1{font-size:25px!important;letter-spacing:-.02em}
+  h1,h2,h3,p,li,a,button,summary,summary span,.btn{overflow-wrap:anywhere;hyphens:auto;min-width:0}
+  .steps{font-size:14px;gap:4px}.steps li:not([aria-current]) span{visibility:hidden}.steps li[aria-current] span{white-space:nowrap}.steps li:last-child[aria-current]{direction:rtl}
+  .bar a{font-size:12px;letter-spacing:-.03em;overflow-wrap:normal;hyphens:none;text-align:center;padding-left:0;padding-right:0}.amount b{font-size:40px}
+}

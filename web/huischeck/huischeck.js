@@ -102,7 +102,7 @@
       : r.kind === "todo" ? T("Je hebt alles nagelopen. Dit is er nog te doen.", "You've gone over everything. This is what's left to do.")
       : r.ok.length ? T("Je hebt alles nagelopen, en één test overgeslagen. Dat is prima. Vraag je installateur om de aardlekschakelaar bij het volgende bezoek te testen.", "You've gone over everything and skipped one test. That's fine. Ask your installer to test the RCD at the next visit.")
       : T("Je hebt alles nagelopen, maar geen enkel punt was van toepassing.", "You've gone over everything, but none of the items applied.");
-    var steps = todo.slice(0, 2).map(function (x) { return [esc(say(x.short)), esc(say(x.next))]; });
+    var steps = todo.slice(0, 2).map(function (x) { return [esc(say(x.next)), esc(say(x.short))]; });
     steps.push([T("Zet volgend jaar in je agenda", "Put next year in your calendar"), T("Je agenda herinnert je dan elk jaar, vanaf ", "Your calendar then reminds you every year, from ") + long(next) + "."]);
     if (steps.length < 3) steps.push([T("Bewaar je kaart", "Save your card"), T("Er staan geen naam en geen adres op.", "It has no name and no address.")]);
     if (steps.length < 3) steps.push([T("Zet je apparaten op een lijst", "Put your devices on a list"), '<a href="../apparaten/">' + T("Naar Mijn huis", "Go to My house") + "</a>"]);

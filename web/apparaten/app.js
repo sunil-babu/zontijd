@@ -900,7 +900,7 @@
   var val = function (id) { return document.getElementById(id).value.trim(); };
   function fillCats() {
     var sel = $("#cat"), cur = sel.value;
-    sel.innerHTML = '<option value=""></option>' + QUICK.map(function (k) { return '<option value="' + k + '"' + (allCats || COMMON.indexOf(k) >= 0 || k === cur ? "" : " hidden") + ">" + esc(catLabel(k)) + "</option>"; }).join("");
+    sel.innerHTML = '<option value=""></option>' + COMMON.slice(0, -1).concat(QUICK.filter(function (k) { return k !== "other" && COMMON.indexOf(k) < 0; }), "other").map(function (k) { return '<option value="' + k + '"' + (allCats || COMMON.indexOf(k) >= 0 || k === cur ? "" : " hidden") + ">" + esc(catLabel(k)) + "</option>"; }).join("");
     sel.value = cur; $("#moreCats").hidden = allCats;
     if (sel._paint) sel._paint();
   }
