@@ -26,6 +26,7 @@
   var data = { devices: [], house: {} }, meta = {}, urls = [], openId = null;
   // Book a service: which devices have the email panel open, the days typed there, and edited drafts.
   var booking = {}, bookDates = {}, bookEdited = {};
+  var street = {}, claimDay = {};   // open panels: {by, msg (edited), homes, brands} and the date from /garantie/; never stored
   // Reading papers (reader.js): per device, either busy {busy, pct, what} or done {fields, from} until confirmed.
   var reads = {}, R = window.ZR;
   var READ_KINDS = ["plate", "invoice", "warranty", "photo", "file"];
@@ -132,7 +133,7 @@
   // Link into "Kapot? Wat nu?" (/garantie/), filled in from this device. After a # and not a ?, because a browser
   // never sends that part to the web server: the serial number and the shop stay in this browser.
   function claimLink(dev, toMaker) {
-    var q = { cat: V.category(dev), brand: dev.brand, model: dev.model, serial: dev.serial && dev.serial.length <= 60 ? dev.serial : "",
+    var q = { id: dev.id, cat: V.category(dev), brand: dev.brand, model: dev.model, serial: dev.serial && dev.serial.length <= 60 ? dev.serial : "",
       start: (V.parseDay(dev.installed) || V.parseDay(dev.bought)) ? V.iso(V.parseDay(dev.installed) || V.parseDay(dev.bought)) : "",
       bought: V.parseDay(dev.bought) ? V.iso(V.parseDay(dev.bought)) : "", price: dev.price,
       years: dev.warranty_years, end: dev.warranty_end, seller: dev.seller, to: toMaker ? "maker" : "",
@@ -304,33 +305,137 @@
 
   function you(id) {
     var y = meta.you || {};
-    return { name: y.name || "", phone: y.phone || "", dates: bookDates[id] || "" };
+    return { name: y.name || "", phone: y.phone || "", dates: bookDates[id] || "", homes: (street[id] || {}).homes || "", brands: (street[id] || {}).brands || "" };
   }
   function dueText(t) {
     if (t.unknown) return esc(t.label) + T(": laatste keer onbekend", ": last time not known");
     return esc(t.label) + " " + (t["in"] <= 0 ? T("nodig sinds ", "due since ") : T("nodig op ", "due on ")) + V.fmt(t.next, LANG());
   }
   function bookPanel(dev) {
-    var id = esc(dev.id), d = V.booking(dev, day(), LANG(), data.house, you(dev.id)), y = you(dev.id);
+    var id = esc(dev.id), d = V.booking(dev, day(), LANG(), data.house, you(dev.id)), y = you(dev.id), group = +y.homes >= 2;
     function inp(label, name, value, hint, type) {
       return '<label class="f"><span>' + label + '</span><input class="in" data-bk="' + name + '" value="' + esc(value) + '"' +
         (hint ? ' placeholder="' + esc(hint) + '"' : "") + (type ? ' type="' + type + '" autocomplete="' + (name === "name" ? "name" : "tel") + '"' : "") + "></label>";
     }
     return '<div class="vbook" data-bkpanel="' + id + '">' +
-      '<p class="vbtitle"><b>' + T("Kant-en-klare e-mail om het onderhoud in te plannen", "A ready-made email to book the service") + "</b>" +
+      '<p class="vbtitle"><b>' + (group ? T("Kant-en-klare aanvraag voor een groepsprijs", "A ready-made request for a group price") : T("Kant-en-klare e-mail om het onderhoud in te plannen", "A ready-made email to book the service")) + "</b>" +
       '<button type="button" class="vdel" data-bkclose="' + id + '" aria-label="' + esc(T("Sluiten", "Close")) + '" title="' + esc(T("Sluiten", "Close")) + '">' + ZT.icon("x") + "</button></p>" +
       '<p class="hint">' + T("Vul eerst je gegevens in, ze komen meteen in de tekst. Daarna kun je de tekst nog aanpassen.", "Fill in your details first, they go straight into the text. Then change the text if you like.") + "</p>" +
       '<div class="vbfields">' + inp(T("Je naam", "Your name"), "name", y.name, "", "text") + inp(T("Telefoon", "Phone"), "phone", y.phone, "", "tel") +
-      inp(T("Dagen die je uitkomen", "Days that suit you"), "dates", y.dates, T("bijv. di 13 jan ochtend, do 15 jan", "e.g. Tue 13 Jan morning, Thu 15 Jan")) + "</div>" +
+      (group ? "" : inp(T("Dagen die je uitkomen", "Days that suit you"), "dates", y.dates, T("bijv. di 13 jan ochtend, do 15 jan", "e.g. Tue 13 Jan morning, Thu 15 Jan"))) + "</div>" +
       '<label class="f"><span>' + T("Aan", "To") + '</span><input class="in" data-bkto type="email" value="' + esc(d.to) + '" placeholder="' + esc(T("e-mail van de installateur", "installer email")) + '"></label>' +
       '<label class="f"><span>' + T("Onderwerp", "Subject") + '</span><input class="in" data-bksub value="' + esc(d.subject) + '"></label>' +
       '<label class="f"><span>' + T("Bericht (pas aan wat je wilt)", "Message (change what you like)") + '</span><textarea class="in" data-bkbody rows="14">' + esc(d.body) + "</textarea></label>" +
       '<div class="vbacts"><a class="btn primary sm" data-bkgo href="' + esc(V.mailto(d)) + '">' + ZT.icon("open") + T("Open in mijn mail-app", "Open in my mail app") + "</a>" +
-      '<button type="button" class="btn ghost sm" data-bkcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer de tekst", "Copy the text") + "</span></button></div>" +
+      '<button type="button" class="btn ghost sm" data-bkcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer de tekst", "Copy the text") + "</span></button>" +
+      (V.streetTask(dev, day()) && !street[dev.id] ? streetButton(id) : "") + "</div>" +
       (d.tips.length ? '<div class="vbtips">' + d.tips.map(function (t) {
         return "<p>" + esc(t).replace(/https:\/\/zontijd\.nl\/installateur-weg\//, '<a class="textlink" href="../installateur-weg/">zontijd.nl/installateur-weg</a>') + "</p>";
       }).join("") + "</div>" : "") + "</div>";
   }
+  // ------------------------------------------------------------ with your street: a message to the neighbours, then a group price
+  // Only texts: the neighbours answer in their own WhatsApp group, so ZonTijd never sees who joins.
+  function streetButton(id, plain) {
+    return '<button type="button" class="' + (plain ? "textlink" : "btn ghost sm") + '" data-street="' + id + '">' + ZT.icon("home") + T("Vraag de straat ook", "Ask your street too") + "</button>";
+  }
+  function streetText(dev) {
+    var s = street[dev.id];
+    return s.msg != null ? s.msg : V.streetMessage(dev, day(), LANG(), V.parseDay(s.by));
+  }
+  function streetPanel(dev) {
+    var id = esc(dev.id), s = street[dev.id], msg = streetText(dev);
+    return '<div class="vbook vstreet" data-stpanel="' + id + '">' +
+      '<p class="vbtitle"><b tabindex="-1">' + T("Samen met de straat", "With your street") + "</b>" +
+      '<button type="button" class="vdel" data-stclose="' + id + '" aria-label="' + esc(T("Sluiten", "Close")) + '" title="' + esc(T("Sluiten", "Close")) + '">' + ZT.icon("x") + "</button></p>" +
+      "<p><b>1 · " + T("Vraag wie er meedoet", "Ask who wants to join") + '</b></p><p class="hint">' + T("Deel dit in je buurtapp. De buren antwoorden daar, ZonTijd ziet niets.", "Share this in your neighbourhood group. They answer there, ZonTijd sees nothing.") + "</p>" +
+      '<label class="f"><span>' + T("Reageren vóór", "Reply before") + '</span><input class="in" type="date" data-st="by" min="' + V.iso(day()) + '" value="' + esc(s.by) + '"></label>' +
+      '<label class="f"><span>' + T("Bericht (pas aan wat je wilt)", "Message (change what you like)") + '</span><textarea class="in" data-st="msg" rows="7">' + esc(msg) + "</textarea></label>" +
+      '<div class="vbacts"><a class="btn primary sm" data-stwa target="_blank" rel="noopener" href="' + esc(V.whatsapp(msg)) + '">' + ZT.icon("chat") + T("Deel via WhatsApp", "Share on WhatsApp") + "</a>" +
+      '<button type="button" class="btn ghost sm" data-stcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer", "Copy") + "</span></button></div>" +
+      "<p><b>2 · " + T("Vraag de groepsprijs", "Ask for the group price") + "</b></p>" +
+      '<div class="vbfields"><label class="f"><span>' + T("Hoeveel woningen, met die van jou?", "How many homes, including yours?") + '</span><input class="in" data-st="homes" type="number" inputmode="numeric" min="2" max="' + V.HOMES_MAX + '" value="' + esc(s.homes) + '"></label>' +
+      '<label class="f"><span>' + T("Welke merken? (optioneel)", "Which brands? (optional)") + '</span><input class="in" data-st="brands" maxlength="300" value="' + esc(s.brands) + '" placeholder="Remeha, Nefit, Vaillant"></label></div>' +
+      '<p class="hint">' + T("Vul geen namen of adressen van buren in. Dit wordt niet bewaard.", "Don't fill in names or addresses of neighbours. This isn't kept.") + "</p>" +
+      '<div class="vbacts"><button type="button" class="btn primary sm" data-stmail="' + id + '"' + (+s.homes >= 2 ? "" : " disabled") + ">" + ZT.icon("doc") + T("Maak de groepsaanvraag", "Write the group request") + "</button></div>" +
+      '<div class="vrem" data-rem="street" data-id="' + id + '"></div>' +
+      '<p class="hint">' + T("ZonTijd krijgt hier niets voor.", "ZonTijd earns nothing from this.") + "</p></div>";
+  }
+  function streetOpen(id) {
+    if (!find(id)) return;
+    street[id] = street[id] || { by: V.iso(V.addDays(day(), 7)), msg: null, homes: "", brands: "" };
+    render();
+    var el = document.querySelector('[data-stpanel="' + id + '"]');
+    if (el) { el.scrollIntoView({ block: "start", behavior: "smooth" }); el.querySelector("b").focus({ preventScroll: true }); }
+  }
+  function streetInput(el) {
+    var panel = el.closest("[data-stpanel]"), id = panel.dataset.stpanel, dev = find(id), s = street[id], k = el.dataset.st;
+    if (!dev || !s || !k) return;
+    s[k] = el.value;
+    if (k === "by") { s.msg = null; panel.querySelector('[data-st="msg"]').value = streetText(dev); }
+    if (k === "by" || k === "msg") panel.querySelector("[data-stwa]").href = V.whatsapp(streetText(dev));
+    else {
+      panel.querySelector("[data-stmail]").disabled = !(+s.homes >= 2);
+      var mail = document.querySelector('[data-bkpanel="' + id + '"]');
+      if (mail) bookUpdate(mail, true);
+    }
+  }
+  // The package block at the top: open the street panel of the device whose service is due first.
+  function streetFirst() {
+    var today = day(), best = data.devices.map(function (d) { return { d: d, t: V.streetTask(d, today) }; }).filter(function (x) { return x.t; })
+      .sort(function (a, b) { return a.t["in"] - b.t["in"]; })[0];
+    if (best) return streetOpen(best.d.id);
+    $("#addtitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    flash(data.devices.length ? T("Nog geen onderhoud binnen 60 dagen. Zodra dat zo is, staat 'Vraag de straat ook' bij het apparaat.", "No service due within 60 days yet. Once there is, 'Ask your street too' appears with the device.")
+      : T("Voeg eerst een apparaat toe dat onderhoud nodig heeft, zoals je ketel.", "First add a device that needs a service, such as your boiler."));
+  }
+
+  // ------------------------------------------------------------ the two email reminders you switch on per device (Plus)
+  function mailState() {
+    var pl = cloud && cloud.info && cloud.info();
+    return !window.ZB || !cloud ? "" : !ZB.on() || !pl ? "cloud" : pl.plan === "free" ? "free" : pl.reminders ? "on" : "ready";
+  }
+  function claimBox(dev) {
+    return '<div class="vbook" data-claim="' + esc(dev.id) + '"><p><b tabindex="-1">' + T("Wachten op antwoord van de winkel", "Waiting for the shop's reply") + "</b></p>" +
+      '<div class="vrem" data-rem="claim" data-id="' + esc(dev.id) + '"></div></div>';
+  }
+  function drawRems() {
+    var st = mailState();
+    document.querySelectorAll("[data-rem]").forEach(function (el) {
+      var dev = find(el.dataset.id), claim = el.dataset.rem === "claim", h = ""; if (!dev) return;
+      var id = esc(dev.id), set = claim ? !!V.parseDay(dev.claim_check) : dev.street_yearly === "1", live = set && st === "on";
+      var date = claim ? dev.claim_check || claimDay[dev.id] || V.iso(V.addDays(day(), 14)) : "";
+      var svc = V.status(dev, day(), LANG()), next = !claim && !svc.unknown && svc.next_service;
+      if (claim) h += '<label class="f"><span>' + T("Datum waarop je antwoord verwacht", "Date by which you expect a reply") + '</span><input class="in" type="date" data-claimdate="' + id + '" min="' + V.iso(day()) + '" value="' + esc(date) + '"></label>';
+      if (st === "free") h += ZB.upsell(claim ? "claim" : "street", mailCanBuy);
+      else if (st === "cloud" || !st) h += '<p class="hint">' + (claim ? T("Met Plus mailen we je op deze dag als je nog niets hebt gehoord.", "With Plus we email you on this day if you have heard nothing yet.")
+        : T("Met Plus mailen we je elk jaar 60 dagen vooraf om je straat weer te vragen.", "With Plus we email you every year, 60 days ahead, to ask your street again.")) + " " +
+        T('Dat werkt via de <a href="#cloud">cloud-backup</a>.', 'It works through the <a href="#cloud">cloud backup</a>.') + "</p>";
+      else if (live) h += "<p>" + (claim ? T("Staat aan: we mailen je op ", "On: we email you on ") + "<b>" + V.fmt(V.parseDay(dev.claim_check), LANG()) + "</b>."
+        : T("Staat aan: we mailen je elk jaar 60 dagen voor het onderhoud", "On: we email you every year, 60 days before the service") + (next ? T(". Volgende beurt: ", ". Next service: ") + "<b>" + V.fmt(next, LANG()) + "</b>" : "") + ".") + "</p>";
+      else h += '<p class="hint">' + (claim ? T("We mailen je op deze dag, met wat je dan kunt doen.", "We email you on this day, with what you can do then.")
+        : T("We mailen je elk jaar 60 dagen voor het onderhoud om je straat weer te vragen.", "We email you every year, 60 days before the service, to ask your street again.")) +
+        (st === "ready" ? " " + T("Hiermee zet je ook de gewone herinneringen per mail aan, over garantie en onderhoud. We bewaren daarvoor je e-mailadres, de datums en de namen van je apparaten.",
+          "This also turns on the ordinary email reminders about warranty and service. For that we keep your email address, the dates and your devices' names.") : "") + "</p>" +
+        '<div class="vbacts"><button type="button" class="btn ghost sm" data-remon="' + el.dataset.rem + '" data-id="' + id + '"' + (remBusy ? " disabled" : "") + ">" + ZT.icon("bell") +
+        (claim ? T("Mail me als ik niets hoor", "Email me if I hear nothing") : T("Mail me elk jaar", "Email me every year")) + "</button></div>";
+      if (set || claim) h += '<div class="vbacts"><button type="button" class="textlink" data-remoff="' + el.dataset.rem + '" data-id="' + id + '">' + (claim ? (set ? T("Opgelost", "Solved") : T("Sluiten", "Close")) : T("Zet uit", "Turn off")) + "</button></div>";
+      if (remErr) h += '<p class="hint warn" role="alert">' + esc(remErr) + "</p>";
+      el.innerHTML = h;
+    });
+  }
+  function setRem(id, kind, on) {
+    var dev = find(id), el = document.querySelector('[data-claimdate="' + id + '"]'); if (!dev) return;
+    if (kind === "claim") {
+      var d = on && V.parseDay(el && el.value);
+      if (on && !d) return flash(T("Kies eerst een datum.", "Pick a date first."));
+      if (d) dev.claim_check = V.iso(d); else delete dev.claim_check;
+      delete claimDay[id];
+    } else if (on) dev.street_yearly = "1"; else delete dev.street_yearly;
+    var start = on && mailState() === "ready";
+    save().then(function () { if (start) return mailRem(true); return pushReminders(); }).then(render)
+      .then(function () { if (!start) flash(on ? T("De mail staat aan.", "The email is on.") : T("De mail staat uit.", "The email is off.")); });
+  }
+
   function bookUpdate(panel, fromField) {
     var id = panel.dataset.bkpanel, dev = find(id); if (!dev) return;
     var to = panel.querySelector("[data-bkto]"), sub = panel.querySelector("[data-bksub]"), body = panel.querySelector("[data-bkbody]");
@@ -362,15 +467,22 @@
     var el = document.querySelector('[data-bkpanel="' + id + '"]');
     if (el) { el.scrollIntoView({ block: "start", behavior: "smooth" }); var f = el.querySelector('[data-bk="name"]'); if (f && !f.value) setTimeout(function () { f.focus({ preventScroll: true }); }, 400); }
   }
-  function bookCopy(btn) {
-    var panel = btn.closest("[data-bkpanel]");
-    var txt = panel.querySelector("[data-bksub]").value + "\n\n" + panel.querySelector("[data-bkbody]").value;
+  function bookCopy(btn) {   // the email, or the message to the street
+    var panel = btn.closest(".vbook"), mail = panel.querySelector("[data-bkbody]"), area = mail || panel.querySelector('[data-st="msg"]');
+    var txt = (mail ? panel.querySelector("[data-bksub]").value + "\n\n" : "") + area.value;
     var done = function () { btn.querySelector("span").textContent = T("Gekopieerd", "Copied"); };
-    var fallback = function () { var b = panel.querySelector("[data-bkbody]"); b.select(); document.execCommand("copy"); done(); };
+    var fallback = function () { area.select(); document.execCommand("copy"); done(); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   }
   function bookFromHash() {
-    var m = /^#book-([0-9a-f]{8})$/.exec(location.hash || "");
+    var c = /^#claim-([0-9a-f]{8})-(\d{4}-\d{2}-\d{2})$/.exec(location.hash || "");   // from /garantie/: email me if I hear nothing
+    if (c && find(c[1]) && V.parseDay(c[2])) {
+      claimDay[c[1]] = c[2]; render();
+      var box = document.querySelector('[data-claim="' + c[1] + '"]');
+      if (box) { box.scrollIntoView({ block: "center" }); box.querySelector("b").focus({ preventScroll: true }); }
+      return;
+    }
+    var m = /^#(?:book|claim)-([0-9a-f]{8})/.exec(location.hash || "");
     if (m && find(m[1])) bookOpen(m[1]);
     else if (m) flash(T("Deze herinnering hoort bij een kluis in een andere browser. Open de link daar, of zet hier je backup terug.",
       "This reminder belongs to a vault in another browser. Open the link there, or restore your backup here."));
@@ -410,15 +522,15 @@
       T("De garantie van de fabrikant geldt meestal gewoon. Die claim je dan rechtstreeks bij het merk.", "The maker's warranty usually still applies. You then claim it from the brand directly.") + "</p>" +
       '<p class="vgacts"><a class="btn primary sm" href="' + esc(claimLink(dev, true)) + '">' + ZT.icon("doc") + T("Schrijf het merk", "Write to the maker") + "</a>" +
       '<a class="textlink" href="../installateur-weg/">' + T("Wat kun je nog meer doen?", "What else can you do?") + "</a></p></div>" : "";
-    var note = catNote(cat);
+    var note = catNote(cat), askStreet = V.streetTask(dev, today) && !street[dev.id];
     var today_ = V.iso(today);
     return '<article class="card vcard" id="d-' + esc(dev.id) + '"><div class="vhead"><span class="vico">' + ZT.icon(ICONS[cat] || "wrench") + "</span><div><h3>" + esc(dev.name) + '</h3><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p></div></div>" +
       '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" +
       (due.length && !booking[dev.id] ? '<div class="vdue"><p><b>' + due.map(dueText).join(" · ") + ".</b> " +
         T("Plan het in met een kant-en-klare e-mail aan je installateur: alle gegevens staan er al in.", "Book it with a ready-made email to your installer: all the details are already in it.") + "</p>" +
         '<p class="vgacts"><button type="button" class="btn primary sm" data-book="' + esc(dev.id) + '">' + ZT.icon("doc") +
-        (due.every(function (t) { return t.task === "filters"; }) ? T("Filters bestellen", "Order filters") : T("Onderhoud inplannen", "Book a service")) + "</button></p></div>" : "") +
-      (booking[dev.id] ? bookPanel(dev) : "") + goneBox +
+        (due.every(function (t) { return t.task === "filters"; }) ? T("Filters bestellen", "Order filters") : T("Onderhoud inplannen", "Book a service")) + "</button>" + (askStreet ? streetButton(esc(dev.id)) : "") + "</p></div>" : "") +
+      (dev.claim_check || claimDay[dev.id] ? claimBox(dev) : "") + (street[dev.id] ? streetPanel(dev) : "") + (booking[dev.id] ? bookPanel(dev) : "") + goneBox +
       (facts.length ? "<dl>" + facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl>" : "") +
       papers +
       (note ? '<p class="hint">' + esc(note) + "</p>" : "") +
@@ -434,6 +546,7 @@
       '<div class="wide row"><button class="btn primary sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
       '<div class="vacts"><button type="button" class="textlink" data-sheet="' + esc(dev.id) + '">' + ZT.icon("doc") + T("Onderhoudsblad voor de installateur", "Service sheet for an installer") + "</button>" +
       (st.tasks.length && !due.length && !booking[dev.id] ? '<button type="button" class="textlink" data-book="' + esc(dev.id) + '">' + ZT.icon("bell") + T("Onderhoud inplannen (e-mail)", "Book a service (email)") + "</button>" : "") +
+      (askStreet && !booking[dev.id] && !due.length ? streetButton(esc(dev.id), true) : "") +
       (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Kapot? Wat nu?", "Broken? What now?") + "</a>") +
       '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
   }
@@ -509,6 +622,7 @@
     var h = data.house || {};
     document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
     drawScore();
+    drawRems();
     thumbs();
     if (openId) {
       var el = document.getElementById("d-" + openId);
@@ -656,6 +770,7 @@
       var st = V.status(dev, today, "en"), n = String(dev.name || "").slice(0, 80);
       if (st.warranty_end && st.days_left >= 0) out.push({ id: dev.id, k: "warranty", d: V.iso(st.warranty_end), n: n, b: st.basis });
       st.tasks.forEach(function (t) { if (t.next && !t.unknown) out.push({ id: dev.id, k: t.task, d: V.iso(t.next), n: n }); });
+      V.extraReminders(dev, today).forEach(function (x) { out.push({ id: dev.id, k: x[0], d: V.iso(x[1]), n: n }); });
     });
     return out;
   }
@@ -668,6 +783,7 @@
   }
   var remBusy = false, remErr = "";
   function drawMailRem() {
+    drawRems();
     var el = $("#mailrem");
     if (!el) return;
     var pl = cloud && cloud.info && cloud.info();
@@ -698,7 +814,7 @@
   if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
   function mailRem(onOff) {
     remBusy = true; remErr = ""; drawMailRem();
-    ZB.reminders(onOff ? remItems() : null).then(function () {
+    return ZB.reminders(onOff ? remItems() : null).then(function () {
       meta.remSent = onOff ? JSON.stringify(remItems()) + LANG() : ""; put("kv", "meta", meta);
       remBusy = false; drawMailRem();
       flash(onOff ? T("Herinneringen per mail staan aan.", "Email reminders are on.") : T("Herinneringen per mail staan uit; je adres en datums zijn gewist.", "Email reminders are off; your address and dates are deleted."));
@@ -910,7 +1026,13 @@
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
     else if ((b = e.target.closest("[data-book]"))) bookOpen(b.dataset.book);
     else if ((b = e.target.closest("[data-bkclose]"))) { delete booking[b.dataset.bkclose]; delete bookEdited[b.dataset.bkclose]; render(); }
-    else if ((b = e.target.closest("[data-bkcopy]"))) bookCopy(b);
+    else if ((b = e.target.closest("[data-bkcopy],[data-stcopy]"))) bookCopy(b);
+    else if ((b = e.target.closest("[data-street]"))) streetOpen(b.dataset.street);
+    else if ((b = e.target.closest("[data-stclose]"))) { delete street[b.dataset.stclose]; delete bookEdited[b.dataset.stclose]; render(); }
+    else if ((b = e.target.closest("[data-stmail]"))) { delete bookEdited[b.dataset.stmail]; bookOpen(b.dataset.stmail); }
+    else if ((b = e.target.closest("[data-remon]"))) setRem(b.dataset.id, b.dataset.remon, true);
+    else if ((b = e.target.closest("[data-remoff]"))) setRem(b.dataset.id, b.dataset.remoff, false);
+    else if ((b = e.target.closest("[data-gostreet]"))) { e.preventDefault(); streetFirst(); }
     else if ((b = e.target.closest("[data-readall]"))) readStored(b.dataset.readall);
     else if ((b = e.target.closest("[data-readapply]"))) applyRead(b.dataset.readapply);
     else if ((b = e.target.closest("[data-readclose]"))) { delete reads[b.dataset.readclose]; render(); }
@@ -925,11 +1047,16 @@
     else if (f.dataset.form === "log") { e.preventDefault(); onLog(f); }
     else if (f.id === "house") { e.preventDefault(); saveHouse(f); }
   });
-  document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("[data-bkpanel]")) bookInput(e.target); });
+  document.addEventListener("input", function (e) {
+    if (e.target.closest && e.target.closest("[data-bkpanel]")) bookInput(e.target);
+    else if (e.target.dataset && e.target.dataset.st) streetInput(e.target);
+  });
   window.addEventListener("hashchange", bookFromHash);
   document.addEventListener("change", function (e) {
     if (e.target.id === "restorefile") { restore(e.target.files[0]); e.target.value = ""; }
     if (e.target.name === "f" && e.target.form && e.target.form.dataset.form === "papers") onPapers(e.target);
+    // Another date for "email me if I hear nothing": when it is on already, it moves along.
+    if (e.target.dataset.claimdate) { claimDay[e.target.dataset.claimdate] = e.target.value; if ((find(e.target.dataset.claimdate) || {}).claim_check) setRem(e.target.dataset.claimdate, "claim", true); }
     // A new kind changes the defaults shown (warranty years, service months): redraw the form part.
     if ((e.target.name === "category" || e.target.name === "date_known") && e.target.form && e.target.form.dataset.form === "save") {
       var dev = find(e.target.form.elements.id.value);
@@ -945,7 +1072,7 @@
     if (r[0] && Array.isArray(r[0].devices)) data = r[0];
     data.house = data.house || {};
     meta = r[1] || {};
-    ZT.onLang(function () { bookEdited = {}; render(); });
+    ZT.onLang(function () { bookEdited = {}; Object.keys(street).forEach(function (k) { street[k].msg = null; }); render(); });
     bookFromHash();
     if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; delete meta.remSent; return put("kv", "meta", meta); },
       count: function () { return data.devices.length; }, onPlan: drawMailRem });

@@ -87,10 +87,18 @@ a.vfile.vopen{padding-right:12px}
 .vbook{background:var(--amber-soft);border-radius:var(--r-sm);padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;line-height:1.5;scroll-margin-top:90px}
 .vbook p{margin:0}.vbtitle{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .vbook .in{background:var(--surface)}.vbook textarea.in{min-height:300px;font-size:14px;line-height:1.5;resize:vertical}
-.vbfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px}
+.vbfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
 .vbacts{display:flex;flex-wrap:wrap;gap:8px}
 .vbtips{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ink2)}
 .vcard:has(.vbook){grid-column:1/-1}
+.vstreet{background:var(--teal-soft)}.vstreet textarea.in{min-height:170px}.vbook .hint{margin:0}.vbook b:focus{outline:none}
+.vrem{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}.vrem:empty{display:none}.vrem .in{max-width:220px}
+.vrem .textlink{background:none;border:0;padding:0;font:inherit;font-weight:600;cursor:pointer;color:var(--teal-ink)}
+.pack3{margin-bottom:clamp(28px,4vw,44px)}.pack3 h2{font-size:20px;margin:0 0 12px}.pack3 .hint{margin:12px 0 0}
+.pack3g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pack3g .card{padding:16px 18px;text-decoration:none;color:var(--ink2);font-size:14.5px;line-height:1.45}.pack3g .card:hover{background:var(--sunken)}
+.pack3g b{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:16px;margin-bottom:4px}.pack3g .ico{width:19px;height:19px;color:var(--teal);flex:none}
+@media (max-width:760px){.pack3g{grid-template-columns:minmax(0,1fr);gap:8px}}
 .coming .vbook-link{background:none;border:0;padding:0;margin-left:4px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--teal-ink);text-decoration:underline;text-underline-offset:3px}
 .vgacts{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px!important}
 .vread{background:var(--teal-soft);border-radius:var(--r-sm);padding:14px 16px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.5}
@@ -152,6 +160,16 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
     <li><i data-i="lock"></i><span data-l="nl">Blijft op jouw apparaat. Cloud-backup kan, maar alleen versleuteld</span><span data-l="en">Stays on your device. Cloud backup if you like, encrypted only</span></li>
   </ul>
 </div>
+
+<section class="pack3" aria-labelledby="pack3t">
+  <h2 id="pack3t"><span data-l="nl">Je onderhoudspakket</span><span data-l="en">Your maintenance package</span></h2>
+  <div class="pack3g">
+    <a class="card" href="#addtitle"><b><i data-i="bell"></i><span data-l="nl">Op tijd</span><span data-l="en">On time</span></b><span data-l="nl">Een seintje voor elke garantie en onderhoudsbeurt.</span><span data-l="en">A nudge for every warranty and service.</span></a>
+    <a class="card" href="../garantie/"><b><i data-i="wrench"></i><span data-l="nl">Kapot? Wat nu?</span><span data-l="en">Broken? What now?</span></b><span data-l="nl">Claimen, repareren of vervangen, met de e-mail erbij.</span><span data-l="en">Claim, repair or replace, with the email ready.</span></a>
+    <a class="card" href="#addtitle" data-gostreet><b><i data-i="home"></i><span data-l="nl">Samen met de straat</span><span data-l="en">With your street</span></b><span data-l="nl">Vraag samen met de buren één groepsprijs aan.</span><span data-l="en">Ask for one group price together with the neighbours.</span></a>
+  </div>
+  <p class="hint"><span data-l="nl">Gratis. Herinneringen per mail zitten in <a href="../plus/#apparaten">Plus</a>.</span><span data-l="en">Free. Reminders by email are in <a href="../plus/#apparaten">Plus</a>.</span></p>
+</section>
 
 <p class="note coral" id="nodb" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Open de pagina in een gewoon venster.</span><span data-l="en">This browser can't store anything here (private window?). Open the page in a normal window.</span></p>
 
@@ -283,7 +301,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <section id="sheet" aria-hidden="true"></section>
 <script src="../assets/zt.js?v=20261225a"></script>
 <script src="../assets/plus.js?v=20261217d"></script>
-<script src="../assets/backup.js?v=20261222b"></script>
+<script src="../assets/backup.js?v=20261225a"></script>
 <script src="vault.js?v=20261225a"></script>
 <script src="reader.js?v=20261217b"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
