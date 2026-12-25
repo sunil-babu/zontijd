@@ -273,10 +273,12 @@
       '<p class="cond">' + o.cond + "</p></div>";
   }
 
-  /* o: {name, prefix, skip(q), check(q) -> error text or "", unknown(q), after(q), changed(), done(again), sample(), clear(all)}
+  /* o.base() (optional): the step a visit starts on, 1 or 3. Mijn huis opens on its list when there is one.
+     o: {name, prefix, skip(q), check(q) -> error text or "", unknown(q), after(q), changed(), done(again), sample(), clear(all)}
      The page holds <section class="step" id="…1|2|3">; step 2 holds one <div class="q" data-q="…"> per question. */
   function tool(o) {
     var pre = o.prefix || "s", sec = [1, 2, 3].map(function (n) { return document.getElementById(pre + n); }), form = sec[1];
+    var home = function () { return o.base ? o.base() : 1; };
     var at = { s: 1, q: "" }, ex = false, depth = 0, warned = false, key = "zt" + pre;
     var qs = Array.prototype.slice.call(form.querySelectorAll(".q"));
     var fields = function () { 
@@ -368,7 +370,7 @@
       if (!sec[at.s - 1].contains(b)) return;
       if (b.hasAttribute("data-hand")) begin();
       else if (b.hasAttribute("data-sample")) api.sample();
-      else if (b.hasAttribute("data-own")) { ex = false; o.clear(); back2own(); show(1); }
+      else if (b.hasAttribute("data-own")) { ex = false; o.clear(); back2own(); show(home()); }
       else if (b.hasAttribute("data-again")) { if (ex) { ex = false; o.clear(); back2own(); show(1); } else { putDraft(o.name, null); o.clear(true); if (o.changed) o.changed(); syncChoices(form); show(1); } }
       else { var d = drafts()[o.name]; show(2, d && d.q); }
     });
@@ -381,11 +383,11 @@
     window.addEventListener("popstate", function (e) {
       var st = e.state && e.state[key];
       if (scr) { closeScreen(); }
-      if (!st) { if (!location.hash || at.s !== 1) { if (depth) { at = { s: 1, q: "" }; if (ex) { ex = false; o.clear(); back2own(); } resume(); paint(); } } depth = 0; return; }
+      if (!st) { if (!location.hash || at.s !== 1) { if (depth) { if (ex) { ex = false; o.clear(); back2own(); } at = { s: home(), q: "" }; resume(); paint(); } } depth = 0; return; }
       depth = Math.max(0, depth - 1);
       if (st.ex !== ex) { if (st.ex) { api.sample(true); return; } ex = false; o.clear(); back2own(); }
       at = { s: st.s, q: st.q };
-      if (at.s === 3 && !sec[2].innerHTML.trim()) at.s = 1;
+      if (at.s === 3 && !(o.base || sec[2].innerHTML.trim())) at.s = 1;
       if (at.s === 1) resume();
       paint();
     });
@@ -394,10 +396,10 @@
     stepBacks.push(function () {
       if (!active()) return false;
       if (scr) { closeScreen(); if (!document.querySelector("main .step:not([hidden])")) paint(); return true; }
-      if (at.s === 1) return false;
+      if (at.s === home() || at.s === 1 && !depth) { if (ex && depth) { history.back(); return true; } return false; }
       if (depth) { history.back(); return true; }
       if (at.s === 2) { var l = open(), i = l.indexOf(cur()); if (i > 0) show(2, l[i - 1].dataset.q, "stay"); else { resume(); show(1, "", "stay"); } }
-      else show(ex ? 1 : 2, ex ? "" : open().slice(-1)[0].dataset.q, "stay");
+      else show(ex ? home() : 2, ex ? "" : open().slice(-1)[0].dataset.q, "stay");
       return true;
     });
     var api = {
@@ -410,6 +412,11 @@
       },
       own: function () { if (ex) { ex = false; o.clear(); back2own(); } },
       sync: function () { syncChoices(form); }, paint: function () { paint(true); },
+      // Done with adding: forget what was typed and go back to where the visit started.
+      home: function () {
+        putDraft(o.name, null); resume();
+        if (depth) history.go(-depth); else { at = { s: home(), q: "" }; history.replaceState(null, ""); paint(); }
+      },
       // After the page has loaded what it needs: back to where the visitor was (refresh), or step 1.
       start: function () {
         var d = drafts()[o.name], st = history.state && history.state[key];
@@ -418,6 +425,7 @@
         if (st && st.ex) { api.sample(); return; }
         if (st && st.s === 2) { at = { s: 2, q: st.q }; paint(true); return; }
         if (st && st.s === 3) { at = { s: 3, q: "" }; o.done(true); return; }
+        at = { s: st && st.s === 1 ? 1 : home(), q: "" };
         paint(true);
       }
     };
@@ -540,7 +548,7 @@
     drafts();
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-back]")) goBack();
-      var op = e.target.closest("[data-open]"); if (op) { var fold = document.getElementById(op.dataset.open); fold.open = true; fold.scrollIntoView({ block: "start", behavior: "smooth" }); }
+      var op = e.target.closest("[data-open]"), fold = op && document.getElementById(op.dataset.open); if (fold && fold.tagName === "DETAILS") { fold.open = true; fold.scrollIntoView({ block: "start", behavior: "smooth" }); }
       var tab = e.target.closest('a[href^="#"]'); if (tab && tab.getAttribute("href") === location.hash) openHash();
       var b = e.target.closest("[data-setlang]"); if (b) setLang(b.dataset.setlang);
       var fb = e.target.closest("[data-feedback]");
@@ -555,7 +563,7 @@
   }
 
   window.ZT = {
-    icon: icon, paintIcons: paintIcons, rep: rep, tool: tool, answer: answer, fail: fail, wait: wait, big: bigChoices, openHash: openHash, base: base, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
+    icon: icon, paintIcons: paintIcons, rep: rep, tool: tool, answer: answer, fail: fail, wait: wait, big: bigChoices, openHash: openHash, progressBar: progressBar, base: base, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
     lang: function () { return LANG; }, setLang: setLang,
     onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
   };

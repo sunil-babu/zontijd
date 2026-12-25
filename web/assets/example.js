@@ -25,6 +25,15 @@
       "Terugleverkosten 2.200 kWh x € 0,05500", "Vaste leveringskosten 12 mnd x € 6,61",
       "Gas", "Verbruik gas 1.050 m³", "Leveringstarief gas 1.050 m³ x € 0,68000", "Energiebelasting gas 1.050 m³ x € 0,57816",
       "Vaste leveringskosten gas 12 mnd x € 6,61", "Netbeheerkosten 12 mnd x € 38,20", "Alle bedragen excl. btw", "Btw 21% € 402,18"].join("\n"),
+    // Their list for Mijn huis, in the shape of the device vault. The boiler's yearly service is a month late.
+    vault: function (now, en) {
+      var dev = function (id, category, name, more) { more.id = id; more.category = category; more.name = name; more.key = ""; more.source = "you"; more.files = []; more.history = more.history || []; return more; };
+      return { house: { name: "De Vries" }, devices: [
+        dev("0000de01", "boiler", en ? "Boiler" : "CV-ketel", { installed: ago(12, 0, now), seller: en ? "Example Heating" : "Voorbeeld Warmte BV", history: [{ date: ago(1, 1, now), kind: "service", what: "" }] }),
+        dev("0000de02", "washer", en ? "Washing machine" : "Wasmachine", { bought: ago(3, 1, now), price: "700" }),
+        dev("0000de03", "solar_panels", en ? "Solar panels" : "Zonnepanelen", { installed: "2021-06-15", warranty_end: "2033-06-15" })
+      ] };
+    },
     washer: function (now) { return { cat: "washer", date: ago(3, 1, now), price: 700 }; }
   };
 });
