@@ -79,6 +79,20 @@ class Menu(unittest.TestCase):
             self.assertNotRegex(read("web", *filter(None, p.split("/")), "index.html"), r"(?i)\b(ouderen|senioren|65-?plus|seniors|elderly)\b", p)
 
 
+class Language(unittest.TestCase):
+    def test_nl_en_at_the_top_and_nowhere_else(self):
+        js = read("web", "assets", "zt.js")
+        nav, foot = js[js.index("function nav("):js.index("function moreList(")], js[js.index("function footer("):]
+        self.assertEqual(nav.count("langSwitch()"), 1)
+        self.assertNotIn("langSwitch()", foot)
+        self.assertEqual(js.count("data-setlang=\""), 1)
+        for p in pages():
+            if p != "live":   # the lock screen of the live dashboard has no second language
+                html = read("web", *filter(None, p.split("/")), "index.html")
+                self.assertRegex(html, r'<header class="nav"', p)
+                self.assertNotIn("data-setlang", html, p)
+
+
 class Published(unittest.TestCase):
     def test_every_file_a_page_loads_is_published(self):
         """pages.yml copies whole folders for most pages, but names the files one by one for some (/check/)."""
@@ -181,9 +195,35 @@ const { chromium } = require('playwright');
         dark: [...s.querySelectorAll('.btn.primary')].filter(seen).length, wide: document.documentElement.scrollWidth };
     });
     const during = await p.evaluate(dump);
+    // The language switch at the top, on the answer and halfway through filling in (its choice is saved, so in a page of its own)
+    const lang = {}; let c2, q;
+    const open = async () => {
+      if (c2) await c2.close();
+      c2 = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL' }); q = await c2.newPage();
+      q.on('pageerror', e => err.push(e.stack.slice(0, 300)));
+      await c2.route(u => u.origin !== new URL(base).origin, r => r.abort());
+      await q.goto(base + '/' + t + '/?test'); await q.waitForTimeout(900);
+    };
+    const look = () => q.evaluate(() => {
+      const seen = x => x.checkVisibility(), s = [...document.querySelectorAll('#s1,#s2,#s3')].find(x => !x.hidden);
+      return { step: s.id, title: [...s.querySelectorAll('h1,h2')].find(seen).innerText, lang: document.documentElement.lang,
+        pressed: [...document.querySelectorAll('.nav [data-setlang]')].filter(seen).map(x => x.dataset.setlang + x.getAttribute('aria-pressed')).join(' '),
+        typed: [...s.querySelectorAll('input')].filter(x => x.dataset.typed).map(x => x.value).join('|') };
+    });
+    const swap = async () => { await q.click('.nav [data-setlang=en]'); await q.waitForTimeout(500); };
+    await open();
+    if (await q.isVisible('#s1 [data-hand]')) {
+      await q.click('#s1 [data-hand]'); await q.waitForTimeout(400);
+      await q.evaluate(() => { const i = [...document.querySelectorAll('#s2 input')].find(x => x.checkVisibility() && ['text', 'number'].includes(x.type)); if (i) { i.dataset.typed = 1; i.value = '1234'; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+      lang.fill = [await look()]; await swap(); lang.fill.push(await look());
+      await open();
+    }
+    await q.click('#s1 [data-sample]'); await q.waitForTimeout(900);
+    lang.answer = [await look()]; await swap(); lang.answer.push(await look());
+    await c2.close();
     await p.click('#s3 [data-own]'); await p.waitForTimeout(400);
     const own = await p.evaluate(() => !document.querySelector('#s1').hidden);
-    out[t] = { same: JSON.stringify(before) === JSON.stringify(during) && JSON.stringify(before) === JSON.stringify(await p.evaluate(dump)), before, during, first, parts, own, err };
+    out[t] = { same: JSON.stringify(before) === JSON.stringify(during) && JSON.stringify(before) === JSON.stringify(await p.evaluate(dump)), before, during, first, parts, own, lang, err };
     await c.close();
   }));
   await b.close();
@@ -248,6 +288,14 @@ class Browser(unittest.TestCase):
             self.assertEqual(order, sorted(order), (t, p))
             self.assertEqual(p["dark"], 1, f"{t}: one dark button")
             self.assertLessEqual(p["wide"], 390, t)
+
+    def test_the_language_switch_works_halfway(self):
+        for t, o in self.out.items():
+            for part, (nl, en) in o["lang"].items():
+                self.assertEqual((nl["lang"], nl["pressed"]), ("nl", "nltrue enfalse"), (t, part))
+                self.assertEqual((en["lang"], en["pressed"]), ("en", "nlfalse entrue"), (t, part))
+                self.assertEqual((nl["step"], nl["typed"]), (en["step"], en["typed"]), (t, part, "the switch keeps the step and what you typed"))
+                self.assertNotEqual(nl["title"], en["title"], (t, part))
 
 
 if __name__ == "__main__":
