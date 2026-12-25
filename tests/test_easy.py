@@ -208,13 +208,13 @@ const { chromium } = require('playwright');
       const seen = x => x.checkVisibility(), s = [...document.querySelectorAll('#s1,#s2,#s3')].find(x => !x.hidden);
       return { step: s.id, title: [...s.querySelectorAll('h1,h2')].find(seen).innerText, lang: document.documentElement.lang,
         pressed: [...document.querySelectorAll('.nav [data-setlang]')].filter(seen).map(x => x.dataset.setlang + x.getAttribute('aria-pressed')).join(' '),
-        typed: [...s.querySelectorAll('input')].filter(x => x.dataset.typed).map(x => x.value).join('|') };
+        typed: [...s.querySelectorAll('input')].some(x => x.value === '1234') };
     });
     const swap = async () => { await q.click('.nav [data-setlang=en]'); await q.waitForTimeout(500); };
     await open();
     if (await q.isVisible('#s1 [data-hand]')) {
       await q.click('#s1 [data-hand]'); await q.waitForTimeout(400);
-      await q.evaluate(() => { const i = [...document.querySelectorAll('#s2 input')].find(x => x.checkVisibility() && ['text', 'number'].includes(x.type)); if (i) { i.dataset.typed = 1; i.value = '1234'; i.dispatchEvent(new Event('input', { bubbles: true })); } });
+      await q.evaluate(() => { const i = [...document.querySelectorAll('#s2 input')].find(x => x.checkVisibility() && ['text', 'number'].includes(x.type)); if (i) { i.value = '1234'; i.dispatchEvent(new Event('input', { bubbles: true })); } });
       lang.fill = [await look()]; await swap(); lang.fill.push(await look());
       await open();
     }
