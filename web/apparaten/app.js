@@ -38,32 +38,23 @@
 
   // ------------------------------------------------------------ storage (IndexedDB)
 
-  var dbp = null;
-  function db() {
-    if (!dbp) dbp = new Promise(function (ok, fail) {
-      var r = indexedDB.open("zontijd-vault", 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore("kv"); r.result.createObjectStore("files"); };
-      r.onsuccess = function () { ok(r.result); };
-      r.onerror = function () { fail(r.error); };
+  // In store.js, shared with /oppaskaart/. A save puts only this tab's changes on top of what is stored.
+  var S = window.ZVStore, tx = S.tx, get = S.get, put = S.put, del = S.del;
+  function keepVault() { return S.save(function () { return data; }, adopt); }
+  // Take over a vault that another tab changed too. Devices keep their object, because forms may still hold on to one.
+  function adopt(next) {
+    next.devices = next.devices.map(function (d) {
+      var old = find(d.id), k;
+      if (!old) return d;
+      for (k in old) if (!(k in d)) delete old[k];
+      for (k in d) old[k] = d[k];
+      return old;
     });
-    return dbp;
+    data = next;
   }
-  function tx(store, mode, fn) {
-    return db().then(function (d) {
-      return new Promise(function (ok, fail) {
-        var t = d.transaction(store, mode), s = t.objectStore(store), out = fn(s);
-        t.oncomplete = function () { ok(out && "result" in out ? out.result : undefined); };
-        t.onerror = function () { fail(t.error); };
-        t.onabort = function () { fail(t.error || new Error("aborted")); };
-      });
-    });
-  }
-  var get = function (store, key) { return tx(store, "readonly", function (s) { return s.get(key); }); };
-  var put = function (store, key, val) { return tx(store, "readwrite", function (s) { s.put(val, key); }); };
-  var del = function (store, key) { return tx(store, "readwrite", function (s) { s["delete"](key); }); };
   function save() {
     meta.changed = new Date().toISOString();
-    return put("kv", "vault", JSON.parse(JSON.stringify(data))).then(function () { return put("kv", "meta", meta); }).then(syncSoon);
+    return keepVault().then(function () { return put("kv", "meta", meta); }).then(syncSoon);
   }
   function askPersist() {
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -616,9 +607,10 @@
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
     $("#calcount").textContent = cal.events ? T(cal.events + " herinneringen", cal.events + " reminders") : "";
+    var last = [meta.changed || "", (data.sitter || {}).at || ""].sort()[1].slice(0, 10);   // the card counts as a change too
     $("#backupnote").textContent = meta.backup ? T("Laatste backup: ", "Last backup: ") + V.fmt(V.parseDay(meta.backup), lang) +
-      (meta.changed && meta.changed.slice(0, 10) > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen backup gemaakt.", "No backup made yet.");
-    $("#backupnote").className = "hint" + (devs.length && (!meta.backup || (meta.changed && meta.changed.slice(0, 10) > meta.backup)) ? " warn" : "");
+      (last > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen backup gemaakt.", "No backup made yet.");
+    $("#backupnote").className = "hint" + (devs.length && (!meta.backup || last > meta.backup) ? " warn" : "");
     var h = data.house || {};
     document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
     drawScore();
@@ -666,6 +658,7 @@
   // The cloud holds one encrypted "m-vault" object ({vault, gone, files}) plus one encrypted object per
   // photo or paper ("f-<random>"). meta.cloud remembers the version last synced, which file went where,
   // and the meta.changed stamp of that moment: a different stamp means this browser changed since.
+  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks.
 
   var cloud = null, syncing = null, syncTimer = null;
   function syncSoon() {
@@ -694,7 +687,7 @@
       files = {};
       [r && r.files, c.files].forEach(function (m) { for (var k in m || {}) files[k] = m[k]; });
       gone = (c.gone || []).concat((r && r.gone) || []).filter(function (id, i, a) { return a.indexOf(id) === i; }).slice(-500);
-      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty);
+      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty, r.f !== 2);
       // Photos and papers this browser doesn't have yet come down from the cloud.
       return fileKeys(data).reduce(function (p, k) {
         return p.then(function () { return get("files", k); }).then(function (have) {
@@ -704,7 +697,7 @@
       }, Promise.resolve());
     }).then(function () {
       var changed = JSON.stringify(data) !== before;
-      if (changed) return put("kv", "vault", JSON.parse(JSON.stringify(data)));
+      if (changed) return keepVault();
     }).then(function () {
       var need = !r || dirty || JSON.stringify(data) !== JSON.stringify(V.cleanVault(r.vault));
       if (!need) return rver;
@@ -732,7 +725,7 @@
         var keep = {};
         fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
         files = keep;
-        return ZB.putJSON("m-vault", { v: 1, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
+        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
       }).then(function (res) { return res.ver; });
     }).then(function (ver) {
       meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
@@ -956,6 +949,10 @@
         });
         return Promise.all(jobs);
       }).then(function () {
+        // An older backup has no house-sitter card: keep the one here. Put back on purpose = newest, also for the cloud copy.
+        if (incoming.sitter) incoming.sitter.at = new Date().toISOString();
+        else if (data.sitter) incoming.sitter = data.sitter;
+        if (!incoming.checks && data.checks) incoming.checks = data.checks;
         data = incoming; meta.backup = V.iso(day());
         askPersist();
         return save();
@@ -967,11 +964,10 @@
 
   function wipe() {
     var withCloud = window.ZB && ZB.on();
-    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper from this browser.") +
+    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren en je oppaskaart uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper and your house-sitter card from this browser.") +
       (withCloud ? T(" Je wordt ook uitgelogd van de cloud-backup; die blijft bestaan.", " You are also logged out of the cloud backup; that stays.") : ""));
     if (!v || ["WISSEN", "DELETE"].indexOf(v.trim().toUpperCase()) < 0) { flash(T("Niets gewist.", "Nothing deleted.")); return; }
-    Promise.all([tx("files", "readwrite", function (s) { s.clear(); }), tx("kv", "readwrite", function (s) { s.clear(); }),
-      withCloud ? ZB.logout() : null]).then(function () {
+    Promise.all([S.wipe(), withCloud ? ZB.logout() : null]).then(function () {
       data = { devices: [], house: {} }; meta = {};
       render(); if (cloud) cloud.redraw();
       flash(T("Alles is uit deze browser gewist.", "Everything is deleted from this browser."));
@@ -1064,13 +1060,14 @@
     }
   });
 
+  // Back from /oppaskaart/ or another page with the browser's Back button: pick up what was saved there.
+  window.addEventListener("pageshow", function (e) { if (e.persisted) keepVault().then(render).catch(function () {}); });
   if (!window.indexedDB) {
     $("#nodb").hidden = false;
     return;
   }
-  Promise.all([get("kv", "vault"), get("kv", "meta")]).then(function (r) {
-    if (r[0] && Array.isArray(r[0].devices)) data = r[0];
-    data.house = data.house || {};
+  Promise.all([S.load(), get("kv", "meta")]).then(function (r) {
+    data = r[0];
     meta = r[1] || {};
     ZT.onLang(function () { bookEdited = {}; Object.keys(street).forEach(function (k) { street[k].msg = null; }); render(); });
     bookFromHash();

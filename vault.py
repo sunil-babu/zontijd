@@ -83,7 +83,18 @@ HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built"
 FIELDS = ("name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
           "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes",
           "installer_status", "date_known", "about_year",
-          "claim_check", "street_yearly")        # email reminders switched on at zontijd.nl/apparaten/; kept in backups
+          "claim_check", "street_yearly",        # email reminders switched on at zontijd.nl/apparaten/; kept in backups
+          "replace_cost")                        # what a new one would cost (euro)
+# The website's house-sitter card (/oppaskaart/) and yearly house check, kept with the vault so a backup is complete.
+# Same tables as web/apparaten/vault.js: key -> longest text.
+SITTER_FIELDS = {"me_name": 80, "me_phone": 40, "second_name": 80, "second_phone": 40, "neighbour_name": 80,
+                 "neighbour_phone": 40, "address": 200, "show_address": 1, "water": 200, "fuse": 200, "gas": 200,
+                 "boiler": 200, "router": 200, "no_heating": 600, "no_hot_water": 600, "no_power": 600, "leak": 600,
+                 "plants": 600, "pets": 600, "bins": 600, "post": 600, "asked": 1}
+SITTER_STEPS = ("no_heating", "no_hot_water", "no_power", "leak")   # empty = left off, missing = the standard steps
+SITTER_LISTS = {"devices": (40, {"id": 8, "phone": 60}), "extra": (15, {"name": 80, "contact": 120})}
+CHECK_ANSWERS = ("ok", "todo", "na", "skip")
+CHECKS_MAX = 10
 HC_TYPES = {"Dishwasher": "dishwasher", "Washer": "washer", "Dryer": "dryer", "WasherDryer": "washer",
             "FridgeFreezer": "fridge", "Refrigerator": "fridge", "Freezer": "fridge", "Oven": "oven",
             "Hob": "oven", "CoffeeMaker": "other", "Hood": "other"}
@@ -101,6 +112,41 @@ def load(path: str = VAULT_FILE) -> dict:
     except (OSError, ValueError):
         pass
     return {"devices": []}
+
+
+def _stamp(value) -> str:
+    return value if isinstance(value, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,6})?Z", value, re.ASCII) else ""
+
+
+def clean_sitter(raw) -> dict | None:
+    """The house-sitter card with known keys only (cleanSitter in vault.js). Only a time left = a deleted card."""
+    if not isinstance(raw, dict) or not _stamp(raw.get("at")):
+        return None
+    out = {"at": raw["at"]}
+    for k, most in SITTER_FIELDS.items():
+        if isinstance(raw.get(k), str) and (raw[k] or k in SITTER_STEPS):
+            out[k] = raw[k][:most]
+    for k, (most, fields) in SITTER_LISTS.items():
+        rows = [{f: r[f][:n] for f, n in fields.items() if isinstance(r.get(f), str) and r[f]}
+                for r in (raw.get(k) if isinstance(raw.get(k), list) else []) if isinstance(r, dict)]
+        rows = [r for r in rows if (re.fullmatch(r"[0-9a-f]{8}", r.get("id", "")) if k == "devices" else r)][:most]
+        if rows:
+            out[k] = rows
+    return out
+
+
+def clean_checks(raw) -> list[dict]:
+    """Yearly house checks: one per year (the newest), the last CHECKS_MAX years."""
+    by = {}
+    for c in raw if isinstance(raw, list) else []:
+        year = c.get("year") if isinstance(c, dict) else None
+        if type(year) is not int or not 2020 <= year <= 2100 or not _stamp(c.get("at")):
+            continue
+        src = c.get("items") if isinstance(c.get("items"), dict) else {}
+        items = [(k, v) for k, v in src.items() if re.fullmatch(r"[a-z_]{1,30}", k) and v in CHECK_ANSWERS][:40]
+        if year not in by or by[year]["at"] < c["at"]:
+            by[year] = {"year": year, "at": c["at"], "items": dict(items)}
+    return [by[y] for y in sorted(by)][-CHECKS_MAX:]
 
 
 def save(data: dict, path: str = VAULT_FILE) -> None:
@@ -129,6 +175,8 @@ def export_zip(path: str = VAULT_FILE, root: str = FILES_DIR) -> bytes:
     import zipfile
     buf = io.BytesIO()
     data = load(path)
+    sitter, checks = clean_sitter(data.pop("sitter", None)), clean_checks(data.pop("checks", None))
+    data.update({k: v for k, v in (("sitter", sitter), ("checks", checks)) if v})
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("vault.json", json.dumps(data, indent=1, ensure_ascii=False))
         for dev in data["devices"]:

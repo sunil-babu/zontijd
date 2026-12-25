@@ -293,6 +293,20 @@ Everything stays on the phone (`~/zontijd-vault.json` and `~/zontijd-vault/`). I
 not to GitHub and not to the online page. **Download everything (zip)** is your backup, and what you
 give the next owner when you move. **Delete the whole vault** removes it all.
 
+### House-sitter card (one page for whoever watches your home)
+
+[zontijd.nl/oppaskaart/](https://zontijd.nl/oppaskaart/) (`web/oppaskaart/`): who to call, where the taps and fuse box
+are, what to do when something fails, and the devices ticked from the website vault. Free, no account, works without a
+vault too. Print it, save it as a PDF or image, or share it from the phone.
+
+- `sitter.js` decides what is on the card and where every line goes (tested in node); the page, the print and the image all
+  draw that same layout. Text never goes below 11 pt: when it doesn't fit on one A4, the page says which part is too long.
+- There are no fields for an alarm code, Wi-Fi password, key or holiday dates; the card has empty lines to fill in by hand.
+  Serial numbers, prices and papers never reach the card, and the address is off unless switched on.
+- It is kept with the vault (`web/apparaten/store.js`, same IndexedDB, its own `sitter` entry), so it is in the zip backup
+  and in the encrypted cloud backup. The page itself sends nothing: the card goes to the cloud when `/apparaten/` opens.
+  When two copies differ, the newest card wins (`mergeVault()`).
+
 ### House passport (selling the house)
 
 One printable page about the house's technology, for the estate agent and the buyer: every device
