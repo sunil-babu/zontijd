@@ -3,184 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Past je energiecontract bij jou? · ZonTijd</title>
-<meta name="description" content="Upload je jaarafrekening (PDF of foto) en zie gratis of een ander energiecontract beter past bij jouw verbruik in 2027. Gelezen in je eigen browser: er wordt niets geüpload.">
+<title>Betaal je te veel voor energie? · ZonTijd</title>
+<meta name="description" content="Kies een foto of pdf van je jaarafrekening en zie gratis of een ander energiecontract goedkoper is. Je telefoon leest de rekening zelf: hij wordt niet verstuurd.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/contract/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.hero2{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,64px);align-items:center;padding:clamp(28px,6vw,72px) 0 clamp(24px,4vw,40px)}
-.hero2::before{content:"";position:absolute;z-index:-1;inset:-40px 0 auto auto;width:min(640px,100%);height:520px;background:radial-gradient(closest-side,color-mix(in srgb,var(--teal) 20%,transparent),transparent);pointer-events:none}
-.pill{display:inline-flex;align-items:center;gap:8px;background:var(--teal-soft);color:var(--teal-ink);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
-.pill .ico{width:17px;height:17px}
-.hero2 h1{font-size:clamp(34px,5.2vw,56px);line-height:1.05;font-weight:800;letter-spacing:-.035em;margin:18px 0 16px;text-wrap:balance}
-.hero2 h1 em{font-style:normal;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--amber) 38%,transparent) 62%);padding:0 .06em}
-.hero2 .lead{font-size:clamp(17px,1.7vw,19.5px);line-height:1.6;max-width:56ch}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
-.btn.big{font-size:17px;padding:18px 26px;border-radius:16px}
-.hero2 .cta .btn{flex:1 1 230px}
-.trust{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:14.5px;color:var(--ink2)}
-.trust li{display:flex;gap:8px;align-items:center;line-height:1.35}
-.trust .ico{flex:none;width:18px;height:18px;color:var(--teal)}
-.preview{background:var(--surface);border:1px solid var(--ring);border-radius:26px;box-shadow:0 1px 2px rgba(19,33,58,.05),0 24px 60px -18px rgba(19,33,58,.22);padding:clamp(18px,2.4vw,26px)}
-.pv-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line);font-size:16px}
-.pv-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
-.pv-tag{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--sunken);border-radius:999px;padding:4px 10px;white-space:nowrap}
-.pv-big{font-size:clamp(30px,3.6vw,40px);font-weight:800;letter-spacing:-.02em;color:var(--teal-ink);line-height:1.1;margin:6px 0 4px}
-.pv-big small{font-size:15px;color:var(--ink2);font-weight:600}
-.pv-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
-.pv-row span{color:var(--ink2)}
-.pv-lock{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--amber-ink);background:var(--amber-soft);border-radius:12px;padding:10px 12px}
-.pv-lock .ico{flex:none;width:18px;height:18px}
-.pv-foot{font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:1.45}
-.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.why .card{padding:22px}
-.why h3{font-size:18px;margin:10px 0 6px}
-.why p{color:var(--ink2);font-size:15px;line-height:1.55;margin:0}
-.why .ico{width:36px;height:36px;padding:8px;border-radius:11px;background:var(--sunken)}
-.honest{margin-top:18px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start;background:var(--sunken);border-radius:var(--r);padding:18px 20px}
-.honest .ico{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--surface);color:var(--teal)}
-.honest p{margin:0;color:var(--ink2);line-height:1.6;font-size:15.5px}
-.honest b{color:var(--ink)}
-.make{background:var(--surface);border:1px solid var(--ring);border-radius:28px;padding:clamp(16px,3vw,32px);box-shadow:var(--shadow)}
-#up,#res,#demo{scroll-margin-top:84px}
-@media (max-width:900px){#up,#res,#demo{scroll-margin-top:136px}}
-.kicker{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink)}
-.drop{display:block;border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--sunken);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
-.drop.over,.drop:hover{background:var(--teal-soft)}
-.drop .ico{display:block;width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
-.drop b{display:block;font-size:18px;margin-bottom:6px}
-.drop .muted{font-size:14.5px}
-.row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
-.prog{margin-top:14px;height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
-.form{display:flex;flex-direction:column;gap:16px;margin-top:20px}
-.form h3{font-size:19px;margin:6px 0 0}
-.form .grid2{gap:16px}
-.checks{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:15px}
-.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
-.checks input{width:20px;height:20px;accent-color:var(--teal)}
-.got{display:inline-block;align-self:flex-start;width:auto;margin:0;font-size:11.5px;font-weight:700;color:var(--teal-ink);background:var(--teal-soft);border-radius:999px;padding:1px 8px;vertical-align:middle}
-.res{margin-top:clamp(28px,4vw,44px)}
-.headline{background:linear-gradient(135deg,var(--teal-soft),var(--surface) 70%);border:1px solid var(--ring);border-radius:var(--r);padding:clamp(22px,3vw,34px);box-shadow:var(--shadow)}
-.headline .big{font-size:clamp(30px,4.4vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin:8px 0 10px}
-.headline .big em{font-style:normal;color:var(--teal-ink)}
-.headline p{color:var(--ink2);line-height:1.6;max-width:70ch;margin:0}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:18px}
-.kp .card{padding:18px 20px}
-.kp .k{color:var(--ink2);font-size:14px;display:flex;align-items:center;gap:8px}
-.kp .k .ico{width:19px;height:19px}
-.kp .v{font-size:clamp(20px,2.2vw,25px);font-weight:800;margin-top:6px;letter-spacing:-.01em}
-.kp p{color:var(--ink2);font-size:14px;margin-top:4px;line-height:1.5}
-.leak{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;margin-top:18px;background:var(--coral-soft);border-radius:var(--r);padding:20px 22px}
-.leak>.ico{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--surface);color:var(--coral)}
-.leak .k{font-size:14.5px;font-weight:600;color:var(--coral-ink)}
-.leak b{display:block;font-size:clamp(28px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 6px}
-.leak p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0;max-width:75ch}
-.lockcard{padding:clamp(22px,3vw,32px);margin-top:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:center;border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 65%)!important}
-.lockcard h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
-.lockcard ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.lockcard li{display:grid;grid-template-columns:22px 1fr;gap:10px;line-height:1.5;color:var(--ink2)}
-.lockcard li .ico{color:var(--teal);width:20px;height:20px;margin-top:2px}
-.lockcard li b{color:var(--ink)}
-.lockcard .pay{display:flex;flex-direction:column;gap:12px}
-.lockcard .pr{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
-.lockcard .pr small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:6px}
-.part{background:var(--surface);border:1px solid var(--ring);border-radius:var(--r);padding:clamp(18px,3vw,28px);margin-top:18px;box-shadow:var(--shadow)}
-.part h3{display:flex;align-items:center;gap:12px;font-size:clamp(19px,2.2vw,22px);line-height:1.25;margin-bottom:12px}
-.part h3 .ico{flex:none;width:40px;height:40px;padding:9px;border-radius:12px;background:var(--sunken)}
-.part h3 .badge{margin-left:auto}
-.part p{color:var(--ink2);line-height:1.65;max-width:75ch}
-.part p+p{margin-top:8px}
-.part ol{color:var(--ink2);line-height:1.65;padding-left:22px;margin:8px 0 0}
-.part ol li+li{margin-top:6px}
-.tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:14px;contain:inline-size}
-.tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-.tab th{text-align:left;font-weight:600;color:var(--ink2);font-size:13.5px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
-.tab td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}
-.tab td.n,.tab th.n{text-align:right;white-space:nowrap}
-.tab tr.me td{font-weight:700;background:var(--teal-soft)}
-.tab tr.me td:first-child{border-radius:10px 0 0 10px;padding-left:10px}
-.tab tr.me td:last-child{border-radius:0 10px 10px 0;padding-right:10px}
-.tab tr.cur td{color:var(--ink2);font-style:italic}
-textarea.in.mail{min-height:280px;font-size:14.5px;line-height:1.5;font-family:inherit}
-.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start;background:var(--surface);border:1px solid var(--ring);border-radius:var(--r);padding:20px;box-shadow:var(--shadow-sm)}
-.flow li>b{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--navy-ink);display:grid;place-items:center;font-size:17px}
-.flow h3{font-size:17px;margin:0 0 4px}
-.flow p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0}
-.sample-note{margin-bottom:14px}
-@media (max-width:900px){.hero2,.lockcard{grid-template-columns:minmax(0,1fr)}.why,.flow{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:520px){.trust{grid-template-columns:minmax(0,1fr)}.make{border-radius:22px;padding:14px}.tab{font-size:14px}.tab .sm-hide{display:none}.drop{padding:22px 16px}.part h3 .ico{width:36px;height:36px;padding:8px}}
-@media print{.nav,.foot,.hero2,.why-band,.make,#how,#faq,.lockcard,.tools{display:none!important}}
+.leak{background:var(--peach);border-radius:18px;padding:18px 20px;margin:18px 0}
+.leak .k{font-weight:700}.leak b{display:block;font-size:34px;font-weight:800;line-height:1.15;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.leak p,details.fold .leak p{color:var(--ink)}
+.why{display:flex;flex-direction:column;gap:20px}.why .card{border:0}.why h3{font-size:19px;margin:0 0 4px}.why .ico{display:none}
+.honest{margin-top:20px}.honest .ico{display:none}
+.flow{list-style:none;padding:0;margin:0}.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:10px 0}
+.flow li>b{width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}.flow h3{font-size:18px;margin:0 0 2px}
+.faq{grid-template-columns:minmax(0,1fr)}
 /* the 30-second demo (tools/demo_video.js); the box keeps its shape before the video loads */
 .demo-in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .demo-in h2{margin:0}
 .demo-in .muted{margin:6px 0 0;line-height:1.55}
-.vid{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#15324a;box-shadow:var(--shadow)}
+.vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#15324a;}
 .vid video{display:block;width:100%;height:100%;object-fit:contain}
 .vid .play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:end center;padding:0 0 clamp(24px,7%,72px)}
-.vid .play span{display:inline-flex;align-items:center;gap:12px;background:#f0b437;color:#13213a;font:800 17px/1 Manrope,sans-serif;padding:18px 26px;border-radius:99px;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+.vid .play span{display:inline-flex;align-items:center;gap:12px;background:#f0b437;color:#13213a;font:800 17px/1 Manrope,sans-serif;padding:18px 26px;border-radius:99px;}
 .vid .play:hover span{background:#f6c65b}
 .vid .play:focus-visible{outline:4px solid #f0b437;outline-offset:-8px}
 .vid .play svg{width:18px;height:18px;fill:currentColor}
-.demo-in details{color:var(--ink2);font-size:15px}
+.demo-in details{color:var(--ink2);font-size:16px}
 .demo-in summary{cursor:pointer;font-weight:600}
 .demo-in details ol{margin:10px 0 0;padding-left:22px;line-height:1.65}
 @media (max-width:640px){.vid{aspect-ratio:4/5}}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Past je energiecontract bij jou? · ZonTijd" data-title-en="Does your energy contract fit you? · ZonTijd"></span>
+<span hidden data-title-nl="Betaal je te veel voor energie? · ZonTijd" data-title-en="Are you paying too much for energy? · ZonTijd"></span>
 <header class="nav" data-page="contract"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<section class="hero2">
-  <div>
-    <span class="pill"><i data-i="doc"></i><span data-l="nl">Nieuw: upload je jaarafrekening</span><span data-l="en">New: upload your yearly bill</span></span>
-    <h1 data-l="nl">Past je energiecontract nog bij <em>jóuw</em> verbruik?</h1><h1 data-l="en">Does your energy contract still fit <em>your</em> usage?</h1>
-    <p class="lead" data-l="nl">Geen huis verbruikt hetzelfde. ZonTijd leest je jaarafrekening en rekent met jouw stroom, zon, gas en tarieven. Upload hem als PDF of foto en zie in een minuut of een ander contract in 2027 beter bij je past.</p>
-    <p class="lead" data-l="en">No two homes use power the same way. ZonTijd reads your yearly bill and works with your power, solar, gas and rates. Upload it as a PDF or photo and see within a minute whether another contract fits you better in 2027.</p>
-    <div class="cta">
-      <a class="btn primary big" href="#up"><span data-l="nl">Upload mijn jaarafrekening</span><span data-l="en">Upload my yearly bill</span><i data-i="arrow"></i></a>
-      <button type="button" class="btn ghost big" id="heroSample"><span data-l="nl">Probeer een voorbeeld</span><span data-l="en">Try an example</span></button>
-    </div>
-    <ul class="trust">
-      <li><i data-i="lock"></i><span data-l="nl">Je rekening blijft op je eigen toestel</span><span data-l="en">Your bill stays on your own device</span></li>
-      <li><i data-i="check"></i><span data-l="nl">Gratis: wat een beter contract scheelt</span><span data-l="en">Free: what a better contract saves</span></li>
-      <li><i data-i="sun"></i><span data-l="nl">Met zonnepanelen: 2027-regels meegerekend</span><span data-l="en">With solar: the 2027 rules included</span></li>
-      <li><i data-i="shield"></i><span data-l="nl">Onafhankelijk, verkoopt geen contracten</span><span data-l="en">Independent, sells no contracts</span></li>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Betaal je te veel voor energie?</h1><h1 data-l="en">Are you paying too much for energy?</h1>
+    <p class="lead" data-l="nl">We vergelijken jouw contract met andere en zeggen wat het scheelt.</p><p class="lead" data-l="en">We compare your contract with others and tell you the difference.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je laatste jaarafrekening</span><span data-l="en">Your last yearly bill</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 2 minuten</span><span data-l="en">About 2 minutes</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account, het is gratis</span><span data-l="en">No account, it’s free</span></li>
     </ul>
-  </div>
-  <aside class="preview" aria-label="Voorbeeld / Example">
-    <div class="pv-head"><span class="pv-dot"></span><b data-l="nl">Jouw contract-check</b><b data-l="en">Your contract check</b><span class="pv-tag" data-l="nl">Voorbeeld · verzonnen huis</span><span class="pv-tag" data-l="en">Example · made-up home</span></div>
-    <small class="muted" data-l="nl">Een contract dat beter past, scheelt ongeveer</small><small class="muted" data-l="en">A contract that fits better saves about</small>
-    <div class="pv-big">€250 <small data-l="nl">per jaar</small><small data-l="en">a year</small></div>
-    <div class="pv-row"><span data-l="nl">Past het best</span><span data-l="en">Fits best</span><b data-l="nl">Dynamisch</b><b data-l="en">Dynamic</b></div>
-    <div class="pv-row"><span data-l="nl">Je contract loopt af</span><span data-l="en">Your contract ends</span><b data-l="nl">31 maart 2027</b><b data-l="en">31 March 2027</b></div>
-    <div class="pv-row"><span data-l="nl">Einde salderen kost je</span><span data-l="en">End of net metering costs you</span><b data-l="nl">€680 per jaar</b><b data-l="en">€680 a year</b></div>
-    <div class="pv-lock"><i data-i="lock"></i><span data-l="nl">Plus: welk contract precies, je mail aan je leverancier en een seintje vóór je einddatum</span><span data-l="en">Plus: exactly which contract, your email to your supplier and a heads-up before your end date</span></div>
-    <p class="pv-foot" data-l="nl">De voorbeeldrekening van deze pagina (verzonnen). Jouw bedragen zijn anders: daar gaat het juist om.</p><p class="pv-foot" data-l="en">This page's example bill (made up). Your amounts will differ: that's the whole point.</p>
-  </aside>
-</section>
-
-<p class="promise wrap"><b>ZonTijd</b> · <span data-l="nl">alle techniek in je huis — bewaakt, onderhouden, nooit vergeten</span><span data-l="en">everything technical in your house — monitored, maintained, never forgotten</span></p>
-
-<a class="promo wrap" href="../rekening/" style="margin-top:26px"><i data-i="shield"></i><div><b data-l="nl">Nieuw: de Rekeningwacht</b><b data-l="en">New: the Bill Guard</b><span class="s" data-l="nl">Betaal je per maand genoeg nu salderen stopt? Eerste check gratis.</span><span class="s" data-l="en">Do you pay enough a month now net metering ends? First check free.</span></div><span class="btn primary sm"><span data-l="nl">Check mijn termijnbedrag</span><span data-l="en">Check my payment</span><i data-i="arrow"></i></span></a>
-
-<section class="band" id="demo">
+    <div class="go" id="up">
+      <label class="btn primary" id="drop"><i data-i="camera"></i><span data-l="nl">Foto of pdf kiezen</span><span data-l="en">Choose a photo or PDF</span><input type="file" id="file" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
+      <button type="button" class="btn ghost" data-hand><i data-i="pencil"></i><span data-l="nl">Zelf invullen</span><span data-l="en">Fill it in myself</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+      <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
+    </div>
+    <div class="worry"><h2 data-l="nl">Is mijn rekening veilig?</h2><h2 data-l="en">Is my bill safe?</h2><p data-l="nl">Ja. Je telefoon leest de rekening zelf. Hij wordt niet naar ons gestuurd.</p><p data-l="en">Yes. Your phone reads the bill itself. It isn’t sent to us.</p></div>
+    <details class="fold" id="demo"><summary><span data-l="nl">Bekijk de film van 30 seconden</span><span data-l="en">Watch the 30-second film</span></summary>
   <div class="demo-in">
-    <div><h2 class="sec" data-l="nl">Zie ZonTijd in 30 seconden</h2><h2 class="sec" data-l="en">See ZonTijd in 30 seconds</h2>
-    <p class="muted" data-l="nl">Alles wat ZonTijd voor je huis doet, met een verzonnen voorbeeldhuis. Zonder geluid.</p><p class="muted" data-l="en">Everything ZonTijd does for your home, with a made-up example home. No sound.</p></div>
+    <div><p class="muted" data-l="nl">Alles wat ZonTijd voor je huis doet, met een verzonnen voorbeeldhuis. Zonder geluid. De film laat het vorige uiterlijk van de site zien.</p><p class="muted" data-l="en">Everything ZonTijd does for your home, with a made-up example home. No sound. The film shows the previous look of the site.</p></div>
     <div class="vid"><video id="demoVid" muted playsinline preload="none"></video>
       <button type="button" class="play" id="demoPlay"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l15-8.5z"/></svg><b data-l="nl">Bekijk de demo</b><b data-l="en">Watch the demo</b></span></button></div>
     <details><summary><span data-l="nl">Wat laat de video zien?</span><span data-l="en">What does the video show?</span></summary>
       <ol data-l="nl"><li><b>Contract-check</b> (gratis): wat een beter passend contract scheelt.</li><li><b>Rekeningwacht</b> (eerste check gratis): of je genoeg per maand betaalt.</li><li><b>Tip van vandaag</b> (gratis): één kleine tip per dag, met een reeks.</li><li><b>Jouw energiejaar</b> (gratis): je huis naast huizen zoals dat van jou.</li><li><b>Loont het?</b> (gratis): warmtepomp en thuisbatterij, met terugverdientijd.</li><li><b>Apparaten</b> (gratis): garantie, papieren en onderhoud bij elkaar.</li><li><b>Live dashboard</b> (Plus Live, vanaf 1 maart 2027): stroom, auto en gas.</li></ol><ol data-l="en"><li><b>Contract check</b> (free): what a better-fitting contract saves.</li><li><b>Bill Guard</b> (first check free): whether you pay enough a month.</li><li><b>Today's tip</b> (free): one small tip a day, with a streak.</li><li><b>Your energy year</b> (free): your home next to homes like yours.</li><li><b>Home check</b> (free): heat pump and home battery, with payback time.</li><li><b>Devices</b> (free): warranty, papers and services in one place.</li><li><b>Live dashboard</b> (Plus Live, from 1 March 2027): power, car and gas.</li></ol></details>
   </div>
-</section>
-
-<section class="band why-band">
+    </details>
+    <details class="fold" id="how"><summary><span data-l="nl">Hoe rekenen we dit?</span><span data-l="en">How do we work this out?</span></summary>
+  <ol class="flow">
+    <li><b>1</b><div><h3 data-l="nl">Upload je rekening</h3><h3 data-l="en">Upload your bill</h3><p data-l="nl">PDF of foto. Je toestel leest de getallen zelf (gratis tekstherkenning, geen AI, niets verstuurd). Jij controleert ze.</p><p data-l="en">PDF or photo. Your device reads the numbers itself (free text recognition, no AI, nothing sent). You check them.</p></div></li>
+    <li><b>2</b><div><h3 data-l="nl">Jouw jaar, de regels van 2027</h3><h3 data-l="en">Your year, the 2027 rules</h3><p data-l="nl">We verdelen je verbruik over de uren van een jaar en rekenen ~25 contracten door: vast, dag/nacht, variabel en dynamisch, met terugleverkosten.</p><p data-l="en">We spread your usage over the hours of a year and work out ~25 contracts: fixed, day/night, variable and dynamic, with feed-in fees.</p></div></li>
+    <li><b>3</b><div><h3 data-l="nl">Gratis: wat het scheelt</h3><h3 data-l="en">Free: what it saves</h3><p data-l="nl">Je ziet direct hoeveel een beter passend contract per jaar scheelt. Met Plus zie je welk, krijg je je mail klaar en een seintje op tijd.</p><p data-l="en">You see straight away how much a better-fitting contract saves a year. With Plus you see which one, get your email ready and a heads-up in time.</p></div></li>
+  </ol>
+    </details>
+    <details class="fold"><summary><span data-l="nl">Waarom jouw contract anders is</span><span data-l="en">Why your contract is different</span></summary><div>
   <div class="why">
     <div class="card"><i data-i="home" class="t-teal"></i><h3 data-l="nl">Jij bent geen gemiddelde</h3><h3 data-l="en">You are not an average</h3>
       <p data-l="nl">Zonnepanelen, een auto die 's nachts laadt, thuiswerken, gas of geen gas: het beste contract voor je buren kan voor jou het duurste zijn. ZonTijd rekent elk uur van een jaar door met jóuw getallen.</p>
@@ -194,106 +87,12 @@ textarea.in.mail{min-height:280px;font-size:14.5px;line-height:1.5;font-family:i
   </div>
   <div class="honest"><i data-i="info"></i><p data-l="nl"><b>Eerlijk gezegd:</b> met een slimme meter klopt je rekening bijna altijd, want de meter geeft je verbruik zelf door. Fouten zoeken levert zelden iets op. Wat wél vaak geld kost, is een contract dat niet (meer) bij je past. Daar kijkt deze check naar.</p>
     <p data-l="en"><b>To be honest:</b> with a smart meter your bill is almost always right, because the meter reports your usage itself. Hunting for errors rarely pays. What often does cost money is a contract that doesn't fit you (any more). That's what this check looks at.</p></div>
-</section>
-
-<section class="band" id="up">
-  <span class="kicker" data-l="nl">Stap 1 · 1 minuut</span><span class="kicker" data-l="en">Step 1 · 1 minute</span>
-  <h2 class="sec" data-l="nl">Je jaarafrekening</h2><h2 class="sec" data-l="en">Your yearly bill</h2>
-  <div class="make">
-    <label class="drop" id="drop" for="file">
-      <i data-i="doc"></i>
-      <b data-l="nl">Kies je jaarafrekening (PDF of foto)</b><b data-l="en">Choose your yearly bill (PDF or photo)</b>
-      <span class="muted" data-l="nl">Meestal in de app of op de website van je leverancier, onder "Facturen" of "Jaarnota". Meerdere pagina's of foto's mag. Je bestand wordt op je eigen toestel gelezen en niet verstuurd.</span>
-      <span class="muted" data-l="en">Usually in your supplier's app or website, under "Invoices" or "Jaarnota". Several pages or photos are fine. Your file is read on your own device and never sent.</span>
-      <input type="file" id="file" class="sr" accept=".pdf,application/pdf,image/*" multiple>
-    </label>
-    <div class="prog" id="prog" hidden><i></i></div>
-    <p class="hint" id="progText" hidden></p>
-    <p class="note coral" id="err" hidden></p>
-    <div class="row2">
-      <button type="button" class="btn ghost sm" id="sample"><span data-l="nl">Probeer met een voorbeeldrekening</span><span data-l="en">Try an example bill</span></button>
-      <button type="button" class="btn ghost sm" id="byhand"><span data-l="nl">Liever zelf invullen</span><span data-l="en">Rather type it in</span></button>
-      <button type="button" class="btn ghost sm" id="forget" hidden><span data-l="nl">Wis mijn gegevens</span><span data-l="en">Delete my data</span></button>
-    </div>
-
-    <form class="form" id="form" hidden novalidate>
-      <p class="note teal" id="readNote" hidden></p>
-      <h3 data-l="nl">Je verbruik per jaar</h3><h3 data-l="en">Your usage per year</h3>
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="imp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"><small data-l="nl">"Levering" of "verbruik", normaal + dal samen.</small><small data-l="en">"Levering" or "verbruik", normal + off-peak together.</small></label>
-        <label class="f"><span data-l="nl">Gas (m³, 0 = geen gas)</span><span data-l="en">Gas (m³, 0 = no gas)</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="1100"></label>
-      </div>
-      <div class="checks"><label><input type="checkbox" id="solar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label><label><input type="checkbox" id="ev"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
-      <label class="f" id="expBox" hidden><span data-l="nl">Teruggeleverd aan het net (kWh)</span><span data-l="en">Sent back to the grid (kWh)</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"><small data-l="nl">"Teruglevering", normaal + dal samen.</small><small data-l="en">"Teruglevering", normal + off-peak together.</small></label>
-
-      <h3 data-l="nl">Je contract nu</h3><h3 data-l="en">Your contract now</h3>
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Soort contract</span><span data-l="en">Kind of contract</span>
-          <select class="in" id="type">
-            <option value="unknown" data-nl="Weet ik niet" data-en="Don't know">Weet ik niet</option>
-            <option value="fixed" data-nl="Vast (één prijs)" data-en="Fixed (one price)">Vast (één prijs)</option>
-            <option value="tou" data-nl="Vast met dag- en nachttarief" data-en="Fixed with day and night rate">Vast met dag- en nachttarief</option>
-            <option value="variable" data-nl="Variabel" data-en="Variable">Variabel</option>
-            <option value="dynamic" data-nl="Dynamisch (uurprijzen)" data-en="Dynamic (hourly prices)">Dynamisch (uurprijzen)</option>
-          </select></label>
-        <label class="f"><span data-l="nl">Einddatum contract (of vaste prijs)</span><span data-l="en">Contract end date (or fixed price)</span><input class="in" id="end" type="date"><small data-l="nl">Leeg als je het niet weet of als het geen einddatum heeft.</small><small data-l="en">Empty if you don't know or it has no end date.</small></label>
-        <label class="f" data-t="fixed variable"><span data-l="nl">Prijs per kWh (incl. btw)</span><span data-l="en">Price per kWh (incl. VAT)</span><input class="in" id="kwh" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.12"></label>
-        <label class="f" data-t="tou"><span data-l="nl">Normaal (dag) per kWh</span><span data-l="en">Normal (day) per kWh</span><input class="in" id="high" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.13"></label>
-        <label class="f" data-t="tou"><span data-l="nl">Dal (nacht) per kWh</span><span data-l="en">Off-peak (night) per kWh</span><input class="in" id="low" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.11"></label>
-        <label class="f" data-t="dynamic"><span data-l="nl">Inkoopvergoeding / opslag per kWh (incl. btw)</span><span data-l="en">Purchase fee / markup per kWh (incl. VAT)</span><input class="in" id="markup" type="number" inputmode="decimal" step="0.0001" min="0" max="0.2" placeholder="0.02"></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (incl. btw)</span><span data-l="en">Feed-in fee per kWh (incl. VAT)</span><input class="in" id="feeFee" type="number" inputmode="decimal" step="0.0001" min="0" max="0.5" placeholder="0"><small data-l="nl">Wat je betaalt per teruggeleverde kWh. 0 als je die niet hebt.</small><small data-l="en">What you pay per kWh sent back. 0 if you don't have one.</small></label>
-        <label class="f" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (incl. btw)</span><span data-l="en">Feed-in payment per kWh (incl. VAT)</span><input class="in" id="feed" type="number" inputmode="decimal" step="0.0001" min="0" max="0.5" placeholder="0.05"><small data-l="nl">Wat je krijgt per kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get per kWh you send back beyond what you use.</small></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Gasprijs per m³ (incl. belasting en btw)</span><span data-l="en">Gas price per m³ (incl. tax and VAT)</span><input class="in" id="gasPrice" type="number" inputmode="decimal" step="0.0001" min="0.3" max="5" placeholder="1.45"></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Vaste leveringskosten per maand</span><span data-l="en">Fixed supply fees per month</span><input class="in" id="fees" type="number" inputmode="decimal" step="0.01" min="0" max="100" placeholder="12"><small data-l="nl">Stroom en gas samen, zonder netbeheerkosten (die zijn overal gelijk).</small><small data-l="en">Power and gas together, without grid costs (the same everywhere).</small></label>
-      </div>
-      <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">Mijn prijs per kWh is inclusief energiebelasting</span><span data-l="en">My price per kWh includes energy tax</span></label></div>
-      <p class="hint" data-t="fixed tou variable" data-l="nl">Staat er op je rekening een aparte regel "energiebelasting"? Dan is je prijs zonder: laat het vinkje uit, wij tellen de belasting van 2027 erbij.</p>
-      <p class="hint" data-t="fixed tou variable" data-l="en">Does your bill show a separate "energiebelasting" (energy tax) line? Then your price is without it: leave the box unticked, we add the 2027 tax.</p>
-      <button class="btn primary" id="go"><span data-l="nl">Check mijn contract</span><span data-l="en">Check my contract</span><i data-i="arrow"></i></button>
-    </form>
-  </div>
-</section>
-
-<section class="res" id="res" hidden>
-  <p class="note amber sample-note" id="sampleNote" hidden><b data-l="nl">Voorbeeld.</b><b data-l="en">Example.</b> <span data-l="nl">Een verzonnen rekening, met wat Plus erbij laat zien. Leveranciers heten hier A, B, C.</span><span data-l="en">A made-up bill, with what Plus adds. Suppliers are called A, B, C here.</span></p>
-  <div id="free"></div>
-  <div class="card lockcard" id="lock" hidden>
-    <div>
-      <h3><i data-i="lock" class="t-amber"></i><span data-l="nl">Welk contract precies? Dat zit in Plus.</span><span data-l="en">Exactly which contract? That's in Plus.</span></h3>
-      <ul>
-        <li><i data-i="doc"></i><span data-l="nl"><b>De volledige vergelijking</b>: alle ~25 contracten op jouw verbruik, stroom en gas, met wat je per jaar betaalt.</span><span data-l="en"><b>The full comparison</b>: all ~25 contracts on your usage, power and gas, with what you pay a year.</span></li>
-        <li><i data-i="chat"></i><span data-l="nl"><b>Je mail, al geschreven</b>: vraag je leverancier om je einddatum, opzegvergoeding en beste aanbod, met jouw getallen erin. Plus de overstapstappen.</span><span data-l="en"><b>Your email, already written</b>: ask your supplier for your end date, exit fee and best offer, with your numbers in it. Plus the switching steps.</span></li>
-        <li><i data-i="bell"></i><span data-l="nl"><b>Een seintje vóór je einddatum</b>: 60 en 14 dagen ervoor. Wij onthouden het, jij hoeft niets.</span><span data-l="en"><b>A heads-up before your end date</b>: 60 and 14 days ahead. We remember, so you don't have to.</span></li>
-        <li><i data-i="trend"></i><span data-l="nl"><b>Elk jaar opnieuw</b>: komt je nieuwe jaarafrekening, dan rekenen we opnieuw. En tussendoor een seintje als een contract je €75 per jaar of meer scheelt.</span><span data-l="en"><b>Every year again</b>: when your new yearly bill arrives, we check again. And in between, a heads-up when a contract saves you €75 a year or more.</span></li>
-      </ul>
-    </div>
-    <div class="pay">
-      <span class="pr"><span data-yp="price">€29</span> <small data-l="nl">voor 1 jaar Plus · eenmalig, geen abonnement</small><small data-l="en">for 1 year of Plus · one payment, no subscription</small></span>
-      <p class="hint" data-yp="offer" style="margin:0" hidden></p>
-      <p id="lockMath" style="margin:0;font-weight:700"></p>
-      <p class="hint" style="margin:0" data-l="nl">Vinden we in 6 maanden niet minstens wat je betaalde aan besparing? <a href="../voorwaarden/#garantie">Geld terug</a>.</p><p class="hint" style="margin:0" data-l="en">If we don't find at least what you paid in savings within 6 months, you get your <a href="../voorwaarden/#guarantee">money back</a>.</p>
-      <a class="btn primary" href="../plus/?van=contract#plans" id="plusBtn"><span data-l="nl">Neem Plus</span><span data-l="en">Get Plus</span><i data-i="arrow"></i></a>
-      <a class="textlink" href="../plus/mijn/"><span data-l="nl">Heb je al Plus? Open Mijn Plus op dit toestel</span><span data-l="en">Already have Plus? Open My Plus on this device</span><i data-i="arrow"></i></a>
-    </div>
-  </div>
-  <div id="full"></div>
-</section>
-
-<section class="band" id="how">
-  <h2 class="sec" data-l="nl">Zo werkt het</h2><h2 class="sec" data-l="en">How it works</h2>
-  <ol class="flow">
-    <li><b>1</b><div><h3 data-l="nl">Upload je rekening</h3><h3 data-l="en">Upload your bill</h3><p data-l="nl">PDF of foto. Je toestel leest de getallen zelf (gratis tekstherkenning, geen AI, niets verstuurd). Jij controleert ze.</p><p data-l="en">PDF or photo. Your device reads the numbers itself (free text recognition, no AI, nothing sent). You check them.</p></div></li>
-    <li><b>2</b><div><h3 data-l="nl">Jouw jaar, de regels van 2027</h3><h3 data-l="en">Your year, the 2027 rules</h3><p data-l="nl">We verdelen je verbruik over de uren van een jaar en rekenen ~25 contracten door: vast, dag/nacht, variabel en dynamisch, met terugleverkosten.</p><p data-l="en">We spread your usage over the hours of a year and work out ~25 contracts: fixed, day/night, variable and dynamic, with feed-in fees.</p></div></li>
-    <li><b>3</b><div><h3 data-l="nl">Gratis: wat het scheelt</h3><h3 data-l="en">Free: what it saves</h3><p data-l="nl">Je ziet direct hoeveel een beter passend contract per jaar scheelt. Met Plus zie je welk, krijg je je mail klaar en een seintje op tijd.</p><p data-l="en">You see straight away how much a better-fitting contract saves a year. With Plus you see which one, get your email ready and a heads-up in time.</p></div></li>
-  </ol>
-</section>
-
-<section class="band" id="faq">
-  <h2 class="sec" data-l="nl">Vragen</h2><h2 class="sec" data-l="en">Questions</h2>
+    </div></details>
+    <details class="fold" id="faq"><summary><span data-l="nl">Vragen die vaak komen</span><span data-l="en">Questions people often have</span></summary>
   <div class="faq">
     <details><summary><span data-l="nl">Wordt mijn rekening ergens heen gestuurd?</span><span data-l="en">Is my bill sent anywhere?</span></summary>
-      <p data-l="nl">Nee. Je toestel leest de PDF of foto zelf, met gratis tekstherkenning (Tesseract) en een PDF-lezer (pdf.js). Alleen die leescode wordt gedownload; je rekening blijft op je toestel. De getallen bewaren we in deze browser, zodat je later verder kunt. "Wis mijn gegevens" haalt ze weg.</p>
-      <p data-l="en">No. Your device reads the PDF or photo itself, with free text recognition (Tesseract) and a PDF reader (pdf.js). Only that reading code is downloaded; your bill stays on your device. We keep the numbers in this browser so you can come back later. "Delete my data" removes them.</p></details>
+      <p data-l="nl">Nee. Je toestel leest de PDF of foto zelf, met gratis tekstherkenning (Tesseract) en een PDF-lezer (pdf.js). Alleen die leescode wordt gedownload; je rekening blijft op je toestel. De getallen bewaren we in deze browser, zodat je later verder kunt. "Opnieuw invullen" haalt ze weg.</p>
+      <p data-l="en">No. Your device reads the PDF or photo itself, with free text recognition (Tesseract) and a PDF reader (pdf.js). Only that reading code is downloaded; your bill stays on your device. We keep the numbers in this browser so you can come back later. "Fill in again" removes them.</p></details>
     <details><summary><span data-l="nl">Waarom zegt ZonTijd niet of mijn rekening fout is?</span><span data-l="en">Why doesn't ZonTijd say whether my bill is wrong?</span></summary>
       <p data-l="nl">Omdat dat bijna nooit zo is: met een slimme meter komt je verbruik rechtstreeks van de meter. We willen je geen fouten beloven die er niet zijn. De winst zit meestal in het contract zelf. Wil je het toch zeker weten, bijvoorbeeld na een overstap of nieuwe terugleverkosten? De <a href="../rekening/#jaar">Rekeningwacht</a> legt je rekening naast je contract.</p>
       <p data-l="en">Because it almost never is: with a smart meter your usage comes straight from the meter. We won't promise errors that aren't there. The gain is usually in the contract itself. Want to be sure anyway, for example after a switch or new feed-in costs? The <a href="../rekening/#jaar">Bill Guard</a> puts your bill next to your contract.</p></details>
@@ -310,18 +109,119 @@ textarea.in.mail{min-height:280px;font-size:14.5px;line-height:1.5;font-family:i
       <p data-l="nl">Dan zie je in deze browser de volledige vergelijking ook hier. De mail, de herinnering en de jaarlijkse check horen bij Plus.</p>
       <p data-l="en">Then you see the full comparison here too, in this browser. The email, the reminder and the yearly check come with Plus.</p></details>
   </div>
+    </details>
+  </div>
 </section>
+
+<section class="step" id="s2" hidden><form id="form" novalidate>
+  <div class="q" data-q="check" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Klopt dit?</h2><h2 data-l="en">Is this right?</h2><p class="lead" data-l="nl">Dit lazen we op je rekening. Lezen gaat soms mis, dus kijk het even na.</p><p class="lead" data-l="en">This is what we read on your bill. Reading can go wrong, so please check it.</p></div>
+    <div class="body">
+      <ul class="read" id="readList"></ul>
+      <input type="hidden" id="photo"><input type="hidden" id="billDate">
+    </div>
+  </div>
+  <div class="q" data-q="imp" data-must hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel stroom gebruik je per jaar?</h2><h2 data-l="en">How much power do you use a year?</h2><p class="lead" data-l="nl">Dit staat op je jaarafrekening. Een kWh is de eenheid voor stroom.</p><p class="lead" data-l="en">This is on your yearly bill. A kWh is the unit for power.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Stroom van het net, in kWh</span><span data-l="en">Power from the grid, in kWh</span><input class="in" id="imp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “levering” of “verbruik”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op. Je vindt de rekening in de app of op de site van je leverancier, bij Facturen.</p><p data-l="en">Look on your yearly bill at “levering” or “verbruik”. Two numbers (normaal and dal)? Add them up. You find the bill in your supplier’s app or site, under Facturen (invoices).</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="gas" data-must hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel gas gebruik je per jaar?</h2><h2 data-l="en">How much gas do you use a year?</h2><p class="lead" data-l="nl">Heb je geen gas? Vul dan 0 in.</p><p class="lead" data-l="en">No gas? Then fill in 0.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Gas, in m³</span><span data-l="en">Gas, in m³</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="1100"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “gas”. Het getal eindigt op m³ (kubieke meter).</p><p data-l="en">Look on your yearly bill at “gas”. The number ends in m³ (cubic metres).</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="solar" data-must hidden>
+    <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
+      <div id="expBox" hidden style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="ev" hidden>
+    <div class="top"><h2 data-l="nl">Laad je thuis een elektrische auto?</h2><h2 data-l="en">Do you charge an electric car at home?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="ev" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="ev"></div>
+    </div>
+  </div>
+  <div class="q" data-q="type" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat voor contract heb je?</h2><h2 data-l="en">What kind of contract do you have?</h2><p class="lead" data-l="nl">Kies wat het beste past.</p><p class="lead" data-l="en">Pick what fits best.</p></div>
+    <div class="body">
+      <select class="in" id="type" data-big data-std="unknown">
+        <option value="fixed" data-nl="Vast" data-en="Fixed" data-snl="Je prijs blijft een of meer jaren gelijk." data-sen="Your price stays the same for a year or longer.">Vast</option>
+        <option value="tou" data-nl="Vast, met dag- en nachtprijs" data-en="Fixed, with a day and night price" data-snl="’s Nachts en in het weekend is stroom goedkoper (dal)." data-sen="Power is cheaper at night and at the weekend (off-peak).">Vast, met dag- en nachtprijs</option>
+        <option value="dynamic" data-nl="Dynamisch" data-en="Dynamic" data-snl="Een prijs die elk uur of kwartier anders is." data-sen="A price that is different every hour or quarter of an hour.">Dynamisch</option>
+        <option value="variable" data-nl="Variabel" data-en="Variable" data-snl="Je prijs verandert een paar keer per jaar." data-sen="Your price changes a few times a year.">Variabel</option>
+        <option value="unknown" data-nl="Weet ik niet" data-en="I don’t know" data-snl="Dan vergelijken we met een gewoon vast contract." data-sen="Then we compare with a normal fixed contract." selected>Weet ik niet</option>
+      </select>
+    </div>
+  </div>
+  <div class="q" data-q="price" hidden>
+    <div class="top"><h2 data-l="nl">Wat betaal je voor stroom?</h2><h2 data-l="en">What do you pay for power?</h2><p class="lead" data-l="nl">Dit staat op je rekening of in de app van je leverancier. Weet je het niet? Dan rekenen we met een gewoon vast contract.</p><p class="lead" data-l="en">This is on your bill or in your supplier’s app. Don’t know? Then we use a normal fixed contract.</p></div>
+    <div class="body">
+      <label class="f ask" data-t="fixed variable"><span data-l="nl">Prijs per kWh, met btw (€)</span><span data-l="en">Price per kWh, with VAT (€)</span><input class="in" id="kwh" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.12"></label>
+      <label class="f ask" data-t="tou"><span data-l="nl">Dagprijs per kWh, normaal (€)</span><span data-l="en">Day price per kWh, normal (€)</span><input class="in" id="high" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.13"></label>
+      <label class="f ask" data-t="tou"><span data-l="nl">Nachtprijs per kWh, dal (€)</span><span data-l="en">Night price per kWh, off-peak (€)</span><input class="in" id="low" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.11"></label>
+      <label class="f ask" data-t="dynamic"><span data-l="nl">Opslag per kWh, met btw (€)</span><span data-l="en">Purchase fee per kWh, with VAT (€)</span><input class="in" id="markup" type="number" inputmode="decimal" min="0" max="0.2" step="0.0001" placeholder="0.02"><small data-l="nl">Wat je leverancier boven op de uurprijs rekent.</small><small data-l="en">What your supplier adds to the hourly price.</small></label>
+      <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">In deze prijs zit energiebelasting</span><span data-l="en">Energy tax is included in this price</span></label></div>
+      <p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
+      <details class="fold"><summary><span data-l="nl">Meer prijzen (mag leeg blijven)</span><span data-l="en">More prices (may stay empty)</span></summary><div>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (€)</span><span data-l="en">Feed-in fee per kWh (€)</span><input class="in" id="feeFee" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0"><small data-l="nl">Wat je betaalt voor elke kWh zonnestroom die je teruglevert.</small><small data-l="en">What you pay for each kWh of solar power you send back.</small></label>
+      <label class="f ask" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (€)</span><span data-l="en">Feed-in payment per kWh (€)</span><input class="in" id="feed" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0.05"><small data-l="nl">Wat je krijgt voor elke kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get for each kWh you send back beyond what you use.</small></label>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Gasprijs per m³, met belasting en btw (€)</span><span data-l="en">Gas price per m³, with tax and VAT (€)</span><input class="in" id="gasPrice" type="number" inputmode="decimal" min="0.3" max="5" step="0.0001" placeholder="1.45"></label>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Vaste kosten van je leverancier per maand (€)</span><span data-l="en">Fixed supplier fees per month (€)</span><input class="in" id="fees" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="12"><small data-l="nl">Stroom en gas samen, zonder netbeheerkosten (kosten voor de kabels en leidingen).</small><small data-l="en">Power and gas together, without grid costs (for the cables and pipes).</small></label>
+      </div></details>
+    </div>
+  </div>
+  <div class="q" data-q="end" hidden>
+    <div class="top"><h2 data-l="nl">Wanneer stopt je contract?</h2><h2 data-l="en">When does your contract end?</h2><p class="lead" data-l="nl">Zoek “einddatum” of “vast tot” op je contract. Geen einddatum? Kies “Weet ik niet”.</p><p class="lead" data-l="en">Look for “einddatum” or “vast tot” on your contract. No end date? Pick “I don’t know”.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Einddatum</span><span data-l="en">End date</span><input class="in" id="end" type="date"></label>
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+
+<div hidden>
+  <div class="card lockcard" id="lock" hidden>
+    <div>
+      <h3><i data-i="lock" class="t-amber"></i><span data-l="nl">Welk contract precies? Dat zit in Plus.</span><span data-l="en">Exactly which contract? That's in Plus.</span></h3>
+      <ul>
+        <li><i data-i="doc"></i><span data-l="nl"><b>De volledige vergelijking</b>: alle ~25 contracten op jouw verbruik, stroom en gas, met wat je per jaar betaalt.</span><span data-l="en"><b>The full comparison</b>: all ~25 contracts on your usage, power and gas, with what you pay a year.</span></li>
+        <li><i data-i="chat"></i><span data-l="nl"><b>Je mail, al geschreven</b>: vraag je leverancier om je einddatum, opzegvergoeding en beste aanbod, met jouw getallen erin. Plus de overstapstappen.</span><span data-l="en"><b>Your email, already written</b>: ask your supplier for your end date, exit fee and best offer, with your numbers in it. Plus the switching steps.</span></li>
+        <li><i data-i="bell"></i><span data-l="nl"><b>Een seintje vóór je einddatum</b>: 60 en 14 dagen ervoor. Wij onthouden het, jij hoeft niets.</span><span data-l="en"><b>A heads-up before your end date</b>: 60 and 14 days ahead. We remember, so you don't have to.</span></li>
+        <li><i data-i="trend"></i><span data-l="nl"><b>Elk jaar opnieuw</b>: komt je nieuwe jaarafrekening, dan rekenen we opnieuw. En tussendoor een seintje als een contract je €75 per jaar of meer scheelt.</span><span data-l="en"><b>Every year again</b>: when your new yearly bill arrives, we check again. And in between, a heads-up when a contract saves you €75 a year or more.</span></li>
+      </ul>
+    </div>
+    <div class="pay">
+      <span class="pr"><span data-yp="price">€29</span> <small data-l="nl">voor 1 jaar Plus · eenmalig, geen abonnement</small><small data-l="en">for 1 year of Plus · one payment, no subscription</small></span>
+      <p class="hint" data-yp="offer" style="margin:0" hidden></p>
+      <p id="lockMath" style="margin:0;font-weight:700"></p>
+      <p class="hint" style="margin:0" data-l="nl">Vinden we in 6 maanden niet minstens wat je betaalde aan besparing? <a href="../voorwaarden/#garantie">Geld terug</a>.</p><p class="hint" style="margin:0" data-l="en">If we don't find at least what you paid in savings within 6 months, you get your <a href="../voorwaarden/#guarantee">money back</a>.</p>
+      <a class="btn ghost" href="../plus/?van=contract#plans" id="plusBtn"><span data-l="nl">Neem Plus</span><span data-l="en">Get Plus</span><i data-i="arrow"></i></a>
+      <a class="textlink" href="../plus/mijn/"><span data-l="nl">Heb je al Plus? Open Mijn Plus op dit toestel</span><span data-l="en">Already have Plus? Open My Plus on this device</span><i data-i="arrow"></i></a>
+    </div>
+  </div>
+</div>
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../rapport/report.js?v=20261218a"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
 <script src="../assets/launch.js?v=20261222b"></script>
+<script src="../assets/example.js?v=20261225e"></script>
 <script src="../assets/bill.js?v=20261222b"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
-<script src="contract.js?v=20261222b"></script>
+<script src="../assets/energy.js?v=20261225e"></script>
+<script src="contract.js?v=20261225e"></script>
 <script src="demo.js?v=20261223a"></script>
 </body>
 </html>

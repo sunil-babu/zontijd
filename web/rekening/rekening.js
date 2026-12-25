@@ -27,14 +27,13 @@
   var read = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   var write = function (k, o) { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} };
   var history = function () { return (read(KEY) || {}).history || []; };
-  var mode = function () { return document.querySelector("[name=how]:checked").value; };
-  function err(id, text) { $(id).hidden = !text; $(id).textContent = text || ""; }
+  var mode = function () { return $("how").value; };
 
   // ------------------------------------------------------------ the form
   function show() {
     var t = $("type").value, m = mode(), sun = $("solar").checked;
     document.querySelectorAll("[data-t]").forEach(function (el) { el.hidden = el.dataset.t.split(" ").indexOf(t) < 0; });
-    document.querySelectorAll("[data-how]").forEach(function (el) { el.hidden = el.dataset.how !== m; });
+    document.querySelectorAll("div[data-how]").forEach(function (el) { el.hidden = el.dataset.how !== m; });
     document.querySelectorAll("[data-sun]").forEach(function (el) { el.hidden = !sun; });
   }
   function keep() {
@@ -45,25 +44,24 @@
     write(CKEY, c);
     GF.forEach(function (id) { g[id] = $(id).value; });
     g.how = mode(); write(KEY, g);
-    $("forget").hidden = false;
   }
   function load() {
     var c = read(CKEY), g = read(KEY);
     if (c) {
       CF.forEach(function (id) { if (c[id] != null) $(id).value = c[id]; });
       $("solar").checked = !!c.solar; $("ev").checked = !!c.ev; $("taxIn").checked = !!c.taxIn;
+      if (c.imp) $("solar").dataset.picked = $("ev").dataset.picked = "1";
     }
     if (g) {
       GF.forEach(function (id) { if (g[id] != null) $(id).value = g[id]; });
-      if (g.how) document.querySelector('[name=how][value="' + g.how + '"]').checked = true;
+      if (g.how) $("how").value = g.how;
     }
     if (!$("type").value) $("type").value = "unknown";
-    $("forget").hidden = !(c || g);
   }
   function clear() {
-    CF.concat(GF).forEach(function (id) { $(id).value = ""; });
-    $("type").value = "unknown"; $("solar").checked = $("ev").checked = $("taxIn").checked = false;
-    document.querySelector("[name=how][value=bill]").checked = true;
+    CF.concat(GF, "photo", "billDate").forEach(function (id) { $(id).value = ""; });
+    $("type").value = "unknown"; $("how").value = "bill"; delete $("type").dataset.picked; delete $("how").dataset.picked;
+    ["solar", "ev", "taxIn"].forEach(function (id) { $(id).checked = false; delete $(id).dataset.picked; });
   }
   function own() {
     var f = { type: $("type").value, taxIn: $("taxIn").checked };
@@ -72,32 +70,15 @@
   }
 
   // ------------------------------------------------------------ reading a bill or the meter
-  function progress(box) {
-    var bar = $(box), txt = $(box + "Text");
-    bar.hidden = txt.hidden = false;
-    return { say: function (st, x, i, n) {
-      bar.firstElementChild.style.width = Math.round((((i || 0) + (x || 0)) / (n || 1)) * 100) + "%";
-      txt.textContent = st === "load" ? T("Leesprogramma laden (eenmalig, ongeveer 10 MB)…", "Loading the reader (once, about 10 MB)…") : T("Lezen…", "Reading…");
-    }, done: function () { bar.hidden = txt.hidden = true; } };
-  }
-  function files(input, box, errId, then) {
-    var list = Array.prototype.slice.call(input.files || []); input.value = "";
-    if (!list.length) return;
-    err(errId, "");
-    if (list.some(function (f) { return f.size > 30e6; })) { err(errId, T("Dit bestand is te groot (meer dan 30 MB).", "This file is too big (over 30 MB).")); return; }
-    var p = progress(box); p.say("load", 0);
-    ZBill.read(list, p.say, "../").then(function (res) { p.done(); then(res); }).catch(function (e) {
-      p.done();
-      err(errId, e && e.code === "type" ? T("Kies een PDF of een foto (JPG, PNG), of vul het zelf in.", "Choose a PDF or a photo (JPG, PNG), or type it in yourself.")
-        : T("Lezen lukte niet. Vul het zelf in, of probeer het zo opnieuw.", "Reading failed. Type it in yourself, or try again shortly."));
-    });
-  }
-  function fromBill(res) {
+  var hand = function (t) { return [["Zelf invullen", "Fill it in myself"], t.begin]; };
+  // "Er is niets kwijt" is only said when that was checked.
+  function kept(name) { return function () { var d = read("zt-draft") || {}; return !!d[name] || !!read(KEY) || (name === "rekening" && !$("pay").value && !$("imp").value); }; }
+  function fromBill(res, bad) {
     var f = res.fields, y = ZBill.yearly(f);
-    if (!res.bill && !res.found.length) { err("err", T("We vonden geen getallen. Is dit je jaarafrekening? Vul het anders zelf in.", "We found no numbers. Is this your yearly bill? Otherwise type it in yourself.")); return; }
-    if (SAMPLE) { SAMPLE = false; clear(); }
+    if (!res.bill && !res.found.length) { bad("notbill"); return; }
+    if (y.imp == null && y.gas == null && y.exp == null && f.kwh == null && f.high == null) { bad("photo"); return; }
     if (y.imp != null) $("imp").value = y.imp;
-    if (y.exp > 0) { $("exp").value = y.exp; $("solar").checked = true; }
+    if (y.exp != null) { $("solar").dataset.picked = "1"; $("solar").checked = y.exp > 0; if (y.exp > 0) $("exp").value = y.exp; }
     if (y.gas != null) $("gas").value = y.gas;
     $("type").value = f.type === "variable" || f.type === "dynamic" ? f.type : f.high != null && f.low != null ? "tou" : f.type === "fixed" || f.kwh != null ? "fixed" : "unknown";
     ["kwh", "high", "low", "markup", "feeFee", "feed", "gasPrice", "fees"].forEach(function (k) { if (f[k] != null) $(k).value = f[k]; });
@@ -110,17 +91,17 @@
       var rows = (f.meter || []).filter(function (m) { return k === "exp" ? m.key === "exp" : ["imp", "high", "low"].indexOf(m.key) >= 0; });
       if (rows.length) $(k === "imp" ? "sImp" : "sExp").value = rows.reduce(function (a, m) { return a + m.end; }, 0);
     });
-    show(); keep();
-    $("readNote").hidden = false;
-    $("readNote").textContent = T("Gelezen van je rekening. Controleer de getallen: tekstherkenning kan zich vergissen. Vul nog je termijnbedrag in.", "Read from your bill. Check the numbers: text recognition can make mistakes. Then fill in your monthly payment.");
-    $("pay").focus();
+    $("photo").value = y.scaled ? String(f.days) : "1";
+    show(); readList();
+    tool.show(2, "check");
   }
+  var readList = function () { ZTEnergy.list(["from", T("Je rekeningjaar begon op", "Your bill year started on"), $("from").value]); };
   function fromMeter(res) {
     var m = G.readMeter((res.texts || []).join("\n")), got = [];
     if (m.imp != null) { $("nImp").value = m.imp; got.push(T("van het net ", "from the grid ") + num(m.imp) + " kWh"); }
-    if (m.exp != null) { $("nExp").value = m.exp; $("solar").checked = true; got.push(T("teruggeleverd ", "sent back ") + num(m.exp) + " kWh"); }
+    if (m.exp != null) { $("nExp").value = m.exp; $("solar").checked = true; $("solar").dataset.picked = "1"; got.push(T("teruggeleverd ", "sent back ") + num(m.exp) + " kWh"); }
     if (m.gas != null) { $("nGas").value = m.gas; got.push("gas " + num(m.gas) + " m³"); }
-    show();
+    show(); tool.keep();
     $("meterNote").hidden = false;
     $("meterNote").textContent = got.length ? T("Gelezen: ", "Read: ") + got.join(", ") + ". " + T("Vergelijk het met je meter voor je verder gaat.", "Compare it with your meter before you go on.")
       : m.part.length ? T("We lazen maar één van de twee tellerstanden. Voeg ook een foto toe van de andere (1.8.1 en 1.8.2), of typ de som.", "We read only one of the two registers. Add a photo of the other one too (1.8.1 and 1.8.2), or type the sum.")
@@ -136,26 +117,22 @@
     if (u.imp == null) return false;
     return u.imp < 0 || u.exp < 0 || u.gas < 0 ? "neg" : u;
   }
-  function run(scroll) {
-    if (!D) return;
-    err("err", ""); $("res").hidden = true; RES = null;
+  function run(again) {
+    if (!D) { getData(function () { run(again); }); return; }
+    var ask = function (q, text) { tool.show(2, q); tool.say(text); };
+    RES = null;
     var u = used(), sun = $("solar").checked;
-    var bad = v("pay") == null ? T("Vul in wat je nu per maand betaalt.", "Fill in what you pay a month now.")
-      : !$("from").value ? T("Vul in wanneer je rekeningjaar begon: de dag na je laatste jaarafrekening, of de startdatum van je contract.", "Fill in when your bill year started: the day after your last yearly bill, or your contract's start date.")
-      : u === false ? T("Vul je verbruik of je meterstanden in, of kies 'Weet ik niet'.", "Fill in your usage or meter readings, or choose 'Don't know'.")
-      : u === "neg" ? T("Een stand van nu is lager dan die van het begin. Controleer de meterstanden.", "A reading now is lower than the one at the start. Check the readings.")
-      : !(v("imp") >= 300) && !u ? T("Vul in hoeveel kWh stroom je per jaar van het net haalt (minstens 300).", "Fill in how many kWh you take from the grid a year (at least 300).")
-      : sun && v("imp") && v("exp") == null ? T("Vul ook in hoeveel kWh je per jaar teruglevert, of zet het vinkje bij zonnepanelen uit.", "Also fill in how many kWh you send back a year, or untick solar panels.") : "";
-    if (bad) { err("err", bad); return; }
+    if (v("pay") == null) { ask("pay", needPay()); return; }
+    if (!$("from").value) { ask("from", needFrom()); return; }
     var c = own(), last = v("imp") >= 300 ? { imp: v("imp"), exp: sun ? v("exp") || 0 : 0, gas: v("gas") || 0 } : null;
     var r;
     try {
       r = G.check({ pay: v("pay"), from: $("from").value, now: today(), paid: v("paid"), last: last, used: u, ev: $("ev").checked, contract: c, fee: v("feeFee") || 0, grid: $("grid").value }, D);
     } catch (e) { r = { error: "need" }; }
     if (r.error) {
-      err("err", r.error === "early" ? T("Je rekeningjaar is nog te kort bezig om alleen hieruit een jaar te schatten. Vul ook je verbruik van vorig jaar in.", "Your bill year is too young to estimate a whole year from this alone. Fill in last year's usage too.")
-        : r.error === "date" ? T("Het begin van je rekeningjaar moet in het afgelopen jaar liggen.", "Your bill year must have started within the past year.")
-        : T("Er ontbreekt nog een getal. Controleer je verbruik.", "A number is still missing. Check your usage."));
+      if (r.error === "early") ask("imp", T("Je rekeningjaar is nog te kort bezig om een heel jaar te schatten. Vul ook in hoeveel stroom je vorig jaar gebruikte.", "Your bill year is too young to estimate a whole year. Also fill in how much power you used last year."));
+      else if (r.error === "date") ask("from", T("Deze datum kan niet. Je rekeningjaar moet in het afgelopen jaar zijn begonnen.", "This date can’t be right. Your bill year must have started within the past year."));
+      else ask("imp", ZTEnergy.imp());
       return;
     }
     RES = r;
@@ -178,61 +155,75 @@
       }
     }
     render();
-    if (scroll) $("res").scrollIntoView({ behavior: "smooth", block: "start" });
+    tool.answer(again);
   }
+  var needPay = function () { return T("Vul je maandbedrag in, bijvoorbeeld 145.", "Fill in your monthly amount, for example 145."); };
+  var needFrom = function () { return T("Vul de begindatum in, bijvoorbeeld 1 juli 2026.", "Fill in the start date, for example 1 July 2026."); };
 
   function kpi(icon, cls, label, value, note) {
     return '<div class="card"><span class="k"><i data-i="' + icon + '" class="' + cls + '"></i>' + label + '</span><div class="v">' + value + "</div><p>" + note + "</p></div>";
   }
   function render() {
     var r = RES; if (!r) return;
-    $("res").hidden = false; $("sampleNote").hidden = !SAMPLE;
+    var folds = [], plusButton = '<a class="btn primary" href="../plus/?van=rekening">' + T("Bekijk wat Plus erbij geeft", "See what Plus adds") + "</a>";
+    var cond = T("Dit is een schatting. Het weer en je gebruik bepalen de rest.", "This is an estimate. The weather and your use decide the rest.");
+    var lockFold = [T("Wat krijg je met Plus?", "What do you get with Plus?"), '<div id="lockSlot"></div>'];
+    var put = function (o) {
+      o.cond = cond; $("res").innerHTML = ZT.answer(o);
+      if ($("lockSlot")) { LOCK.hidden = false; $("lockSlot").appendChild(LOCK); lockText(); }
+      document.querySelectorAll("#res [data-ex]").forEach(function (x) { x.hidden = !SAMPLE; });
+      if ($("watch")) watch();
+      ZT.paintIcons($("res"));
+    };
     if (r.locked) {
-      $("out").innerHTML = '<div class="headline"><span class="kicker">' + T("Je gratis check is gebruikt", "You've used your free check") + '</span><div class="big">' + T("Elke maand meekijken zit in Plus.", "Watching every month comes with Plus.") + "</div><p>" +
-        T("Je eerste check deed je op " + day(history()[0].at) + ". Met Plus check je zo vaak je wilt en sturen we elke vier weken een herinnering.", "You did your first check on " + day(history()[0].at) + ". With Plus you check as often as you like, and we remind you every four weeks.") + "</p></div>";
-      lock(true); $("watch").innerHTML = ""; ZT.paintIcons($("res")); return;
+      put({ title: T("Je gratis check is gebruikt", "You’ve used your free check"), text: T("Je eerste check deed je op " + day(history()[0].at) + ".", "You did your first check on " + day(history()[0].at) + "."),
+        steps: [[T("Kijk zelf in de app van je leverancier", "Look in your supplier’s app yourself"), T("Daar staat vaak hoeveel je tot nu toe gebruikte.", "It often shows how much you used so far.")],
+          [T("Vergelijk dat met vorig jaar", "Compare that with last year"), T("Gebruik je meer? Verhoog dan je maandbedrag.", "Using more? Then raise your monthly amount.")],
+          [T("Of laat Plus meekijken", "Or let Plus watch"), T("Met Plus check je zo vaak je wilt. Elke vier weken krijg je een herinnering.", "With Plus you check as often as you like. Every four weeks you get a reminder.")]],
+        button: plusButton, folds: [lockFold] });
+      return;
     }
-    var b = Math.abs(r.balance), amt = eur(r10(b)), end = day(G.addDays(r.to, -1));
-    var big = r.state === "ok" ? T("Je zit goed: je termijnbedrag past bij je verbruik.", "You're on track: your monthly payment fits your usage.")
-      : r.state === "short" ? T("Je koerst af op ongeveer <em class=bad>" + amt + " bijbetalen</em>.", "You're heading for about <em class=bad>" + amt + " extra to pay</em>.")
-      : T("Je koerst af op ongeveer <em>" + amt + " terug</em>.", "You're heading for about <em>" + amt + " back</em>.");
-    var late = r.set < r.need;
-    var tip = r.state === "ok" ? T("Laat je termijnbedrag op " + eur(r.pay) + " staan.", "Keep your monthly payment at " + eur(r.pay) + ".")
-      : T("Zet je termijnbedrag op <b>" + eur(r.set) + "</b> in plaats van " + eur(r.pay) + ".", "Set your monthly payment to <b>" + eur(r.set) + "</b> instead of " + eur(r.pay) + ".") +
-        (late ? " " + T("Dan blijft er bij de afrekening nog ongeveer " + eur(r10(r.rest)) + " over om te betalen: zet dat vast opzij.", "That still leaves about " + eur(r10(r.rest)) + " to pay on the bill: put that aside now.") : "");
-    var h = '<div class="headline"><span class="kicker">' + T("Je rekeningjaar tot en met " + end, "Your bill year up to " + end) + '</span><div class="big">' + big + '</div><p class="tip">' + tip + "</p><p>" +
-      T("Reken op een marge van ongeveer " + eur(r.margin) + " naar beide kanten: het weer en je gebruik bepalen de rest.", "Allow for about " + eur(r.margin) + " either way: the weather and your use decide the rest.") + " " +
-      (r.basis === "bill" ? T("Dit rekent met je verbruik van vorig jaar. Vul je verbruik van dit jaar in voor een preciezer getal.", "This uses last year's usage. Fill in this year's usage for a more precise figure.") : "") +
-      (r.bill.own ? "" : " " + T("Je tarieven kennen we niet, dus we rekenen met een gewoon vast contract van nu. Vul je eigen tarieven in: dat scheelt veel.", "We don't know your rates, so we use a typical fixed contract from today. Fill in your own rates: it makes a big difference.")) + "</p></div>";
+    var amt = eur(r10(Math.abs(r.balance))), end = day(G.addDays(r.to, -1));
+    var late = r.set < r.need, ok = r.state === "ok", short = r.state === "short";
+    var h = "<p>" + T("Je rekeningjaar loopt tot en met " + end + ". Het kan ongeveer " + eur(r.margin) + " hoger of lager uitkomen.", "Your bill year runs up to " + end + ". It can turn out about " + eur(r.margin) + " higher or lower.") + " " +
+      (r.basis === "bill" ? T("We rekenen met je verbruik van vorig jaar. Met cijfers van dit jaar wordt het preciezer.", "We use last year’s usage. With figures from this year it gets more precise.") : "") + "</p>";
     h += '<div class="kp">' +
       kpi("euro", "t-teal", T("Advies per maand", "Advised payment"), eur(r.state === "ok" ? r.pay : r.set), T("Voor de " + r.left + " termijnen die nog komen. Aanpassen doe je in de app van je leverancier.", "For the " + r.left + " payments still to come. You change it in your supplier's app.")) +
       kpi("sun", "t-amber", T("Heel 2027 kost ongeveer", "All of 2027 costs about"), eur(r10(r.next.total)), T("Dat is " + eur(r.next.month) + " per maand", "That's " + eur(r.next.month) + " a month") + (r.next.more > 25 ? T(", " + eur(r10(r.next.more)) + " meer dan met de regels van 2026" + (r.year.exp > 0 ? ", vooral doordat salderen stopt." : ", vooral door hogere netbeheerkosten."), ", " + eur(r10(r.next.more)) + " more than under the 2026 rules" + (r.year.exp > 0 ? ", mostly because net metering ends." : ", mostly from higher grid costs.")) : ".")) +
       kpi("doc", "t-coral", T("Een beter passend contract scheelt", "A better-fitting contract saves"), !r.bill.own ? T("Nog onbekend", "Not known yet") : GAIN >= 25 ? eur(r10(GAIN)) + T(" per jaar", " a year") : T("Bijna niets", "Almost nothing"), !r.bill.own ? T("Vul je eigen tarieven in, dan rekenen we uit wat een ander contract jou scheelt.", "Fill in your own rates and we work out what another contract saves you.") : GAIN >= 25 ? T("Op dit verbruik, in 2027. Dat verlaagt je rekening echt; je termijnbedrag verschuift hem alleen.", "On this usage, in 2027. That really lowers your bill; the monthly payment only spreads it.") + ' <a href="../contract/">' + T("Bekijk", "See it") + "</a>" : T("Je contract past al goed bij dit verbruik.", "Your contract already fits this usage well.")) + "</div>";
     var x = r.bill, row = function (a, n) { return "<tr><td>" + a + '</td><td class="n">' + eur(n) + "</td></tr>"; };
-    h += '<details class="more part"><summary>' + T("Hoe komen we aan " + eur(r10(x.total)) + " voor dit rekeningjaar?", "How do we get to " + eur(r10(x.total)) + " for this bill year?") + '</summary><div class="tabwrap"><table class="tab"><tbody>' +
+    h += "<p><b>" + T("Zo komen we aan " + eur(r10(x.total)) + " voor dit rekeningjaar:", "This is how we get to " + eur(r10(x.total)) + " for this bill year:") + '</b></p><div class="tabwrap"><table class="tab"><tbody>' +
       row(T("Stroom: " + num(r.year.imp) + " kWh van het net" + (r.year.exp ? ", " + num(r.year.exp) + " kWh terug" : ""), "Power: " + num(r.year.imp) + " kWh from the grid" + (r.year.exp ? ", " + num(r.year.exp) + " kWh back" : "")), x.elec) +
       (r.year.gas > 0 ? row("Gas: " + num(r.year.gas) + " m³", x.gas) : "") + row(T("Vaste leveringskosten", "Fixed supply fees"), x.fees) + row(T("Netbeheer en meter", "Grid and meter"), x.grid) +
       row(T("Belastingkorting (vermindering energiebelasting)", "Energy tax reduction"), x.off) + '<tr class="me"><td>' + T("Samen", "Total") + '</td><td class="n">' + eur(x.total) + "</td></tr>" +
       row(T("Al betaald (" + r.done + " termijnen)", "Already paid (" + r.done + " payments)"), -r.paid) + row(T("Nog te betalen termijnen (" + r.left + " × " + eur(r.pay) + ")", "Payments to come (" + r.left + " × " + eur(r.pay) + ")"), -r.pay * r.left) +
       row("<b>" + (r.balance >= 0 ? T("Bijbetalen", "Extra to pay") : T("Terug", "Back")) + "</b>", Math.abs(r.balance)) + '</tbody></table></div><p class="hint">' +
-      T("Schatting, inclusief btw. Tot en met 31 december 2026 is je teruglevering gesaldeerd; vanaf 1 januari 2027 niet meer.", "Estimate, incl. VAT. Up to 31 December 2026 what you send back is netted; from 1 January 2027 it isn't.") + "</p></details>";
-    $("out").innerHTML = h;
-    lock(!plus()); watch(); ZT.paintIcons($("res"));
+      T("Schatting, inclusief btw. Tot en met 31 december 2026 is je teruglevering gesaldeerd; vanaf 1 januari 2027 niet meer.", "Estimate, incl. VAT. Up to 31 December 2026 what you send back is netted; from 1 January 2027 it isn't.") + "</p>";
+    h = h.replace("Schatting, inclusief btw. Tot en met 31 december 2026 is je teruglevering gesaldeerd; vanaf 1 januari 2027 niet meer.", "Met btw. Tot en met 31 december 2026 mag je zonnestroom die je teruglevert wegstrepen tegen stroom die je koopt (salderen). Vanaf 1 januari 2027 niet meer.");
+    folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), h], plus() ? [T("Wij houden je rekening in de gaten", "We watch your bill"), '<div id="watch"></div>', "watchFold"] : lockFold];
+    var open = [T("Open de app van je leverancier", "Open your supplier’s app"), T("Of bel de klantenservice. Vraag naar je termijnbedrag.", "Or call customer service. Ask about your monthly amount (termijnbedrag).")];
+    var again = [T("Check het over een maand opnieuw", "Check again in a month"), plus() ? T("Plus stuurt je een herinnering.", "Plus sends you a reminder.") : T("Dat zit in Plus. De eerste check is gratis.", "That is in Plus. The first check is free.")];
+    put({ title: ok ? T("Ja, je betaalt genoeg", "Yes, you pay enough") : short ? T("Je moet straks bijbetalen", "You will have to pay extra") : T("Je krijgt straks geld terug", "You will get money back"),
+      pre: ok ? "" : T("Ongeveer", "About"), amount: ok ? "" : amt, unit: ok ? "" : short ? T("bijbetalen", "extra") : T("terug", "back"),
+      text: ok ? T("Je maandbedrag past bij je verbruik.", "Your monthly amount fits your usage.") : r.bill.own ? "" : T("Je eigen prijs kennen we niet. Daarom rekenen we met een gewoon vast contract van nu.", "We don’t know your own price. So we use a normal fixed contract from today."),
+      steps: ok ? [[T("Laat je maandbedrag op " + eur(r.pay) + " staan", "Keep your monthly amount at " + eur(r.pay)), T("Je hoeft nu niets te doen.", "You don’t need to do anything now.")], again, [T("Bewaar je jaarafrekening", "Keep your yearly bill"), T("Dan kun je hem straks ook controleren.", "Then you can check it later too.")]]
+        : [open, [T("Zet je maandbedrag op " + eur(r.set), "Set your monthly amount to " + eur(r.set)), T("Je betaalt nu " + eur(r.pay) + ".", "You now pay " + eur(r.pay) + ".") + (late ? " " + T("Bij de afrekening betaal je dan nog ongeveer " + eur(r10(r.rest)) + ". Zet dat vast opzij.", "You will still pay about " + eur(r10(r.rest)) + " on the bill. Put that aside now.") : "")], again],
+      button: plus() ? '<button type="button" class="btn primary" data-open="watchFold">' + T("Bekijk mijn herinnering", "See my reminder") + "</button>" : plusButton, folds: folds });
   }
-  function lock(on) {
-    $("lock").hidden = !on;
-    $("lockMine").innerHTML = on && GAIN >= 25 && !(RES && RES.locked) ? T("Jouw check vond al ongeveer <b>" + eur(r10(GAIN)) + " per jaar</b> aan contractbesparing.", "Your check already found about <b>" + eur(r10(GAIN)) + " a year</b> in contract savings.") : "";
+  var LOCK = $("lock");
+  function lockText() {
+    $("lockMine").innerHTML = GAIN >= 25 && !(RES && RES.locked) ? T("Jouw check vond al ongeveer <b>" + eur(r10(GAIN)) + " per jaar</b> aan contractbesparing.", "Your check already found about <b>" + eur(r10(GAIN)) + " a year</b> in contract savings.") : "";
   }
   /* Plus: earlier checks and the switch for the monthly reminder. */
   function watch() {
     if (!plus()) { $("watch").innerHTML = ""; return; }
     var hist = SAMPLE ? [[-56, 120, r10(RES.set * 0.96) - 10, RES.balance - 90], [-28, 120, r10(RES.set * 0.96), RES.balance - 40]].map(function (x) { return { at: G.addDays(today(), x[0]), pay: x[1], set: x[2], balance: x[3] }; }).concat({ at: today(), pay: RES.pay, set: RES.set, balance: RES.balance }) : history();
     var on = !SAMPLE && ME && ME.guard;
-    var h = '<div class="part"><h3><i data-i="bell" class="t-teal"></i>' + T("Wij houden je rekening in de gaten", "We watch your bill") + ' <span class="badge yes">Plus</span></h3>';
+    var h = '<div class="part"><p><span class="badge yes">Plus</span></p>';
     if (hist.length > 1) h += '<div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Check", "Check") + '</th><th class="n">' + T("Je betaalde", "You paid") + '</th><th class="n">' + T("Advies", "Advice") + '</th><th class="n">' + T("Koers", "Heading for") + "</th></tr></thead><tbody>" +
       hist.slice(-12).reverse().map(function (x) { return "<tr><td>" + day(x.at) + '</td><td class="n">' + eur(x.pay) + '</td><td class="n">' + eur(x.set) + '</td><td class="n">' + eur(r10(Math.abs(x.balance))) + " " + (x.balance > 0 ? T("bij", "extra") : T("terug", "back")) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     h += "<p>" + T("Elke vier weken krijg je een herinnering met je laatste stand, en na je rekeningjaar eentje om de jaarafrekening te checken. Je eerdere checks staan alleen in deze browser.", "Every four weeks you get a reminder with your last outcome, and after your bill year one to check the yearly bill. Your earlier checks are only kept in this browser.") + "</p>";
-    if (!SAMPLE) h += '<div class="row2"><button type="button" class="btn primary" id="watchBtn"><i data-i="bell"></i><span>' + (on ? T("Werk mijn herinnering bij", "Update my reminder") : T("Zet mijn rekeningwacht aan", "Watch my bill")) + "</span></button>" + (on ? '<button type="button" class="btn ghost" id="watchOff">' + T("Zet uit", "Switch off") + "</button>" : "") + '</div><p class="hint" id="watchMsg">' + (on ? T("Aan sinds je check van " + day(ME.guard.at) + ".", "On since your check of " + day(ME.guard.at) + ".") : "") + "</p>";
+    if (!SAMPLE) h += '<div class="row2"><button type="button" class="btn ghost" id="watchBtn"><i data-i="bell"></i><span>' + (on ? T("Werk mijn herinnering bij", "Update my reminder") : T("Zet mijn rekeningwacht aan", "Watch my bill")) + "</span></button>" + (on ? '<button type="button" class="btn ghost" id="watchOff">' + T("Zet uit", "Switch off") + "</button>" : "") + '</div><p class="hint" id="watchMsg">' + (on ? T("Aan sinds je check van " + day(ME.guard.at) + ".", "On since your check of " + day(ME.guard.at) + ".") : "") + "</p>";
     $("watch").innerHTML = h + "</div>";
   }
   function setWatch(off) {
@@ -255,7 +246,7 @@
     ["feeFee", "Terugleverkosten", "Feed-in costs", "/kWh", 4], ["feed", "Terugleververgoeding", "Feed-in payment", "/kWh", 4], ["gasBase", "Gas", "Gas", "/m³", 4], ["fees", "Vaste leveringskosten", "Fixed supply fees", T0("per maand", "a month"), 2]];
   function T0(nl, en) { return { nl: nl, en: en }; }
   var METERS = [["imp", "Stroom van het net", "Power from the grid"], ["high", "Stroom normaal", "Power, normal"], ["low", "Stroom dal", "Power, off-peak"], ["exp", "Teruggeleverd", "Sent back"], ["gas", "Gas", "Gas"]];
-  var BILLF = null, DEALF = null;
+  var BILLF = null, DEALF = null, YS = false;
   var unit = function (r) { return typeof r[3] === "string" ? r[3] : " " + T(r[3].nl, r[3].en); };
   /* Prices without energy tax, whatever the paper gave. */
   function plain(f, side) {
@@ -266,28 +257,28 @@
   }
   function yearForm() {
     var b = BILLF ? plain(BILLF, "bill") : {}, d = DEALF ? plain(DEALF, "deal") : {}, tou = b.high != null || d.high != null;
-    var box = function (id, val, step, ph) { return '<input class="in" id="' + id + '" type="number" inputmode="decimal" step="' + step + '" value="' + (val == null ? "" : val) + '"' + (ph ? ' aria-label="' + ph + '"' : "") + ">"; };
+    if (!BILLF && !DEALF && $("yTou").value) tou = $("yTou").value === "1";
+    $("yTou").value = tou ? "1" : "0";
+    var box = function (id, val, step, label) { return "<label>" + label + '<input class="in" id="' + id + '" type="number" inputmode="decimal" step="' + step + '" value="' + (val == null ? "" : val) + '"></label>'; };
     var have = function (id, val) { return $(id) && $(id).value !== "" ? $(id).value : val; };
-    $("yRows").innerHTML = '<div class="yr yh"><span></span><b>' + T("Op je rekening", "On your bill") + "</b><b>" + T("In je contract", "In your contract") + "</b></div>" +
-      ROWS.filter(function (r) { return r[0] === "kwh" ? !tou : r[0] === "high" || r[0] === "low" ? tou : true; }).map(function (r) {
-        var n = T(r[1], r[2]) + " (€" + unit(r) + ")";
-        return '<div class="yr"><span>' + n + "</span>" + box("b_" + r[0], b[r[0]], "0.0001", n + ", " + T("rekening", "bill")) + box("d_" + r[0], have("d_" + r[0], d[r[0]]), "0.0001", n + ", contract") + "</div>";
-      }).join("");
-    var mt = (BILLF && BILLF.meter && BILLF.meter.length ? BILLF.meter : [{ key: tou ? "high" : "imp" }].concat(tou ? [{ key: "low" }] : [], [{ key: "gas" }]));
-    $("yMeter").innerHTML = '<div class="yr y4 yh"><span></span><b>' + T("Beginstand", "Start") + "</b><b>" + T("Eindstand", "End") + "</b><b>" + T("Berekend verbruik", "Usage billed") + "</b></div>" + mt.map(function (m) {
+    $("yRows").innerHTML = ROWS.filter(function (r) { return r[0] === "kwh" ? !tou : r[0] === "high" || r[0] === "low" ? tou : true; }).map(function (r) {
+      return '<div class="yr"><span>' + T(r[1], r[2]) + " (€" + unit(r) + ")</span>" + box("b_" + r[0], have("b_" + r[0], b[r[0]]), "0.0001", T("Op je rekening", "On your bill")) + box("d_" + r[0], have("d_" + r[0], d[r[0]]), "0.0001", T("In je contract", "In your contract")) + "</div>";
+    }).join("");
+    var keys = $("yKeys").value ? $("yKeys").value.split(",").map(function (k) { return { key: k }; }) : null;
+    var mt = BILLF && BILLF.meter && BILLF.meter.length ? BILLF.meter : keys || [{ key: tou ? "high" : "imp" }].concat(tou ? [{ key: "low" }] : [], [{ key: "gas" }]);
+    $("yKeys").value = mt.map(function (m) { return m.key; }).join(",");
+    $("yMeter").innerHTML = mt.map(function (m) {
       var r = METERS.filter(function (x) { return x[0] === m.key; })[0], n = T(r[1], r[2]) + (m.key === "gas" ? " (m³)" : " (kWh)");
-      return '<div class="yr y4" data-m="' + m.key + '"><span>' + n + "</span>" + box("s_" + m.key, m.start, "1", n) + box("e_" + m.key, m.end, "1", n) + box("u_" + m.key, m.billed, "1", n) + "</div>";
+      return '<div class="yr y4" data-m="' + m.key + '"><span>' + n + "</span>" + box("s_" + m.key, have("s_" + m.key, m.start), "1", T("Begin", "Start")) + box("e_" + m.key, have("e_" + m.key, m.end), "1", T("Eind", "End")) + box("u_" + m.key, have("u_" + m.key, m.billed), "1", T("Verbruik", "Usage")) + "</div>";
     }).join("");
     if (BILLF) {
-      var q = BILLF.qty || {};
-      if (q.kwh != null) $("yImp").value = q.kwh; if (q.exp != null) $("yExp").value = q.exp; if (q.gas != null) $("yGas").value = q.gas;
-      if (BILLF.adv != null) $("yAdv").value = BILLF.adv;
-      if (BILLF.days) $("yMonths").value = Math.max(1, Math.round(BILLF.days / 30.44));
+      var q = BILLF.qty || {}, put = function (id, x) { if (x != null && $(id).value === "") $(id).value = x; };
+      put("yImp", q.kwh); put("yExp", q.exp); put("yGas", q.gas); put("yAdv", BILLF.adv);
+      if (BILLF.days) put("yMonths", Math.max(1, Math.round(BILLF.days / 30.44)));
     }
-    $("yForm").hidden = false;
   }
-  function runYear(scroll) {
-    err("yErr", "");
+  function clearYear() { BILLF = DEALF = YB = null; ["yTou", "yKeys", "yImp", "yExp", "yGas", "yMonths", "yAdv", "yPaid"].forEach(function (id) { $(id).value = ""; }); $("yRows").innerHTML = $("yMeter").innerHTML = $("yRes").innerHTML = ""; $("yNote").hidden = true; yearForm(); }
+  function runYear(again) {
     var val = function (id) { var e = $(id); return !e || e.value === "" ? null : +e.value; }, bill = {}, deal = {};
     ROWS.forEach(function (r) { bill[r[0]] = val("b_" + r[0]); deal[r[0]] = val("d_" + r[0]); });
     var q = (BILLF && BILLF.qty) || {}, imp = val("yImp"), tou = bill.high != null || bill.low != null;
@@ -297,10 +288,11 @@
     var meter = []; document.querySelectorAll("#yMeter [data-m]").forEach(function (el) { var k = el.dataset.m; meter.push({ key: k, start: val("s_" + k), end: val("e_" + k), billed: val("u_" + k) }); });
     var to = BILLF && BILLF.to;
     YB = G.checkBill({ bill: bill, deal: deal, meter: meter, paid: val("yPaid"), year: to ? +to.slice(0, 4) : 2026, netted: !(to && BILLF.from >= "2027-01-01") });
-    if (!YB.checked) { YB = null; $("yRes").hidden = true; err("yErr", T("Er valt nog niets te vergelijken. Vul van minstens één regel beide kanten in: wat op je rekening staat en wat in je contract staat.", "There's nothing to compare yet. Fill in both sides of at least one line: what your bill says and what your contract says.")); return; }
-    if (!SAMPLE) ZT.rep.count("result");
+    if (!YB.checked) { YB = null; ytool.show(2, "yprice"); ytool.say(T("Vul van minstens één regel beide kanten in, bijvoorbeeld 0,12 op je rekening en 0,11 in je contract.", "Fill in both sides of at least one line, for example 0.12 on your bill and 0.11 in your contract.")); return; }
+    YS = ytool.isSample();
+    if (!YS) ZT.rep.count("result");
     renderYear();
-    if (scroll) $("yRes").scrollIntoView({ behavior: "smooth", block: "start" });
+    ytool.answer(again);
   }
   function rowName(r, nl) {
     var m = /^m_(.*)/.exec(r.key), pick = function (x) { return nl ? x[1] : T(x[1], x[2]); };
@@ -329,67 +321,117 @@
   }
   function renderYear() {
     if (!YB) return;
-    var y = YB, p = plus(), net = y.over - y.under, skip = y.rows.filter(function (r) { return r.state === "skip"; }).length;
+    var y = YB, p = YS || !!(ME && ME.status === "active"), net = y.over - y.under, skip = y.rows.filter(function (r) { return r.state === "skip"; }).length;
     var bad = y.rows.some(function (r) { return r.state === "diff" && r.money >= 0; });
-    $("yRes").hidden = false; $("ySample").hidden = !SAMPLE;
-    var big = !y.diffs ? T("Alles wat we konden vergelijken, klopt.", "Everything we could compare is right.")
-      : y.over >= 1 ? T("Je betaalde ongeveer <em class=bad>" + eurc(y.over) + " te veel</em>.", "You were charged about <em class=bad>" + eurc(y.over) + " too much</em>.")
-      : y.under >= 1 ? T("Er zit een verschil in, maar in jouw voordeel.", "There's a difference, but in your favour.") : T("Er zit een verschil tussen je rekening en je contract of meter.", "There's a difference between your bill and your contract or meter.");
-    var h = '<div class="headline"><span class="kicker">' + T("Je jaarafrekening", "Your yearly bill") + '</span><div class="big">' + big + "</div><p>" +
-      T(y.checked + (y.checked === 1 ? " regel" : " regels") + " vergeleken, " + y.diffs + " met een verschil.", y.checked + (y.checked === 1 ? " line" : " lines") + " compared, " + y.diffs + " with a difference.") +
+    var how = "<p>" + T(y.checked + (y.checked === 1 ? " regel" : " regels") + " vergeleken, " + y.diffs + " met een verschil.", y.checked + (y.checked === 1 ? " line" : " lines") + " compared, " + y.diffs + " with a difference.") +
       (skip ? " " + T(skip + " kon" + (skip === 1 ? "" : "den") + " we niet vergelijken, omdat één kant leeg is.", skip + " couldn't be compared because one side is empty.") : "") +
-      (y.over >= 1 && y.under >= 1 ? " " + T("Daar staat ongeveer " + eurc(y.under) + " in jouw voordeel tegenover, dus per saldo " + eurc(net) + ".", "Against that, about " + eurc(y.under) + " is in your favour, so " + eurc(net) + " on balance.") : "") +
-      " " + (y.diffs ? T("Controleer eerst of we de getallen goed lazen, en of je tarief tijdens het jaar veranderde: dan mogen er twee prijzen op je rekening staan.", "First check that we read the numbers right, and whether your rate changed during the year: then two prices on your bill can be correct.") : T("Met een slimme meter klopt een rekening bijna altijd.", "With a smart meter a bill is almost always right.")) + "</p></div>";
+      (y.over >= 1 && y.under >= 1 ? " " + T("Daar staat ongeveer " + eurc(y.under) + " in jouw voordeel tegenover, dus samen " + eurc(net) + ".", "Against that, about " + eurc(y.under) + " is in your favour, so " + eurc(net) + " together.") : "") + "</p><p>" +
+      T("Met een slimme meter klopt een rekening bijna altijd. Prijzen zijn met btw en zonder energiebelasting.", "With a smart meter a bill is almost always right. Prices include VAT and leave out energy tax.") + "</p>";
+    var h = "", folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), how]];
     if (p) {
-      h += '<div class="part"><h3><i data-i="doc" class="t-teal"></i>' + T("Regel voor regel", "Line by line") + ' <span class="badge yes">Plus</span></h3><div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Regel", "Line") + '</th><th class="n">' + T("Rekening", "Bill") + '</th><th class="n">' + T("Contract / meter", "Contract / meter") + '</th><th class="n">' + T("Verschil", "Difference") + "</th></tr></thead><tbody>" +
+      h = '<div class="part"><p><span class="badge yes">Plus</span></p><div class="tabwrap"><table class="tab"><thead><tr><th>' + T("Regel", "Line") + '</th><th class="n">' + T("Rekening", "Bill") + '</th><th class="n">' + T("Contract / meter", "Contract / meter") + '</th><th class="n">' + T("Verschil", "Difference") + "</th></tr></thead><tbody>" +
         y.rows.map(function (r) { return '<tr class="' + (r.state === "diff" ? "bad" : r.state === "skip" ? "cur" : "") + '"><td>' + rowName(r) + '</td><td class="n">' + rowVal(r, r.bill) + '</td><td class="n">' + rowVal(r, r.deal) + '</td><td class="n">' + (r.state === "ok" ? "✓" : r.state === "skip" ? "?" : Math.abs(r.money) < 0.5 ? T("wijkt af", "differs") : r.money > 0 ? "+" + eurc(r.money) : eurc(r.money)) + "</td></tr>"; }).join("") + '</tbody></table></div><p class="hint">' +
         T("+ = je betaalde te veel. Prijzen inclusief btw, zonder energiebelasting.", "+ = you were charged too much. Prices incl. VAT, without energy tax.") + "</p></div>";
-      if (bad) h += '<div class="part"><h3><i data-i="chat" class="t-teal"></i>' + T("Je mail aan je leverancier, al geschreven", "Your email to your supplier, already written") + ' <span class="badge yes">Plus</span></h3><p>' +
+      folds.push([T("Regel voor regel", "Line by line"), h]);
+      if (bad) { h = '<div class="part"><p><span class="badge yes">Plus</span></p><p>' +
         T("Vul je naam en klantnummer in en verstuur hem. ", "Written in Dutch, as your supplier will read it. Add your name and customer number and send it. ") +
         T('Geen antwoord binnen 4 weken, of kom je er niet uit? Dan kun je naar de <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> (€52,50 in 2026, terug als je wint).', 'No answer within 4 weeks, or no agreement? Then you can go to the <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> disputes board (€52.50 in 2026, refunded if you win).') +
-        '</p><label class="f" style="margin-top:12px"><textarea class="in mail" id="mailText" lang="nl">' + esc(letter()) + '</textarea></label><div class="row2"><button type="button" class="btn primary sm" id="copyMail"><i data-i="copy"></i><span>' + T("Kopieer", "Copy") + '</span></button><a class="btn ghost sm" id="openMail" href="#"><i data-i="chat"></i><span>' + T("Open in mijn mail", "Open in my email") + "</span></a></div></div>";
-    } else if (y.diffs) h += '<div class="card lockcard one"><div><h3><i data-i="lock" class="t-amber"></i>' + T("Welke regels, en je klachtmail? Dat zit in Plus.", "Which lines, and your complaint email? That's in Plus.") + "</h3><p>" +
-        T("Je ziet per regel wat er niet klopt en krijgt een mail aan je leverancier die je alleen nog hoeft te versturen.", "You see line by line what doesn't match and get an email to your supplier that only needs sending.") + '</p></div><div class="pay"><a class="btn primary" href="../plus/?van=rekening#plans"><span>' + T("Bekijk Plus", "See Plus") + '</span><i data-i="arrow"></i></a></div></div>';
-    $("yOut").innerHTML = h; ZT.paintIcons($("yRes"));
+        '</p><label class="f" style="margin-top:12px"><textarea class="in mail" id="mailText" lang="nl">' + esc(letter()) + '</textarea></label><div class="row2"><button type="button" class="btn ghost sm" id="copyMail"><i data-i="copy"></i><span>' + T("Kopieer", "Copy") + '</span></button><a class="btn ghost sm" id="openMail" href="#"><i data-i="chat"></i><span>' + T("Open in mijn mail", "Open in my email") + "</span></a></div></div>"; folds.push([T("Je e-mail aan je leverancier", "Your email to your supplier"), h, "yMail"]); }
+    } else if (y.diffs) { h = '<div class="card lockcard one"><div><h3><i data-i="lock" class="t-amber"></i>' + T("Welke regels, en je klachtmail? Dat zit in Plus.", "Which lines, and your complaint email? That's in Plus.") + "</h3><p>" +
+        T("Je ziet per regel wat er niet klopt en krijgt een mail aan je leverancier die je alleen nog hoeft te versturen.", "You see line by line what doesn't match and get an email to your supplier that only needs sending.") + '</p></div><div class="pay"><a class="btn ghost" href="../plus/?van=rekening#plans">' + T("Bekijk Plus", "See Plus") + "</a></div></div>"; folds.push([T("Wat krijg je met Plus?", "What do you get with Plus?"), h]); }
+    var over = y.over >= 1;
+    $("yRes").innerHTML = ZT.answer({
+      title: !y.diffs ? T("Ja, je rekening klopt", "Yes, your bill is right") : over ? T("Je betaalde te veel", "You paid too much") : y.under >= 1 ? T("Er zit een verschil in, in jouw voordeel", "There’s a difference, in your favour") : T("Er zit een verschil in je rekening", "There’s a difference in your bill"),
+      pre: over ? T("Ongeveer", "About") : "", amount: over ? eur(y.over) : "", unit: over ? T("te veel", "too much") : "",
+      text: !y.diffs ? T("Alles wat we konden vergelijken, klopt.", "Everything we could compare is right.") : "",
+      steps: !y.diffs ? [[T("Je hoeft niets te doen", "You don’t need to do anything")], [T("Bewaar je rekening", "Keep your bill"), T("Je hebt hem volgend jaar weer nodig.", "You need it again next year.")], [T("Check volgend jaar opnieuw", "Check again next year"), T("Vooral als je overstapt of nieuwe prijzen krijgt.", "Mostly if you switch or get new prices.")]]
+        : [[T("Kijk of we de getallen goed lazen", "Check that we read the numbers right"), T("Veranderde je prijs tijdens het jaar? Dan mogen er twee prijzen op je rekening staan.", "Did your price change during the year? Then your bill may show two prices.")],
+          [T("Vraag je leverancier om uitleg", "Ask your supplier to explain"), T("Stuur een e-mail met de regels die niet kloppen.", "Send an email with the lines that don’t match.")],
+          [T("Geen antwoord binnen 4 weken?", "No answer within 4 weeks?"), T('Dan kun je naar de <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a>.', 'Then you can go to the <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> (disputes board).')]],
+      button: !y.diffs ? '<a class="btn primary" href="../contract/">' + T("Betaal ik te veel voor energie?", "Am I paying too much for energy?") + "</a>" : p && bad ? '<button type="button" class="btn primary" data-open="yMail">' + T("Bekijk de e-mail", "See the email") + "</button>" : p ? "" : '<a class="btn primary" href="../plus/?van=rekening">' + T("Bekijk wat Plus erbij geeft", "See what Plus adds") + "</a>",
+      folds: folds, cond: T("Dit is een schatting, geen juridisch advies.", "This is an estimate, not legal advice.") });
+    document.querySelectorAll("#yRes [data-ex]").forEach(function (x) { x.hidden = !YS; });
+    ZT.paintIcons($("yRes"));
   }
 
   // ------------------------------------------------------------ the example (a made-up home)
   function sample() {
-    SAMPLE = true; clear(); err("err", "");
-    var d = new Date(today() + "T00:00:00Z"), start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 5, 1)).toISOString().slice(0, 10);
-    var set = { pay: 120, from: start, imp: 3200, exp: 2200, gas: 1050, type: "fixed", kwh: 0.155, feeFee: 0.06, feed: 0.01, gasPrice: 1.38, fees: 13 };
+    SAMPLE = true; clear();
+    var d = new Date(today() + "T00:00:00Z"), start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 5, 1)).toISOString().slice(0, 10), E = ZTExample.use;
+    var set = { pay: ZTExample.pay, from: start, imp: E.imp, exp: E.exp, gas: E.gas, type: "fixed", kwh: 0.155, feeFee: 0.06, feed: 0.01, gasPrice: 1.38, fees: 13 };
     Object.keys(set).forEach(function (k) { $(k).value = set[k]; });
-    $("solar").checked = true; show(); run(true);
+    $("solar").checked = true; show(); run();
   }
   var SBILL = ["Jaarafrekening", "Afrekenperiode 01-12-2025 t/m 30-11-2026", "Levering normaal 14.210 15.850 1.640 kWh", "Levering dal 11.930 13.490 1.560 kWh", "Teruglevering 9.100 11.300 2.200 kWh", "Gas 6.120 7.170 1.050 m³",
     "Leveringstarief normaal 1.640 kWh x € 0,11210", "Leveringstarief dal 1.560 kWh x € 0,10050", "Terugleverkosten 2.200 kWh x € 0,07500", "Leveringstarief gas 1.050 m³ x € 0,68000", "Vaste leveringskosten 12 mnd x € 6,61", "Betaalde voorschotten € 1.740,00", "Alle bedragen excl. btw"].join("\n");
   var SDEAL = ["Uw contract: vast 1 jaar", "Leveringstarief normaal € 0,11210 per kWh", "Leveringstarief dal € 0,10050 per kWh", "Terugleverkosten € 0,05500 per kWh", "Leveringstarief gas € 0,68000 per m³", "Vaste leveringskosten € 6,61 per maand", "Alle bedragen excl. btw"].join("\n");
   function sampleYear() {
-    SAMPLE = true; BILLF = ZBill.parse(SBILL).fields; DEALF = ZBill.parse(SDEAL).fields; $("yRows").innerHTML = "";
-    yearForm(); $("yPaid").value = 1740; runYear(true);
+    clearYear(); BILLF = ZBill.parse(SBILL).fields; DEALF = ZBill.parse(SDEAL).fields; $("yRows").innerHTML = $("yMeter").innerHTML = ""; $("yKeys").value = "";
+    yearForm(); $("yPaid").value = 1740; runYear();
   }
-  function leaveSample() { if (SAMPLE) { SAMPLE = false; $("sampleNote").hidden = $("ySample").hidden = true; } }
 
-  // ------------------------------------------------------------ wiring
-  $("form").addEventListener("submit", function (e) { e.preventDefault(); leaveSample(); keep(); run(true); });
-  $("form").addEventListener("change", function () { leaveSample(); show(); });
-  $("yForm").addEventListener("submit", function (e) { e.preventDefault(); leaveSample(); runYear(true); });
-  $("billFile").addEventListener("change", function () { files(this, "prog", "err", fromBill); });
-  $("meterFile").addEventListener("change", function () { files(this, "mprog", "err", fromMeter); });
-  $("yBill").addEventListener("change", function () { files(this, "yprog", "yErr", function (r) { if (SAMPLE) { DEALF = null; $("yRows").innerHTML = ""; } leaveSample(); BILLF = r.fields; yearForm(); yNote(r, T("je rekening", "your bill")); }); });
-  $("yDeal").addEventListener("change", function () { files(this, "yprog", "yErr", function (r) { if (SAMPLE) BILLF = null; leaveSample(); $("yRows").innerHTML = ""; DEALF = r.fields; yearForm(); yNote(r, T("je contract", "your contract")); }); });
-  function yNote(r, what) {
-    $("yNote").hidden = false;
-    $("yNote").textContent = r.found.length ? T("Gelezen van " + what + ". Controleer de getallen en vul aan wat leeg is.", "Read from " + what + ". Check the numbers and fill in what's empty.") : T("We vonden geen getallen in dit bestand. Vul ze hieronder zelf in.", "We found no numbers in this file. Type them in below.");
-  }
-  $("yHand").addEventListener("click", function () { if (SAMPLE) { BILLF = DEALF = null; $("yRows").innerHTML = ""; } leaveSample(); yearForm(); });
-  ["sample", "heroSample"].forEach(function (id) { $(id).addEventListener("click", sample); });
-  $("ySampleBtn").addEventListener("click", sampleYear);
-  $("forget").addEventListener("click", function () {
-    try { [KEY, CKEY, "zt-found"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
-    clear(); show(); RES = null; $("res").hidden = true; $("forget").hidden = true; $("readNote").hidden = true;
+  // ------------------------------------------------------------ the two tools: every month, and once a year (#jaar)
+  var READ = ["imp", "gas", "solar", "ev", "type", "price"], editing = "";
+  var tool = ZT.tool({
+    name: "rekening",
+    skip: function (q) {
+      if (q === "check") return !$("photo").value;
+      if (q === "price" && $("type").value === "unknown") return true;
+      return !!$("photo").value && q !== editing && (READ.indexOf(q) >= 0 || (q === "from" && !!$("from").value));
+    },
+    after: function (q) { if ($("photo").value && q === editing) { editing = ""; return "check"; } return ""; },
+    changed: function () { show(); if ($("photo").value) readList(); },
+    check: function (q) {
+      if (q === "pay" && !(v("pay") > 0)) return needPay();
+      if (q === "from" && !$("from").value) return needFrom();
+      if (q === "check") return $("solar").checked ? ZTEnergy.check("solar") : "";
+      if (q === "how") {
+        var u = used();
+        if (u === false) return mode() === "app" ? T("Vul in hoeveel stroom je dit jaar gebruikte, bijvoorbeeld 1400.", "Fill in how much power you used this year, for example 1400.") : T("Vul de stand aan het begin en de stand van nu in, bijvoorbeeld 26140 en 27540.", "Fill in the reading at the start and the reading now, for example 26140 and 27540.");
+        if (u === "neg") return T("Een stand van nu is lager dan die van het begin. Kijk ze nog een keer na.", "A reading now is lower than the one at the start. Check them again.");
+        if (!u && !(v("imp") >= 300)) return T("Zonder je verbruik van vorig jaar hebben we cijfers van dit jaar nodig. Kies je verbruik of je meterstanden.", "Without last year’s usage we need figures from this year. Pick your usage or your meter readings.");
+      }
+      return ZTEnergy.check(q);
+    },
+    done: function (again) { SAMPLE = tool.isSample(); run(again); },
+    sample: sample,
+    clear: function (all) {
+      SAMPLE = false; RES = null; $("res").innerHTML = ""; clear();
+      if (all) { try { [CKEY, "zt-found"].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} var h = history(); if (h.length) write(KEY, { history: h }); }
+      else load();
+      show();
+    }
+  });
+  yearForm();
+  var ytool = ZT.tool({
+    name: "jaar", prefix: "y",
+    prepare: function (f) { if (f.yKeys) { BILLF = DEALF = null; $("yTou").value = f.yTou; $("yKeys").value = f.yKeys; $("yRows").innerHTML = $("yMeter").innerHTML = ""; yearForm(); } },
+    done: runYear, sample: sampleYear,
+    clear: function () { clearYear(); }
+  });
+  // zontijd.nl/rekening/#jaar shows the yearly check; without it the monthly one.
+  function which() { var y = location.hash === "#jaar"; $("jaar").hidden = !y; $("maand").hidden = y; (y ? ytool : tool).paint(); }
+  window.addEventListener("hashchange", function () { which(); scrollTo(0, 0); });
+
+  $("billFile").addEventListener("change", function () { tool.own(); ZTEnergy.read(this.files, { input: "billFile", other: hand(tool), safe: kept("rekening") }, fromBill); this.value = ""; });
+  $("meterFile").addEventListener("change", function () {
+    ZTEnergy.read(this.files, { input: "meterFile", other: [["Zelf invullen", "Fill it in myself"], function () { tool.paint(); }], safe: kept("rekening"), title: ["We lezen je meter", "We’re reading your meter"] }, fromMeter); this.value = "";
+  });
+  $("yBill").addEventListener("change", function () {
+    ytool.own();
+    ZTEnergy.read(this.files, { input: "yBill", other: hand(ytool), safe: kept("jaar") }, function (r, bad) { if (!r.found.length) { bad(r.bill ? "photo" : "notbill"); return; } var deal = DEALF; clearYear(); DEALF = deal; BILLF = r.fields; $("yRows").innerHTML = $("yMeter").innerHTML = ""; $("yKeys").value = ""; yearForm(); ytool.show(2, "ydeal"); });
+    this.value = "";
+  });
+  $("yDeal").addEventListener("change", function () {
+    ZTEnergy.read(this.files, { input: "yDeal", other: [["Zelf invullen", "Fill it in myself"], function () { ytool.show(2, "yprice"); }], safe: kept("jaar"), title: ["We lezen je contract", "We’re reading your contract"] }, function (r, bad) {
+      if (!r.found.length) { bad("photo"); return; }
+      DEALF = r.fields; yearForm(); ytool.keep();
+      $("yNote").hidden = false; $("yNote").textContent = T("Gelezen. Kijk de prijzen op het volgende scherm even na.", "Read. Please check the prices on the next screen.");
+    });
+    this.value = "";
   });
   document.addEventListener("click", function (e) {
+    var ed = e.target.closest("[data-edit]"); if (ed) { editing = ed.dataset.edit; tool.show(2, editing); }
     if (e.target.closest("#watchBtn")) setWatch(false);
     if (e.target.closest("#watchOff")) setWatch(true);
     var b = e.target.closest("#copyMail"), t = $("mailText");
@@ -400,14 +442,16 @@
   ZT.onLang(function () {
     var sel = $("grid"), was = sel.value;
     sel.innerHTML = '<option value="">' + T("Weet ik niet", "Don't know") + "</option>" + Object.keys(G.GRID).map(function (k) { return '<option value="' + k + '">' + G.GRID[k].name + "</option>"; }).join("");
-    sel.value = was; render(); renderYear();
+    sel.value = was; render(); renderYear(); yearForm(); if ($("photo").value) readList();
   });
 
-  Promise.all([
-    fetch("../check/data.json").then(function (r) { return r.json(); }),
-    ZTPlus.token() ? ZTPlus.call("/api/me").then(function (r) { return r.ok ? r.body : null; }) : Promise.resolve(null)
-  ]).then(function (x) {
-    D = x[0]; ME = x[1]; load(); show();
-    if (/[?&](voorbeeld|example)\b/.test(location.search)) { sample(); sampleYear(); scrollTo(0, 0); }
-  }).catch(function () { err("err", T("De prijzen konden niet laden. Ververs de pagina.", "The prices couldn't load. Refresh the page.")); });
+  function getData(then) {
+    fetch("../check/data.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { D = d; then(); })
+      .catch(function () { ZT.fail("server", { go: function () { getData(then); }, other: [["Hulp", "Help"], "../start/#rekening"], safe: !SAMPLE && kept("rekening")() }); });
+  }
+  (ZTPlus.token() ? ZTPlus.call("/api/me").then(function (r) { return r.ok ? r.body : null; }).catch(function () { return null; }) : Promise.resolve(null)).then(function (me) {
+    ME = me; load(); show();
+    tool.start(); ytool.start(); which();
+    if (/[?&](voorbeeld|example)\b/.test(location.search)) (location.hash === "#jaar" ? ytool : tool).sample();
+  });
 })();

@@ -7,7 +7,7 @@
 <meta name="description" content="ZonTijd blijft gratis voor tips en de check. Met Plus geen verrassing op je energierekening in 2027: elke maand je termijnbedrag checken, je jaarafrekening narekenen en een seintje bij een beter contract. Eenmalig voor 1 jaar, geen abonnement.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
 main.wrap{width:100%}   /* else the longest word sets the width on phones */
 :root{--s-free:#e6a51f;--s-plus:#0f9a90}
@@ -18,44 +18,44 @@ main.wrap{width:100%}   /* else the longest word sets the width on phones */
 .plan h3{font-size:24px}
 .plan .price{font-size:clamp(34px,4vw,44px);font-weight:800;letter-spacing:-.03em;margin:14px 0 2px;font-variant-numeric:tabular-nums}
 .plan .price small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:4px}
-.plan .for{color:var(--ink2);font-size:15.5px;margin-bottom:20px}
+.plan .for{color:var(--ink2);font-size:16px;margin-bottom:20px}
 .plan ul{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-direction:column;gap:14px;flex:1}
-.plan li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:15.5px;line-height:1.5}
+.plan li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:16px;line-height:1.5}
 .plan li .ico{width:20px;height:20px;margin-top:2px;color:var(--teal);stroke-width:2.2}
 .plan li b{font-weight:700}
 .plan li span{color:var(--ink2)}
-.plan.plus{border-color:color-mix(in srgb,var(--teal) 45%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--teal) 45%,transparent),var(--shadow,none)}
+.plan.plus{border-color:color-mix(in srgb,var(--teal) 45%,transparent);}
 .launch-band{margin:0 0 24px}
 .plan .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .est{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:clamp(28px,4vw,56px);align-items:start}
 .est form{display:flex;flex-direction:column;gap:18px}
 .est .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.est .from{font-size:13.5px}
+.est .from{font-size:16px}
 .hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
-.hero-n .k{color:var(--ink2);font-size:14.5px}
+.hero-n .k{color:var(--ink2);font-size:16px}
 .hero-n .v{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}
-.hero-n .v small{font-size:14px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:3px}
-.hero-n .s{color:var(--ink2);font-size:13.5px;margin-top:2px}
-.verdict{border-radius:var(--r-sm);padding:16px 20px;font-size:15.5px;line-height:1.55;margin-bottom:22px}
+.hero-n .v small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:3px}
+.hero-n .s{color:var(--ink2);font-size:16px;margin-top:2px}
+.verdict{border-radius:var(--r-sm);padding:16px 20px;font-size:16px;line-height:1.55;margin-bottom:22px}
 .verdict.yes{background:var(--teal-soft)}.verdict.no{background:var(--amber-soft)}
 .verdict b{font-weight:700}
 .chart{padding:22px 22px 16px}
 .chart .t{font-weight:700;font-size:17px}
-.chart .sub{color:var(--ink2);font-size:14px;margin:2px 0 12px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink2);font-size:13.5px;margin-bottom:10px}
+.chart .sub{color:var(--ink2);font-size:16px;margin:2px 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink2);font-size:16px;margin-bottom:10px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .legend i.fee{height:0;width:16px;border-top:2px dashed var(--ink2);border-radius:0;vertical-align:3px}
 .plot{position:relative}
 .plot svg{width:100%;display:block;overflow:visible}
 .plot .gl{stroke:var(--line);stroke-width:1}
-.plot .yl,.plot .xl{fill:var(--ink2);font-size:12px;font-family:var(--font)}
+.plot .yl,.plot .xl{fill:var(--ink2);font-size:14px;font-family:var(--font)}
 .plot .fee{stroke:var(--ink2);stroke-width:2;stroke-dasharray:6 5}
-.plot .feel{fill:var(--ink);font-size:12px;font-weight:600;font-family:var(--font)}
+.plot .feel{fill:var(--ink);font-size:14px;font-weight:600;font-family:var(--font)}
 .plot .bf{fill:var(--s-free)}.plot .bp{fill:var(--s-plus)}
 .plot .hit{fill:transparent;cursor:default}
 .plot .hit:hover{fill:var(--ink);fill-opacity:.05}
-#tip{position:fixed;pointer-events:none;background:var(--navy);color:var(--navy-ink);padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.45;display:none;z-index:30;max-width:240px;box-shadow:var(--shadow)}
-details.tbl{margin-top:12px;font-size:14.5px}
+#tip{position:fixed;pointer-events:none;background:var(--navy);color:var(--navy-ink);padding:8px 12px;border-radius:10px;font-size:16px;line-height:1.45;display:none;z-index:30;max-width:240px;}
+details.tbl{margin-top:12px;font-size:16px}
 details.tbl summary{cursor:pointer;font-weight:600}
 details.tbl table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
 details.tbl th,details.tbl td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
@@ -66,7 +66,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
 .receipt .rh h3{display:flex;gap:10px;align-items:center;font-size:18px}
 .receipt .rh h3 .ico{color:var(--amber);width:22px;height:22px}
 .receipt ul{list-style:none;margin:16px 0 0;padding:0}
-.receipt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.receipt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:16px}
 .receipt li span{color:var(--ink2)}
 .receipt li.tot{border-bottom:0;font-weight:700;font-size:17px;padding-top:14px}
 .receipt li.tot span{color:var(--ink)}
@@ -78,17 +78,17 @@ details.tbl th{color:var(--ink2);font-weight:500}
 .rgrid p+p{margin-top:14px}
 .head .badge{white-space:normal;line-height:1.4}
 .buy{display:flex;flex-direction:column;gap:14px}
-.consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:14px;line-height:1.5;color:var(--ink);cursor:pointer}
+.consent{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:16px;line-height:1.5;color:var(--ink);cursor:pointer}
 .consent input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--teal)}
 .consent.need{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
 .btn[aria-disabled=true]{opacity:.55}
 .plan .offer{padding:10px 14px;margin-bottom:18px}
-.guar{display:grid;grid-template-columns:22px 1fr;gap:10px;background:var(--teal-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:14.5px;line-height:1.5}
+.guar{display:grid;grid-template-columns:22px 1fr;gap:10px;background:var(--teal-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:16px;line-height:1.5}
 .guar .ico{width:22px;height:22px;color:var(--teal)}
 .mineband{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;padding:22px 26px;margin-bottom:24px}
 .mineband>div{flex:1 1 340px}
 .mineband b.n{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.25}
-.mineband p{color:var(--ink2);font-size:15px;margin-top:4px}
+.mineband p{color:var(--ink2);font-size:16px;margin-top:4px}
 .mineband .cta{display:flex;flex-wrap:wrap;gap:10px}
 .rev{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:center;padding:clamp(22px,3vw,34px)}
 .rev p{color:var(--ink2);line-height:1.65;margin-top:8px}
@@ -98,11 +98,11 @@ details.tbl th{color:var(--ink2);font-weight:500}
 @media (max-width:1080px){.plans{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:18px 12px 14px}.receipt{padding:22px 18px}.plan .cta .btn{flex:1 1 100%}}
 .cmp-wrap{padding:0;overflow-x:auto;margin:6px 0 14px}
-.cmp{width:100%;border-collapse:collapse;font-size:14.5px;min-width:520px}
+.cmp{width:100%;border-collapse:collapse;font-size:16px;min-width:520px}
 .cmp th,.cmp td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}
 .cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--ink2)}
-.cmp thead th{font-size:15px;color:var(--ink)}.cmp tbody tr:last-child td{border-bottom:0}
-@media (max-width:520px){.cmp{font-size:13.5px;min-width:0}.cmp th,.cmp td{padding:10px 8px}}
+.cmp thead th{font-size:16px;color:var(--ink)}.cmp tbody tr:last-child td{border-bottom:0}
+@media (max-width:520px){.cmp{font-size:16px;min-width:0}.cmp th,.cmp td{padding:10px 8px}}
 </style>
 </head>
 <body>
@@ -402,7 +402,7 @@ On the 1st of each month: a short receipt of what Plus checked and found. Nothin
 <footer class="foot"></footer>
 <div id="tip"></div>
 
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
 <script src="../assets/launch.js?v=20261222b"></script>

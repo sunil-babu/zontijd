@@ -3,253 +3,229 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rekeningwacht: geen verrassing op je energierekening · ZonTijd</title>
-<meta name="description" content="Betaal je genoeg per maand nu salderen stopt? Zie gratis waar je jaarafrekening op uitkomt en wat je termijnbedrag moet zijn, en controleer je jaarafrekening.">
+<title>Betaal je genoeg per maand? · ZonTijd</title>
+<meta name="description" content="Zie of je straks moet bijbetalen voor stroom en gas, en wat je maandbedrag moet zijn. De eerste check is gratis. Controleer ook je jaarafrekening.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/rekening/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-main.wrap{width:100%}   /* else the longest word sets the width on phones */
-.hero2{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(28px,5vw,64px);align-items:center;padding:clamp(28px,6vw,72px) 0 clamp(24px,4vw,40px)}
-.hero2::before{content:"";position:absolute;z-index:-1;inset:-40px 0 auto auto;width:min(640px,100%);height:520px;background:radial-gradient(closest-side,color-mix(in srgb,var(--teal) 20%,transparent),transparent);pointer-events:none}
-.pill{display:inline-flex;align-items:center;gap:8px;background:var(--teal-soft);color:var(--teal-ink);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:700}
-.pill .ico{width:17px;height:17px}
-.hero2 h1{font-size:clamp(34px,5.2vw,56px);line-height:1.05;font-weight:800;letter-spacing:-.035em;margin:18px 0 16px;text-wrap:balance}
-.hero2 h1 em{font-style:normal;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--amber) 38%,transparent) 62%);padding:0 .06em}
-.hero2 .lead{font-size:clamp(17px,1.7vw,19.5px);line-height:1.6;max-width:56ch}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
-.btn.big{font-size:17px;padding:18px 26px;border-radius:16px}
-.hero2 .cta .btn{flex:1 1 230px}
-.trust{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;font-size:14.5px;color:var(--ink2)}
-.trust li{display:flex;gap:8px;align-items:center;line-height:1.35}
-.trust .ico{flex:none;width:18px;height:18px;color:var(--teal)}
-.preview{background:var(--surface);border:1px solid var(--ring);border-radius:26px;box-shadow:0 1px 2px rgba(19,33,58,.05),0 24px 60px -18px rgba(19,33,58,.22);padding:clamp(18px,2.4vw,26px)}
-.pv-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:10px;border-bottom:1px solid var(--line);font-size:16px}
-.pv-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
-.pv-tag{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink2);background:var(--sunken);border-radius:999px;padding:4px 10px;white-space:nowrap}
-.pv-big{font-size:clamp(30px,3.6vw,40px);font-weight:800;letter-spacing:-.02em;color:var(--teal-ink);line-height:1.1;margin:6px 0 4px}
-.pv-big small{font-size:15px;color:var(--ink2);font-weight:600}
-.pv-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
-.pv-row span{color:var(--ink2)}
-.pv-lock{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--amber-ink);background:var(--amber-soft);border-radius:12px;padding:10px 12px}
-.pv-lock .ico{flex:none;width:18px;height:18px}
-.pv-foot{font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:1.45}
-.make{background:var(--surface);border:1px solid var(--ring);border-radius:28px;padding:clamp(16px,3vw,32px);box-shadow:var(--shadow)}
-#up,#res{scroll-margin-top:84px}
-@media (max-width:900px){#up,#res{scroll-margin-top:136px}}
-.kicker{font-size:12.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-ink)}
-.drop{display:block;border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:var(--sunken);padding:clamp(24px,3vw,36px);text-align:center;cursor:pointer;transition:background .15s}
-.drop.over,.drop:hover{background:var(--teal-soft)}
-.drop .ico{display:block;width:34px;height:34px;color:var(--teal);margin:0 auto 10px}
-.drop b{display:block;font-size:18px;margin-bottom:6px}
-.drop .muted{font-size:14.5px}
-.row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
-.prog{margin-top:14px;height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
-.form{display:flex;flex-direction:column;gap:16px;margin-top:20px}
-.form h3{font-size:19px;margin:6px 0 0}
-.form .grid2{gap:16px}
-.checks{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:15px}
-.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
-.checks input{width:20px;height:20px;accent-color:var(--teal)}
-.got{display:inline-block;align-self:flex-start;width:auto;margin:0;font-size:11.5px;font-weight:700;color:var(--teal-ink);background:var(--teal-soft);border-radius:999px;padding:1px 8px;vertical-align:middle}
-.res{margin-top:clamp(28px,4vw,44px)}
-.headline{background:linear-gradient(135deg,var(--teal-soft),var(--surface) 70%);border:1px solid var(--ring);border-radius:var(--r);padding:clamp(22px,3vw,34px);box-shadow:var(--shadow)}
-.headline .big{font-size:clamp(30px,4.4vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin:8px 0 10px}
-.headline .big em{font-style:normal;color:var(--teal-ink)}
-.headline p{color:var(--ink2);line-height:1.6;max-width:70ch;margin:0}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:18px}
-.kp .card{padding:18px 20px}
-.kp .k{color:var(--ink2);font-size:14px;display:flex;align-items:center;gap:8px}
-.kp .k .ico{width:19px;height:19px}
-.kp .v{font-size:clamp(20px,2.2vw,25px);font-weight:800;margin-top:6px;letter-spacing:-.01em}
-.kp p{color:var(--ink2);font-size:14px;margin-top:4px;line-height:1.5}
-.leak{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;margin-top:18px;background:var(--coral-soft);border-radius:var(--r);padding:20px 22px}
-.leak>.ico{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--surface);color:var(--coral)}
-.leak .k{font-size:14.5px;font-weight:600;color:var(--coral-ink)}
-.leak b{display:block;font-size:clamp(28px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;margin:2px 0 6px}
-.leak p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0;max-width:75ch}
-.lockcard{padding:clamp(22px,3vw,32px);margin-top:22px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:center;border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 65%)!important}
-.lockcard h3{font-size:22px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
-.lockcard ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.lockcard li{display:grid;grid-template-columns:22px 1fr;gap:10px;line-height:1.5;color:var(--ink2)}
-.lockcard li .ico{color:var(--teal);width:20px;height:20px;margin-top:2px}
-.lockcard li b{color:var(--ink)}
-.lockcard .pay{display:flex;flex-direction:column;gap:12px}
-.lockcard .pr{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1}
-.lockcard .pr small{display:block;font-size:13.5px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-top:6px}
-.part{background:var(--surface);border:1px solid var(--ring);border-radius:var(--r);padding:clamp(18px,3vw,28px);margin-top:18px;box-shadow:var(--shadow)}
-.part h3{display:flex;align-items:center;gap:12px;font-size:clamp(19px,2.2vw,22px);line-height:1.25;margin-bottom:12px}
-.part h3 .ico{flex:none;width:40px;height:40px;padding:9px;border-radius:12px;background:var(--sunken)}
-.part h3 .badge{margin-left:auto}
-.part p{color:var(--ink2);line-height:1.65;max-width:75ch}
-.part p+p{margin-top:8px}
-.part ol{color:var(--ink2);line-height:1.65;padding-left:22px;margin:8px 0 0}
-.part ol li+li{margin-top:6px}
-.tabwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:14px;contain:inline-size}
-.tab{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-.tab th{text-align:left;font-weight:600;color:var(--ink2);font-size:13.5px;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
-.tab td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line)}
-.tab td.n,.tab th.n{text-align:right;white-space:nowrap}
-.tab tr.me td{font-weight:700;background:var(--teal-soft)}
-.tab tr.me td:first-child{border-radius:10px 0 0 10px;padding-left:10px}
-.tab tr.me td:last-child{border-radius:0 10px 10px 0;padding-right:10px}
-.tab tr.cur td{color:var(--ink2);font-style:italic}
-textarea.in.mail{min-height:280px;font-size:14.5px;line-height:1.5;font-family:inherit}
-.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start;background:var(--surface);border:1px solid var(--ring);border-radius:var(--r);padding:20px;box-shadow:var(--shadow-sm)}
-.flow li>b{width:40px;height:40px;border-radius:12px;background:var(--navy);color:var(--navy-ink);display:grid;place-items:center;font-size:17px}
-.flow h3{font-size:17px;margin:0 0 4px}
-.flow p{color:var(--ink2);font-size:14.5px;line-height:1.55;margin:0}
-.sample-note{margin-bottom:14px}
-@media (max-width:900px){.hero2,.lockcard{grid-template-columns:minmax(0,1fr)}.why,.flow{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:520px){.trust{grid-template-columns:minmax(0,1fr)}.make{border-radius:22px;padding:14px}.tab{font-size:14px}.tab .sm-hide{display:none}.drop{padding:22px 16px}.part h3 .ico{width:36px;height:36px;padding:8px}}
-@media (max-width:480px){.make .btn{white-space:normal}.pv-head{flex-wrap:wrap}.hero2 h1{font-size:min(34px,8vw)}}
-@media print{.nav,.foot,.hero2,.why-band,.make,#how,#faq,.lockcard,.tools{display:none!important}}
-
-.kp p a{font-weight:600}
-.headline .big em.bad{color:var(--coral-ink)}
-.headline .tip{font-size:18px;color:var(--ink);margin-bottom:10px}
-.pv-big.bad{color:var(--coral-ink)}
-.how{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.how .opt{padding:13px 14px;font-size:15px}
-.photo{display:inline-flex;cursor:pointer}
-.sub{background:var(--sunken);border-radius:var(--r-sm);padding:18px}
-.sub .grid2+*{margin-top:14px}
-.yr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center;padding:6px 0;font-size:15px}
-.yr.y4{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr))}
-.yr .in{min-height:44px;padding:8px 12px}
-.yh b{font-size:13.5px;color:var(--ink2);font-weight:600}
-.tab tr.bad td{background:var(--coral-soft)}
-.lockcard.one{margin-top:18px}
-details.part>summary{font-size:16.5px}
-.guar{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;background:var(--teal-soft);border-radius:var(--r);padding:20px 22px;margin-top:18px}
-.guar>.ico{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--surface);color:var(--teal)}
-.guar p{color:var(--ink2);line-height:1.6;margin-top:4px}
-#jaar{scroll-margin-top:84px}
-@media (max-width:700px){.how{grid-template-columns:minmax(0,1fr)}.yr{font-size:14px;gap:8px}.yr .in{padding:8px;font-size:16px}.yr.y4{grid-template-columns:repeat(3,minmax(0,1fr))}.yr.y4>span{grid-column:1/-1}}
-@media (max-width:520px){.tab td,.tab th{padding-right:6px}}
+.yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.yr>span:first-child{grid-column:1/-1;font-weight:700}.yr label{font-size:16px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.yr.y4{grid-template-columns:repeat(3,minmax(0,1fr))}.yr .in{padding:10px}
+.faq{grid-template-columns:minmax(0,1fr)}
+.btn.ghost:has(input[type=file]){width:100%}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Rekeningwacht: geen verrassing op je energierekening · ZonTijd" data-title-en="Bill Guard: no surprise energy bill · ZonTijd"></span>
+<span hidden data-title-nl="Betaal je genoeg per maand? · ZonTijd" data-title-en="Are you paying enough each month? · ZonTijd"></span>
 <header class="nav" data-page="rekening"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<section class="hero2">
-  <div>
-    <span class="pill"><i data-i="shield"></i><span data-l="nl">Rekeningwacht</span><span data-l="en">Bill Guard</span></span>
-    <h1 data-l="nl">Geen <em>verrassing</em> op je energierekening in 2027</h1><h1 data-l="en">No <em>surprise</em> energy bill in 2027</h1>
-    <p data-l="nl" class="lead">Op 1 januari stopt salderen en gaan de netkosten omhoog. Betaal je per maand nog wel genoeg? Zie waar je jaarafrekening op uitkomt en wat je termijnbedrag moet zijn.</p><p data-l="en" class="lead">On 1 January net metering ends and grid costs go up. Do you still pay enough each month? See where your yearly bill is heading and what your monthly payment should be.</p>
-    <div class="cta">
-      <a class="btn primary big" href="#up"><span data-l="nl">Doe de gratis check</span><span data-l="en">Do the free check</span><i data-i="arrow"></i></a>
-      <button type="button" class="btn ghost big" id="heroSample"><span data-l="nl">Bekijk een voorbeeld</span><span data-l="en">See an example</span></button>
-    </div>
-    <ul class="trust">
-      <li><i data-i="check"></i><span data-l="nl">Eerste check gratis, zonder account</span><span data-l="en">First check free, no account</span></li>
-      <li><i data-i="lock"></i><span data-l="nl">Je getallen blijven op je toestel</span><span data-l="en">Your numbers stay on your device</span></li>
-      <li><i data-i="home"></i><span data-l="nl">Ook zonder zonnepanelen of P1-lezer</span><span data-l="en">Also without solar panels or a P1 reader</span></li>
-      <li><i data-i="shield"></i><span data-l="nl">Geen commissie van leveranciers</span><span data-l="en">No commission from suppliers</span></li>
+<div id="maand">
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Betaal je genoeg per maand?</h1><h1 data-l="en">Are you paying enough each month?</h1>
+    <p class="lead" data-l="nl">We rekenen uit of je straks moet bijbetalen.</p><p class="lead" data-l="en">We work out whether you will have to pay extra later.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je maandbedrag</span><span data-l="en">Your monthly amount</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Je laatste jaarafrekening</span><span data-l="en">Your last yearly bill</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 2 minuten, de eerste check is gratis</span><span data-l="en">About 2 minutes, the first check is free</span></li>
     </ul>
-  </div>
-  <aside class="preview" aria-label="Voorbeeld / Example">
-    <div class="pv-head"><span class="pv-dot"></span><b data-l="nl">Je maandcheck</b><b data-l="en">Your monthly check</b><span data-l="nl" class="pv-tag">Voorbeeld · verzonnen huis</span><span data-l="en" class="pv-tag">Example · made-up home</span></div>
-    <small data-l="nl" class="muted">Je koerst af op ongeveer</small><small data-l="en" class="muted">You are heading for about</small>
-    <div class="pv-big bad"><span data-l="nl">€1.060</span><span data-l="en">€1,060</span> <small data-l="nl">bijbetalen</small><small data-l="en">extra to pay</small></div>
-    <div class="pv-row"><span data-l="nl">Je betaalt nu</span><span data-l="en">You pay now</span><b data-l="nl">€120 per maand</b><b data-l="en">€120 a month</b></div>
-    <div class="pv-row"><span data-l="nl">Zet je termijnbedrag op</span><span data-l="en">Set your payment to</span><b data-l="nl">€300 per maand</b><b data-l="en">€300 a month</b></div>
-    <div class="pv-row"><span data-l="nl">Beter contract scheelt</span><span data-l="en">A better contract saves</span><b data-l="nl">€100 per jaar</b><b data-l="en">€100 a year</b></div>
-    <div class="pv-lock"><i data-i="bell"></i><span data-l="nl">Plus: elke maand opnieuw, met een herinnering</span><span data-l="en">Plus: again every month, with a reminder</span></div>
-    <p data-l="nl" class="pv-foot">De uitkomst van het voorbeeld op deze pagina, december 2026.</p><p data-l="en" class="pv-foot">The outcome of the example on this page, December 2026.</p>
-  </aside>
-</section>
-
-<section class="band" id="up">
-  <span data-l="nl" class="kicker">Gratis · 2 minuten</span><span data-l="en" class="kicker">Free · 2 minutes</span>
-  <h2 data-l="nl" class="sec">Klopt mijn termijnbedrag?</h2><h2 data-l="en" class="sec">Is my monthly payment right?</h2>
-  <div class="make">
-    <div class="row2" style="margin-top:0">
-      <label class="btn ghost sm photo"><i data-i="doc"></i><span data-l="nl">Vul in met mijn jaarafrekening (PDF of foto)</span><span data-l="en">Fill in from my yearly bill (PDF or photo)</span><input type="file" id="billFile" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
-      <button type="button" class="btn ghost sm" id="sample"><span data-l="nl">Probeer een voorbeeld</span><span data-l="en">Try an example</span></button>
-      <button type="button" class="btn ghost sm" id="forget" hidden><span data-l="nl">Wis mijn gegevens</span><span data-l="en">Delete my data</span></button>
+    <div class="go" id="up">
+      <label class="btn primary"><i data-i="camera"></i><span data-l="nl">Foto of pdf kiezen</span><span data-l="en">Choose a photo or PDF</span><input type="file" id="billFile" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
+      <button type="button" class="btn ghost" data-hand><i data-i="pencil"></i><span data-l="nl">Zelf invullen</span><span data-l="en">Fill it in myself</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+      <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
     </div>
-    <div class="prog" id="prog" hidden><i></i></div><p class="hint" id="progText" hidden></p>
-    <p class="note teal" id="readNote" style="margin-top:16px" hidden></p>
-    <form class="form" id="form" novalidate>
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Wat betaal je nu per maand (€)?</span><span data-l="en">What do you pay a month now (€)?</span><input class="in" id="pay" type="number" inputmode="decimal" min="0" max="5000" step="0.01" placeholder="145"><small data-l="nl">Je termijnbedrag voor stroom en gas samen.</small><small data-l="en">Your monthly payment for power and gas together.</small></label>
-        <label class="f"><span data-l="nl">Je rekeningjaar begon op</span><span data-l="en">Your bill year started on</span><input class="in" id="from" type="date"><small data-l="nl">De dag na je laatste jaarafrekening, of de start van je contract.</small><small data-l="en">The day after your last yearly bill, or the start of your contract.</small></label>
-      </div>
-      <h3 data-l="nl">Je verbruik van vorig jaar</h3><h3 data-l="en">Your usage last year</h3>
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="imp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="3200"><small data-l="nl">Staat op je jaarafrekening: normaal + dal samen.</small><small data-l="en">On your yearly bill: normal + off-peak together.</small></label>
-        <label class="f"><span data-l="nl">Gas (m³, 0 = geen gas)</span><span data-l="en">Gas (m³, 0 = no gas)</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="1050"></label>
-      </div>
-      <div class="checks"><label><input type="checkbox" id="solar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label><label><input type="checkbox" id="ev"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
-      <label class="f" data-sun><span data-l="nl">Teruggeleverd aan het net (kWh)</span><span data-l="en">Sent back to the grid (kWh)</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="2200"></label>
-
-      <h3 data-l="nl">Hoe gaat het dit jaar?</h3><h3 data-l="en">How is this year going?</h3>
-      <div class="how">
-        <label class="opt"><input type="radio" name="how" value="bill" checked><span data-l="nl">Weet ik niet, reken met vorig jaar</span><span data-l="en">Don't know, use last year</span></label>
-        <label class="opt"><input type="radio" name="how" value="app"><span data-l="nl">Ik heb mijn verbruik tot nu toe</span><span data-l="en">I have my usage so far</span></label>
-        <label class="opt"><input type="radio" name="how" value="meter"><span data-l="nl">Ik heb mijn meterstanden</span><span data-l="en">I have my meter readings</span></label>
-      </div>
-      <div class="sub" data-how="app" hidden>
-        <p data-l="nl" class="hint" style="margin-bottom:12px">Sinds het begin van je rekeningjaar. Staat in de app van je leverancier.</p><p data-l="en" class="hint" style="margin-bottom:12px">Since your bill year started. It is in your supplier's app.</p>
-        <div class="grid2">
-          <label class="f"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="uImp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
-          <label class="f" data-sun><span data-l="nl">Teruggeleverd (kWh)</span><span data-l="en">Sent back (kWh)</span><input class="in" id="uExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
-          <label class="f"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" id="uGas" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
-        </div>
-      </div>
-      <div class="sub" data-how="meter" hidden>
-        <p data-l="nl" class="hint" style="margin-bottom:12px">Tel de twee standen bij elkaar op: 1.8.1 + 1.8.2 is stroom van het net, 2.8.1 + 2.8.2 is teruggeleverd. De beginstanden staan als eindstanden op je laatste jaarafrekening.</p><p data-l="en" class="hint" style="margin-bottom:12px">Add up the two registers: 1.8.1 + 1.8.2 is power from the grid, 2.8.1 + 2.8.2 is sent back. The start readings are the end readings on your last yearly bill.</p>
-        <div class="row2" style="margin:0 0 14px"><label class="btn ghost sm photo"><i data-i="doc"></i><span data-l="nl">Lees een foto van mijn meter</span><span data-l="en">Read a photo of my meter</span><input type="file" id="meterFile" class="sr" accept="image/*" multiple></label><span data-l="nl" class="hint">Mag ook meerdere foto's. Lukt niet bij elk schermpje.</span><span data-l="en" class="hint">Several photos are fine. It doesn't work with every display.</span></div>
-        <div class="prog" id="mprog" hidden><i></i></div><p class="hint" id="mprogText" hidden></p><p class="note teal" id="meterNote" style="margin-bottom:14px" hidden></p>
-        <div class="grid2">
-          <label class="f"><span data-l="nl">Van het net: stand aan het begin</span><span data-l="en">From the grid: reading at the start</span><input class="in" id="sImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label><label class="f"><span data-l="nl">Van het net: stand nu</span><span data-l="en">From the grid: reading now</span><input class="in" id="nImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
-          <label class="f" data-sun><span data-l="nl">Teruggeleverd: stand aan het begin</span><span data-l="en">Sent back: reading at the start</span><input class="in" id="sExp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label><label class="f" data-sun><span data-l="nl">Teruggeleverd: stand nu</span><span data-l="en">Sent back: reading now</span><input class="in" id="nExp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
-          <label class="f"><span data-l="nl">Gas: stand aan het begin (m³)</span><span data-l="en">Gas: reading at the start (m³)</span><input class="in" id="sGas" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label><label class="f"><span data-l="nl">Gas: stand nu (m³)</span><span data-l="en">Gas: reading now (m³)</span><input class="in" id="nGas" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
-        </div>
-      </div>
-
-      <details class="more" id="mine"><summary><span data-l="nl">Mijn tarieven en netbeheerder (maakt het veel preciezer)</span><span data-l="en">My rates and grid operator (makes it much more precise)</span></summary>
-      <div class="form" style="margin-top:16px"><div class="grid2">
-        <label class="f"><span data-l="nl">Soort contract</span><span data-l="en">Kind of contract</span>
-          <select class="in" id="type">
-            <option value="unknown" data-nl="Weet ik niet" data-en="Don't know">Weet ik niet</option>
-            <option value="fixed" data-nl="Vast (één prijs)" data-en="Fixed (one price)">Vast (één prijs)</option>
-            <option value="tou" data-nl="Vast met dag- en nachttarief" data-en="Fixed with day and night rate">Vast met dag- en nachttarief</option>
-            <option value="variable" data-nl="Variabel" data-en="Variable">Variabel</option>
-            <option value="dynamic" data-nl="Dynamisch (uurprijzen)" data-en="Dynamic (hourly prices)">Dynamisch (uurprijzen)</option>
-          </select></label>
-        <label class="f" data-t="fixed variable"><span data-l="nl">Prijs per kWh (incl. btw)</span><span data-l="en">Price per kWh (incl. VAT)</span><input class="in" id="kwh" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.12"></label>
-        <label class="f" data-t="tou"><span data-l="nl">Normaal (dag) per kWh</span><span data-l="en">Normal (day) per kWh</span><input class="in" id="high" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.13"></label>
-        <label class="f" data-t="tou"><span data-l="nl">Dal (nacht) per kWh</span><span data-l="en">Off-peak (night) per kWh</span><input class="in" id="low" type="number" inputmode="decimal" step="0.0001" min="0.01" max="1" placeholder="0.11"></label>
-        <label class="f" data-t="dynamic"><span data-l="nl">Inkoopvergoeding / opslag per kWh (incl. btw)</span><span data-l="en">Purchase fee / markup per kWh (incl. VAT)</span><input class="in" id="markup" type="number" inputmode="decimal" step="0.0001" min="0" max="0.2" placeholder="0.02"></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (incl. btw)</span><span data-l="en">Feed-in fee per kWh (incl. VAT)</span><input class="in" id="feeFee" type="number" inputmode="decimal" step="0.0001" min="0" max="0.5" placeholder="0"><small data-l="nl">Wat je betaalt per teruggeleverde kWh. 0 als je die niet hebt.</small><small data-l="en">What you pay per kWh sent back. 0 if you don't have one.</small></label>
-        <label class="f" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (incl. btw)</span><span data-l="en">Feed-in payment per kWh (incl. VAT)</span><input class="in" id="feed" type="number" inputmode="decimal" step="0.0001" min="0" max="0.5" placeholder="0.05"><small data-l="nl">Wat je krijgt per kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get per kWh you send back beyond what you use.</small></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Gasprijs per m³ (incl. belasting en btw)</span><span data-l="en">Gas price per m³ (incl. tax and VAT)</span><input class="in" id="gasPrice" type="number" inputmode="decimal" step="0.0001" min="0.3" max="5" placeholder="1.45"></label>
-        <label class="f" data-t="fixed tou variable dynamic"><span data-l="nl">Vaste leveringskosten per maand</span><span data-l="en">Fixed supply fees per month</span><input class="in" id="fees" type="number" inputmode="decimal" step="0.01" min="0" max="100" placeholder="12"><small data-l="nl">Stroom en gas samen, zonder netbeheerkosten (die zijn overal gelijk).</small><small data-l="en">Power and gas together, without grid costs (the same everywhere).</small></label>
-      </div>
-      <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">Mijn prijs per kWh is inclusief energiebelasting</span><span data-l="en">My price per kWh includes energy tax</span></label></div>
-      <p class="hint" data-t="fixed tou variable" data-l="nl">Staat er op je rekening een aparte regel "energiebelasting"? Dan is je prijs zonder: laat het vinkje uit, wij tellen de belasting van 2027 erbij.</p>
-      <p class="hint" data-t="fixed tou variable" data-l="en">Does your bill show a separate "energiebelasting" (energy tax) line? Then your price is without it: leave the box unticked, we add the 2027 tax.</p>
-      
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Netbeheerder</span><span data-l="en">Grid operator</span><select class="in" id="grid"></select><small data-l="nl">Bepaalt je netkosten. Staat op je rekening.</small><small data-l="en">Sets your grid costs. It is on your bill.</small></label>
-        <label class="f"><span data-l="nl">Al betaald dit rekeningjaar (€)</span><span data-l="en">Already paid this bill year (€)</span><input class="in" id="paid" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""><small data-l="nl">Alleen nodig als je termijnbedrag onderweg veranderde.</small><small data-l="en">Only needed if your monthly payment changed along the way.</small></label>
-      </div></div></details>
-      <p class="note coral" id="err" hidden></p>
-      <button class="btn primary" id="go"><span data-l="nl">Waar kom ik op uit?</span><span data-l="en">Where am I heading?</span><i data-i="arrow"></i></button>
-    </form>
+    <div class="worry"><h2 data-l="nl">Bespaar ik met een ander maandbedrag?</h2><h2 data-l="en">Do I save with another monthly amount?</h2><p data-l="nl">Nee. Je voorkomt een hoge rekening achteraf.</p><p data-l="en">No. You avoid a high bill later.</p></div>
+    <a class="rowbtn" href="#jaar"><span data-l="nl">Klopt je jaarafrekening?</span><span data-l="en">Is your yearly bill right?</span><i data-i="chevr"></i></a>
+    <details class="fold" id="faq"><summary><span data-l="nl">Vragen die vaak komen</span><span data-l="en">Questions people often have</span></summary>
+  <div class="faq">
+    <details><summary><span data-l="nl">Bespaart een ander termijnbedrag me geld?</span><span data-l="en">Does changing my payment save money?</span></summary><p data-l="nl">Nee. Het voorkomt een grote naheffing, of dat je leverancier maanden met jouw geld zit. Je rekening zelf wordt lager door een beter contract of minder verbruik; daarom laten we dat er apart bij zien.</p><p data-l="en">No. It prevents a big bill at the end, or your supplier holding your money for months. The bill itself gets lower with a better contract or less use, which is why we show that separately.</p></details>
+    <details><summary><span data-l="nl">Hoe precies is het?</span><span data-l="en">How precise is it?</span></summary><p data-l="nl">Het is een schatting met een marge, die je bij de uitkomst ziet. Hoe verder je in het jaar bent en hoe meer je invult (verbruik van dit jaar, je eigen tarieven, je netbeheerder), hoe kleiner die marge. We rekenen met de energiebelasting en netkosten van 2026 en 2027, zoals bekend op 22 december 2026.</p><p data-l="en">It is an estimate with a margin, shown with the outcome. The further into the year and the more you fill in (this year's usage, your own rates, your grid operator), the smaller that margin. We use the energy tax and grid costs of 2026 and 2027 as known on 22 December 2026.</p></details>
+    <details><summary><span data-l="nl">Kijken jullie zelf in mijn meter?</span><span data-l="en">Do you look into my meter?</span></summary><p data-l="nl">Nee. ZonTijd heeft geen toegang tot je meter of je leverancier. Met Plus krijg je elke vier weken een herinnering; jij vult je verbruik in en ziet meteen of je moet bijsturen.</p><p data-l="en">No. ZonTijd has no access to your meter or supplier. With Plus you get a reminder every four weeks; you fill in your usage and see straight away whether to adjust.</p></details>
+    <details><summary><span data-l="nl">Waarom is maar één check gratis?</span><span data-l="en">Why is only one check free?</span></summary><p data-l="nl">De eerste check laat zien waar je staat. Een jaar meekijken, herinneren en je rekening narekenen is werk dat Plus betaalt: ZonTijd heeft geen reclame en krijgt niets van leveranciers. Je gratis check mag je een week lang verbeteren.</p><p data-l="en">The first check shows where you stand. Watching for a year, reminding you and checking your bill is work that Plus pays for: ZonTijd has no ads and gets nothing from suppliers. You can refine your free check for a week.</p></details>
+  </div>
+    </details>
   </div>
 </section>
 
-<section class="res" id="res" hidden>
-  <p class="note amber sample-note" id="sampleNote" hidden><b data-l="nl">Voorbeeld.</b><b data-l="en">Example.</b> <span data-l="nl">Een verzonnen huis, met wat Plus erbij laat zien.</span><span data-l="en">A made-up home, with what Plus adds.</span></p>
-  <div id="out"></div>
+<section class="step" id="s2" hidden><form id="form" novalidate>
+  <div class="q" data-q="check" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Klopt dit?</h2><h2 data-l="en">Is this right?</h2><p class="lead" data-l="nl">Dit lazen we op je rekening. Lezen gaat soms mis, dus kijk het even na.</p><p class="lead" data-l="en">This is what we read on your bill. Reading can go wrong, so please check it.</p></div>
+    <div class="body">
+      <ul class="read" id="readList"></ul>
+      <input type="hidden" id="photo"><input type="hidden" id="billDate">
+    </div>
+  </div>
+  <div class="q" data-q="pay" data-must hidden>
+    <div class="top"><h2 data-l="nl">Wat betaal je per maand?</h2><h2 data-l="en">What do you pay a month?</h2><p class="lead" data-l="nl">Voor stroom en gas samen. Je leverancier noemt dit je termijnbedrag.</p><p class="lead" data-l="en">For power and gas together. Your supplier calls this your “termijnbedrag”.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Je maandbedrag, in euro</span><span data-l="en">Your monthly amount, in euros</span><input class="in" id="pay" type="number" inputmode="decimal" min="0" max="5000" step="0.01" placeholder="145"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk in de app van je leverancier bij “termijnbedrag”, of bij je bank naar de afschrijving van elke maand.</p><p data-l="en">Look in your supplier’s app at “termijnbedrag”, or at your bank for the payment each month.</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="from" data-must hidden>
+    <div class="top"><h2 data-l="nl">Wanneer begon je rekeningjaar?</h2><h2 data-l="en">When did your bill year start?</h2><p class="lead" data-l="nl">De dag na je laatste jaarafrekening.</p><p class="lead" data-l="en">The day after your last yearly bill.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Begindatum</span><span data-l="en">Start date</span><input class="in" id="from" type="date"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Zoek op je laatste jaarafrekening de periode, bijvoorbeeld “tot en met 30 juni”. De dag daarna begon je nieuwe jaar. Geen jaarafrekening? Neem de dag waarop je contract begon.</p><p data-l="en">Find the period on your last yearly bill, for example “up to 30 June”. Your new year started the day after. No yearly bill? Use the day your contract started.</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="imp" hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel stroom gebruikte je vorig jaar?</h2><h2 data-l="en">How much power did you use last year?</h2><p class="lead" data-l="nl">Dit staat op je jaarafrekening. Een kWh is de eenheid voor stroom.</p><p class="lead" data-l="en">This is on your yearly bill. A kWh is the unit for power.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Stroom van het net, in kWh</span><span data-l="en">Power from the grid, in kWh</span><input class="in" id="imp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “levering” of “verbruik”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op. Je vindt de rekening in de app of op de site van je leverancier, bij Facturen.</p><p data-l="en">Look on your yearly bill at “levering” or “verbruik”. Two numbers (normaal and dal)? Add them up. You find the bill in your supplier’s app or site, under Facturen (invoices).</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="gas" data-must hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel gas gebruikte je vorig jaar?</h2><h2 data-l="en">How much gas did you use last year?</h2><p class="lead" data-l="nl">Heb je geen gas? Vul dan 0 in.</p><p class="lead" data-l="en">No gas? Then fill in 0.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Gas, in m³</span><span data-l="en">Gas, in m³</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="1100"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “gas”. Het getal eindigt op m³ (kubieke meter).</p><p data-l="en">Look on your yearly bill at “gas”. The number ends in m³ (cubic metres).</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="solar" data-must hidden>
+    <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
+      <div data-sun style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="ev" hidden>
+    <div class="top"><h2 data-l="nl">Laad je thuis een elektrische auto?</h2><h2 data-l="en">Do you charge an electric car at home?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="ev" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="ev"></div>
+    </div>
+  </div>
+  <div class="q" data-q="how" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Hoe gaat het dit jaar?</h2><h2 data-l="en">How is this year going?</h2><p class="lead" data-l="nl">Met cijfers van dit jaar wordt het antwoord preciezer.</p><p class="lead" data-l="en">With figures from this year the answer is more precise.</p></div>
+    <div class="body">
+      <select class="in" id="how" data-big data-std="bill">
+        <option value="bill" data-nl="Weet ik niet" data-en="I don’t know" data-snl="Dan rekenen we met vorig jaar." data-sen="Then we use last year.">Weet ik niet</option>
+        <option value="app" data-nl="Ik weet mijn verbruik tot nu toe" data-en="I know my usage so far" data-snl="Dit staat in de app van je leverancier." data-sen="It is in your supplier’s app.">Ik weet mijn verbruik tot nu toe</option>
+        <option value="meter" data-nl="Ik heb mijn meterstanden" data-en="I have my meter readings" data-snl="Je kunt ook een foto van je meter maken." data-sen="You can also take a photo of your meter.">Ik heb mijn meterstanden</option>
+      </select>
+      <div data-how="app" style="margin-top:20px" hidden>
+<p class="why" data-l="nl">Sinds het begin van je rekeningjaar.</p><p class="why" data-l="en">Since your bill year started.</p>
+      <label class="f ask"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="uImp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      <label class="f ask" data-sun><span data-l="nl">Teruggeleverd (kWh)</span><span data-l="en">Sent back (kWh)</span><input class="in" id="uExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" id="uGas" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      </div>
+      <div data-how="meter" style="margin-top:20px" hidden>
+<p class="why" data-l="nl">Je meter toont vier getallen. Tel 1.8.1 en 1.8.2 op: dat is stroom van het net. Tel 2.8.1 en 2.8.2 op: dat is teruggeleverd. De beginstanden staan als eindstanden op je laatste jaarafrekening.</p><p class="why" data-l="en">Your meter shows four numbers. Add up 1.8.1 and 1.8.2: that is power from the grid. Add up 2.8.1 and 2.8.2: that is sent back. The start readings are the end readings on your last yearly bill.</p>
+      <label class="btn ghost" style="margin-bottom:18px"><i data-i="camera"></i><span data-l="nl">Foto van mijn meter kiezen</span><span data-l="en">Choose a photo of my meter</span><input type="file" id="meterFile" class="sr" accept="image/*" multiple></label>
+      <p class="note teal" id="meterNote" style="margin-bottom:18px" hidden></p>
+      <label class="f ask"><span data-l="nl">Van het net: stand aan het begin</span><span data-l="en">From the grid: reading at the start</span><input class="in" id="sImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Van het net: stand nu</span><span data-l="en">From the grid: reading now</span><input class="in" id="nImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      <label class="f ask" data-sun><span data-l="nl">Teruggeleverd: stand aan het begin</span><span data-l="en">Sent back: reading at the start</span><input class="in" id="sExp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      <label class="f ask" data-sun><span data-l="nl">Teruggeleverd: stand nu</span><span data-l="en">Sent back: reading now</span><input class="in" id="nExp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Gas: stand aan het begin (m³)</span><span data-l="en">Gas: reading at the start (m³)</span><input class="in" id="sGas" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Gas: stand nu (m³)</span><span data-l="en">Gas: reading now (m³)</span><input class="in" id="nGas" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
+      </div>
+
+    </div>
+  </div>
+  <div class="q" data-q="type" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat voor contract heb je?</h2><h2 data-l="en">What kind of contract do you have?</h2><p class="lead" data-l="nl">Kies wat het beste past.</p><p class="lead" data-l="en">Pick what fits best.</p></div>
+    <div class="body">
+      <select class="in" id="type" data-big data-std="unknown">
+        <option value="fixed" data-nl="Vast" data-en="Fixed" data-snl="Je prijs blijft een of meer jaren gelijk." data-sen="Your price stays the same for a year or longer.">Vast</option>
+        <option value="tou" data-nl="Vast, met dag- en nachtprijs" data-en="Fixed, with a day and night price" data-snl="’s Nachts en in het weekend is stroom goedkoper (dal)." data-sen="Power is cheaper at night and at the weekend (off-peak).">Vast, met dag- en nachtprijs</option>
+        <option value="dynamic" data-nl="Dynamisch" data-en="Dynamic" data-snl="Een prijs die elk uur of kwartier anders is." data-sen="A price that is different every hour or quarter of an hour.">Dynamisch</option>
+        <option value="variable" data-nl="Variabel" data-en="Variable" data-snl="Je prijs verandert een paar keer per jaar." data-sen="Your price changes a few times a year.">Variabel</option>
+        <option value="unknown" data-nl="Weet ik niet" data-en="I don’t know" data-snl="Dan vergelijken we met een gewoon vast contract." data-sen="Then we compare with a normal fixed contract." selected>Weet ik niet</option>
+      </select>
+    </div>
+  </div>
+  <div class="q" data-q="price" hidden>
+    <div class="top"><h2 data-l="nl">Wat betaal je voor stroom?</h2><h2 data-l="en">What do you pay for power?</h2><p class="lead" data-l="nl">Dit staat op je rekening of in de app van je leverancier. Weet je het niet? Dan rekenen we met een gewoon vast contract van nu.</p><p class="lead" data-l="en">This is on your bill or in your supplier’s app. Don’t know? Then we use a normal fixed contract.</p></div>
+    <div class="body">
+      <label class="f ask" data-t="fixed variable"><span data-l="nl">Prijs per kWh, met btw (€)</span><span data-l="en">Price per kWh, with VAT (€)</span><input class="in" id="kwh" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.12"></label>
+      <label class="f ask" data-t="tou"><span data-l="nl">Dagprijs per kWh, normaal (€)</span><span data-l="en">Day price per kWh, normal (€)</span><input class="in" id="high" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.13"></label>
+      <label class="f ask" data-t="tou"><span data-l="nl">Nachtprijs per kWh, dal (€)</span><span data-l="en">Night price per kWh, off-peak (€)</span><input class="in" id="low" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.11"></label>
+      <label class="f ask" data-t="dynamic"><span data-l="nl">Opslag per kWh, met btw (€)</span><span data-l="en">Purchase fee per kWh, with VAT (€)</span><input class="in" id="markup" type="number" inputmode="decimal" min="0" max="0.2" step="0.0001" placeholder="0.02"><small data-l="nl">Wat je leverancier boven op de uurprijs rekent.</small><small data-l="en">What your supplier adds to the hourly price.</small></label>
+      <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">In deze prijs zit energiebelasting</span><span data-l="en">Energy tax is included in this price</span></label></div>
+      <p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
+      <details class="fold"><summary><span data-l="nl">Meer prijzen (mag leeg blijven)</span><span data-l="en">More prices (may stay empty)</span></summary><div>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (€)</span><span data-l="en">Feed-in fee per kWh (€)</span><input class="in" id="feeFee" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0"><small data-l="nl">Wat je betaalt voor elke kWh zonnestroom die je teruglevert.</small><small data-l="en">What you pay for each kWh of solar power you send back.</small></label>
+      <label class="f ask" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (€)</span><span data-l="en">Feed-in payment per kWh (€)</span><input class="in" id="feed" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0.05"><small data-l="nl">Wat je krijgt voor elke kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get for each kWh you send back beyond what you use.</small></label>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Gasprijs per m³, met belasting en btw (€)</span><span data-l="en">Gas price per m³, with tax and VAT (€)</span><input class="in" id="gasPrice" type="number" inputmode="decimal" min="0.3" max="5" step="0.0001" placeholder="1.45"></label>
+      <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Vaste kosten van je leverancier per maand (€)</span><span data-l="en">Fixed supplier fees per month (€)</span><input class="in" id="fees" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="12"><small data-l="nl">Stroom en gas samen, zonder netbeheerkosten (kosten voor de kabels en leidingen).</small><small data-l="en">Power and gas together, without grid costs (for the cables and pipes).</small></label>
+            <label class="f ask"><span data-l="nl">Netbeheerder (het bedrijf van de kabels en leidingen)</span><span data-l="en">Grid operator (the company of the cables and pipes)</span><select class="in" id="grid"></select><small data-l="nl">Staat op je rekening.</small><small data-l="en">It is on your bill.</small></label>
+      <label class="f ask"><span data-l="nl">Al betaald dit rekeningjaar (€)</span><span data-l="en">Already paid this bill year (€)</span><input class="in" id="paid" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""><small data-l="nl">Alleen nodig als je maandbedrag onderweg veranderde.</small><small data-l="en">Only needed if your monthly amount changed along the way.</small></label>
+</div></details>
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+</div>
+
+<div id="jaar" hidden>
+<section class="step" id="y1">
+  <div class="top"><h1 data-l="nl">Klopt je jaarafrekening?</h1><h1 data-l="en">Is your yearly bill right?</h1>
+    <p class="lead" data-l="nl">We leggen je rekening naast je contract en zeggen of je te veel betaalde.</p><p class="lead" data-l="en">We put your bill next to your contract and tell you whether you paid too much.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je jaarafrekening</span><span data-l="en">Your yearly bill</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Je contract, als je dat hebt</span><span data-l="en">Your contract, if you have it</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 5 minuten</span><span data-l="en">About 5 minutes</span></li>
+    </ul>
+    <div class="go">
+      <label class="btn primary"><i data-i="camera"></i><span data-l="nl">Foto of pdf kiezen</span><span data-l="en">Choose a photo or PDF</span><input type="file" id="yBill" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
+      <button type="button" class="btn ghost" data-hand><i data-i="pencil"></i><span data-l="nl">Zelf invullen</span><span data-l="en">Fill it in myself</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+      <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
+    </div>
+    <div class="worry"><h2 data-l="nl">Klopt mijn rekening meestal?</h2><h2 data-l="en">Is my bill usually right?</h2><p data-l="nl">Ja, met een slimme meter bijna altijd. Ben je overgestapt, of betaal je nieuwe terugleverkosten (kosten voor zonnestroom die je teruglevert)? Dan is een controle slim.</p><p data-l="en">Yes, with a smart meter almost always. Did you switch, or do you pay new feed-in costs (costs for solar power you send back)? Then a check is smart.</p></div>
+    <a class="rowbtn" href="./"><span data-l="nl">Betaal je genoeg per maand?</span><span data-l="en">Are you paying enough each month?</span><i data-i="chevr"></i></a>
+  </div>
+</section>
+
+<section class="step" id="y2" hidden><form id="yForm" novalidate>
+  <div class="q" data-q="ydeal" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Heb je je contract bij de hand?</h2><h2 data-l="en">Do you have your contract at hand?</h2><p class="lead" data-l="nl">Dat is de bevestiging of tariefkaart die je kreeg toen je tekende. Geen contract? Vul op het volgende scherm zelf in wat je weet.</p><p class="lead" data-l="en">That is the confirmation or rate card you got when you signed. No contract? Fill in what you know on the next screen.</p></div>
+    <div class="body">
+      <label class="btn ghost"><i data-i="camera"></i><span data-l="nl">Foto of pdf van je contract</span><span data-l="en">Photo or PDF of your contract</span><input type="file" id="yDeal" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
+      <p class="note teal" id="yNote" style="margin-top:16px" hidden></p>
+      <input type="hidden" id="yTou"><input type="hidden" id="yKeys">
+    </div>
+  </div>
+  <div class="q" data-q="yprice" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Zijn de prijzen gelijk?</h2><h2 data-l="en">Are the prices the same?</h2><p class="lead" data-l="nl">Prijzen met btw en zonder energiebelasting. Laat leeg wat je niet weet.</p><p class="lead" data-l="en">Prices with VAT and without energy tax. Leave empty what you don’t know.</p></div>
+    <div class="body">
+      <div id="yRows"></div>
+    </div>
+  </div>
+  <div class="q" data-q="ymeter" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat staat er bij de meterstanden?</h2><h2 data-l="en">What do the readings say?</h2><p class="lead" data-l="nl">Neem over wat er op je rekening staat. Laat leeg wat je niet weet.</p><p class="lead" data-l="en">Copy what your bill says. Leave empty what you don’t know.</p></div>
+    <div class="body">
+      <div id="yMeter"></div>
+    </div>
+  </div>
+  <div class="q" data-q="yuse" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel gebruikte en betaalde je?</h2><h2 data-l="en">How much did you use and pay?</h2><p class="lead" data-l="nl">Laat leeg wat je niet weet.</p><p class="lead" data-l="en">Leave empty what you don’t know.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Stroom van het net op de rekening (kWh)</span><span data-l="en">Power from the grid on the bill (kWh)</span><input class="in" id="yImp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Teruggeleverd op de rekening (kWh)</span><span data-l="en">Sent back on the bill (kWh)</span><input class="in" id="yExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Gas op de rekening (m³)</span><span data-l="en">Gas on the bill (m³)</span><input class="in" id="yGas" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Aantal maanden op de rekening</span><span data-l="en">Months on the bill</span><input class="in" id="yMonths" type="number" inputmode="numeric" min="0" max="24" step="1" placeholder="12"></label>
+      <label class="f ask"><span data-l="nl">Maandbedragen samen, volgens de rekening (€)</span><span data-l="en">Monthly payments together, according to the bill (€)</span><input class="in" id="yAdv" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""></label>
+      <label class="f ask"><span data-l="nl">Wat je echt betaalde (€)</span><span data-l="en">What you really paid (€)</span><input class="in" id="yPaid" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""><small data-l="nl">Tel de afschrijvingen bij je bank op.</small><small data-l="en">Add up the payments at your bank.</small></label>
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="y3" hidden><div id="yRes"></div></section>
+</div>
+
+<div hidden>
   <div class="card lockcard" id="lock" hidden>
     <div>
       <h3><i data-i="shield" class="t-teal"></i><span data-l="nl">Laat ons een jaar meekijken</span><span data-l="en">Let us watch for a year</span></h3>
@@ -264,68 +240,24 @@ details.part>summary{font-size:16.5px}
       <span class="pr"><span data-yp="price">€29</span> <small data-l="nl">voor 1 jaar Plus · eenmalig, geen abonnement</small><small data-l="en">for 1 year of Plus · one payment, no subscription</small></span>
       <p class="hint" data-yp="offer" style="margin:0" hidden></p>
       <p data-l="nl" class="hint" style="margin:0">Vinden we in 6 maanden niet minstens wat je betaalde aan besparing? Geld terug. <a href="../voorwaarden/#garantie">Zo werkt het</a></p><p data-l="en" class="hint" style="margin:0">If we don't find at least what you paid in savings within 6 months, you get your money back. <a href="../voorwaarden/#guarantee">How it works</a></p>
-      <a class="btn primary" href="../plus/?van=rekening#plans"><span data-l="nl">Bekijk Plus</span><span data-l="en">See Plus</span><i data-i="arrow"></i></a>
+      <a class="btn ghost" href="../plus/?van=rekening#plans"><span data-l="nl">Bekijk Plus</span><span data-l="en">See Plus</span><i data-i="arrow"></i></a>
       <a class="textlink" href="../plus/mijn/"><span data-l="nl">Heb je al Plus? Open Mijn Plus</span><span data-l="en">Already have Plus? Open My Plus</span><i data-i="arrow"></i></a>
     </div>
   </div>
-  <div id="watch"></div>
-</section>
-
-<section class="band" id="jaar">
-  <span data-l="nl" class="kicker">Als je jaarafrekening er is</span><span data-l="en" class="kicker">When your yearly bill arrives</span>
-  <h2 data-l="nl" class="sec">Klopt mijn jaarafrekening?</h2><h2 data-l="en" class="sec">Is my yearly bill right?</h2>
-  <p data-l="nl" class="lead" style="margin:-10px 0 22px">Leg je rekening naast je contract. We vergelijken meterstanden, prijzen, terugleverkosten en wat je al betaalde. Met een slimme meter klopt hij bijna altijd, maar na een overstap, een tariefwijziging of nieuwe terugleverkosten is een controle zo gedaan.</p><p data-l="en" class="lead" style="margin:-10px 0 22px">Put your bill next to your contract. We compare readings, prices, feed-in costs and what you already paid. With a smart meter it is almost always right, but after a switch, a rate change or new feed-in costs a check is quickly done.</p>
-  <div class="make">
-    <div class="row2" style="margin-top:0">
-      <label class="btn primary sm photo"><i data-i="doc"></i><span data-l="nl">1. Kies je jaarafrekening</span><span data-l="en">1. Choose your yearly bill</span><input type="file" id="yBill" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
-      <label class="btn ghost sm photo"><i data-i="doc"></i><span data-l="nl">2. Kies je contract</span><span data-l="en">2. Choose your contract</span><input type="file" id="yDeal" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
-      <button type="button" class="btn ghost sm" id="yHand"><span data-l="nl">Zelf invullen</span><span data-l="en">Type it in</span></button>
-      <button type="button" class="btn ghost sm" id="ySampleBtn"><span data-l="nl">Probeer een voorbeeld</span><span data-l="en">Try an example</span></button>
-    </div>
-    <p data-l="nl" class="hint" style="margin-top:12px">Je contract is de bevestiging of tariefkaart die je kreeg toen je tekende. Je bestanden worden op je eigen toestel gelezen en niet verstuurd.</p><p data-l="en" class="hint" style="margin-top:12px">Your contract is the confirmation or rate card you got when you signed. Your files are read on your own device and never sent.</p>
-    <div class="prog" id="yprog" hidden><i></i></div><p class="hint" id="yprogText" hidden></p>
-    <p class="note teal" id="yNote" style="margin-top:16px" hidden></p>
-    <form class="form" id="yForm" hidden novalidate>
-      <h3 data-l="nl">Prijzen, inclusief btw en zonder energiebelasting</h3><h3 data-l="en">Prices, incl. VAT and without energy tax</h3>
-      <div id="yRows"></div>
-      <h3 data-l="nl">Meterstanden op je rekening</h3><h3 data-l="en">Readings on your bill</h3>
-      <div id="yMeter"></div>
-      <h3 data-l="nl">Hoeveel en hoe lang</h3><h3 data-l="en">How much and how long</h3>
-      <div class="grid2">
-        <label class="f"><span data-l="nl">Stroom van het net op de rekening (kWh)</span><span data-l="en">Power from the grid on the bill (kWh)</span><input class="in" id="yImp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label><label class="f"><span data-l="nl">Teruggeleverd op de rekening (kWh)</span><span data-l="en">Sent back on the bill (kWh)</span><input class="in" id="yExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
-        <label class="f"><span data-l="nl">Gas op de rekening (m³)</span><span data-l="en">Gas on the bill (m³)</span><input class="in" id="yGas" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label><label class="f"><span data-l="nl">Aantal maanden op de rekening</span><span data-l="en">Months on the bill</span><input class="in" id="yMonths" type="number" inputmode="numeric" min="1" max="24" step="1" placeholder="12"></label>
-        <label class="f"><span data-l="nl">Voorschotten volgens de rekening (€)</span><span data-l="en">Advance payments according to the bill (€)</span><input class="in" id="yAdv" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""></label><label class="f"><span data-l="nl">Wat je echt betaalde (€)</span><span data-l="en">What you really paid (€)</span><input class="in" id="yPaid" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder=""><small data-l="nl">Tel je afschrijvingen op.</small><small data-l="en">Add up your direct debits.</small></label>
-      </div>
-      <button class="btn primary"><span data-l="nl">Controleer mijn rekening</span><span data-l="en">Check my bill</span><i data-i="arrow"></i></button>
-    </form>
-    <p class="note coral" id="yErr" style="margin-top:16px" hidden></p>
-  </div>
-  <div class="res" id="yRes" hidden>
-    <p class="note amber sample-note" id="ySample" hidden><b data-l="nl">Voorbeeld.</b><b data-l="en">Example.</b> <span data-l="nl">Een verzonnen rekening waarop de terugleverkosten te hoog zijn.</span><span data-l="en">A made-up bill with feed-in costs that are too high.</span></p>
-    <div id="yOut"></div>
-  </div>
-</section>
-
-<section class="band" id="faq">
-  <h2 data-l="nl" class="sec">Vragen</h2><h2 data-l="en" class="sec">Questions</h2>
-  <div class="faq">
-    <details><summary><span data-l="nl">Bespaart een ander termijnbedrag me geld?</span><span data-l="en">Does changing my payment save money?</span></summary><p data-l="nl">Nee. Het voorkomt een grote naheffing, of dat je leverancier maanden met jouw geld zit. Je rekening zelf wordt lager door een beter contract of minder verbruik; daarom laten we dat er apart bij zien.</p><p data-l="en">No. It prevents a big bill at the end, or your supplier holding your money for months. The bill itself gets lower with a better contract or less use, which is why we show that separately.</p></details>
-    <details><summary><span data-l="nl">Hoe precies is het?</span><span data-l="en">How precise is it?</span></summary><p data-l="nl">Het is een schatting met een marge, die je bij de uitkomst ziet. Hoe verder je in het jaar bent en hoe meer je invult (verbruik van dit jaar, je eigen tarieven, je netbeheerder), hoe kleiner die marge. We rekenen met de energiebelasting en netkosten van 2026 en 2027, zoals bekend op 22 december 2026.</p><p data-l="en">It is an estimate with a margin, shown with the outcome. The further into the year and the more you fill in (this year's usage, your own rates, your grid operator), the smaller that margin. We use the energy tax and grid costs of 2026 and 2027 as known on 22 December 2026.</p></details>
-    <details><summary><span data-l="nl">Kijken jullie zelf in mijn meter?</span><span data-l="en">Do you look into my meter?</span></summary><p data-l="nl">Nee. ZonTijd heeft geen toegang tot je meter of je leverancier. Met Plus krijg je elke vier weken een herinnering; jij vult je verbruik in en ziet meteen of je moet bijsturen.</p><p data-l="en">No. ZonTijd has no access to your meter or supplier. With Plus you get a reminder every four weeks; you fill in your usage and see straight away whether to adjust.</p></details>
-    <details><summary><span data-l="nl">Waarom is maar één check gratis?</span><span data-l="en">Why is only one check free?</span></summary><p data-l="nl">De eerste check laat zien waar je staat. Een jaar meekijken, herinneren en je rekening narekenen is werk dat Plus betaalt: ZonTijd heeft geen reclame en krijgt niets van leveranciers. Je gratis check mag je een week lang verbeteren.</p><p data-l="en">The first check shows where you stand. Watching for a year, reminding you and checking your bill is work that Plus pays for: ZonTijd has no ads and gets nothing from suppliers. You can refine your free check for a week.</p></details>
-  </div>
-</section>
+</div>
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../rapport/report.js?v=20261218a"></script>
 <script src="../assets/plus.js?v=20261209a"></script>
 <script src="../assets/launch.js?v=20261222b"></script>
+<script src="../assets/example.js?v=20261225e"></script>
 <script src="../assets/bill.js?v=20261222b"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
 <script src="../assets/guard.js?v=20261222b"></script>
-<script src="rekening.js?v=20261222b"></script>
+<script src="../assets/energy.js?v=20261225e"></script>
+<script src="rekening.js?v=20261225e"></script>
 </body>
 </html>

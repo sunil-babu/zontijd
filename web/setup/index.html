@@ -7,7 +7,7 @@
 <meta name="description" content="Vul je contract, apparaten en zonnepanelen in en krijg je ZonTijd-code. Alles blijft in je browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
 .wiz{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(28px,4vw,48px);align-items:start}
 .wiz>aside{position:sticky;top:96px}
@@ -15,18 +15,18 @@
 .steps button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:500 17px var(--font);color:var(--ink);
   background:transparent;border:0;border-radius:16px;padding:14px 18px;cursor:pointer;transition:background .15s}
 .steps button:hover{background:var(--sunken)}
-.steps .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;flex:none;
-  background:var(--surface);color:var(--ink2);box-shadow:var(--shadow-sm)}
+.steps .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:600;flex:none;
+  background:var(--surface);color:var(--ink2);}
 .steps .n .ico{width:17px;height:17px;stroke-width:2.2;color:var(--ink)}
-.steps [aria-current=step]{background:var(--chip);box-shadow:var(--shadow-sm)}
+.steps [aria-current=step]{background:var(--chip);}
 .steps [aria-current=step] .n{background:var(--navy);color:var(--navy-ink)}
-.side-note{display:flex;gap:10px;color:var(--ink2);font-size:14.5px;line-height:1.55;margin:24px 18px 0}
+.side-note{display:flex;gap:10px;color:var(--ink2);font-size:16px;line-height:1.55;margin:24px 18px 0}
 .side-note .ico{color:var(--teal);margin-top:2px}
 .side-link{display:block;margin:20px 18px 0;font-weight:600;text-decoration:none}
 .side-link:hover{text-decoration:underline;text-underline-offset:4px}
 .panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:26px}
 .panel-h h2{font-size:clamp(24px,2.6vw,30px);font-weight:700}
-.panel-h span{color:var(--ink2);font-size:15px;white-space:nowrap}
+.panel-h span{color:var(--ink2);font-size:16px;white-space:nowrap}
 .pane[hidden]{display:none}
 .pane>*+*{margin-top:26px}
 .sub-h{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}
@@ -40,7 +40,7 @@
 .iconbtn{background:none;border:0;color:var(--ink);cursor:pointer;padding:8px;border-radius:10px;flex:none;display:flex;align-items:center;gap:6px;font:600 13px var(--font)}
 .iconbtn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .iconbtn .ico{width:20px;height:20px}
-.howto{margin:0;padding-left:22px;color:var(--ink2);font-size:15.5px;line-height:1.6}
+.howto{margin:0;padding-left:22px;color:var(--ink2);font-size:16px;line-height:1.6}
 .howto li+li{margin-top:6px}
 .vars{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .vars td{border-top:1px solid var(--line);padding:12px 8px;vertical-align:middle}
@@ -49,15 +49,15 @@
 .vars td:nth-child(2){font:13px var(--mono);word-break:break-all;color:var(--ink2)}
 .vars .kind{font:600 11px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--coral-ink)}
 .ghlinks{display:flex;flex-wrap:wrap;gap:10px}
-.ghlinks a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;text-decoration:none;font-size:14.5px;font-weight:600}
+.ghlinks a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;text-decoration:none;font-size:16px;font-weight:600}
 .ghlinks .ico{width:15px;height:15px}
-.kwp{color:var(--teal-ink);font-weight:600;font-size:15px}
+.kwp{color:var(--teal-ink);font-weight:600;font-size:16px}
 @media (max-width:900px){
   .wiz{grid-template-columns:minmax(0,1fr)}
   .wiz>aside{position:static}
   .steps{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}
   .steps::-webkit-scrollbar{display:none}
-  .steps button{padding:10px 14px;font-size:15px;white-space:nowrap;gap:10px}
+  .steps button{padding:10px 14px;font-size:16px;white-space:nowrap;gap:10px}
   .steps .n{width:28px;height:28px}
   .side{display:none}
 }
@@ -196,7 +196,7 @@
       <p class="hint" data-l="en">The daily plan, reminders and reports suit email well. For alerts that count right now (like "spare sun now" with a P1 reader), pick the ntfy app or both.</p>
       <hr class="rule">
       <div data-mode="self">
-        <label class="consent" style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="consent" style="margin-top:4px">
+        <label class="consent" style="display:flex;gap:10px;align-items:flex-start;font-size:16px"><input type="checkbox" id="consent" style="margin-top:4px">
           <span><span data-l="nl">ZonTijd mag mijn e-mailadres en deze instellingen bewaren om me de dagtips te sturen (plaats afgerond op ongeveer 10 km). Zie de <a href="../privacy/">privacyverklaring</a>.</span><span data-l="en">ZonTijd may keep my email address and these settings to send me the daily tips (location rounded to about 10 km). See the <a href="../privacy/">privacy statement</a>.</span></span></label>
         <button class="btn primary" type="button" id="signup" style="margin-top:18px"><span data-l="nl">Mail me de tips</span><span data-l="en">Email me the tips</span><i data-i="arrow"></i></button>
         <p class="note" id="signupMsg" style="margin-top:16px" hidden></p>
@@ -243,7 +243,7 @@
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 <script>
 (function(){
   "use strict";

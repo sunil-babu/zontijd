@@ -7,13 +7,13 @@
 <meta name="description" content="Stap voor stap: ZonTijd Plus Live op een oude Android-telefoon of een Raspberry Pi, met je eigen P1-lezer. Met oplossingen als iets niet werkt.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261225e">
 <style>
 .need{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .need .card{padding:20px 22px}
 .need .ico{color:var(--teal);width:28px;height:28px;stroke-width:1.6;margin-bottom:12px}
 .need h3{font-size:17px;margin-bottom:6px}
-.need p{color:var(--ink2);font-size:14.5px;line-height:1.6}
+.need p{color:var(--ink2);font-size:16px;line-height:1.6}
 .pick{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 26px}
 .pick button{font:inherit;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
 .pick button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
@@ -21,22 +21,22 @@
 .steps>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
 .steps>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;display:grid;place-items:center;font-size:16px}
 .steps h3{font-size:18px;margin:5px 0 6px}
-.steps p,.steps li li{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.steps p,.steps li li{color:var(--ink2);font-size:16px;line-height:1.65}
 .steps ul{margin:6px 0 0;padding-left:20px}
 .cmds{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;max-width:640px}
 .cmd{display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:12px;padding:6px 6px 6px 14px}
-.cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;overflow-wrap:anywhere;color:var(--ink)}
-.cmd button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;overflow-wrap:anywhere;color:var(--ink)}
+.cmd button{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 .cmd button.done{background:var(--teal-soft);border-color:transparent}
-.tip{font-size:14.5px;color:var(--ink2);margin-top:8px}
+.tip{font-size:16px;color:var(--ink2);margin-top:8px}
 .trouble h3{font-size:19px;margin:26px 0 10px}
 .trouble details{border-bottom:1px solid var(--line);padding:12px 0}
 .trouble summary{cursor:pointer;font-weight:600;font-size:16px}
-.trouble details p,.trouble details li{color:var(--ink2);font-size:15px;line-height:1.65}
+.trouble details p,.trouble details li{color:var(--ink2);font-size:16px;line-height:1.65}
 .trouble details ol,.trouble details ul{padding-left:20px;margin:8px 0}
 .trouble details p{margin-top:8px}
 @media (max-width:980px){.need{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.need{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.steps>li::before{width:30px;height:30px;font-size:14px}}
+@media (max-width:560px){.need{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.steps>li::before{width:30px;height:30px;font-size:16px}}
 @media print{.pick{display:none}[data-dev]{display:block!important}}
 </style>
 </head>
@@ -284,7 +284,7 @@
 </section>
 </main>
 <footer class="foot"></footer>
-<script src="../../assets/zt.js?v=20261225d"></script>
+<script src="../../assets/zt.js?v=20261225e"></script>
 <script>
 (function(){
   "use strict";
