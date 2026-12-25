@@ -115,6 +115,19 @@
   <p><b>Grondslag</b>: uitvoering van de overeenkomst (het abonnement) en wettelijke plicht (boekhouding). Cloudflare, GitHub, ntfy en Resend kunnen gegevens buiten de EU verwerken; dat gebeurt met de standaardcontractbepalingen van de EU of het EU-VS-gegevenskader.</p>
   <p>In je browser bewaart Mijn Plus ook <code>zt-plus-link</code> (je persoonlijke link, wis met "Vergeet op dit apparaat"), <code>zt-plus-consent</code> (wanneer je akkoord gaf) en <code>zt-plus-test</code> (alleen bij testen).</p>
 
+  <p id="cadeau"><b>Cadeaujaar.</b> Activeer je een cadeaucode, dan bewaren we in een database bij Cloudflare in de EU-jurisdictie:</p>
+  <ul>
+    <li>een hash van de code (een onleesbaar gemaakte versie), niet de code zelf</li>
+    <li>de naam van de gever, als die is ingevuld</li>
+    <li>of en wanneer de code is gebruikt, en bij welk Plus-jaar hij hoort</li>
+    <li>een hash van wie de code activeerde, zodat alleen jij het activeren kunt afmaken als er iets misgaat</li>
+  </ul>
+  <p>Je e-mailadres gebruiken we om je persoonlijke link te sturen (via Resend). Daarna bewaren we er alleen een hash van, zodat je een nieuwe link kunt aanvragen. Zet je seintjes per e-mail aan, dan bewaren we je adres daarvoor, zoals hierboven staat.</p>
+  <p>De gever krijgt van ons niet te horen wie welke code gebruikte.</p>
+  <p>Tegen het raden van codes tellen we foute pogingen per internetadres. Daarvoor bewaren we een hash van je IP-adres, hooguit 2 uur.</p>
+  <p><b>Wissen.</b> Als je cadeaujaar afloopt, wissen we je Plus-gegevens, net als bij een gekocht jaar. De gegevens over de code zelf wissen we één jaar na de laatste geldige dag van de code. Onze dagelijkse controle doet dat automatisch.</p>
+  <p>Grondslag: uitvoering van de overeenkomst (je cadeaujaar), en voor het tellen van foute pogingen ons gerechtvaardigd belang om misbruik te voorkomen.</p>
+
   <h2>Laat je ZonTijd door een vriend regelen?</h2>
   <p>Dan staat je code (ongeveer-locatie, contract, apparaten en je ntfy-onderwerp) in zijn of haar privé-kopie, nooit in de openbare code. Stoppen: laat het weten, of verwijder je eigen kopie, en zeg je ntfy-onderwerp op.</p>
 
@@ -207,6 +220,19 @@
   <p><b>Deleting.</b> On My Plus you delete your year summary with one button. When your subscription ends, you withdraw, or payment stops, we delete everything above at ZonTijd automatically. Only the receipts and payments at Creem remain (legal duty to keep them).</p>
   <p><b>Legal basis</b>: performing the contract (the subscription) and legal obligation (bookkeeping). Cloudflare, GitHub, ntfy and Resend may process data outside the EU; this happens under the EU standard contractual clauses or the EU-US Data Privacy Framework.</p>
   <p>In your browser, My Plus also keeps <code>zt-plus-link</code> (your personal link, wiped with "Forget on this device"), <code>zt-plus-consent</code> (when you agreed) and <code>zt-plus-test</code> (only when testing).</p>
+
+  <p id="gift"><b>Gift year.</b> If you activate a gift code, we keep in a database at Cloudflare in the EU jurisdiction:</p>
+  <ul>
+    <li>a hash of the code (an unreadable version), not the code itself</li>
+    <li>the giver’s name, if one was filled in</li>
+    <li>whether and when the code was used, and which Plus year it belongs to</li>
+    <li>a hash of who activated the code, so that only you can finish activating if something goes wrong</li>
+  </ul>
+  <p>We use your email address to send your personal link (through Resend). After that we keep only a hash of it, so you can ask for a new link. If you turn on alerts by email, we keep your address for those, as described above.</p>
+  <p>We don’t tell the giver who used which code.</p>
+  <p>To stop people guessing codes we count wrong attempts per internet address. For that we keep a hash of your IP address for at most 2 hours.</p>
+  <p><b>Deleting.</b> When your gift year ends, we delete your Plus data, as with a year you bought. We delete the details about the code itself one year after the code’s last valid day. Our daily check does this automatically.</p>
+  <p>Legal basis: performance of the agreement (your gift year), and for counting wrong attempts our legitimate interest in preventing misuse.</p>
 
   <h2>Does a friend run ZonTijd for you?</h2>
   <p>Then your code (rough location, contract, appliances and your ntfy topic) is kept in their private copy, never in the public code. To stop: tell them, or delete your own copy, and unsubscribe from your ntfy topic.</p>
