@@ -202,5 +202,52 @@ class GiftReceiptTest(unittest.TestCase):
             self.assertIn(paid, bought)
 
 
+class GiftPagesTest(unittest.TestCase):
+    PAGE, CARD, MINE = ("web", "cadeau", "index.html"), ("web", "cadeau", "kaart", "index.html"), ("web", "plus", "mijn", "index.html")
+
+    def test_published_but_not_linked_or_indexed(self):
+        self.assertIn(" web/cadeau ", read(".github", "workflows", "pages.yml"))
+        for page in (self.PAGE, self.CARD):
+            self.assertIn('name="robots" content="noindex', read(*page))
+        self.assertNotIn("cadeau", read("web", "assets", "zt.js"))
+        for page in (self.PAGE, self.MINE):
+            self.assertNotIn("kaart/", read(*page))
+
+    def test_both_languages(self):
+        for page in (self.PAGE, self.CARD):
+            html = read(*page)
+            self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
+            self.assertIn("ZT.onLang(", html)
+
+    def test_every_answer_of_the_worker_has_a_message(self):
+        html = read(*self.PAGE)
+        for code in ("unknown", "used", "expired", '"void"', "bad_email", "consent", "slow_down", "has_subscription", "has_live",
+                     "has_plus", "closed", "offline"):
+            self.assertRegex(html, rf"\n      {code}: (b\.mailed \? )?T\(")
+
+    def test_code_leaves_the_address_bar_before_any_other_script(self):
+        for page in (self.PAGE, self.CARD):
+            html = read(*page)
+            self.assertLess(html.index("history.replaceState"), html.index('src="../'))
+
+    def test_nothing_from_outside(self):
+        for page in (self.PAGE, self.CARD):
+            self.assertNotRegex(read(*page), r'(src|href)="(https?:)?//')
+        self.assertIn("Copyright (c) 2009 Kazuhiko Arase", read("web", "assets", "licenses", "qrcode-generator-MIT.txt"))
+
+    def test_giver_is_escaped_where_html_is_built(self):
+        self.assertEqual(read(*self.MINE).count("esc(m.gift_from)"), 2)
+        self.assertNotIn("innerHTML = T(", read(*self.PAGE))
+        card = read(*self.CARD)
+        self.assertIn("esc(from)", card)
+        self.assertIn("esc(k.code)", card)
+
+    def test_example_card_says_it_is_not_valid(self):
+        card = read(*self.CARD)
+        self.assertIn("VOORBEELD", card)
+        self.assertIn("Voorbeeldkaart, niet geldig als cadeau", card)
+        self.assertIn("@page{size:A4 landscape;margin:0}", card)
+
+
 if __name__ == "__main__":
     unittest.main()
