@@ -85,9 +85,11 @@
       ["insights", "demo/", "Inzichten", "Insights", "Voorbeelddashboard met verzonnen cijfers", "Example dashboard with made-up numbers"]
     ];
     if (FREE_TIPS) tools.splice(3, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
+    var now = new Date(), check = now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0);   // from 1 November: next year's
     var house = [
       ["apparaten", "apparaten/", "Apparaten", "Devices", "Je huisscore, garantie en onderhoud, nooit vergeten", "Your house score, warranty and service, never forgotten"],
       ["oppaskaart", "oppaskaart/", "Oppaskaart", "House-sitter card", "Eén A4 voor wie op je huis past", "One page for whoever watches your home"],
+      ["huischeck", "huischeck/", "Huischeck " + check, "House check " + check, "In 15 minuten veilig en op orde", "Safe and in order in 15 minutes"],
       ["garantie", "garantie/", "Kapot? Wat nu?", "Broken? What now?", "Claimen, repareren of vervangen?", "Claim, repair or replace?"],
       ["alles", "alles/", "Eén plek", "One place", "Zon, auto, gas en apparaten samen in beeld", "Solar, car, gas and devices in one view"]
     ];

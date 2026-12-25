@@ -1,0 +1,14 @@
+/* The buyer's page of the house check, on /huischeck/ and as an extra page in /huispaspoort/. Always light: it's paper. */
+.hc-paper{background:#fff;color:#13213a;font-size:14px;line-height:1.5}
+.hc-paper h1{font-size:28px;line-height:1.15;margin:2px 0 8px;letter-spacing:-.02em}
+.hc-paper .hc-ey{margin:0;color:#5d6574;font-weight:700}
+.hc-paper .hc-self{margin:0 0 14px;padding:10px 0;border-top:1px solid #13213a;border-bottom:1px solid #13213a}
+.hc-paper .hc-facts{margin:0 0 14px}
+.hc-paper table{width:100%;border-collapse:collapse}
+.hc-paper th,.hc-paper td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #e8e2d7;vertical-align:top;font-size:14px}
+.hc-paper th{color:#5d6574;font-weight:600}
+.hc-paper td+td{white-space:nowrap}
+.hc-paper .hc-todo,.hc-paper .hc-open,.hc-paper .hc-skip{font-weight:700}
+.hc-paper .hc-na{color:#5d6574}
+.hc-paper .hc-foot{margin:16px 0 0;color:#5d6574;font-size:12px}
+@media (max-width:420px){.hc-paper td+td{white-space:normal}}

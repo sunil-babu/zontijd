@@ -42,7 +42,8 @@
     heat_pump: ["Overslaan kan de garantie op de warmtepomp kosten.", "Skipping it can void the heat pump warranty."]
   };
   var BRAND_WARRANTY = [["solar_inverter", "enphase", 20], ["ev_charger", "zaptec", 5]];
-  var HOUSE_FIELDS = ["name", "address", "postcode", "bag_id", "energy_label", "built"];
+  var HOUSE_FIELDS = ["name", "address", "postcode", "bag_id", "energy_label", "built", "homecheck_mail"];   // homecheck_mail "1" = the yearly email about /huischeck/
+  var HOUSE_ID = "00000000";                 // the house itself in the email list, never a device
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
     "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
     "date_known", "about_year",
@@ -399,8 +400,8 @@
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZonTijd//Apparatenkluis//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + name]
       .concat(events, "END:VCALENDAR").map(fold).join("\r\n") + "\r\n";
   }
-  // A calendar file with one reminder (also used by /garantie/).
-  function reminder(uid, d, summary, desc, stamp) { return icsFile("ZonTijd", icsEvent(uid, d, summary, desc, "", [0], icsStamp(stamp))); }
+  // A calendar file with one reminder (also used by /garantie/ and /huischeck/), once or every year.
+  function reminder(uid, d, summary, desc, stamp, yearly) { return icsFile("ZonTijd", icsEvent(uid, d, summary, desc, yearly ? "RRULE:FREQ=YEARLY" : "", [0], icsStamp(stamp))); }
 
   // One calendar file with every warranty end and upkeep date, each with alarms beforehand. The UIDs stay
   // the same, so importing a newer file again updates the events in most calendar apps.
@@ -511,7 +512,8 @@
   function newId() {
     var b = new Uint8Array(4);
     (typeof crypto !== "undefined" ? crypto : require("crypto").webcrypto).getRandomValues(b);
-    return Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
+    var id = Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
+    return id === HOUSE_ID ? newId() : id;
   }
   function safeName(name) {
     var base = String(name || "").replace(/\\/g, "/").split("/").pop();
@@ -532,7 +534,7 @@
     var seen = {};
     raw.devices.forEach(function (d) {
       if (!d || typeof d !== "object") return;
-      var id = /^[0-9a-f]{8}$/.test(d.id || "") && !seen[d.id] ? d.id : newId();
+      var id = /^[0-9a-f]{8}$/.test(d.id || "") && d.id !== HOUSE_ID && !seen[d.id] ? d.id : newId();
       seen[id] = 1;
       var dev = { id: id, key: String(d.key || ""), source: String(d.source || "you"), history: [], files: [] };
       FIELDS.forEach(function (f) { if (d[f] != null && d[f] !== "") dev[f] = String(d[f]).slice(0, 4000); });
@@ -637,7 +639,7 @@
   return {
     mergeVault: mergeVault, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
     SITTER_FIELDS: SITTER_FIELDS, SITTER_STEPS: SITTER_STEPS, SITTER_LISTS: SITTER_LISTS, CHECK_ANSWERS: CHECK_ANSWERS, CHECKS_MAX: CHECKS_MAX,
-    CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
+    CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, HOUSE_ID: HOUSE_ID, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween, fmt: fmt,
     category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,

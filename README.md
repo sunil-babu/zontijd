@@ -307,6 +307,22 @@ vault too. Print it, save it as a PDF or image, or share it from the phone.
   and in the encrypted cloud backup. The page itself sends nothing: the card goes to the cloud when `/apparaten/` opens.
   When two copies differ, the newest card wins (`mergeVault()`).
 
+### House check (a yearly self-check with a certificate)
+
+[zontijd.nl/huischeck/](https://zontijd.nl/huischeck/) (`web/huischeck/`): twelve things to look at in about 15 minutes, one
+per screen, and a card to share. It is a self-check, so every version says "Not an official inspection", and nothing on it
+may look like a seal, stamp or quality mark. Free, no account.
+
+- `checks.js` has the items (each with its source and the day it was checked), the results and what the vault suggests;
+  `certificate.js` makes the picture and the A4 for a buyer. Both run in node (`tests/test_huischeck.py`). `yearOf()` moves to
+  next year on 1 November; make `og.jpg` again then (`tools/huischeck_og.js`), because the example on it shows the year.
+- The answers are kept per year with the vault (its own `checks` entry, at most 10 years), so next year shows what was open.
+  The picture and the message never get an address, a name or an open item. The buyer's page is also an optional extra page in
+  the house passport.
+- The yearly email (vault field `house.homecheck_mail`, kind `homecheck`, Plus) sends only the date, under the id `00000000`
+  that no device can get. The page offers it only when the backup Worker's `/config` lists the kind: deploy
+  `backup_worker.js` before the website.
+
 ### House passport (selling the house)
 
 One printable page about the house's technology, for the estate agent and the buyer: every device

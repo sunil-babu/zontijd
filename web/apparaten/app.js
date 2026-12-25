@@ -583,6 +583,15 @@
     try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
   }
 
+  // One line about the yearly house check (/huischeck/). It has nothing to do with the score's points.
+  function drawCheck() {
+    var year = ZTHouse.yearOf(day()), now = ZTHouse.current(data.checks, year), r = ZTHouse.result(now && now.items);
+    $("#hcline").innerHTML = ZT.icon("home") + "<span><b>" + T("Huischeck ", "House check ") + year + ": " +
+      (r.finished ? ZTHouse.title(r, year, LANG()) : r.answered ? T("nog " + r.open.length + " punten", r.open.length + " items to go") : T("nog niet gedaan", "not done yet")) + ".</b> " +
+      T("De huisscore telt je papieren, de huischeck loopt je huis zelf na.", "The house score counts your paperwork, the house check goes round the house itself.") +
+      '</span><a class="textlink" href="../huischeck/">' + (r.finished ? T("Bekijk", "View") : r.answered ? T("Ga verder", "Carry on") : T("Doe de check", "Do the check")) + ZT.icon("arrow") + "</a>";
+  }
+
   // ------------------------------------------------------------ "Wat gaat er eerst stuk?" (lifespan.js, eerst.js)
   // The 5-year plan is for a running Plus or Plus Live. No personal link in this browser = no question to the server.
   var ME = null, meWait = !!(window.ZTPlus && ZTPlus.token());
@@ -638,13 +647,13 @@
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
     $("#calcount").textContent = cal.events ? T(cal.events + " herinneringen", cal.events + " reminders") : "";
-    var last = [meta.changed || "", (data.sitter || {}).at || ""].sort()[1].slice(0, 10);   // the card counts as a change too
+    var last = [meta.changed || "", (data.sitter || {}).at || ""].concat((data.checks || []).map(function (c) { return c.at; })).sort().pop().slice(0, 10);   // the card and the house check count as a change too
     $("#backupnote").textContent = meta.backup ? T("Laatste backup: ", "Last backup: ") + V.fmt(V.parseDay(meta.backup), lang) +
       (last > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen backup gemaakt.", "No backup made yet.");
     $("#backupnote").className = "hint" + (devs.length && (!meta.backup || last > meta.backup) ? " warn" : "");
     var h = data.house || {};
     document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
-    drawScore();
+    drawScore(); drawCheck();
     drawRems();
     thumbs();
     if (openId) {
@@ -800,11 +809,16 @@
       var old = dev.replace_mail === "1" && canReplace && ZVLife.mailDate(dev, today);
       if (old) out.push({ id: dev.id, k: "replace", d: V.iso(old), n: n });
     });
+    // The yearly house check: only its date, and never an answer. Already passed = nothing to mail.
+    var next = (data.house || {}).homecheck_mail === "1" && canHome && nextCheck();
+    if (next && V.iso(next) >= V.iso(today)) out.push({ id: V.HOUSE_ID, k: "homecheck", d: V.iso(next), n: "" });
     return out;
   }
+  function nextCheck() { var c = ZTHouse.lastFinished(data.checks); return c && ZTHouse.nextDay(c); }
   // The backup Worker says which emails it can write. An older one would turn "replace" into "book a service": then it isn't offered.
-  var canReplace = false, kindsAsked = !window.ZB ? Promise.resolve(false) : ZB.config().then(function (c) {
+  var canReplace = false, canHome = false, kindsAsked = !window.ZB ? Promise.resolve(false) : ZB.config().then(function (c) {
     canReplace = (c.kinds || []).indexOf("replace") >= 0;
+    canHome = (c.kinds || []).indexOf("homecheck") >= 0;
     return !!c.open;      // no answer from the Worker: leave the list there as it is
   });
   function pushReminders() { return kindsAsked.then(function (known) { return known ? pushList() : null; }); }
@@ -834,6 +848,12 @@
       h += "<p>" + T("Staat aan. We mailen naar ", "On. We email ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
         T(": 90 en 30 dagen voor het einde van een garantie, 30 dagen voor onderhoud en op de dag zelf.", ": 90 and 30 days before a warranty ends, 30 days before upkeep and on the day.") + "</p>" +
         '<button class="btn ghost sm" type="button" data-mailrem="off"' + (remBusy ? " disabled" : "") + ">" + T("Mail uitzetten", "Turn email off") + "</button>";
+      if (canHome) {
+        var on = (data.house || {}).homecheck_mail === "1", next = nextCheck(), soon = next && V.iso(next) >= V.iso(day());
+        h += '<label class="hcmail"><input type="checkbox" id="hcmail"' + (on ? " checked" : "") + "><span><b>" + T("Mail me ook elk jaar voor de huischeck", "Also email me every year about the house check") + "</b><small>" +
+          (soon ? T("Eén mail, een jaar na je laatste check: ", "One email, a year after your last check: ") + V.longDay(next, LANG()) + "."
+            : T("Eén mail, een jaar na je laatste check. ", "One email, a year after your last check. ") + '<a href="../huischeck/">' + T("Doe eerst de huischeck", "Do the house check first") + "</a>.") + "</small></span></label>";
+      }
     } else {
       h += "<p>" + T("We mailen naar je inlogadres ", "We email your login address ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
         T(". Daarvoor bewaren we dat adres, de datums en de namen van je apparaten (niet versleuteld, anders kunnen we niet mailen). Uitzetten wist ze.",
@@ -843,6 +863,14 @@
     if (remErr) h += '<p class="hint warn" role="alert">' + esc(remErr) + "</p>";
     el.innerHTML = h;
     if (ZT.paintIcons) ZT.paintIcons(el);
+  }
+  function setHomeMail(on) {
+    if (!data.house) data.house = {};
+    if (on) data.house.homecheck_mail = "1"; else delete data.house.homecheck_mail;
+    save().then(pushReminders).then(function () {
+      drawMailRem(); if ($("#hcmail")) $("#hcmail").focus({ preventScroll: true });
+      flash(on ? T("De mail voor de huischeck staat aan.", "The house check email is on.") : T("De mail voor de huischeck staat uit.", "The house check email is off."));
+    });
   }
   var mailCanBuy = false;
   if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
@@ -994,7 +1022,7 @@
         // An older backup has no house-sitter card: keep the one here. Put back on purpose = newest, also for the cloud copy.
         if (incoming.sitter) incoming.sitter.at = new Date().toISOString();
         else if (data.sitter) incoming.sitter = data.sitter;
-        if (!incoming.checks && data.checks) incoming.checks = data.checks;
+        if (data.checks) incoming.checks = V.cleanChecks((incoming.checks || []).concat(data.checks));   // the newest per year
         data = incoming; meta.backup = V.iso(day());
         askPersist();
         return save();
@@ -1006,7 +1034,7 @@
 
   function wipe() {
     var withCloud = window.ZB && ZB.on();
-    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren en je oppaskaart uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper and your house-sitter card from this browser.") +
+    var v = prompt(T("Typ WISSEN om alle apparaten, foto's en papieren, je oppaskaart en je huischecks uit deze browser te verwijderen.", "Type DELETE to remove every device, photo and paper, your house-sitter card and your house checks from this browser.") +
       (withCloud ? T(" Je wordt ook uitgelogd van de cloud-backup; die blijft bestaan.", " You are also logged out of the cloud backup; that stays.") : ""));
     if (!v || ["WISSEN", "DELETE"].indexOf(v.trim().toUpperCase()) < 0) { flash(T("Niets gewist.", "Nothing deleted.")); return; }
     Promise.all([S.wipe(), withCloud ? ZB.logout() : null]).then(function () {
@@ -1019,6 +1047,7 @@
   function saveHouse(form) {
     var fd = new FormData(form), h = {};
     V.HOUSE_FIELDS.forEach(function (k) { var v = String(fd.get(k) || "").trim().slice(0, 200); if (v) h[k] = v; });
+    if ((data.house || {}).homecheck_mail) h.homecheck_mail = data.house.homecheck_mail;   // not in this form
     data.house = h;
     save().then(function () { flash(T("Huis opgeslagen.", "House saved.")); });
   }
@@ -1096,6 +1125,7 @@
   });
   window.addEventListener("hashchange", bookFromHash);
   document.addEventListener("change", function (e) {
+    if (e.target.id === "hcmail") setHomeMail(e.target.checked);
     if (e.target.id === "restorefile") { restore(e.target.files[0]); e.target.value = ""; }
     if (e.target.name === "f" && e.target.form && e.target.form.dataset.form === "papers") onPapers(e.target);
     // Another date for "email me if I hear nothing": when it is on already, it moves along.

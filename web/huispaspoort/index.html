@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../huischeck/paper.css?v=20261225a">
 <style>
 .steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:clamp(28px,4vw,44px)}
 .steps3 div{padding:20px 22px}.steps3 b{display:block;font-size:17px;margin-bottom:6px}
@@ -36,7 +37,8 @@ main.wrap{width:100%} /* wide device tables scroll inside #pack instead of widen
 #pack ul{margin:4px 0;padding-left:20px}#pack footer{margin-top:22px;color:#5d6574;font-size:12px}
 @media (max-width:900px){.steps3{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.form{grid-template-columns:minmax(0,1fr)}.form .wide{grid-column:auto}}
-@media print{body>*:not(main),main>*:not(#out),#out>*:not(#pack){display:none!important}
+#pack .hc-paper{margin-top:34px;padding-top:26px;border-top:2px solid #e8e2d7}#pack .hc-paper h1{font-size:24px}
+@media print{#pack .hc-paper{break-before:page;margin:0;padding:0;border:0}body>*:not(main),main>*:not(#out),#out>*:not(#pack){display:none!important}
   #pack{border:0;padding:0;border-radius:0}main.wrap{padding:0;max-width:none}#pack tr,#pack .tiles div{break-inside:avoid}}
 </style>
 </head>
@@ -86,6 +88,8 @@ main.wrap{width:100%} /* wide device tables scroll inside #pack instead of widen
   <div class="bar2">
     <button class="btn" id="print" type="button"><i data-i="arrow"></i><span data-l="nl">Opslaan als PDF</span><span data-l="en">Save as PDF</span></button>
     <label><input type="checkbox" id="prices"> <span data-l="nl">Prijzen tonen</span><span data-l="en">Show prices</span></label>
+    <label id="checkbox" hidden><input type="checkbox" id="withcheck"> <span data-l="nl">Zelfcheck als extra pagina</span><span data-l="en">Self-check as an extra page</span></label>
+    <a class="textlink" href="../huischeck/" id="nocheck"><span data-l="nl">Doe de huischeck erbij</span><span data-l="en">Add a house check</span></a>
     <a class="textlink" href="#" id="save"><span data-l="nl">Bewaar als bestand</span><span data-l="en">Keep as a file</span></a>
     <label class="textlink"><span data-l="nl">Bestand openen</span><span data-l="en">Open a file</span><input type="file" id="load" accept="application/json,.json" hidden></label>
     <a class="textlink" href="#" id="clear"><span data-l="nl">Alles wissen</span><span data-l="en">Clear everything</span></a>
@@ -105,8 +109,12 @@ main.wrap{width:100%} /* wide device tables scroll inside #pack instead of widen
 
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225b"></script>
+<script src="../assets/zt.js?v=20261225d"></script>
 <script src="../assets/backup.js?v=20261225a"></script>
-<script src="pack.js?v=20261216b"></script>
+<script src="../apparaten/vault.js?v=20261225d"></script>
+<script src="../apparaten/store.js?v=20261225b"></script>
+<script src="../huischeck/checks.js?v=20261225a"></script>
+<script src="../huischeck/certificate.js?v=20261225a"></script>
+<script src="pack.js?v=20261225a"></script>
 </body>
 </html>

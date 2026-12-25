@@ -118,6 +118,13 @@
     document.querySelectorAll("[data-h]").forEach(function (el) { el.value = st.house[el.dataset.h] || ""; });
   }
 
+  // The newest finished house check from the device vault (/huischeck/), read only: an extra page, when the visitor wants it.
+  var check = null;
+  function findCheck() {
+    if (!window.indexedDB || !window.ZVStore) return;
+    ZVStore.load().then(function (v) { check = ZTHouse.lastFinished(v.checks); render(); }).catch(function () {});
+  }
+
   // ---------------------------------------------------------------- the pack
   function render() {
     var h = st.house, devs = st.devices.slice().sort(function (a, b) { return kind(a) < kind(b) ? -1 : kind(a) > kind(b) ? 1 : 0; });
@@ -198,6 +205,9 @@
       "Made with ZonTijd (zontijd.nl) by the owner. Energy costs are estimates at €" + ep.toFixed(2) + "/kWh and €" + gp.toFixed(2) +
       "/m³, without fixed charges and without feed-in credit. Warranty dates are estimates unless marked 'your papers' or " +
       "'maker's standard'. Not a valuation or survey.") + "</footer>");
+    var box = document.getElementById("withcheck");
+    document.getElementById("checkbox").hidden = !check; document.getElementById("nocheck").hidden = !!check;
+    if (check && box.checked) p.push(ZTCert.buyer(check, ZT.lang(), ""));      // on its own page; the address is on the first
     document.getElementById("pack").innerHTML = p.join("");
   }
 
@@ -206,12 +216,12 @@
     var el = e.target;
     if (el.dataset.h) st.house[el.dataset.h] = el.value;
     else if (el.dataset.d != null) st.devices[+el.dataset.d][el.dataset.k] = el.value;
-    else if (el.id !== "prices") return;
+    else if (el.id !== "prices" && el.id !== "withcheck") return;
     keep(); render();
   });
   document.addEventListener("change", function (e) {
     if (e.target.dataset.k === "category") { keep(); render(); }
-    if (e.target.id === "prices") render();
+    if (e.target.id === "prices" || e.target.id === "withcheck") render();
     if (e.target.id === "load" && e.target.files[0]) {
       e.target.files[0].text().then(function (txt) {
         var d = JSON.parse(txt);
@@ -243,7 +253,8 @@
     }
   });
   ZT.onLang(function () { drawDevices(); render(); });
-  fillHouse();
+  fillHouse(); findCheck();
+  addEventListener("pageshow", function (e) { if (e.persisted) findCheck(); });
   if (window.ZB) cloud = ZB.mount(document.getElementById("cloud"), { sync: function () { return syncPack(0); },
     forget: function () { try { localStorage.removeItem(KEY + "-cloud"); } catch (e) {} } });
 })();

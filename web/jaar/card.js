@@ -112,5 +112,6 @@
     var d = document.fonts;
     return d && d.load ? Promise.all([500, 600, 700, 800].map(function (w) { return d.load(w + " 40px Manrope"); })).catch(function () {}) : Promise.resolve();
   }
-  window.ZTCard = { draw: draw, rows: rows, words: words, basis: basis, ready: ready, persona: function (k) { return PERSONA[k]; } };
+  window.ZTCard = { draw: draw, rows: rows, words: words, basis: basis, ready: ready, persona: function (k) { return PERSONA[k]; },
+    brush: { W: W, H: H, C: C, font: font, wrap: wrap, fit: fit, box: box } };   // for the certificate of /huischeck/
 })();
