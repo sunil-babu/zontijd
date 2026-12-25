@@ -26,7 +26,8 @@
 //     Worker asks the Plus Worker /api/me, keeps only the plan and its end date, never the link.
 //   - Email reminders (Plus): the person switches them on, which stores their login address and a short
 //     list of dates with device names (NOT encrypted: needed to send the mail). Daily cron sends what is
-//     due (warranty 90 and 30 days before, upkeep 30 days before and on the day), one email a day at most.
+//     due (warranty 90 and 30 days before, upkeep 30 days before and on the day; switched on per device: "has the
+//     shop replied?" on its date, "ask your street" 60 days before a service), one email a day at most.
 //     Off, unsubscribe or Plus ended = the address and list are deleted.
 //
 // Bindings (set by backup_setup.py): DB (D1), PEPPER (secret), RESEND_KEY (secret), MAIL_FROM;
@@ -384,22 +385,28 @@ const stopSig = (env, uid) => hmac(env.PEPPER, "stop:" + uid).then((h) => h.slic
 const ymd = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 const dayNum = (d) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400000);
 
+// Days before the date to mail, and the last day it still makes sense (a missed run is caught up until then).
+// claim = "has the shop replied?", on the day; street = "ask your street again", once, 60 days before a
+// service, and never in the last 30 days, because the service mail comes then.
+const STEPS = { warranty: [WARN, 0], claim: [[0], -7], street: [[60], TASK_WARN + 1] };
+const UPKEEP = [[TASK_WARN, 0], -7];
 // What is due today for one list: [{item, w}] with w = days before (90/30 warranty, 30/0 upkeep).
 export function dueToday(items, sent, today) {
   const done = new Set(sent || []), out = [], t = dayNum(today);
   for (const it of items) {
     const left = dayNum(it.d) - t;
-    const steps = it.k === "warranty" ? WARN : [TASK_WARN, 0];
+    const [steps, last] = Object.hasOwn(STEPS, it.k) ? STEPS[it.k] : UPKEEP;
     // The nearest step reached (a missed day still sends, once): one mail per date, not a pile.
     const w = steps.filter((s) => left <= s).sort((a, b) => a - b)[0];
-    if (w == null || left < (it.k === "warranty" ? 0 : -7)) continue;
+    if (w == null || left < last) continue;
     const key = `${it.id}:${it.k}:${it.d}:${w}`;
     if (!done.has(key)) out.push({ item: it, w, left, key });
   }
   return out;
 }
 
-const KIND = { warranty: ["Garantie loopt af", "Warranty ends"], service: ["Onderhoudsbeurt", "Service"], filters: ["Nieuwe filters", "New filters"] };
+const KIND = { warranty: ["Garantie loopt af", "Warranty ends"], service: ["Onderhoudsbeurt", "Service"], filters: ["Nieuwe filters", "New filters"],
+  claim: ["Antwoord van de winkel", "Reply from the shop"], street: ["Je straat vragen", "Asking your street"] };
 function longDate(d, en) {
   const [y, m, dd] = d.split("-").map(Number);
   const M = en ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -415,6 +422,14 @@ export function reminderText(due, lang, site, stop) {
       const sure = item.b === "papers" ? "" : item.b === "maker" ? (en ? " (maker's standard warranty)" : " (standaardgarantie van de fabrikant)") : (en ? " (an estimate: check your papers)" : " (een schatting: kijk in je papieren)");
       return en ? `- The warranty on ${name} ends ${when}${sure}. Anything not working well? Report it to the seller or maker before then.`
         : `- De garantie op ${name} loopt ${when} af${sure}. Werkt iets niet goed? Meld het vóór die tijd bij de verkoper of fabrikant.`;
+    }
+    if (item.k === "claim") {
+      return en ? `- ${name}: has the shop replied yet? Heard nothing? This is what you can do now: ${site}/garantie/#nee`
+        : `- ${name}: heeft de winkel al gereageerd? Niets gehoord? Dit kun je nu doen: ${site}/garantie/#nee`;
+    }
+    if (item.k === "street") {
+      return en ? `- ${name}: the next service is ${when}. Ask your street to join in for a group price: ${site}/apparaten/#book-${item.id}`
+        : `- ${name}: de volgende onderhoudsbeurt is ${when}. Vraag je straat mee voor een groepsprijs: ${site}/apparaten/#book-${item.id}`;
     }
     const what = (KIND[item.k] || [item.k, item.k])[en ? 1 : 0].toLowerCase();
     return en ? `- ${name}: ${what} due ${when}. Book it with a ready-made email: ${site}/apparaten/#book-${item.id}`

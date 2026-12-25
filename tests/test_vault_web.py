@@ -188,6 +188,40 @@ class SameAsPhone(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "node not installed")
+class ExtraReminders(unittest.TestCase):
+    DEV = {"id": "a1b2c3d4", "name": "Ketel", "category": "boiler", "installed": "2026-02-10"}
+
+    def rem(self, day, **extra):
+        return json.loads(node(f"console.log(JSON.stringify(V.extraReminders({json.dumps({**self.DEV, **extra})},V.parseDay('{day}')).map(x=>[x[0],V.iso(x[1])])))"))
+
+    def test_off_unless_switched_on(self):
+        self.assertEqual(self.rem("2026-12-25"), [])
+        self.assertEqual(self.rem("2026-12-25", claim_check="2027-01-08", street_yearly="1"), [["claim", "2027-01-08"], ["street", "2027-02-10"]])
+        self.assertEqual(self.rem("2027-01-16", claim_check="2027-01-08"), [])                  # over
+        self.assertEqual(self.rem("2027-02-12", street_yearly="1", last_service="2027-02-11"), [["street", "2028-02-11"]])
+        self.assertEqual(self.rem("2027-02-12", street_yearly="1", installed="", date_known="unknown"), [])
+
+    def test_fields_survive_export_and_import(self):
+        self.assertEqual(json.loads(node("console.log(JSON.stringify(V.FIELDS))")), list(vault.FIELDS))
+        dev = {**self.DEV, "claim_check": "2027-01-08", "street_yearly": "1"}
+        web = json.loads(node(f"console.log(JSON.stringify(V.cleanVault({json.dumps({'devices': [dev, self.DEV]})}).devices))"))
+        self.assertEqual((web[0]["claim_check"], web[0]["street_yearly"]), ("2027-01-08", "1"))
+        self.assertNotIn("claim_check", web[1])                                                 # an old vault still opens
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "v.json")
+            vault.save({"devices": [dev], "house": {}}, path)
+            self.assertEqual(vault.load(path)["devices"][0]["claim_check"], "2027-01-08")
+            with zipfile.ZipFile(io.BytesIO(vault.export_zip(path, os.path.join(tmp, "f")))) as z:
+                back = json.loads(z.read("vault.json"))["devices"][0]
+            self.assertEqual((back["claim_check"], back["street_yearly"]), ("2027-01-08", "1"))
+
+    def test_only_name_kind_and_date_leave_the_browser(self):
+        with open(os.path.join(os.path.dirname(JS), "app.js"), encoding="utf-8") as f:
+            app = f.read()
+        self.assertIn("out.push({ id: dev.id, k: x[0], d: V.iso(x[1]), n: n });", app)
+
+
+@unittest.skipUnless(NODE, "node not installed")
 class StreetMessage(unittest.TestCase):
     DEV = {"id": "a1b2c3d4", "name": "Ketel van Jansen", "category": "boiler", "brand": "Remeha", "serial": "SN12345", "seller": "Warmte BV info@warmte.example",
            "installed": "2020-02-10", "service_months": "12", "last_service": "2026-02-10", "notes": "Dorpsstraat 1"}

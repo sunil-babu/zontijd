@@ -45,7 +45,8 @@
   var HOUSE_FIELDS = ["name", "address", "postcode", "bag_id", "energy_label", "built"];
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
     "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
-    "date_known", "about_year"];
+    "date_known", "about_year",
+    "claim_check", "street_yearly"];   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year
   var BASIS = { papers: ["je papieren", "your papers"], maker: ["standaard van de fabrikant", "maker's standard"], estimate: ["schatting", "estimate"] };
 
   // ------------------------------------------------------------ dates (plain y-m-d, no time zones)
@@ -251,6 +252,15 @@
   }
   function whatsapp(text) { return "https://wa.me/?text=" + encodeURIComponent(text); }
   function homesOf(v) { var n = Math.trunc(num(v) || 0); return n >= 2 ? Math.min(n, HOMES_MAX) : 0; }
+
+  /* The reminders switched on per device, for the email reminder list (Plus): [[kind, date]].
+     claim: until a week after its date. street: the next service; logging a service moves it along. */
+  function extraReminders(dev, day) {
+    var out = [], check = parseDay(dev.claim_check), t = tasks(dev, "en").filter(function (x) { return x.task === "service"; })[0];
+    if (check && daysBetween(check, day) <= 7) out.push(["claim", check]);
+    if (dev.street_yearly === "1" && t && t.next) out.push(["street", t.next]);
+    return out;
+  }
 
   // {to, subject, body, tips, due}. tips are for the owner, not part of the email.
   // you: optional {name, phone, address, dates}; what is missing becomes a [placeholder].
@@ -550,9 +560,9 @@
     mergeVault: mergeVault,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
-    parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
+    parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween, fmt: fmt,
     category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
-    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, reminder: reminder, booking: booking, dueTasks: dueTasks, streetTask: streetTask, streetMessage: streetMessage, whatsapp: whatsapp, STREET_DAYS: STREET_DAYS, HOMES_MAX: HOMES_MAX, mailto: mailto, longDay: longDay,
+    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, reminder: reminder, booking: booking, dueTasks: dueTasks, streetTask: streetTask, extraReminders: extraReminders, streetMessage: streetMessage, whatsapp: whatsapp, STREET_DAYS: STREET_DAYS, HOMES_MAX: HOMES_MAX, mailto: mailto, longDay: longDay,
     crc32: crc32, zip: zip, unzip: unzip, newId: newId, safeName: safeName, fileName: fileName, validFile: validFile, cleanVault: cleanVault
   };
 });

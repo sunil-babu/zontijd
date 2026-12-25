@@ -82,7 +82,8 @@ BRAND_WARRANTY = {
 HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built")
 FIELDS = ("name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
           "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes",
-          "installer_status", "date_known", "about_year")
+          "installer_status", "date_known", "about_year",
+          "claim_check", "street_yearly")        # email reminders switched on at zontijd.nl/apparaten/; kept in backups
 HC_TYPES = {"Dishwasher": "dishwasher", "Washer": "washer", "Dryer": "dryer", "WasherDryer": "washer",
             "FridgeFreezer": "fridge", "Refrigerator": "fridge", "Freezer": "fridge", "Oven": "oven",
             "Hob": "oven", "CoffeeMaker": "other", "Hood": "other"}
