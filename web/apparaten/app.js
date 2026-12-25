@@ -472,6 +472,7 @@
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   }
   function bookFromHash() {
+    if (location.hash === "#eerst" && data.devices.length) return $("#eerst").scrollIntoView({ block: "start" });   // from the email: hidden until the vault is read
     var c = /^#claim-([0-9a-f]{8})-(\d{4}-\d{2}-\d{2})$/.exec(location.hash || "");   // from /garantie/: email me if I hear nothing
     if (c && find(c[1]) && V.parseDay(c[2])) {
       claimDay[c[1]] = c[2]; render();
