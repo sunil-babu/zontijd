@@ -70,23 +70,22 @@ async function shot(el, name) {
     await p.goto(`${base}/rapport/?lang=${lang}`, { waitUntil: 'networkidle' });
     // Render the example year with gas, so every part exists, then put the real figures in.
     await p.evaluate(() => {
-      document.getElementById('sample').click();
-      const e = document.getElementById('gas'); e.value = 564; e.dispatchEvent(new Event('change'));
+      document.querySelector('[data-sample]').click();
     });
     await p.waitForTimeout(1500);
     await p.evaluate((P) => {
-      document.querySelector('header.nav').style.display = 'none';
+      document.querySelectorAll('header.nav,.bar').forEach(e => { e.style.display = 'none'; });
       for (const id in P) {
-        const el = document.getElementById(id), h3 = el.querySelector('h3');
+        const el = document.getElementById(id), h3 = el.querySelector('summary');
         if (id === 'p-battery') h3.querySelector('.badge').outerHTML = '<span class="badge yes">' + (document.documentElement.lang === 'en' ? 'Pays off' : 'Loont') + '</span>';
-        el.innerHTML = h3.outerHTML + P[id];
+        el.innerHTML = h3.outerHTML + '<div>' + P[id] + '</div>'; el.open = true;
       }
     }, parts(lang));
     for (const id of ['contract', 'battery', 'gas', 'heat']) await shot(await p.$('#p-' + id), `${id}-${lang}`);
     await p.goto(`${base}/plus/?lang=${lang}`, { waitUntil: 'networkidle' });
     // Only the free daily plan, the message everyone gets.
     await p.evaluate((lang) => {
-      document.querySelector('header.nav').style.display = 'none';
+      document.querySelectorAll('header.nav,.bar').forEach(e => { e.style.display = 'none'; });
       document.querySelectorAll(`#berichten .phone[data-l="${lang}"] .ntf`).forEach((n, i) => { if (i) n.remove(); });
     }, lang);
     await shot(await p.$(`#berichten .phone[data-l="${lang}"]`), `alert-${lang}`);

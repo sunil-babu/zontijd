@@ -168,6 +168,8 @@
       tips: [["Leg de bon plat neer, met veel licht", "Put the receipt down flat, with plenty of light"], ["Zet alle hoeken op de foto", "Get all corners in the photo"], ["Of gebruik de pdf uit je mail", "Or use the PDF from your email"]], go: ["Nieuwe foto kiezen", "Choose a new photo"] },
     notbill: { title: ["Dit lijkt geen jaarafrekening", "This doesn’t look like a yearly bill"],
       tips: [["Kijk in de app of op de site van je leverancier, bij Facturen", "Look in your supplier’s app or site, under Facturen (invoices)"]], go: ["Ander bestand kiezen", "Choose another file"] },
+    file: { title: ["We kunnen dit bestand niet gebruiken", "We can’t use this file"],
+      tips: [["Kies een csv-bestand met een regel per uur of per kwartier", "Choose a CSV file with a line per hour or per 15 minutes"]], go: ["Ander bestand kiezen", "Choose another file"] },
     big: { title: ["Dit bestand is te groot", "This file is too large"],
       tips: [["Kies een bestand tot 30 MB, of maak een foto", "Choose a file up to 30 MB, or take a photo"]], go: ["Ander bestand kiezen", "Choose another file"] },
     offline: { title: ["Je hebt nu geen internet", "You have no internet now"],
@@ -177,9 +179,9 @@
     storage: { title: ["Je browser bewaart hier niets", "Your browser doesn’t store anything here"],
       tips: [["Open de pagina in een gewoon venster, niet in privé", "Open the page in a normal window, not a private one"]], go: ["Toch verdergaan", "Continue anyway"] }
   };
-  // o: {go: fn, or file: id of a file input, other: [[nl, en], fn or href], safe: true if the answers are still there}
+  // o: {text: [nl, en] what exactly is wrong, go: fn, or file: id of a file input, other: [[nl, en], fn or href], safe: true if the answers are still there}
   function failHtml(kind, o) {
-    var f = FAILS[kind], text = [f.text ? f.text : ["", ""], o.safe ? ["Er is niets kwijt.", "Nothing is lost."] : ["", ""]];
+    var f = FAILS[kind], text = [o.text || f.text || ["", ""], o.safe ? ["Er is niets kwijt.", "Nothing is lost."] : ["", ""]];
     var lead = [(text[0][0] + " " + text[1][0]).trim(), (text[0][1] + " " + text[1][1]).trim()];
     return '<div class="top"><h2>' + LL(f.title) + "</h2>" + (lead[0] ? '<p class="lead">' + LL(lead) + "</p>" : "") + "</div>" +
       '<div class="body"><h3>' + L("Probeer dit", "Try this") + '</h3><ul class="need">' + f.tips.map(function (t) { return "<li>" + icon("check") + LL(t) + "</li>"; }).join("") + "</ul>" +
