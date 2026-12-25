@@ -78,6 +78,21 @@ class Menu(unittest.TestCase):
             self.assertNotRegex(read("web", *filter(None, p.split("/")), "index.html"), r"(?i)\b(ouderen|senioren|65-?plus|seniors|elderly)\b", p)
 
 
+class Published(unittest.TestCase):
+    def test_every_file_a_page_loads_is_published(self):
+        """pages.yml copies whole folders for most pages, but names the files one by one for some (/check/)."""
+        copied, made = [], []
+        for line in read(".github", "workflows", "pages.yml").splitlines():
+            line = line.split(" #")[0].strip()
+            if line.startswith("cp "):
+                copied += [w[4:].rstrip("/") for w in line.split() if w.startswith("web/")]
+            made += re.findall(r"\bsite/([\w./-]+)", line)   # written by a script in the workflow
+        for p in pages():
+            for link in set(re.findall(r'(?:src|href)="([^"#?:]+\.(?:js|css|svg|jpg|png|webp|mp4|json))(?:\?[^"]*)?"', read("web", *filter(None, p.split("/")), "index.html"))):
+                f = os.path.normpath(os.path.join(p, link)).replace(os.sep, "/")
+                self.assertTrue(f in made or any(f == c or f.startswith(c + "/") for c in copied), f"/{p}/ loads {f}, which pages.yml does not publish")
+
+
 class Start(unittest.TestCase):
     def test_five_questions(self):
         html = read("web", "index.html")
