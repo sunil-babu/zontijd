@@ -262,14 +262,14 @@
   }
   /* The answer, in the same order everywhere: title, amount or reason, "Wat doe je nu?" in three steps, one dark button,
      the folded parts (first "Hoe rekenen we dit?"), fill in again, one line with the condition.
-     o: {title, amount, unit, text, steps: [[bold, text]], button: html, folds: [[title, html, id]], again: true, cond} (texts already in the right language) */
+     o: {title, amount, unit, text, steps: [[bold, text]], button: html, folds: [[title, html, id]], again: html instead of the usual button, cond} (texts already in the right language) */
   function answer(o) {
     return '<div class="top">' + progressBar(3) + '<div class="pillrow" data-ex hidden><span class="ex">' + L("Voorbeeld: familie De Vries", "Example: the De Vries family") + '</span><button type="button" class="linkbtn" data-own>' + L("Nu met mijn gegevens", "Now with my details") + "</button></div>" +
       '<h2 class="ans" tabindex="-1">' + o.title + "</h2>" + (o.amount ? '<p class="amount">' + (o.pre ? "<span>" + o.pre + "</span>" : "") + "<b>" + o.amount + "</b><span>" + (o.unit || "") + "</span></p>" : "") + (o.text ? '<p class="lead">' + o.text + "</p>" : "") + "</div>" +
       '<div class="body"><h3>' + L("Wat doe je nu?", "What do you do now?") + '</h3><ol class="do">' + o.steps.map(function (s) { return "<li><b>" + s[0] + "</b>" + (s[1] ? "<span>" + s[1] + "</span>" : "") + "</li>"; }).join("") + "</ol>" +
       (o.button ? '<div class="go">' + o.button + "</div>" : "") +
       (o.folds || []).filter(Boolean).map(function (f) { return '<details class="fold"' + (f[2] ? ' id="' + f[2] + '"' : "") + "><summary>" + f[0] + "</summary><div>" + f[1] + "</div></details>"; }).join("") +
-      '<button type="button" class="rowbtn" data-again>' + L("Opnieuw invullen", "Fill in again") + icon("arrow") + "</button>" +
+      (o.again || '<button type="button" class="rowbtn" data-again>' + L("Opnieuw invullen", "Fill in again") + icon("arrow") + "</button>") +
       '<p class="cond">' + o.cond + "</p></div>";
   }
 
@@ -317,6 +317,7 @@
         var c = cur(); if (!c || open().indexOf(c) < 0) { c = open()[0]; at.q = c.dataset.q; }
         qs.forEach(function (x) { x.hidden = x !== c; });
         one.querySelector("[data-dunno]").hidden = c.hasAttribute("data-nodunno");
+        if (o.open) o.open(at.q);   // a page can fill in the question just before it is shown
         syncChoices(form); say("");
       }
       sec[2].querySelectorAll("[data-ex]").forEach(function (x) { x.hidden = !ex; });

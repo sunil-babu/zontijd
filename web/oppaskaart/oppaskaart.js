@@ -5,7 +5,7 @@
   "use strict";
   var V = window.ZV, S = window.ZVStore, K = window.ZTSitter, T = function (nl, en) { return ZT.T(nl, en); };
   var $ = function (id) { return document.getElementById(id); };
-  var data = { devices: [], house: {}, sitter: { at: "" } }, kept = true, dirty = false, busy = null, lay = null, blob = null, drawn = 0;
+  var data = { devices: [], house: {}, sitter: { at: "" } }, kept = true, dirty = false, busy = null, lay = null, blob = null, drawn = 0, EX = false, mine = null, back = false;   // EX = the made-up home: nothing is kept
   var FILE = "zontijd-oppaskaart.png", SCALE = 3;
 
   function esc(v) {
@@ -22,12 +22,12 @@
   }
   function changed() {
     data.sitter.at = new Date().toISOString();
-    dirty = true; keep();
+    dirty = !EX; keep();
     draw();
   }
   // At every key, so nothing is lost when the page is closed right after typing; one save at a time.
   function keep() {
-    if (!kept || busy || !dirty) return;
+    if (EX || !kept || busy || !dirty) return;
     dirty = false;
     busy = S.save(function () { return data; }, adopt).then(function () { saved = true; }, function () { saved = false; })
       .then(function () { state(); busy = null; keep(); });
@@ -76,8 +76,8 @@
     }).join("") + (s.extra || []).map(function (x, i) {
       return '<div class="dev pair"><label class="f"><span>' + T("Apparaat", "Device") + '</span><input class="in" data-x="' + i + '" data-xk="name" maxlength="80" autocomplete="off" value="' + esc(x.name) + '" placeholder="' + T("bijv. Cv-ketel Remeha", "e.g. Remeha boiler") + '"></label>' +
         '<label class="f"><span>' + T("Installateur, telefoon", "Installer, phone") + '</span><input class="in" data-x="' + i + '" data-xk="contact" maxlength="120" autocomplete="off" value="' + esc(x.contact) + '"></label>' +
-        '<button type="button" class="textlink" data-xdel="' + i + '">' + ZT.icon("x") + T("Weghalen", "Remove") + "</button></div>";
-    }).join("") + ((s.extra || []).length < V.SITTER_LISTS.extra[0] ? '<button type="button" class="btn ghost sm" id="addx">' + (data.devices.length ? T("Nog een apparaat, met de hand", "Another device, by hand") : T("Voeg een apparaat toe", "Add a device")) + "</button>" : "");
+        '<button type="button" class="linkbtn" data-xdel="' + i + '">' + T("Weghalen", "Remove") + "</button></div>";
+    }).join("") + ((s.extra || []).length < V.SITTER_LISTS.extra[0] ? '<button type="button" class="btn ghost" id="addx">' + (data.devices.length ? T("Nog een apparaat, met de hand", "Another device, by hand") : T("Voeg een apparaat toe", "Add a device")) + "</button>" : "");
     $("novault").hidden = data.devices.length > 0;
   }
 
@@ -89,10 +89,11 @@
   function draw() {
     lay = K.layout(K.card(data, ZT.lang()), ZT.lang(), measure);
     $("a4").innerHTML = K.svg(lay, T("Oppaskaart", "House-sitter card"));
+    $("paper").innerHTML = $("a4").innerHTML;
     $("long").hidden = lay.fits;
     if (!lay.fits) $("long").textContent = T("De kaart past niet op één A4. Het deel \"" + lay.longTitle + "\" neemt de meeste ruimte in: maak dat korter. Onder de rode lijn valt het van het papier.",
       "The card doesn't fit on one A4. The part \"" + lay.longTitle + "\" takes the most room: make it shorter. Below the red line it falls off the paper.");
-    ["print", "save", "share"].forEach(function (id) { $(id).disabled = !lay.fits; });
+    ["print", "save", "share"].forEach(function (id) { if ($(id)) $(id).disabled = !lay.fits; });
     blob = null;
     var job = ++drawn;
     clearTimeout(draw.t); draw.t = setTimeout(function () { if (job === drawn && lay.fits) image(job); }, 300);
@@ -122,6 +123,41 @@
     if (data.devices.length || data.sitter.asked) return;
     data.sitter.asked = "1"; changed();
     $("offer").hidden = false;
+  }
+
+  // ------------------------------------------------------------ the three steps
+
+  var PARTS = [["who", "Wie bellen ze?", "Who do they call?"], ["where", "Waar zit het?", "Where is it?"], ["devices", "Apparaten", "Devices"], ["away", "Terwijl je weg bent", "While you’re away"],
+    ["todo", "Als er iets misgaat", "When something goes wrong"], ["addr", "Adres", "Address"]];
+  function result() {
+    $("park").appendChild($("sheet"));
+    $("res").innerHTML = ZT.answer({ title: T("Je kaart is klaar", "Your card is ready"), text: T("Kijk hem hieronder even na.", "Please check it below."),
+      steps: [[T("Print de kaart", "Print the card"), T("Of bewaar hem als pdf.", "Or save it as a PDF.")], [T("Vul de lege regels met pen in", "Fill in the empty lines by hand"), T("Dat zijn de alarmcode en de wifi. Zet die nooit in een appje.", "Those are the alarm code and the Wi-Fi. Never put them in a message.")],
+        [T("Geef hem aan je oppas", "Give it to your house-sitter"), T("Loop samen even langs de hoofdkraan en de meterkast.", "Walk past the main tap and the meter cupboard together.")]],
+      button: '<button type="button" class="btn primary" id="print">' + T("Print of bewaar als pdf", "Print or save as PDF") + '</button><div id="slot"></div>',
+      folds: [[T("Waar blijft mijn kaart?", "Where is my card kept?"), "<p>" + T('De kaart blijft in deze browser. Heb je de <a href="../apparaten/#cloud">cloud-backup</a> (een reservekopie) aan, dan gaat hij versleuteld mee als je Mijn huis opent. Er is geen openbare link.', 'The card stays in this browser. If your <a href="../apparaten/#cloud">cloud backup</a> is on, it goes along encrypted when you open My house. There is no public link.') + "</p>", "where"],
+        !EX && [T("Kaart aanpassen", "Change the card"), '<ul class="read">' + PARTS.map(function (p) { return "<li><span><b>" + T(p[1], p[2]) + '</b></span><button type="button" class="linkbtn" data-part="' + p[0] + '">' + T("Aanpassen", "Change") + '<span class="sr"> ' + T(p[1], p[2]) + "</span></button></li>"; }).join("") + "</ul>", "change"]],
+      again: EX ? "" : '<button type="button" class="rowbtn" id="clear">' + T("Opnieuw invullen", "Fill in again") + ZT.icon("arrow") + "</button>",
+      cond: T("Bij gevaar bel je altijd eerst 112.", "In danger, always call 112 first.") });
+    $("slot").appendChild($("sheet"));
+    $("res").querySelectorAll("[data-ex]").forEach(function (b) { b.hidden = !EX; });
+    draw();
+  }
+  var tool = ZT.tool({
+    name: "oppaskaart",
+    base: function () { return !EX && data.sitter && data.sitter.at ? 3 : 1; },   // a card that exists opens straight away
+    after: function () { var b = back; back = false; return b ? "done" : ""; },
+    done: function (again) { result(); tool.answer(again); },
+    sample: function () { family(); result(); tool.answer(); },
+    clear: function () { if (EX) { EX = false; data = mine; } drawForm(); if (data.sitter.at) result(); else { $("park").appendChild($("sheet")); $("res").innerHTML = ""; draw(); } }
+  });
+  function family() {
+    if (!EX) mine = data;
+    EX = true;
+    var en = ZT.lang() === "en", v = ZTExample.vault(null, en);
+    data = { devices: v.devices, house: {}, sitter: { at: new Date().toISOString(), me_name: "Kim de Vries", me_phone: "06 1234 5678", neighbour_name: en ? "Sam, number 12" : "Sam, nummer 12", neighbour_phone: "06 8765 4321",
+      water: en ? "Meter cupboard, at the bottom" : "Meterkast, onderin", fuse: en ? "Hall, next to the front door" : "Hal, naast de voordeur", boiler: en ? "Attic" : "Zolder",
+      plants: en ? "Water the living room once a week" : "Woonkamer 1x per week water", devices: [{ id: v.devices[0].id, phone: "" }] } };
   }
 
   // ------------------------------------------------------------ wiring
@@ -165,7 +201,8 @@
       navigator.share({ files: [new File([blob], FILE, { type: "image/png" })] }).then(done, function (x) { if (x && x.name !== "AbortError") save(); });
     } else if (b.id === "clear") {
       if (!confirm(T("Alles op deze kaart wissen? Je apparaten blijven staan.", "Delete everything on this card? Your devices stay."))) return;
-      data.sitter = { at: "" }; changed(); drawForm();
+      data.sitter = { at: "" }; changed(); data.sitter.at = ""; drawForm(); tool.show(1);
+    } else if (b.dataset.part) { back = true; tool.show(2, b.dataset.part);
     }
   });
   // Coming back after adding devices in the vault.
@@ -173,7 +210,7 @@
   addEventListener("pageshow", function (e) { if (e.persisted) refresh(); });
   var ready = false;
   function refresh() {
-    if (!kept || !ready || busy) return;
+    if (EX || !kept || !ready || busy) return;
     var was = JSON.stringify(data);
     S.save(function () { return data; }, adopt).then(function () { if (JSON.stringify(data) !== was) { drawForm(); draw(); } }).catch(function () {});
   }
@@ -182,5 +219,9 @@
   $("share").hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
   var fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load("500 11px Manrope"), document.fonts.load("700 11px Manrope")]).catch(function () {}) : Promise.resolve();
   var stored = window.indexedDB ? S.load().then(adopt).catch(noStore) : Promise.resolve(noStore());
-  Promise.all([fonts, stored]).then(function () { ready = true; ZT.onLang(function () { drawForm(); draw(); state(); }); });
+  Promise.all([fonts, stored]).then(function () { ready = true; drawForm(); draw();
+    if (data.sitter.at) result();
+    tool.start();
+    ZT.onLang(function () { drawForm(); if (EX) { family(); result(); } else if ($("res").innerHTML) result(); else draw(); state(); });
+  });
 })();

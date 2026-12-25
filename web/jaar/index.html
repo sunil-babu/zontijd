@@ -21,121 +21,120 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.yr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(24px,4vw,56px);align-items:start}
-.yr form{display:flex;flex-direction:column;gap:18px}
-.checks{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:16px}
-.checks label{display:flex;gap:9px;align-items:center;cursor:pointer}
-.checks input{width:20px;height:20px;accent-color:var(--teal)}
-.cardbox{display:flex;flex-direction:column;gap:14px;position:sticky;top:92px;scroll-margin-top:92px}
-.cardbox canvas{display:block;width:100%;height:auto;border-radius:18px;}
-.acts{display:flex;flex-wrap:wrap;gap:10px}
-.acts .btn{flex:1 1 180px}
-.cardbox .checks{font-size:16px}
-.own{border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 16px;font-size:16px}
-.own summary{cursor:pointer;font-weight:700}.own p{color:var(--ink2);font-size:16px;line-height:1.55;margin:10px 0 0}
-.own .btn{margin-top:12px}.own input:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
-.src .btn{margin-top:12px}
-.like{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.like .card{padding:22px 24px}
-.like h3{display:flex;gap:10px;align-items:center;margin-bottom:4px}
-.bars{display:flex;flex-direction:column;gap:12px;margin-top:16px}
-.bar b,.bar span{font-size:16px}.bar .top{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
-.bar .top span{color:var(--ink2)}
+#cardbox canvas{display:block;width:100%;max-width:460px;height:auto;border-radius:18px;margin:0 auto 16px}
+.acts{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+#own p{margin-bottom:12px}#own label.btn{margin:4px 0 22px}
+input.sr:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
+.src{margin-bottom:16px}.src .btn{margin-top:12px}
+.like h3{margin:16px 0 4px}
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.bar .top2{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
 .bar i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:3px;background:var(--ink3)}
-.bar.me .top span{color:var(--ink);font-weight:700}
-.bar.me i.g{background:var(--coral)}.bar.me i.p{background:var(--amber)}
-.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.next a{padding:20px 22px;text-decoration:none;display:flex;flex-direction:column;gap:6px}
-.next a:hover{background:var(--sunken)}
-.next .ico{width:26px;height:26px}.next b{font-size:17px}.next span{color:var(--ink2);font-size:16px;line-height:1.5}
-@media (max-width:900px){.yr,.next{grid-template-columns:minmax(0,1fr)}.cardbox{position:static;max-width:460px;width:100%;margin:0 auto}}
-@media (max-width:620px){.like{grid-template-columns:minmax(0,1fr)}}
+.bar.me i{background:var(--ink)}
 </style>
 </head>
 <body>
 <span hidden data-title-nl="Jouw energiejaar in één kaart · ZonTijd" data-title-en="Your energy year in one card · ZonTijd"></span>
 <header class="nav" data-page="jaar"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<div class="head">
-  <p class="eyebrow" data-l="nl">Gratis · 1 minuut · Geen account</p><p class="eyebrow" data-l="en">Free · 1 minute · No account</p>
-  <h1 data-l="nl">Jouw energiejaar in één kaart</h1><h1 data-l="en">Your energy year in one card</h1>
-  <p class="lead" data-l="nl">Vul drie getallen van je jaarafrekening in. Je ziet wat voor energiehuis je hebt en hoe je het doet naast huizen zoals dat van jou. Delen mag, bijvoorbeeld in de familie-app.</p>
-  <p class="lead" data-l="en">Fill in three numbers from your yearly bill. You see what kind of energy home you have and how you compare with homes like yours. Share it if you like, for example in the family chat.</p>
-</div>
-
-<div class="yr">
-  <form class="card pad" id="form" novalidate>
-    <div class="note teal src" id="src" role="status" hidden><span id="srcText"></span><button type="button" class="btn ghost sm" id="useBill" hidden><span data-l="nl">Gebruik de getallen van mijn rekening</span><span data-l="en">Use the numbers from my bill</span></button></div>
-    <label class="f"><span data-l="nl">Wat voor huis heb je?</span><span data-l="en">What kind of home do you have?</span>
-      <select class="in" id="home">
-        <option value="" data-nl="Kies je huis" data-en="Pick your home">Kies je huis</option>
-        <option value="flat" data-nl="Appartement" data-en="Flat">Appartement</option>
-        <option value="terraced" data-nl="Tussenwoning" data-en="Terraced house">Tussenwoning</option>
-        <option value="corner" data-nl="Hoekwoning" data-en="End-of-terrace house">Hoekwoning</option>
-        <option value="semi" data-nl="2-onder-1-kap" data-en="Semi-detached house">2-onder-1-kap</option>
-        <option value="detached" data-nl="Vrijstaand huis" data-en="Detached house">Vrijstaand huis</option>
-      </select></label>
-    <div class="grid2">
-      <label class="f"><span data-l="nl">Stroom van het net (kWh per jaar)</span><span data-l="en">Power from the grid (kWh a year)</span><input class="in" id="imp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="2600"><small data-l="nl">"Levering", normaal en dal samen.</small><small data-l="en">"Levering", normal and off-peak together.</small></label>
-      <label class="f"><span data-l="nl">Gas (m³ per jaar)</span><span data-l="en">Gas (m³ a year)</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="800"><small data-l="nl">Geen gas? Vul 0 in.</small><small data-l="en">No gas? Fill in 0.</small></label>
-    </div>
-    <div class="checks"><label><input type="checkbox" id="solar"> <span data-l="nl">Ik heb zonnepanelen</span><span data-l="en">I have solar panels</span></label>
-      <label><input type="checkbox" id="ev"> <span data-l="nl">Ik laad thuis een elektrische auto</span><span data-l="en">I charge an electric car at home</span></label></div>
-    <label class="f" id="expBox" hidden><span data-l="nl">Teruggeleverd aan het net (kWh per jaar)</span><span data-l="en">Sent back to the grid (kWh a year)</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"><small data-l="nl">"Teruglevering", normaal en dal samen.</small><small data-l="en">"Teruglevering", normal and off-peak together.</small></label>
-    <details class="own" id="own">
-      <summary><span data-l="nl">Liever je eigen meterdata gebruiken?</span><span data-l="en">Rather use your own meter data?</span></summary>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Hoe doet jouw huis het?</h1><h1 data-l="en">How is your home doing?</h1><p class="lead" data-l="nl">Je ziet of je meer of minder gebruikt dan huizen zoals dat van jou.</p><p class="lead" data-l="en">You see if you use more or less than homes like yours.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je laatste jaarafrekening</span><span data-l="en">Your last yearly bill</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 1 minuut</span><span data-l="en">About 1 minute</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account, het is gratis</span><span data-l="en">No account, it’s free</span></li>
+    </ul>
+    <div class="go">
+      <button type="button" class="btn primary" data-hand><span data-l="nl">Maak mijn kaart</span><span data-l="en">Make my card</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+      <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
+    </div>    <div class="worry"><h2 data-l="nl">Wie ziet mijn getallen?</h2><h2 data-l="en">Who sees my numbers?</h2><p data-l="nl">Alleen jij. Ze blijven in deze browser. Je kiest zelf of je de kaart deelt.</p><p data-l="en">Only you. They stay in this browser. You choose if you share the card.</p></div>
+    <details class="fold own" id="own"><summary><span data-l="nl">Ik heb een bestand van mijn meter</span><span data-l="en">I have a file from my meter</span></summary><div>
       <p data-l="nl"><b>Een bestand met meterdata.</b> Kies een CSV van je P1-meter, leverancier of netbeheerder, liefst een heel jaar. Je kunt stroom en gas samen kiezen. Het bestand wordt in deze browser gelezen en niet verstuurd. <a href="../rapport/#meterdata">Zo kom je eraan</a>.</p>
       <p data-l="en"><b>A meter data file.</b> Pick a CSV from your P1 meter, supplier or grid operator, a whole year if you can. You can pick power and gas together. The file is read in this browser and not sent anywhere. <a href="../rapport/#meterdata">How to get it</a>.</p>
       <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain" class="sr" multiple><label class="btn ghost sm" for="file"><i data-i="doc"></i><span data-l="nl">Kies bestand</span><span data-l="en">Choose file</span></label>
       <p data-l="nl"><b>ZonTijd op je eigen telefoon of Pi?</b> Open daar de trendpagina en tik op "Make my card". Je kaart staat dan ingevuld met je eigen meter.</p>
       <p data-l="en"><b>ZonTijd on your own phone or Pi?</b> Open its trends page and tap "Make my card". Your card is then filled in from your own meter.</p>
-    </details>
-    <p class="note coral" id="err" role="alert" hidden></p>
-    <button class="btn primary" id="go"><span data-l="nl">Maak mijn kaart</span><span data-l="en">Make my card</span><i data-i="arrow"></i></button>
-    <p class="hint"><span data-l="nl">Je getallen blijven in deze browser. Rekening niet bij de hand? <a href="../contract/#up">Upload hem bij de contract-check</a>, dan staan ze hier ook ingevuld.</span><span data-l="en">Your numbers stay in this browser. Don't want to type? <a href="../contract/#up">Upload your bill in the contract check</a> and they're filled in here too.</span></p>
-    <button type="button" class="btn ghost sm" id="forget" hidden style="align-self:flex-start"><span data-l="nl">Wis mijn gegevens</span><span data-l="en">Delete my data</span></button>
-  </form>
+      <p class="note coral" id="err" role="alert" hidden></p>
+    </div></details>
+  </div>
+</section>
 
-  <div class="cardbox" id="cardbox">
-    <canvas id="card" width="1080" height="1350" role="img"></canvas>
-    <p class="hint" id="exNote" data-ex><span data-l="nl">Dit is een voorbeeld met verzonnen getallen. Jouw kaart komt hier.</span><span data-l="en">This is an example with made-up numbers. Your card appears here.</span></p>
-    <div id="mine" hidden>
-      <div class="acts">
-        <button type="button" class="btn primary" id="share" hidden><i data-i="open"></i><span data-l="nl">Deel mijn kaart</span><span data-l="en">Share my card</span></button>
-        <button type="button" class="btn ghost" id="save"><i data-i="copy"></i><span data-l="nl">Bewaar als afbeelding</span><span data-l="en">Save as image</span></button>
-        <a class="btn ghost" id="wa" href="#" target="_blank" rel="noopener"><i data-i="chat"></i><span data-l="nl">Stuur via WhatsApp</span><span data-l="en">Send on WhatsApp</span></a>
-      </div>
-      <div class="checks" style="margin-top:14px"><label><input type="checkbox" id="exact"> <span data-l="nl">Zet ook mijn kWh en m³ op de kaart</span><span data-l="en">Also put my kWh and m³ on the card</span></label></div>
-      <p class="hint" style="margin-top:10px" data-l="nl">Op de kaart staan geen naam en geen adres. "Stuur via WhatsApp" stuurt tekst met een link; wil je het plaatje meesturen, kies dan delen of bewaren.</p>
-      <p class="hint" style="margin-top:10px" data-l="en">The card has no name and no address. "Send on WhatsApp" sends text with a link; to send the picture, use share or save.</p>
+<section class="step" id="s2" hidden><form id="form" novalidate>
+  <div class="q" data-q="home" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat voor huis heb je?</h2><h2 data-l="en">What kind of home do you have?</h2></div>
+    <div class="body">
+      <select class="in" id="home" data-big>
+<option value=""></option>
+        <option value="terraced" data-nl="Tussenwoning" data-en="Terraced house">Tussenwoning</option>
+        <option value="corner" data-nl="Hoekwoning" data-en="End-of-terrace house">Hoekwoning</option>
+        <option value="semi" data-nl="Twee-onder-een-kap" data-en="Semi-detached house">Twee-onder-een-kap</option>
+        <option value="detached" data-nl="Vrijstaand huis" data-en="Detached house">Vrijstaand huis</option>
+        <option value="flat" data-nl="Appartement" data-en="Flat">Appartement</option>
+      </select>
     </div>
   </div>
-</div>
-
-<div id="res" hidden>
-<section class="band" id="like" style="margin-top:clamp(32px,5vw,56px)">
-  <h2 class="sec" data-l="nl">Huizen zoals dat van jou</h2><h2 class="sec" data-l="en">Homes like yours</h2>
-  <div class="like" id="likeBox"></div>
-  <p class="note teal" id="money" style="margin-top:18px"></p>
-  <p class="hint" style="margin-top:12px"><span data-l="nl">Gemiddelden van het <a href="https://www.cbs.nl/nl-nl/cijfers/detail/81528NED">CBS</a> voor heel Nederland, 2025 (voorlopige cijfers), per soort huis. Huizen met en zonder zonnepanelen tellen allebei mee, en huizen zonder gas ook: die trekken het gasgemiddelde omlaag. Het CBS kijkt hier niet naar hoeveel mensen er wonen of hoe groot je huis is.</span><span data-l="en">Averages from <a href="https://www.cbs.nl/nl-nl/cijfers/detail/81528NED">CBS (Statistics Netherlands)</a> for the whole country, 2025 (provisional), per kind of home. Homes with and without solar panels both count, and so do homes without gas: those pull the gas average down. These figures don't look at how many people live there or how big your home is.</span></p>
-</section>
-<section class="band">
-  <h2 class="sec" data-l="nl">Wat kun je ermee?</h2><h2 class="sec" data-l="en">What can you do with it?</h2>
-  <div class="next">
-    <a class="card" href="../contract/"><i data-i="doc" class="t-teal"></i><b data-l="nl">Past je contract nog?</b><b data-l="en">Does your contract still fit?</b><span data-l="nl">Zie wat een beter passend contract per jaar scheelt.</span><span data-l="en">See what a better-fitting contract saves a year.</span></a>
-    <a class="card" href="../vandaag/"><i data-i="sun" class="t-amber"></i><b data-l="nl">De tip van vandaag</b><b data-l="en">Today's tip</b><span data-l="nl">Eén kleine tip per dag, en kijk of je vorige maand verslaat.</span><span data-l="en">One small tip a day, and see whether you beat last month.</span></a>
-    <a class="card" href="../check/"><i data-i="home" class="t-coral"></i><b data-l="nl">Loont het?</b><b data-l="en">Is it worth it?</b><span data-l="nl">Batterij, warmtepomp of isolatie: wat verdient zich terug in jouw huis?</span><span data-l="en">Battery, heat pump or insulation: what pays for itself in your home?</span></a>
+  <div class="q" data-q="imp" data-must hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel stroom gebruik je per jaar?</h2><h2 data-l="en">How much power do you use a year?</h2><p class="lead" data-l="nl">Dit staat op je jaarafrekening. Een kWh is de eenheid voor stroom.</p><p class="lead" data-l="en">This is on your yearly bill. A kWh is the unit for power.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Stroom van het net, in kWh</span><span data-l="en">Power from the grid, in kWh</span><input class="in" id="imp" type="number" inputmode="numeric" min="300" max="100000" step="1" placeholder="3300"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “levering” of “verbruik”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op. Je vindt de rekening in de app of op de site van je leverancier, bij Facturen.</p><p data-l="en">Look on your yearly bill at “levering” or “verbruik”. Two numbers (normaal and dal)? Add them up. You find the bill in your supplier’s app or site, under Facturen (invoices).</p></div>
+    </div>
   </div>
-</section>
+  <div class="q" data-q="gas" data-must hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel gas gebruik je per jaar?</h2><h2 data-l="en">How much gas do you use a year?</h2><p class="lead" data-l="nl">Heb je geen gas? Vul dan 0 in.</p><p class="lead" data-l="en">No gas? Then fill in 0.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Gas, in m³</span><span data-l="en">Gas, in m³</span><input class="in" id="gas" type="number" inputmode="numeric" min="0" max="20000" step="1" placeholder="1100"></label>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “gas”. Het getal eindigt op m³ (kubieke meter).</p><p data-l="en">Look on your yearly bill at “gas”. The number ends in m³ (cubic metres).</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="solar" data-must hidden>
+    <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
+      <div id="expBox" hidden style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
+    </div>
+  </div>
+  <div class="q" data-q="ev" hidden>
+    <div class="top"><h2 data-l="nl">Laad je thuis een elektrische auto?</h2><h2 data-l="en">Do you charge an electric car at home?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="ev" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="ev"></div>
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+
+<div hidden>
+  <div id="cardbox">
+    <canvas id="card" width="1080" height="1350" role="img"></canvas>
+    <div class="acts">
+      <button type="button" class="btn ghost" id="save2"><span data-l="nl">Bewaar als afbeelding</span><span data-l="en">Save as image</span></button>
+      <a class="btn ghost" id="wa" href="#" target="_blank" rel="noopener"><span data-l="nl">Stuur via WhatsApp</span><span data-l="en">Send on WhatsApp</span></a>
+    </div>
+    <div class="checks" style="margin-top:14px"><label><input type="checkbox" id="exact"> <span data-l="nl">Zet ook mijn kWh en m³ op de kaart</span><span data-l="en">Also put my kWh and m³ on the card</span></label></div>
+    <p class="hint" style="margin-top:10px" data-l="nl">Op de kaart staan geen naam en geen adres. "Stuur via WhatsApp" stuurt tekst met een link; wil je het plaatje meesturen, kies dan delen of bewaren.</p>
+      <p class="hint" style="margin-top:10px" data-l="en">The card has no name and no address. "Send on WhatsApp" sends text with a link; to send the picture, use share or save.</p>
+  </div>
+  <div id="basis">
+    <div class="src" id="src" role="status" hidden><p id="srcText"></p><button type="button" class="btn ghost" id="useBill" hidden><span data-l="nl">Gebruik de getallen van mijn rekening</span><span data-l="en">Use the numbers from my bill</span></button></div>
+    <p id="money"></p>
+    <p class="hint"><span data-l="nl">Gemiddelden van het <a href="https://www.cbs.nl/nl-nl/cijfers/detail/81528NED">CBS</a> voor heel Nederland, 2025 (voorlopige cijfers), per soort huis. Huizen met en zonder zonnepanelen tellen allebei mee, en huizen zonder gas ook: die trekken het gasgemiddelde omlaag. Het CBS kijkt hier niet naar hoeveel mensen er wonen of hoe groot je huis is.</span><span data-l="en">Averages from <a href="https://www.cbs.nl/nl-nl/cijfers/detail/81528NED">CBS (Statistics Netherlands)</a> for the whole country, 2025 (provisional), per kind of home. Homes with and without solar panels both count, and so do homes without gas: those pull the gas average down. These figures don't look at how many people live there or how big your home is.</span></p>
+  </div>
 </div>
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261225e"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../rapport/report.js?v=20261218a"></script>
+<script src="../assets/example.js?v=20261225e"></script>
+<script src="../assets/energy.js?v=20261225e"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
 <script src="card.js?v=20261225a"></script>
-<script src="jaar.js?v=20261222b"></script>
+<script src="jaar.js?v=20261225e"></script>
 </body>
 </html>

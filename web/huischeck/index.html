@@ -22,41 +22,17 @@
 <link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <link rel="stylesheet" href="paper.css?v=20261225a">
 <style>
-.hc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(24px,4vw,56px);align-items:start;padding-bottom:clamp(32px,5vw,56px)}
-.hc.solo{grid-template-columns:minmax(0,720px)}
-.hc-main{display:flex;flex-direction:column;gap:18px}.hc-main>:first-child{scroll-margin-top:92px}
-.hc h2{font-size:clamp(24px,3.4vw,32px);line-height:1.18;font-weight:800;outline:none}
-.hc h3{font-size:18px;font-weight:700}
-.hc-card{display:flex;flex-direction:column;gap:18px}
-.hc-card p{line-height:1.6}
-.hc-bar{height:8px;border-radius:8px;background:var(--chip);overflow:hidden}.hc-bar i{display:block;height:100%;background:var(--teal);border-radius:8px}
-.hc-step{display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:600;color:var(--ink2);margin-bottom:8px}
-.hc-why{color:var(--ink2);font-size:16px}
-.hc-ans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.hc-ans .btn{white-space:normal;line-height:1.25;min-height:54px;padding:12px 14px}
-.hc-ans .btn[aria-pressed=true]{border-color:var(--teal);background:var(--teal-soft)}
-.hc-skip{align-self:flex-start}
-.hc .plain{background:none;border:0;padding:6px 0;font:inherit;font-weight:600;font-size:16px;cursor:pointer;color:var(--ink);text-align:left}
-.hc-nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px}
-.hc-warn b{display:block;margin-bottom:4px}.hc-warn{font-size:16px}
-.hc-acts{display:flex;flex-wrap:wrap;gap:10px}.hc-acts .btn{white-space:normal;line-height:1.25}
-.hc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.hc-list li{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
-.hc-list li:last-child{border-bottom:0}.hc-list b{font-weight:600}
-.hc-list li>span:first-child{flex:1 1 200px;min-width:0}.hc-list small{display:block;color:var(--ink2);font-size:16px;line-height:1.5;margin-top:2px}
-.hc-list .sum{display:flex;gap:12px;align-items:baseline;flex:none}.hc-list .sum em{font-style:normal;color:var(--ink2);font-size:16px}
-.hc-list .sum .todo{color:var(--coral-ink);font-weight:600}
-.hc-pic canvas{display:block;width:100%;height:auto;border-radius:18px;}
-.hc-pic{display:flex;flex-direction:column;gap:14px;position:sticky;top:92px}
-.hc-pic .btn{white-space:normal}
-.tick{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:16px;line-height:1.45}
-.tick input{width:21px;height:21px;accent-color:var(--teal);flex:none;margin:1px 0 0}
-.hc-self{font-weight:600}
+#form .body p{margin-bottom:14px}#form .body .note p{margin:0 0 8px}#form .body .note p:last-child{margin:0}
+.src{color:var(--ink2);font-size:16px}
+.hc-list{list-style:none;margin:0;padding:0}
+.hc-list li{padding:14px 0;border-bottom:1px solid var(--line)}.hc-list li:last-child{border-bottom:0}
+.hc-list small{display:block;color:var(--ink2);font-size:16px;margin-top:2px}.hc-list .btn{margin-top:10px}
+.todo b{color:var(--coral-ink)}
+.acts{display:flex;flex-direction:column;gap:10px}
+#pic canvas{display:block;width:100%;max-width:440px;height:auto;border-radius:18px;margin:0 auto 16px}
+.tick{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer;margin:8px 0}
 .hint.warn{color:var(--coral-ink);font-weight:600}
 #paper{display:none}
-@media (max-width:960px){.hc{grid-template-columns:minmax(0,1fr)}.hc-pic{position:static;max-width:440px;width:100%;margin:0 auto}
-  .hc.done .hc-main{display:contents}.hc.done .hc-main>*{order:2}.hc.done .hc-main>:first-child{order:0;scroll-margin-top:92px}.hc.done .hc-pic{order:1}}   /* the card straight under the result */
-@media (max-width:480px){.hc-ans{grid-template-columns:minmax(0,1fr)}}
 @page{size:A4;margin:16mm}
 @media print{
   html,body{background:#fff!important;min-height:0;display:block}
@@ -69,33 +45,42 @@
 <body>
 <span hidden id="pagetitle" data-title-nl="Huischeck · ZonTijd" data-title-en="House check · ZonTijd"></span>
 <header class="nav" data-page="huischeck"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<div class="head">
-  <p class="eyebrow" data-l="nl">Zelfcheck · Gratis · Geen account</p><p class="eyebrow" data-l="en">Self-check · Free · No account</p>
-  <h1 data-l="nl">Is jouw huis klaar voor <span data-year>het nieuwe jaar</span>?</h1><h1 data-l="en">Is your home ready for <span data-year>the new year</span>?</h1>
-  <p class="lead" data-l="nl">Loop met je telefoon in ongeveer 15 minuten 12 punten in je huis na. Je ziet hoe je iets controleert, waarom het telt en wat je daarna doet.</p>
-  <p class="lead" data-l="en">Walk through your home with your phone and go over 12 items in about 15 minutes. You see how to check each one, why it matters and what to do next.</p>
-</div>
-
-<p class="note coral" id="nodb" style="margin-bottom:18px" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Je kunt de check wel doen, maar daarna zijn je antwoorden weg.</span><span data-l="en">This browser can't store anything here (private window?). You can do the check, but your answers are gone afterwards.</span></p>
-
-<div class="hc" id="hc">
-  <div class="hc-main" id="app"></div>
-  <div class="hc-pic" id="pic">
-    <canvas id="card" width="1080" height="1350" role="img"></canvas>
-    <div id="picunder"></div>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Is jouw huis veilig en op orde?</h1><h1 data-l="en">Is your home safe and in order?</h1><p class="lead" data-l="nl">Loop met je telefoon 12 punten in je huis na.</p><p class="lead" data-l="en">Walk through your home with your phone and go over 12 items.</p></div>
+  <div class="body">
+    <p class="note coral" id="nodb" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Je kunt de check wel doen, maar daarna zijn je antwoorden weg.</span><span data-l="en">This browser can't store anything here (private window?). You can do the check, but your answers are gone afterwards.</span></p>
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je telefoon in je hand</span><span data-l="en">Your phone in your hand</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 15 minuten</span><span data-l="en">About 15 minutes</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account, het is gratis</span><span data-l="en">No account, it’s free</span></li>
+    </ul>
+    <div class="go" id="go"></div>
+    <div class="worry"><h2 data-l="nl">Moet ik het in één keer afmaken?</h2><h2 data-l="en">Do I have to finish it in one go?</h2><p data-l="nl">Nee. Stoppen mag altijd. Je antwoorden blijven in deze browser en je gaat later verder.</p><p data-l="en">No. You can stop at any time. Your answers stay in this browser and you carry on later.</p></div>
+    <div id="last"></div>
+    <details class="fold"><summary><span data-l="nl">Is dit een officiële keuring?</span><span data-l="en">Is this an official inspection?</span></summary><div>
+<p data-l="nl">Nee, het is een zelfcheck. Je antwoorden staan bij je <a href="../apparaten/">Apparaten</a>. Heb je daar de cloud-backup (een reservekopie) aan? Dan gaan ze versleuteld mee.</p><p data-l="en">No, it is a self-check. Your answers are kept with your <a href="../apparaten/">Devices</a>. Is the cloud backup on there? Then they go along encrypted.</p>
+    </div></details>
   </div>
-</div>
+</section>
+
+<section class="step" id="s2" hidden><form id="form" novalidate></form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+
+<div hidden id="park"><div id="pic"><canvas id="card" width="1080" height="1350" role="img"></canvas><div id="picunder"></div></div></div>
 <div id="paper"></div>
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261225e"></script>
+<script src="../assets/example.js?v=20261225e"></script>
 <script src="../apparaten/vault.js?v=20261225d"></script>
 <script src="../apparaten/store.js?v=20261225b"></script>
 <script src="../jaar/card.js?v=20261225a"></script>
 <script src="checks.js?v=20261225a"></script>
 <script src="certificate.js?v=20261225a"></script>
-<script src="huischeck.js?v=20261225a"></script>
+<script src="huischeck.js?v=20261225e"></script>
 </body>
 </html>

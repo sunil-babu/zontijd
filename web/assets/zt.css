@@ -86,7 +86,7 @@ select.in.sr{width:1px;min-height:0;height:1px;padding:0;border:0}
 .head h1,.top h1,.top h2,.top .h{font-size:clamp(33px,8.6vw,42px);line-height:1.1;font-weight:800;letter-spacing:-.03em;margin:8px 0 12px;overflow-wrap:break-word;hyphens:manual}
 .head .lead,.top .lead{color:var(--ink);font-size:18px;line-height:1.5;max-width:60ch}
 .lead{color:var(--ink2);font-size:18px;max-width:62ch}
-.head+*{margin-top:28px}
+.head+*{margin-top:28px}.head+.body{margin-top:0}
 .head+section.band{margin-top:0;border-top:0}
 .head-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 24px;flex-wrap:wrap}
 .disclaimer{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px}
@@ -290,6 +290,7 @@ main.tool{--wrap:760px}
 .choice:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
 .choice input:focus-visible{outline:0}
 .q .ask,.q .grid2{margin-bottom:18px}.q .ask:last-child{margin-bottom:0}
+label.ask{margin-bottom:18px}
 .q .why{color:var(--ink2);margin:0 0 16px}
 .where{background:var(--sunken);border-radius:18px;padding:16px 18px;margin-top:16px}
 .where b{display:block;margin-bottom:4px}

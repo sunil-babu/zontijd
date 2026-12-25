@@ -10,21 +10,13 @@
 <link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <link rel="stylesheet" href="../huischeck/paper.css?v=20261225a">
 <style>
-.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:clamp(28px,4vw,44px)}
-.steps3 div{padding:20px 22px}.steps3 b{display:block;font-size:17px;margin-bottom:6px}
-.steps3 p{color:var(--ink2);font-size:16px;line-height:1.6;margin:0}
-.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px}
-.form label{display:flex;flex-direction:column;gap:5px;font-size:16px;color:var(--ink2)}
-.form input,.form select,.form textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
-.form .wide{grid-column:span 2}.form .full{grid-column:1/-1}
-.quick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
-.quick button,.devrow .rm{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;cursor:pointer;color:var(--ink)}
-.devrow{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-.devrow .rm{float:right;padding:4px 11px;font-size:16px}
-.bar2{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px}
-.bar2 label{font-size:16px;color:var(--ink2);cursor:pointer}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.quick button{font:600 16px/1.2 var(--font);border:2px solid var(--edge);background:var(--page);border-radius:14px;min-height:48px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+#devs>details{margin-bottom:0}#devs+h3{margin-top:24px}
+.acts{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+#copies p{margin:12px 0}#sheet{margin-top:6px}#nocheck{margin:0 0 12px}
+label.btn:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
 #pack{background:#fff;color:#13213a;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,36px);font-size:16px;line-height:1.45;overflow-x:auto}
-main.wrap{width:100%} /* wide device tables scroll inside #pack instead of widening the page on phones */
 #pack h1{font-size:24px;margin:2px 0}#pack h2{font-size:16px;margin:22px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6574}
 #pack .ey{margin:0;color:#8a5d00;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:14px}
 #pack .sub,#pack .src{color:#5d6574}#pack .src{font-size:14px}
@@ -35,86 +27,96 @@ main.wrap{width:100%} /* wide device tables scroll inside #pack instead of widen
 #pack .tiles div{background:#faf6ef;border:1px solid #e8e2d7;border-radius:12px;padding:10px 12px}
 #pack .tiles b{display:block;font-size:22px}#pack .tiles span{color:#5d6574;font-size:14px}
 #pack ul{margin:4px 0;padding-left:20px}#pack footer{margin-top:22px;color:#5d6574;font-size:14px}
-@media (max-width:900px){.steps3{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:520px){.form{grid-template-columns:minmax(0,1fr)}.form .wide{grid-column:auto}}
 #pack .hc-paper{margin-top:34px;padding-top:26px;border-top:2px solid #e8e2d7}#pack .hc-paper h1{font-size:24px}
-@media print{#pack .hc-paper{break-before:page;margin:0;padding:0;border:0}body>*:not(main),main>*:not(#out),#out>*:not(#pack){display:none!important}
+/* print: only the papers, wherever they sit in the page */
+@media print{#pack .hc-paper{break-before:page;margin:0;padding:0;border:0}body>*:not(main){display:none!important}
+  main *:not(#pack):not(#pack *):not(:has(#pack)){display:none!important}main *:has(#pack){display:block!important;margin:0!important;padding:0!important}
   #pack{border:0;padding:0;border-radius:0}main.wrap{padding:0;max-width:none}#pack tr,#pack .tiles div{break-inside:avoid}}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Huispaspoort · ZonTijd" data-title-en="House passport · ZonTijd"></span>
+<span hidden data-title-nl="Papieren voor de verkoop · ZonTijd" data-title-en="Papers for the sale · ZonTijd"></span>
 <header class="nav" data-page="huispaspoort"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<div class="head">
-  <p class="eyebrow" data-l="nl">Huis verkopen · Alles op orde</p><p class="eyebrow" data-l="en">Selling your house · Everything in order</p>
-  <h1 data-l="nl">Het huispaspoort: alle techniek van je huis in één PDF</h1><h1 data-l="en">The house passport: all the technology of your house in one PDF</h1>
-  <p class="lead" data-l="nl">Cv-ketel, zonnepanelen, laadpaal, ventilatie: met merk, serienummer, garantie tot wanneer, onderhoud en wat energie hier per jaar kost. Voor de makelaar en de koper. Je vult het hier in; het blijft in je eigen browser.</p>
-  <p class="lead" data-l="en">Boiler, solar panels, charger, ventilation: with brand, serial number, warranty end, upkeep and what energy costs here per year. For the estate agent and the buyer. You fill it in here; it stays in your own browser.</p>
-</div>
-
-<div class="steps3">
-  <div class="card"><b data-l="nl">1. Vul je huis in</b><b data-l="en">1. Fill in your house</b>
-    <p data-l="nl">Energielabel, bouwjaar en drie getallen van je jaarafrekening.</p><p data-l="en">Energy label, year built and three numbers from your yearly bill.</p></div>
-  <div class="card"><b data-l="nl">2. Voeg je apparaten toe</b><b data-l="en">2. Add your devices</b>
-    <p data-l="nl">Merk, type en serienummer staan op het typeplaatje. De datum staat op de factuur.</p><p data-l="en">Brand, model and serial are on the type plate. The date is on the invoice.</p></div>
-  <div class="card"><b data-l="nl">3. Sla op als PDF</b><b data-l="en">3. Save as PDF</b>
-    <p data-l="nl">Stuur het naar je makelaar of leg het bij de overdracht. Gratis tijdens de testfase.</p><p data-l="en">Send it to your agent or hand it over with the keys. Free while we test.</p></div>
-</div>
-
-<section class="card pad">
-  <h2 class="sec" data-l="nl">Het huis</h2><h2 class="sec" data-l="en">The house</h2>
-  <div class="form" id="house">
-    <label class="wide"><span data-l="nl">Adres (mag leeg)</span><span data-l="en">Address (may be empty)</span><input data-h="address"></label>
-    <label><span>Postcode</span><input data-h="postcode"></label>
-    <label><span data-l="nl">Energielabel</span><span data-l="en">Energy label</span><input data-h="energy_label" placeholder="B"></label>
-    <label><span data-l="nl">Bouwjaar</span><span data-l="en">Year built</span><input data-h="built" inputmode="numeric" placeholder="1999"></label>
-    <label><span data-l="nl">Stroom van het net (kWh/jaar)</span><span data-l="en">Electricity from the grid (kWh/yr)</span><input data-h="import" inputmode="decimal"></label>
-    <label><span data-l="nl">Teruggeleverd (kWh/jaar)</span><span data-l="en">Sent back (kWh/yr)</span><input data-h="export" inputmode="decimal"></label>
-    <label><span data-l="nl">Gas (m³/jaar)</span><span data-l="en">Gas (m³/yr)</span><input data-h="gas" inputmode="decimal"></label>
-    <label><span data-l="nl">Zon opgewekt (kWh/jaar, uit de app)</span><span data-l="en">Solar produced (kWh/yr, from the app)</span><input data-h="solar" inputmode="decimal"></label>
-    <label><span data-l="nl">Aantal zonnepanelen</span><span data-l="en">Number of solar panels</span><input data-h="panels" inputmode="numeric"></label>
-    <label><span data-l="nl">Stroomprijs (€/kWh)</span><span data-l="en">Electricity price (€/kWh)</span><input data-h="elec_price" inputmode="decimal" placeholder="0.27"></label>
-    <label><span data-l="nl">Gasprijs (€/m³)</span><span data-l="en">Gas price (€/m³)</span><input data-h="gas_price" inputmode="decimal" placeholder="1.30"></label>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Papieren voor de verkoop van je huis</h1><h1 data-l="en">Papers for selling your home</h1><p class="lead" data-l="nl">Alle techniek van je huis in één pdf, voor de makelaar en de koper. Wij noemen dat het huispaspoort.</p><p class="lead" data-l="en">All the technology of your home in one PDF, for the estate agent and the buyer. We call it the house passport.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je laatste jaarafrekening</span><span data-l="en">Your last yearly bill</span></li>
+      <li><i data-i="check"></i><span data-l="nl">De bonnen van je apparaten, als je ze hebt</span><span data-l="en">The receipts of your devices, if you have them</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 10 minuten</span><span data-l="en">About 10 minutes</span></li>
+    </ul>
+    <div class="go">
+      <button type="button" class="btn primary" data-hand><span data-l="nl">Maak mijn papieren</span><span data-l="en">Make my papers</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+    </div>    <div class="worry"><h2 data-l="nl">Waar blijven mijn gegevens?</h2><h2 data-l="en">Where are my details kept?</h2><p data-l="nl">In deze browser. Er wordt niets verstuurd, tenzij je zelf een reservekopie aanzet.</p><p data-l="en">In this browser. Nothing is sent, unless you turn on a backup yourself.</p></div>
+    <details class="fold" id="backup"><summary><span data-l="nl">Ik heb al een bestand of een reservekopie</span><span data-l="en">I already have a file or a backup</span></summary><div>
+<div id="slot1"></div>
+    </div></details>
   </div>
-  <p class="hint" data-l="nl">De drie getallen staan op je jaarafrekening of in de app van je energieleverancier.</p>
-  <p class="hint" data-l="en">The three numbers are on your yearly bill or in your energy supplier's app.</p>
+</section>
 
-  <h2 class="sec" style="margin-top:28px" data-l="nl">Apparaten</h2><h2 class="sec" style="margin-top:28px" data-l="en">Devices</h2>
-  <div class="quick" id="quick"></div>
-  <div id="devs"></div>
-
-  <div class="bar2">
-    <button class="btn" id="print" type="button"><i data-i="arrow"></i><span data-l="nl">Opslaan als PDF</span><span data-l="en">Save as PDF</span></button>
-    <label><input type="checkbox" id="prices"> <span data-l="nl">Prijzen tonen</span><span data-l="en">Show prices</span></label>
-    <label id="checkbox" hidden><input type="checkbox" id="withcheck"> <span data-l="nl">Zelfcheck als extra pagina</span><span data-l="en">Self-check as an extra page</span></label>
-    <a class="textlink" href="../huischeck/" id="nocheck"><span data-l="nl">Doe de huischeck erbij</span><span data-l="en">Add a house check</span></a>
-    <a class="textlink" href="#" id="save"><span data-l="nl">Bewaar als bestand</span><span data-l="en">Keep as a file</span></a>
-    <label class="textlink"><span data-l="nl">Bestand openen</span><span data-l="en">Open a file</span><input type="file" id="load" accept="application/json,.json" hidden></label>
-    <a class="textlink" href="#" id="clear"><span data-l="nl">Alles wissen</span><span data-l="en">Clear everything</span></a>
+<section class="step" id="s2" hidden><form id="form" novalidate autocomplete="off">
+  <div class="q" data-q="place" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Welk huis verkoop je?</h2><h2 data-l="en">Which home are you selling?</h2><p class="lead" data-l="nl">Dit komt boven aan je papieren. Het mag leeg blijven.</p><p class="lead" data-l="en">This goes at the top of your papers. It may stay empty.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Adres</span><span data-l="en">Address</span><input class="in" data-h="address"></label><label class="f ask"><span data-l="nl">Postcode</span><span data-l="en">Postcode</span><input class="in" data-h="postcode"></label>
+    </div>
   </div>
-  <p class="hint" style="margin-top:12px" data-l="nl">Alles blijft in deze browser op dit apparaat. Verder op een ander apparaat? Zet de cloud-backup hieronder aan (versleuteld, ZonTijd kan het niet lezen) of bewaar een bestand. Heb je ZonTijd thuis op een oude telefoon? Dan vult die het huispaspoort zelf, met gemeten zon en verbruik: open daar <b>/vault/pack</b>.</p>
-  <p class="hint" style="margin-top:12px" data-l="en">Everything stays in this browser on this device. Carry on on another device? Turn on the cloud backup below (encrypted, ZonTijd can't read it) or keep a file. Running ZonTijd at home on an old phone? It fills the house passport by itself, with measured solar and use: open <b>/vault/pack</b> there.</p>
-</section>
+  <div class="q" data-q="label" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat voor energielabel heeft je huis?</h2><h2 data-l="en">What energy label does your home have?</h2><p class="lead" data-l="nl">Weet je het niet? Laat het leeg.</p><p class="lead" data-l="en">Don’t know? Leave it empty.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Energielabel</span><span data-l="en">Energy label</span><input class="in" data-h="energy_label" placeholder="B" maxlength="6"></label><label class="f ask"><span data-l="nl">Bouwjaar</span><span data-l="en">Year built</span><input class="in" data-h="built" inputmode="numeric" placeholder="1999"></label>
+    </div>
+  </div>
+  <div class="q" data-q="use" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Hoeveel energie gebruikt je huis per jaar?</h2><h2 data-l="en">How much energy does your home use a year?</h2><p class="lead" data-l="nl">Deze getallen staan op je jaarafrekening. Weet je ze niet? Laat ze leeg.</p><p class="lead" data-l="en">These numbers are on your yearly bill. Don’t know them? Leave them empty.</p></div>
+    <div class="body">
+      <label class="f ask"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" data-h="import" inputmode="decimal" placeholder="3300"></label><label class="f ask"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" data-h="gas" inputmode="decimal" placeholder="1100"></label><details class="fold"><summary><span data-l="nl">Zonnepanelen en prijzen</span><span data-l="en">Solar panels and prices</span></summary><div>
+<label class="f ask"><span data-l="nl">Teruggeleverd (kWh per jaar)</span><span data-l="en">Sent back (kWh a year)</span><input class="in" data-h="export" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Zelf opgewekt (kWh per jaar, uit de app)</span><span data-l="en">Produced (kWh a year, from the app)</span><input class="in" data-h="solar" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Aantal zonnepanelen</span><span data-l="en">Number of solar panels</span><input class="in" data-h="panels" inputmode="numeric"></label><label class="f ask"><span data-l="nl">Stroomprijs (€ per kWh)</span><span data-l="en">Power price (€ per kWh)</span><input class="in" data-h="elec_price" inputmode="decimal" placeholder="0.27"></label><label class="f ask"><span data-l="nl">Gasprijs (€ per m³)</span><span data-l="en">Gas price (€ per m³)</span><input class="in" data-h="gas_price" inputmode="decimal" placeholder="1.30"></label>
+    </div></details>
+    </div>
+  </div>
+  <div class="q" data-q="devices" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Welke apparaten blijven in het huis?</h2><h2 data-l="en">Which devices stay in the house?</h2><p class="lead" data-l="nl">Merk, type en serienummer staan op het typeplaatje.</p><p class="lead" data-l="en">Brand, model and serial number are on the type plate.</p></div>
+    <div class="body">
+      <div id="devs"></div><h3 data-l="nl">Voeg toe</h3><h3 data-l="en">Add</h3><div class="quick" id="quick"></div>
+    </div>
+  </div>
+</form></section>
 
-<section class="band" id="cloudband" style="margin-top:clamp(20px,3vw,32px)">
-  <div class="card zb" id="cloud" hidden></div>
-</section>
+<section class="step" id="s3" hidden><div id="res"></div></section>
 
-<section id="out" style="margin-top:clamp(28px,4vw,44px)">
-  <h2 class="sec" data-l="nl">Voorbeeld</h2><h2 class="sec" data-l="en">Preview</h2>
-  <div id="pack"></div>
-</section>
-
+<div hidden id="park">
+  <div id="sheet">
+    <div class="checks">
+      <label><input type="checkbox" id="prices"> <span data-l="nl">Zet de prijzen erbij</span><span data-l="en">Show the prices</span></label>
+      <label id="checkbox" hidden><input type="checkbox" id="withcheck"> <span data-l="nl">Zet mijn huischeck erbij, als extra bladzijde</span><span data-l="en">Add my house check, as an extra page</span></label>
+    </div>
+    <p id="nocheck"><a href="../huischeck/"><span data-l="nl">Doe de huischeck erbij</span><span data-l="en">Add a house check</span></a></p>
+    <div id="pack"></div>
+  </div>
+  <div id="copies">
+    <div id="cloud" hidden></div>
+    <p><span data-l="nl">Je kunt je papieren ook als bestand bewaren en op een ander apparaat weer openen.</span><span data-l="en">You can also keep your papers as a file and open it on another device.</span></p>
+    <div class="acts">
+      <button type="button" class="btn ghost" id="save"><span data-l="nl">Bewaar als bestand</span><span data-l="en">Keep as a file</span></button>
+      <label class="btn ghost"><span data-l="nl">Open een bestand</span><span data-l="en">Open a file</span><input type="file" id="load" class="sr" accept="application/json,.json"></label>
+    </div>
+    <p><span data-l="nl">Draait ZonTijd thuis op een oude telefoon? Dan vult die de papieren zelf in. Open daar <b>/vault/pack</b>.</span><span data-l="en">Running ZonTijd at home on an old phone? It fills in the papers by itself. Open <b>/vault/pack</b> there.</span></p>
+  </div>
+</div>
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261225e"></script>
 <script src="../assets/backup.js?v=20261225a"></script>
+<script src="../assets/example.js?v=20261225e"></script>
 <script src="../apparaten/vault.js?v=20261225d"></script>
 <script src="../apparaten/store.js?v=20261225b"></script>
 <script src="../huischeck/checks.js?v=20261225a"></script>
 <script src="../huischeck/certificate.js?v=20261225a"></script>
-<script src="pack.js?v=20261225a"></script>
+<script src="pack.js?v=20261225e"></script>
 </body>
 </html>

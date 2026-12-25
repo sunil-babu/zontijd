@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Oppaskaart: alles over je huis op één A4 · ZonTijd</title>
+<title>Een kaart voor je oppas · ZonTijd</title>
 <meta name="description" content="Op vakantie? Maak in drie minuten één A4 voor de buren of oppas: wie ze bellen, waar de hoofdkraan zit en wat ze doen bij een storing. Gratis, zonder account.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -15,34 +15,26 @@
 <meta property="og:description" content="Op vakantie? Maak in drie minuten één A4 voor wie op je huis past. Gratis, zonder account.">
 <link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:clamp(24px,4vw,48px);align-items:start;padding-bottom:clamp(32px,5vw,56px)}
-.op form{display:flex;flex-direction:column;gap:18px}
-.op fieldset{border:0;margin:0;min-width:0;padding:clamp(18px,2.2vw,26px)}
-.op legend{float:left;width:100%;padding:0;font-size:19px;font-weight:700;letter-spacing:-.015em;margin-bottom:14px}
-.op legend+*{clear:both}
-.rows{display:flex;flex-direction:column;gap:14px}
+.rows2{display:flex;flex-direction:column;gap:18px;margin-bottom:18px}
 .pair{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
-.op textarea.in{field-sizing:content;max-height:340px;line-height:1.5;resize:vertical}
-.tick{display:flex;gap:11px;align-items:flex-start;cursor:pointer;font-size:16px;line-height:1.45}
-.tick input{width:21px;height:21px;accent-color:var(--teal);flex:none;margin:1px 0 0}.tick span{min-width:0;overflow-wrap:anywhere}
+textarea.in{field-sizing:content;max-height:340px;line-height:1.5;resize:vertical}
+.tick{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}.tick span{min-width:0;overflow-wrap:anywhere}
 .tick small{display:block;color:var(--ink2);font-size:16px}
 .dev{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.dev.pair{display:grid}.dev .textlink{background:none;border:0;padding:0;font:inherit;font-weight:600;font-size:16px;cursor:pointer;color:var(--ink2);justify-self:start}
-.op .rows>.btn{align-self:flex-start;white-space:normal}
-.side{position:sticky;top:92px;display:flex;flex-direction:column;gap:14px}
-#a4 svg{width:100%;height:auto;border-radius:6px;background:#fff;font-family:Manrope,"Segoe UI",Roboto,sans-serif}
-.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .btn{flex:1 1 190px;white-space:normal;line-height:1.25}
+.dev.pair{display:grid}.dev .linkbtn{justify-self:start}
+#a4 svg{display:block;width:100%;height:auto;border-radius:6px;background:#fff;border:1px solid var(--line);font-family:Manrope,"Segoe UI",Roboto,sans-serif}
+#sheet .note,#sheet .hint{margin:12px 0}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .hint.warn{color:var(--coral-ink);font-weight:600}
-.foot2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;align-items:center}
-.foot2 .textlink{background:none;border:0;padding:0;font:inherit;font-weight:600;font-size:16px;cursor:pointer;color:var(--coral-ink)}
-@media (max-width:960px){.op{grid-template-columns:minmax(0,1fr)}.side{position:static;max-width:560px;width:100%;margin:0 auto}}
+#paper{display:none}
 @media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}}
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff!important;min-height:0;display:block}
-  body>*:not(main),main>*:not(.op),.op>*:not(.side),.side>*:not(#a4){display:none!important}
-  main,.op,.side{display:block!important;position:static;margin:0;padding:0!important;max-width:none}
-  #a4 svg{display:block;width:210mm;height:296.5mm;border-radius:0;box-shadow:none}
+  body>*:not(main),main>*:not(#paper){display:none!important}
+  main{display:block!important;position:static;margin:0;padding:0!important;max-width:none!important}
+  #paper{display:block}
+  #paper svg{display:block;width:210mm;height:296.5mm;font-family:Manrope,"Segoe UI",Roboto,sans-serif}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -50,51 +42,84 @@
 <body>
 <span hidden data-title-nl="Oppaskaart: alles over je huis op één A4 · ZonTijd" data-title-en="House-sitter card: your home on one page · ZonTijd"></span>
 <header class="nav" data-page="oppaskaart"></header>
-<main class="wrap">
+<main class="wrap tool">
 
-<div class="head">
-  <p class="eyebrow" data-l="nl">Gratis · 3 minuten · Geen account</p><p class="eyebrow" data-l="en">Free · 3 minutes · No account</p>
-  <h1 data-l="nl">Oppaskaart: alles over je huis op één A4</h1><h1 data-l="en">House-sitter card: your home on one page</h1>
-  <p class="lead" data-l="nl">Op vakantie? Geef de buren of je oppas één A4: wie ze bellen, waar de hoofdkraan zit en wat ze doen als de verwarming uitvalt. Vul in wat je wilt, de rest laten we weg.</p>
-  <p class="lead" data-l="en">Going on holiday? Give your neighbour or house-sitter one page: who to call, where the main water tap is and what to do when the heating fails. Fill in what you like, we leave out the rest.</p>
-</div>
-
-<p class="note coral" id="nodb" style="margin-bottom:18px" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Je kunt de kaart wel maken en printen, maar daarna is hij weg.</span><span data-l="en">This browser can't store anything here (private window?). You can make and print the card, but after that it's gone.</span></p>
-
-<div class="op">
-  <form id="form" onsubmit="return false" autocomplete="off">
-    <div class="note coral"><span data-l="nl"><b>Zet je alarmcode nooit in een bestand of appje.</b> Dat geldt ook voor je wifi-wachtwoord, waar de sleutel ligt en wanneer je weg bent. Op de kaart staan lege regels voor de alarmcode en wifi: vul die met pen in.</span><span data-l="en"><b>Never put your alarm code in a file or message.</b> The same goes for your Wi-Fi password, where the key is and when you're away. The card has empty lines for the alarm code and Wi-Fi: fill those in by hand.</span></div>
-    <fieldset class="card"><legend><span data-l="nl">Wie bellen ze?</span><span data-l="en">Who do they call?</span></legend><div class="rows" id="f-who"></div></fieldset>
-    <fieldset class="card"><legend><span data-l="nl">Waar zit het?</span><span data-l="en">Where is it?</span></legend><div class="rows" id="f-where"></div></fieldset>
-    <fieldset class="card"><legend><span data-l="nl">Apparaten</span><span data-l="en">Devices</span></legend>
-      <div class="rows"><p class="hint" id="novault"><span data-l="nl">Heb je ze in <a href="../apparaten/">Apparaten</a> staan, dan kun je ze hier aanvinken. Anders vul je ze met de hand in.</span><span data-l="en">If you keep them in <a href="../apparaten/">Devices</a>, you can tick them here. Otherwise fill them in by hand.</span></p>
-      <div class="rows" id="f-devices"></div></div></fieldset>
-    <fieldset class="card"><legend><span data-l="nl">Terwijl je weg bent</span><span data-l="en">While you're away</span></legend><div class="rows" id="f-away"></div></fieldset>
-    <fieldset class="card"><legend><span data-l="nl">Wat doen ze als er iets misgaat?</span><span data-l="en">What do they do when something goes wrong?</span></legend>
-      <div class="rows"><p class="hint"><span data-l="nl">Dit staat al klaar. Pas het aan als het bij jou anders is, of maak een vak leeg om het weg te laten.</span><span data-l="en">This is ready to use. Change it if your home is different, or empty a box to leave it out.</span></p>
-      <div class="rows" id="f-todo"></div></div></fieldset>
-    <fieldset class="card"><legend><span data-l="nl">Adres</span><span data-l="en">Address</span></legend><div class="rows" id="f-addr"></div></fieldset>
-  </form>
-
-  <div class="side">
-    <p class="note coral" id="long" role="alert" hidden></p>
-    <div id="a4"></div>
-    <div class="acts">
-      <button type="button" class="btn primary" id="print"><i data-i="doc"></i><span data-l="nl">Print of bewaar als PDF</span><span data-l="en">Print or save as PDF</span></button>
-      <button type="button" class="btn ghost" id="save"><i data-i="phone"></i><span data-l="nl">Bewaar als afbeelding</span><span data-l="en">Save as an image</span></button>
-      <button type="button" class="btn ghost" id="share" hidden><i data-i="ext"></i><span data-l="nl">Delen</span><span data-l="en">Share</span></button>
-    </div>
-    <div class="note teal" id="offer" role="status" hidden><span><span data-l="nl">Zet je apparaten erbij, dan staan ze volgende keer klaar. <a href="../apparaten/">Naar Apparaten</a></span><span data-l="en">Add your devices and they're ready next time. <a href="../apparaten/">Go to Devices</a></span></span></div>
-    <div class="foot2"><span class="hint" id="kept" role="status"></span><button type="button" class="textlink" id="clear"><span data-l="nl">Kaart wissen</span><span data-l="en">Delete card</span></button></div>
-    <p class="hint"><span data-l="nl">De kaart blijft in deze browser. Heb je de <a href="../apparaten/#cloud">cloud-backup</a> aan, dan gaat hij versleuteld mee als je Apparaten opent. Er is geen openbare link.</span><span data-l="en">The card stays in this browser. If your <a href="../apparaten/#cloud">cloud backup</a> is on, it goes along encrypted when you open Devices. There is no public link.</span></p>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Een kaart voor je oppas</h1><h1 data-l="en">A card for your house-sitter</h1><p class="lead" data-l="nl">Op één blad: wie ze bellen, waar de hoofdkraan zit en wat ze doen als er iets misgaat.</p><p class="lead" data-l="en">On one page: who to call, where the main water tap is and what to do when something goes wrong.</p></div>
+  <div class="body">
+    <p class="note coral" id="nodb" hidden><span data-l="nl">Deze browser kan hier niets bewaren (privévenster?). Je kunt de kaart wel maken en printen, maar daarna is hij weg.</span><span data-l="en">This browser can't store anything here (private window?). You can make and print the card, but after that it's gone.</span></p>
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">De telefoonnummers van jou en de buren</span><span data-l="en">The phone numbers of you and your neighbours</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 3 minuten</span><span data-l="en">About 3 minutes</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account, het is gratis</span><span data-l="en">No account, it’s free</span></li>
+    </ul>
+    <div class="go">
+      <button type="button" class="btn primary" data-hand><span data-l="nl">Maak mijn kaart</span><span data-l="en">Make my card</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+    </div>    <div class="worry"><h2 data-l="nl">Mag mijn alarmcode erop?</h2><h2 data-l="en">Can I put my alarm code on it?</h2><p data-l="nl">Zet je alarmcode nooit in een bestand of appje. Ook niet je wifi-wachtwoord, waar de sleutel ligt of wanneer je weg bent. Op de kaart staan lege regels voor de alarmcode en wifi. Vul die met pen in.</p><p data-l="en">Never put your alarm code in a file or message. The same goes for your Wi-Fi password, where the key is and when you’re away. The card has empty lines for the alarm code and Wi-Fi. Fill those in by hand.</p></div>
   </div>
-</div>
+</section>
+
+<section class="step" id="s2" hidden><form id="form" novalidate autocomplete="off">
+  <div class="q" data-q="who" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wie bellen ze?</h2><h2 data-l="en">Who do they call?</h2><p class="lead" data-l="nl">Laat leeg wat je niet nodig hebt.</p><p class="lead" data-l="en">Leave empty what you don’t need.</p></div>
+    <div class="body">
+      <div class="rows2" id="f-who"></div>
+    </div>
+  </div>
+  <div class="q" data-q="where" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Waar zit het?</h2><h2 data-l="en">Where is it?</h2><p class="lead" data-l="nl">Schrijf kort op waar iemand het vindt.</p><p class="lead" data-l="en">Write briefly where someone can find it.</p></div>
+    <div class="body">
+      <div class="rows2" id="f-where"></div>
+    </div>
+  </div>
+  <div class="q" data-q="devices" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Welke apparaten staan er?</h2><h2 data-l="en">Which devices are there?</h2><p class="lead" data-l="nl">Dan weet je oppas wie er kan helpen.</p><p class="lead" data-l="en">Then your house-sitter knows who can help.</p></div>
+    <div class="body">
+      <p class="hint" id="novault"><span data-l="nl">Heb je ze in <a href="../apparaten/">Mijn huis</a> staan, dan kun je ze hier aanvinken. Anders vul je ze met de hand in.</span><span data-l="en">If you keep them in <a href="../apparaten/">My house</a>, you can tick them here. Otherwise fill them in by hand.</span></p><div class="rows2" id="f-devices"></div>
+    </div>
+  </div>
+  <div class="q" data-q="away" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat moet er gebeuren terwijl je weg bent?</h2><h2 data-l="en">What needs doing while you’re away?</h2><p class="lead" data-l="nl">Laat leeg wat niet hoeft.</p><p class="lead" data-l="en">Leave empty what isn’t needed.</p></div>
+    <div class="body">
+      <div class="rows2" id="f-away"></div>
+    </div>
+  </div>
+  <div class="q" data-q="todo" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat doen ze als er iets misgaat?</h2><h2 data-l="en">What do they do when something goes wrong?</h2><p class="lead" data-l="nl">Dit staat al klaar. Pas het aan als het bij jou anders is.</p><p class="lead" data-l="en">This is ready to use. Change it if your home is different.</p></div>
+    <div class="body">
+      <div class="rows2" id="f-todo"></div>
+    </div>
+  </div>
+  <div class="q" data-q="addr" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wil je het adres op de kaart?</h2><h2 data-l="en">Do you want the address on the card?</h2><p class="lead" data-l="nl">Handig als iemand 112 moet bellen.</p><p class="lead" data-l="en">Useful when someone has to call 112.</p></div>
+    <div class="body">
+      <div class="rows2" id="f-addr"></div>
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+
+<div hidden id="park"><div id="sheet">
+  <p class="note coral" id="long" role="alert" hidden></p>
+  <div id="a4"></div>
+  <div class="acts">
+    <button type="button" class="btn ghost" id="save"><span data-l="nl">Bewaar als afbeelding</span><span data-l="en">Save as an image</span></button>
+    <button type="button" class="btn ghost" id="share" hidden><span data-l="nl">Delen</span><span data-l="en">Share</span></button>
+  </div>
+  <p class="note teal" id="offer" role="status" hidden><span data-l="nl">Zet je apparaten erbij, dan staan ze volgende keer klaar. <a href="../apparaten/">Naar Mijn huis</a></span><span data-l="en">Add your devices and they're ready next time. <a href="../apparaten/">Go to My house</a></span></p>
+  <p class="hint" id="kept" role="status"></p>
+</div></div>
+<div id="paper"></div>
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261225e"></script>
+<script src="../assets/example.js?v=20261225e"></script>
 <script src="../apparaten/vault.js?v=20261225d"></script>
 <script src="../apparaten/store.js?v=20261225b"></script>
 <script src="sitter.js?v=20261225b"></script>
-<script src="oppaskaart.js?v=20261225b"></script>
+<script src="oppaskaart.js?v=20261225e"></script>
 </body>
 </html>
