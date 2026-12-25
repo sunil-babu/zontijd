@@ -38,6 +38,12 @@ KIND_NL = {"solar_inverter": "omvormer", "solar_gateway": "zonnepanelen-gateway"
            "oven": "oven / kookplaat", "other": "apparaat"}
 BASIS_NL = {"estimate": "schatting", "maker's standard": "standaardgarantie van het merk", "your papers": "je papieren"}
 CHART_DAYS = 45
+# Expected years of use by purchase price (price below this, years): UNETO-VNI, November 2014. Same table and
+# rule as web/garantie/advice.js, which has the source and the other product groups; a test keeps them equal.
+LIFESPAN = ((200, 2), (300, 3), (400, 4), (500, 5), (600, 6), (700, 7), (None, 8))
+LIFESPAN_KINDS = ("washer", "dryer", "dishwasher", "fridge", "oven")
+MAYBE_YEARS = 2                                # our own choice: still worth a claim this long past the table
+GOODWILL_AGE, GOODWILL_AGE_PANELS = 10, 25     # our own choice: older than this and no table to go by
 
 
 def _e(v) -> str:
@@ -143,6 +149,29 @@ def device_for_panel(data: dict, pid: str) -> dict | None:
 
 # ---------------------------------------------------------------- the email
 
+def _euro(v) -> float | None:
+    """"€ 1.299,00", "699,95" or "699" -> a number."""
+    t = re.sub(r",-+$", "", re.sub(r"[€\s]", "", str(v or "")))
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", t):
+        t = t.replace(".", "")
+    elif re.fullmatch(r"\d{1,3}(,\d{3})+(\.\d+)?", t):
+        t = t.replace(",", "")
+    t = t.replace(",", ".")
+    return float(t) if re.fullmatch(r"\d+(\.\d+)?", t) else None
+
+
+def goodwill(cat: str, price: float | None, start: date | None, today: date) -> bool:
+    """Too old to claim the legal guarantee: ask for goodwill instead. Same rule as goodwill() in advice.js."""
+    if not start:
+        return False
+    if cat in LIFESPAN_KINDS:
+        years = [y for below, y in LIFESPAN if below is None or (price and price < below)][0]   # no price: the longest
+        limit = years + MAYBE_YEARS
+    else:
+        limit = GOODWILL_AGE_PANELS if cat == "solar_panels" else GOODWILL_AGE
+    return today > vault.add_years(start, limit)
+
+
 def recipient(dev: dict) -> str:
     for field in ("seller", "notes"):
         m = EMAIL.search(dev.get(field) or "")
@@ -177,6 +206,7 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
     papers = [f for f in dev.get("files", []) if f.get("kind") in ("invoice", "receipt", "warranty")]
     maker = dev.get("installer_status") == "gone"     # installer stopped or bankrupt: write to the brand instead
     tips = []
+    soft = False                                      # asks for goodwill instead of making a claim
 
     facts = [("Apparaat" if nl else "Device", what if what == kind else f"{what} ({kind.lower()})"),
              ("Serienummer" if nl else "Serial number", serial),
@@ -236,6 +266,17 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
             tips.append(("De garantiedatum is een schatting ({}). Check je factuur of garantiebewijs voor je verstuurt."
                          if nl else "The warranty date is an estimate ({}). Check your invoice or warranty papers "
                          "before you send it.").format(BASIS_NL.get(basis, basis) if nl else basis))
+    elif end and goodwill(cat, _euro(dev.get("price")), bought or installed, today):
+        soft = True
+        age = round((today - (bought or installed)).days / 365.25)
+        warr = (f"Ik heb het apparaat ongeveer {age} jaar. Ik begrijp dat de garantie voorbij is en vraag u daarom om "
+                "een oplossing uit coulance, of om advies over reparatie." if nl else
+                f"I have had the device for about {age} years. I understand that the warranty is over, so I ask you "
+                "for a goodwill solution, or advice on a repair.")
+        tips.append("Op deze leeftijd is de kans op een claim klein. Daarom vraagt deze e-mail om coulance en doet hij "
+                    "geen beroep op de wettelijke garantie." if nl else
+                    "At this age a claim has a small chance. That is why this email asks for goodwill and does not "
+                    "claim the legal guarantee.")
     elif end and maker:
         warr = (f"Volgens mijn gegevens liep de fabrieksgarantie tot {day_text(end, lang)}. Een {kind.lower()} hoort "
                 "echter langer mee te gaan. Ik vraag u daarom om een oplossing uit coulance." if nl else
@@ -244,7 +285,7 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
         tips.append("Garantie verlopen en de installateur weg? Vraag het merk toch om coulance." if nl else
                     "Warranty over and the installer gone? Ask the maker for goodwill anyway.")
     elif end:
-        start = installed or bought
+        start = bought or installed           # the legal guarantee counts from the purchase
         age = (today - start).days / 365.25 if start else 0
         warr = (f"De fabrieksgarantie liep volgens mijn gegevens tot {day_text(end, lang)}. Een {kind.lower()} hoort "
                 f"echter langer mee te gaan dan {num(age, lang)} jaar. Ik doe daarom ook een beroep op de wettelijke "
@@ -265,7 +306,12 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
     if papers:
         warr += (" De factuur zit in de bijlage." if nl else " The invoice is attached.")
 
-    if maker:
+    if soft:
+        ask = ("Wilt u met mij meedenken over een oplossing, bijvoorbeeld een reparatie of een tegemoetkoming in de "
+               "kosten? Laat u mij vooraf weten wat het mij kost." if nl else
+               "Could you help me find a solution, for example a repair or a contribution to the cost? Please tell me "
+               "beforehand what it would cost me.")
+    elif maker:
         ask = ("Wilt u mij laten weten hoe ik deze garantie bij u kan claimen? Kunt u ook een erkende installateur bij "
                "mij in de buurt noemen die de reparatie of vervanging namens u kan doen? Laat u mij weten of er kosten "
                "voor mij zijn, bijvoorbeeld voor arbeid." if nl else
@@ -291,6 +337,9 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
         (f"Dear {seller_name}," if seller_name else "Dear Sir or Madam,")
     intro = ("Ik wil graag een garantieclaim indienen voor het volgende apparaat:" if nl else
              "I would like to make a warranty claim for the following device:")
+    if soft:
+        intro = ("Ik vraag uw hulp bij het volgende apparaat:" if nl else
+                 "I would like to ask for your help with the following device:")
     if maker:
         who = f" ({seller_name})" if seller_name else ""
         intro = (f"De installateur{who} bestaat niet meer, dus ik neem rechtstreeks contact met u op over uw "
@@ -300,7 +349,8 @@ def draft(dev: dict, today: date, lang: str = "nl", panel: dict | None = None, f
     bye = "Met vriendelijke groet," if nl else "Kind regards,"
     you = "[uw naam]\n[telefoonnummer]" if nl else "[your name]\n[phone number]"
     body = "\n".join([greet, "", intro, "", *lines, "", h_prob, prob, "", h_warr, warr, "", ask, "", bye, "", you])
-    subject = (f"Garantieclaim: {what}" if nl else f"Warranty claim: {what}") + \
+    head = ("Vraag om hulp" if nl else "Request for help") if soft else ("Garantieclaim" if nl else "Warranty claim")
+    subject = f"{head}: {what}" + \
         (f", serienummer {serial}" if nl and serial else f", serial {serial}" if serial else "") + f" ({subject_issue})"
     to = "" if maker else recipient(dev)
     if maker:
