@@ -353,7 +353,7 @@
       go(i < list.length - 1 ? list[i + 1].dataset.q : "done");
     });
     form.addEventListener("input", function () { say(""); keep(); });
-    form.addEventListener("change", function () { if (o.changed) o.changed(); syncChoices(form); keep(); });
+    form.addEventListener("change", function (e) { if (e.target.type === "checkbox" && e.isTrusted) e.target.dataset.picked = "1"; if (o.changed) o.changed(); syncChoices(form); keep(); });
     function begin() {
       if (!store && !warned) { warned = true; fail("storage", { go: function () { show(2); }, other: [["Hulp", "Help"], base + "start/"] }); return; }
       show(2);

@@ -3,35 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Je ZonTijd-vragenlijst</title>
+<title>Elke dag een mail met de goedkope uren · ZonTijd</title>
 <meta name="description" content="Vul je contract, apparaten en zonnepanelen in en krijg je ZonTijd-code. Alles blijft in je browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.wiz{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(28px,4vw,48px);align-items:start}
-.wiz>aside{position:sticky;top:96px}
-.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.steps button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:500 17px var(--font);color:var(--ink);
-  background:transparent;border:0;border-radius:16px;padding:14px 18px;cursor:pointer;transition:background .15s}
-.steps button:hover{background:var(--sunken)}
-.steps .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:600;flex:none;
-  background:var(--surface);color:var(--ink2);}
-.steps .n .ico{width:17px;height:17px;stroke-width:2.2;color:var(--ink)}
-.steps [aria-current=step]{background:var(--chip);}
-.steps [aria-current=step] .n{background:var(--navy);color:var(--navy-ink)}
-.side-note{display:flex;gap:10px;color:var(--ink2);font-size:16px;line-height:1.55;margin:24px 18px 0}
-.side-note .ico{color:var(--teal);margin-top:2px}
-.side-link{display:block;margin:20px 18px 0;font-weight:600;text-decoration:none}
-.side-link:hover{text-decoration:underline;text-underline-offset:4px}
-.panel-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:26px}
-.panel-h h2{font-size:clamp(24px,2.6vw,30px);font-weight:700}
-.panel-h span{color:var(--ink2);font-size:16px;white-space:nowrap}
-.pane[hidden]{display:none}
-.pane>*+*{margin-top:26px}
-.sub-h{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700}
-.sub-h .ico{color:var(--amber);width:21px;height:21px}
-.actions{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:30px;margin-top:34px}
 .codebox{background:var(--sunken);border-radius:16px;padding:20px 22px;margin:0;font:13.5px/1.9 var(--mono);white-space:pre-wrap;word-break:break-all;color:var(--ink)}
 .send{padding:28px}
 .send h3{font-size:20px;margin-bottom:18px}
@@ -52,57 +29,95 @@
 .ghlinks a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;text-decoration:none;font-size:16px;font-weight:600}
 .ghlinks .ico{width:15px;height:15px}
 .kwp{color:var(--teal-ink);font-weight:600;font-size:16px}
-@media (max-width:900px){
-  .wiz{grid-template-columns:minmax(0,1fr)}
-  .wiz>aside{position:static}
-  .steps{flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}
-  .steps::-webkit-scrollbar{display:none}
-  .steps button{padding:10px 14px;font-size:16px;white-space:nowrap;gap:10px}
-  .steps .n{width:28px;height:28px}
-  .side{display:none}
-}
-@media (max-width:520px){.steps button .t{display:none}.steps button:not([aria-current=step]){padding:6px}.steps li{flex:none}.steps li:has([aria-current=step]){flex:0 1 auto;min-width:0}.steps [aria-current=step]{overflow:hidden}.steps [aria-current=step] .t{overflow:hidden;text-overflow:ellipsis}.steps [aria-current=step] .t{display:inline}.send{padding:20px 16px}.actions .btn{padding:14px 18px}}
+.sub-h{font-size:19px;margin:22px 0 10px}
+#signbox{display:flex;flex-direction:column;gap:18px}
+.consent{display:grid;grid-template-columns:26px minmax(0,1fr);gap:14px}.consent input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--teal)}
+#ways>*+*{margin-top:18px}.opts{grid-template-columns:minmax(0,1fr)}
+.routes h3{font-size:19px;margin:0 0 8px}.routes ol{color:var(--ink2);padding-left:22px}.routes .meta{display:block;margin-bottom:8px;font-weight:600}.routes>div+div{margin-top:24px}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Je ZonTijd-vragenlijst" data-title-en="Your ZonTijd questionnaire"></span>
+<span hidden data-title-nl="Elke dag een mail met de goedkope uren · ZonTijd" data-title-en="A daily email with the cheap hours · ZonTijd"></span>
 <header class="nav" data-page="setup"></header>
-<main class="wrap">
-<div class="head">
-  <p class="eyebrow" data-l="nl">Een paar gegevens · Betere dagelijkse tips</p><p class="eyebrow" data-l="en">A few details · Better daily tips</p>
-  <h1 data-l="nl">Je ZonTijd-vragenlijst</h1><h1 data-l="en">Your ZonTijd questionnaire</h1>
-  <p class="lead" data-l="nl">Je contract, je apparaten, je zon.</p><p class="lead" data-l="en">Your contract, your appliances, your sunshine.</p>
-</div>
+<main class="wrap tool">
 
-<div class="wiz">
-  <aside>
-    <ol class="steps" id="steps">
-      <li><button type="button" data-go="1"><span class="n">1</span><span class="t" data-l="nl">Taal en contract</span><span class="t" data-l="en">Language &amp; contract</span></button></li>
-      <li><button type="button" data-go="2"><span class="n">2</span><span class="t" data-l="nl">Apparaten</span><span class="t" data-l="en">Appliances</span></button></li>
-      <li><button type="button" data-go="3"><span class="n">3</span><span class="t" data-l="nl">Zon en jaarverbruik</span><span class="t" data-l="en">Solar &amp; annual use</span></button></li>
-      <li><button type="button" data-go="4"><span class="n">4</span><span class="t" data-l="nl"><span data-mode="self">Aanmelden</span><span data-mode="easy">Je code</span><span data-mode="github">Je code</span></span><span class="t" data-l="en"><span data-mode="self">Sign up</span><span data-mode="easy">Your setup code</span><span data-mode="github">Your setup code</span></span></button></li>
-    </ol>
-    <div class="side">
-      <p class="side-note"><i data-i="shield"></i><span data-l="nl">Je gegevens blijven op deze pagina tot je je aanmeldt of zelf je code deelt.</span><span data-l="en">Your settings stay on this page until you sign up or share your code.</span></p>
-      <a class="side-link" href="../start/"><span data-l="nl">Terug naar zo begin je</span><span data-l="en">Back to getting started</span></a>
+<section class="step" id="s1">
+  <div class="top"><h1 data-l="nl">Elke dag een mail met de goedkope uren</h1><h1 data-l="en">A daily email with the cheap hours</h1><p class="lead" data-l="nl">Je ziet elke middag wanneer je morgen het beste kunt wassen, drogen en laden.</p><p class="lead" data-l="en">Every afternoon you see the best time to wash, dry and charge tomorrow.</p></div>
+  <div class="body">
+    <h2 data-l="nl">Dit heb je nodig</h2><h2 data-l="en">What you need</h2>
+    <ul class="need">
+      <li><i data-i="check"></i><span data-l="nl">Je mailadres</span><span data-l="en">Your email address</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Ongeveer 2 minuten</span><span data-l="en">About 2 minutes</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Geen account, het is gratis</span><span data-l="en">No account, it’s free</span></li>
+    </ul>
+    <div class="go">
+      <button type="button" class="btn primary" data-hand><span data-l="nl">Verder</span><span data-l="en">Next</span></button>
+      <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
+      <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
     </div>
-  </aside>
+    <div class="worry"><h2 data-l="nl">Kom ik er weer vanaf?</h2><h2 data-l="en">Can I stop again?</h2><p data-l="nl">Ja. Onder elke mail staat een link om te stoppen. Wijzigen kan op <a href="../tips/">Mijn dagelijkse mail</a>.</p><p data-l="en">Yes. Every email has a link to stop. You can change it on <a href="../tips/">My daily email</a>.</p></div>
+    <details class="fold" id="faq"><summary><span data-l="nl">Vragen die vaak komen</span><span data-l="en">Questions people often have</span></summary>
+  <div class="faq" data-l="nl">
+    <div>
+      <details><summary>Werkt het met een vast contract?</summary><p>Ja. Met dal/piek of een vaste prijs krijg je ook tips, en de check vertelt of dynamisch voor jou loont. Stap je later over, dan schakelt ZonTijd vanzelf om.</p></details>
+      <details><summary>Zet het mijn apparaten aan?</summary><p>Nee, ZonTijd zegt alleen wanneer. Jij drukt op de knop van de wasmachine. Met een uitgestelde start kan het ook 's nachts.</p></details>
+      <details><summary>Wat kost het?</summary><p>Niets. Het draait op de gratis versie van GitHub; e-mail en ntfy zijn gratis. Later komt er misschien een Plus-versie die het werk voor je doet; <a href="../plus/">reken uit of die voor jou loont</a>.</p></details>
+    </div>
+    <div>
+      <details><summary>Wat deel ik?</summary><p>Alleen je ongeveer-locatie (voor zon en weer), je leverancier en je contract. Geen meterstanden, geen adres. Koos je e-mail, dan gebruiken we je adres alleen voor je ZonTijd-berichten. Het ntfy-onderwerp is je sleutel: wie het kent kan je berichten lezen, dus deel het met niemand anders.</p></details>
+      <details><summary>Hoe stop ik?</summary><p>Laat het weten aan wie het voor je regelt, of verwijder je eigen kopie op GitHub. Per e-mail: klik de afmeldlink onderaan elke mail. In ntfy: zeg je onderwerp op.</p></details>
+      
+    </div>
+  </div>
+  <div class="faq" data-l="en">
+    <div>
+      <details><summary>Does it work with a fixed contract?</summary><p>Yes. With day/night or a fixed price you still get tips, and the check tells you whether dynamic would pay off. If you switch later, ZonTijd switches with you.</p></details>
+      <details><summary>Does it switch my appliances on?</summary><p>No, ZonTijd only tells you when. You press the button on the washing machine. A delayed start lets it run at night too.</p></details>
+      <details><summary>What does it cost?</summary><p>Nothing. It runs on GitHub's free plan; email and ntfy are free. A Plus version that does the work for you may come later; <a href="../plus/">see whether it would pay off for you</a>.</p></details>
+    </div>
+    <div>
+      <details><summary>What do I share?</summary><p>Only your rough location (for sun and weather), your supplier and your contract. No meter readings, no address. If you chose email, your address is only used for your ZonTijd messages. The ntfy topic is your key: anyone who knows it can read your messages, so share it with no one else.</p></details>
+      <details><summary>How do I stop?</summary><p>Tell whoever set it up for you, or delete your own copy on GitHub. By email: click the unsubscribe link at the bottom of any email. In ntfy: unsubscribe from your topic.</p></details>
+      
+    </div>
+  </div>
+    </details>
+    <details class="fold" id="zelf"><summary><span data-l="nl">Zelf installeren, voor wie technisch is</span><span data-l="en">Set it up yourself, for technical people</span></summary><div>
+<div class="routes">
+    <div>
+      <h3 data-l="nl">Ik regel het zelf</h3><h3 data-l="en">I'll manage it myself</h3>
+      <span class="meta" data-l="nl">15 minuten · gratis GitHub-account</span><span class="meta" data-l="en">15 minutes · free GitHub account</span>
+      <p data-l="nl">Maak een privé-kopie van de ZonTijd-template, vul je instellingen in en start de dagelijkse workflow om je eerste bericht te testen.</p>
+      <p data-l="en">Create a private copy of the ZonTijd template, enter your settings, and run the daily workflow to test your first message.</p>
+      <ol data-l="nl"><li>Kies op de template <b>Use this template → Create a new repository</b>, op <b>Private</b>.</li><li>Vul de vragenlijst in en kies <b>Mijn eigen GitHub-kopie</b>.</li><li>Test: <b>Actions → ZonTijd daily → Run workflow</b>.</li></ol>
+      <ol data-l="en"><li>On the template choose <b>Use this template → Create a new repository</b>, set to <b>Private</b>.</li><li>Fill in the questionnaire and pick <b>My own GitHub copy</b>.</li><li>Test: <b>Actions → ZonTijd daily → Run workflow</b>.</li></ol>
+      <p><a class="textlink" href="https://github.com/sunil-babu/zontijd-template" data-l="nl"><span>Open de template</span><i data-i="open"></i></a><a class="textlink" href="https://github.com/sunil-babu/zontijd-template/blob/main/README.en.md" data-l="en"><span>Open the template</span><i data-i="open"></i></a></p>
+    </div>
+  </div>
+    <p class="later"><i data-i="plug"></i><span data-l="nl">Later: een P1-meterlezer (bijvoorbeeld van HomeWizard, ongeveer €30) en een oude Android-telefoon geven live meldingen bij zon-overschot en een eigen dashboard. Nog niet kant-en-klaar.</span><span data-l="en">Later: a P1 meter reader (for example from HomeWizard, about €30) and an old Android phone give live alerts when you have spare solar power, plus your own dashboard. Not ready-made yet.</span></p>
+    <p><a class="linkbtn" href="../plus/live/"><span data-l="nl">Uitleg: live met je eigen meter (P1), oude telefoon of Raspberry Pi</span><span data-l="en">Guide: live with your own meter (P1), old phone or Raspberry Pi</span></a></p>
+    </div></details>
+  </div>
+</section>
 
-  <form id="wiz" autocomplete="off" onsubmit="return false">
-    <!-- step 1 -->
-    <section class="pane" data-step="1">
-      <div class="panel-h"><h2 data-l="nl">Taal en contract</h2><h2 data-l="en">Language &amp; contract</h2><span data-l="nl">Stap 1 van 4</span><span data-l="en">Step 1 of 4</span></div>
-      <div class="opts" id="modes">
-        <label class="opt" id="o-self" hidden><input type="radio" name="mode" id="m-self" value="self"><span data-l="nl">Mail me de tips (gratis)</span><span data-l="en">Email me the tips (free)</span></label>
-        <label class="opt"><input type="radio" name="mode" id="m-easy" value="easy" checked><span data-l="nl">Iemand regelt het voor me</span><span data-l="en">Someone sets it up for me</span></label>
-        <label class="opt"><input type="radio" name="mode" id="m-github" value="github"><span data-l="nl">Mijn eigen GitHub-kopie</span><span data-l="en">My own GitHub copy</span></label>
-      </div>
-      <p class="hint" data-mode="self"><span data-l="nl">Geen app, geen account. Je vult dit in, bevestigt je e-mailadres en krijgt elke middag je plan voor morgen. Stoppen kan met één klik.</span><span data-l="en">No app, no account. Fill this in, confirm your email address and get tomorrow's plan every afternoon. Stop with one click.</span></p>
-      <p class="hint" data-mode="easy"><span data-l="nl">Geen GitHub nodig. Je stuurt straks een code naar degene die ZonTijd voor je regelt. Je bericht krijg je per e-mail of in de gratis ntfy-app.</span><span data-l="en">No GitHub needed. You will send a code to whoever runs ZonTijd for you. Your message comes by email or in the free ntfy app.</span></p>
-      <p class="hint" data-mode="github"><span data-l="nl">Voor wie het zelf wil beheren. Kost ongeveer 15 minuten.</span><span data-l="en">For people who want to manage it themselves. Takes about 15 minutes.</span></p>
+<section class="step" id="s2" hidden><form id="wiz" autocomplete="off" novalidate>
+  <div class="q" data-q="contract" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Wat voor contract heb je?</h2><h2 data-l="en">What kind of contract do you have?</h2><p class="lead" data-l="nl">Kies wat het beste past.</p><p class="lead" data-l="en">Pick what fits best.</p></div>
+    <div class="body">
+      <select class="in" id="contract" data-big data-std="">
+        <option value="" data-nl="" data-en="" hidden></option>
+        <option value="fixed" data-nl="Vast, één prijs" data-en="Fixed, one price" data-snl="Je prijs is de hele dag gelijk." data-sen="Your price is the same all day.">Vast</option>
+        <option value="dayNight" data-nl="Dag- en nachtprijs" data-en="Day and night price" data-snl="’s Nachts en in het weekend is stroom goedkoper (dal)." data-sen="Power is cheaper at night and at the weekend (off-peak).">Dal</option>
+        <option value="dynamic" data-nl="Dynamisch" data-en="Dynamic" data-snl="Een prijs die elk uur of kwartier anders is." data-sen="A price that is different every hour or quarter of an hour.">Dynamisch</option>
+        <option value="unknown" data-nl="Weet ik niet" data-en="I don’t know" data-snl="We rekenen dan met één vaste prijs van €0,27. Je kunt dit later wijzigen." data-sen="Then we use one fixed price of €0.27. You can change this later.">Weet ik niet</option>
+      </select>
+
+    </div>
+  </div>
+  <div class="q" data-q="rates" hidden>
+    <div class="top"><h2 data-l="nl">Wat zijn je prijzen?</h2><h2 data-l="en">What are your prices?</h2><p class="lead" data-l="nl">Weet je het niet? Dan rekenen we met gewone prijzen.</p><p class="lead" data-l="en">Don’t know? Then we use normal prices.</p></div>
+    <div class="body">
       <div class="grid2">
-        <label class="f"><span data-l="nl">Taal van het bericht</span><span data-l="en">Message language</span>
-          <select class="in" id="language"><option value="nl">Nederlands</option><option value="en">English</option></select></label>
         <label class="f"><span data-l="nl">Energieleverancier</span><span data-l="en">Energy supplier</span>
           <select class="in" id="supplier">
             <option value="" data-nl="Anders / weet ik niet" data-en="Other / not sure">Anders / weet ik niet</option>
@@ -115,13 +130,7 @@
             <option value="vandebron">Vandebron</option><option value="vattenfall">Vattenfall</option>
             <option value="zonneplan">Zonneplan</option>
           </select></label>
-        <label class="f"><span data-l="nl">Soort contract</span><span data-l="en">Contract type</span>
-          <select class="in" id="contract">
-            <option value="dynamic" data-nl="Dynamisch (prijs per uur)" data-en="Dynamic (hourly price)">Dynamisch (prijs per uur)</option>
-            <option value="dayNight" data-nl="Dal en piek (vaste tijdvakken)" data-en="Day/night (time bands)">Dal en piek (vaste tijdvakken)</option>
-            <option value="fixed" data-nl="Eén vaste prijs" data-en="One fixed price">Eén vaste prijs</option>
-          </select></label>
-        <label class="f" data-show="dynamic"><span data-l="nl">Inkoopvergoeding (€/kWh, excl. btw)</span><span data-l="en">Purchase markup (€/kWh, excl. VAT)</span>
+        <label class="f" data-show="dynamic"><span data-l="nl">Opslag van je leverancier per kWh, zonder btw (€)</span><span data-l="en">Your supplier’s purchase fee per kWh, without VAT (€)</span>
           <input class="in" id="markup" inputmode="decimal" placeholder="leeg = standaard van je leverancier" data-ph-nl="leeg = standaard van je leverancier" data-ph-en="empty = your supplier's default">
           <small data-l="nl">Alleen invullen als je het precies weet. Staat in je contract, vaak €0,015 tot €0,03.</small><small data-l="en">Only fill in if you know it exactly. It's in your contract, often €0.015 to €0.03.</small></label>
         <label class="f" data-show="dayNight"><span data-l="nl">Daltarief (€/kWh, incl. btw)</span><span data-l="en">Off-peak price (€/kWh, incl. VAT)</span><input class="in" id="low" inputmode="decimal" value="0.21"></label>
@@ -132,11 +141,11 @@
         <label class="f" data-show="notdynamic"><span data-l="nl">Overstap naar dynamisch op (optioneel)</span><span data-l="en">Switching to dynamic on (optional)</span>
           <input class="in" id="switch" type="date"><small data-l="nl">ZonTijd schakelt op die dag zelf om.</small><small data-l="en">ZonTijd switches by itself on that day.</small></label>
       </div>
-    </section>
-
-    <!-- step 2 -->
-    <section class="pane" data-step="2" hidden>
-      <div class="panel-h"><h2 data-l="nl">Apparaten</h2><h2 data-l="en">Appliances</h2><span data-l="nl">Stap 2 van 4</span><span data-l="en">Step 2 of 4</span></div>
+    </div>
+  </div>
+  <div class="q" data-q="apps" data-nodunno hidden>
+    <div class="top"><h2 data-l="nl">Welke apparaten heb je?</h2><h2 data-l="en">Which devices do you have?</h2><p class="lead" data-l="nl">We zeggen wanneer je ze het beste aanzet. Gewone apparaten zijn prima.</p><p class="lead" data-l="en">We tell you the best time to switch them on. Normal devices are fine.</p></div>
+    <div class="body">
       <div class="opts" id="apps">
         <label class="opt"><input type="checkbox" value="washer" id="a-washer" checked><i data-i="washer"></i><span data-l="nl">Wasmachine</span><span data-l="en">Washer</span></label>
         <label class="opt"><input type="checkbox" value="dryer" id="a-dryer" checked><i data-i="dryer"></i><span data-l="nl">Droger</span><span data-l="en">Dryer</span></label>
@@ -148,13 +157,14 @@
         <label class="f"><span data-l="nl">Auto: kWh per laadbeurt</span><span data-l="en">Car: kWh per charge</span><input class="in" id="evKwh" inputmode="decimal" value="30"></label>
         <label class="f"><span data-l="nl">Auto: uren laden</span><span data-l="en">Car: hours of charging</span><input class="in" id="evHours" type="number" min="1" max="12" value="4"></label>
       </div>
-    </section>
 
-    <!-- step 3 -->
-    <section class="pane" data-step="3" hidden>
-      <div class="panel-h"><h2 data-l="nl">Zon en jaarverbruik</h2><h2 data-l="en">Solar &amp; annual use</h2><span data-l="nl">Stap 3 van 4</span><span data-l="en">Step 3 of 4</span></div>
-      <hr class="rule">
-      <h3 class="sub-h"><i data-i="sun"></i><span data-l="nl">Zonnepanelen · optioneel</span><span data-l="en">Solar panels · optional</span></h3>
+    </div>
+  </div>
+  <div class="q" data-q="sun" hidden>
+    <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
+    <div class="body">
+      <input type="checkbox" id="hasSun" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="hasSun"></div>
+      <div id="sunBox" style="margin-top:20px" hidden>
       <div class="grid2">
         <label class="f"><span data-l="nl">Aantal panelen</span><span data-l="en">Number of panels</span><input class="in" id="panels" type="number" min="0" placeholder="0"></label>
         <label class="f"><span data-l="nl">Wattpiek per paneel</span><span data-l="en">Watt-peak per panel</span><input class="in" id="wp" type="number" min="0" placeholder="400"></label>
@@ -169,9 +179,13 @@
           <select class="in" id="tilt"><option value="35" data-nl="Schuin dak" data-en="Sloped roof">Schuin dak</option><option value="12" data-nl="Plat dak" data-en="Flat roof">Plat dak</option></select></label>
       </div>
       <p class="hint"><span data-l="nl">Locatie: open Google Maps, houd je vinger op (of klik rechts op) je huis en neem de twee getallen over. Twee cijfers achter de punt is genoeg.</span><span data-l="en">Location: open Google Maps, press and hold (or right-click) your house and copy the two numbers. Two decimals is enough.</span> <span class="kwp" id="kwpLine"></span></p>
-      <hr class="rule">
-      <h3 class="sub-h" style="gap:0"><span data-l="nl">Jaarafrekening · optioneel</span><span data-l="en">Annual energy bill · optional</span></h3>
-      <p class="hint" data-l="nl">Salderen stopt op 1 januari 2027. Met deze getallen rekent ZonTijd uit wat dat je kost, of een thuisbatterij loont (elk kwartaal en in december) en op 1 december of dynamisch of vast goedkoper is.</p>
+      </div>
+    </div>
+  </div>
+  <div class="q" data-q="use" hidden>
+    <div class="top"><h2 data-l="nl">Wat gebruik je per jaar?</h2><h2 data-l="en">What do you use a year?</h2><p class="lead" data-l="nl">Dit mag je overslaan. Kies dan “Weet ik niet”.</p><p class="lead" data-l="en">You may skip this. Then pick “I don’t know”.</p></div>
+    <div class="body">
+      <p class="hint" data-l="nl">Salderen (zonnestroom die je teruglevert wegstrepen tegen stroom die je koopt) stopt op 1 januari 2027. Met deze getallen rekent ZonTijd uit wat dat je kost, of een thuisbatterij loont (elk kwartaal en in december) en op 1 december of dynamisch of vast goedkoper is.</p>
       <p class="hint" data-l="en">Net metering ends on 1 January 2027. With these numbers ZonTijd works out what that costs you, whether a home battery pays off (every quarter and in December) and, on 1 December, whether dynamic or fixed is cheaper.</p>
       <div class="grid2">
         <label class="f"><span data-l="nl">Stroom van het net (kWh/jaar)</span><span data-l="en">Electricity from the grid (kWh/year)</span><input class="in" id="yImp" type="number" min="0" placeholder="0"><small data-l="nl">"Levering" of "afname" op je jaarafrekening</small><small data-l="en">"Levering" or "afname" on your yearly bill</small></label>
@@ -179,29 +193,44 @@
         <label class="f"><span data-l="nl">Gas (m³/jaar)</span><span data-l="en">Gas (m³/year)</span><input class="in" id="yGas" type="number" min="0" placeholder="0"><small data-l="nl">Voor de check of een warmtepomp of isolatie loont</small><small data-l="en">For the heat pump and insulation check</small></label>
         <label class="f"><span data-l="nl">Woonoppervlak (m²)</span><span data-l="en">Living area (m²)</span><input class="in" id="house" type="number" min="0" placeholder="0"><small data-l="nl">Voor de isolatie-oppervlakken</small><small data-l="en">For insulation sizes</small></label>
       </div>
-    </section>
 
-    <!-- step 4 -->
-    <section class="pane" data-step="4" hidden>
-      <div class="panel-h"><h2 data-l="nl"><span data-mode="self">Aanmelden</span><span data-mode="easy">Je code</span><span data-mode="github">Je code</span></h2><h2 data-l="en"><span data-mode="self">Sign up</span><span data-mode="easy">Your setup code</span><span data-mode="github">Your setup code</span></h2><span data-l="nl">Stap 4 van 4</span><span data-l="en">Step 4 of 4</span></div>
-      <h3 class="sub-h" style="gap:0;margin-top:0"><span data-l="nl">Hoe wil je je bericht krijgen?</span><span data-l="en">How do you want your message?</span></h3>
-      <div class="opts" id="alertPick">
-        <label class="opt"><input type="radio" name="alerts" value="email" checked><span><b data-l="nl">E-mail</b><b data-l="en">Email</b><br><small data-l="nl">Makkelijkst: niets te installeren</small><small data-l="en">Easiest: nothing to install</small></span></label>
-        <label class="opt"><input type="radio" name="alerts" value="ntfy"><span><b data-l="nl">ntfy-app</b><b data-l="en">ntfy app</b><br><small data-l="nl">Direct een melding op je telefoon</small><small data-l="en">An instant notification on your phone</small></span></label>
-        <label class="opt"><input type="radio" name="alerts" value="both"><span><b data-l="nl">Allebei</b><b data-l="en">Both</b></span></label>
-      </div>
-      <label class="f" id="emailField" style="margin-top:14px"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span><input class="in" id="email" type="email" autocomplete="email" placeholder="naam@voorbeeld.nl">
+    </div>
+  </div>
+</form></section>
+
+<section class="step" id="s3" hidden><div id="res"></div></section>
+
+<div hidden id="store3">
+  <div id="signbox">
+      <label class="f" id="emailField"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span><input class="in" id="email" type="email" autocomplete="email" placeholder="naam@voorbeeld.nl">
         <small data-l="nl">Alleen voor je ZonTijd-berichten. Elke mail heeft een afmeldlink.</small><small data-l="en">Only for your ZonTijd messages. Every email has an unsubscribe link.</small></label>
-      <p class="hint" data-l="nl">Het dagplan, herinneringen en rapporten passen goed in je mail. Wil je seintjes die meteen tellen (zoals "zon over nú" met een P1-lezer), kies dan de ntfy-app of allebei.</p>
-      <p class="hint" data-l="en">The daily plan, reminders and reports suit email well. For alerts that count right now (like "spare sun now" with a P1 reader), pick the ntfy app or both.</p>
-      <hr class="rule">
-      <div data-mode="self">
-        <label class="consent" style="display:flex;gap:10px;align-items:flex-start;font-size:16px"><input type="checkbox" id="consent" style="margin-top:4px">
+      <div data-mode="self" style="display:contents">
+        <label class="consent"><input type="checkbox" id="consent">
           <span><span data-l="nl">ZonTijd mag mijn e-mailadres en deze instellingen bewaren om me de dagtips te sturen (plaats afgerond op ongeveer 10 km). Zie de <a href="../privacy/">privacyverklaring</a>.</span><span data-l="en">ZonTijd may keep my email address and these settings to send me the daily tips (location rounded to about 10 km). See the <a href="../privacy/">privacy statement</a>.</span></span></label>
-        <button class="btn primary" type="button" id="signup" style="margin-top:18px"><span data-l="nl">Mail me de tips</span><span data-l="en">Email me the tips</span><i data-i="arrow"></i></button>
+        <button class="btn primary" type="button" id="signup"><span data-l="nl">Mail me de tips</span><span data-l="en">Email me the tips</span></button>
         <p class="note" id="signupMsg" style="margin-top:16px" hidden></p>
         <p class="hint" style="margin-top:12px"><span data-l="nl">Al aangemeld? Vul hetzelfde adres in om je instellingen te wijzigen; je krijgt een link om dat te bevestigen. Pauzeren of stoppen doe je op <a href="../tips/">je tips-pagina</a>.</span><span data-l="en">Already signed up? Use the same address to change your settings; you get a link to confirm it. Pause or stop on <a href="../tips/">your tips page</a>.</span></p>
       </div>
+  </div>
+  <div id="ways">
+        <label class="f"><span data-l="nl">Taal van het bericht</span><span data-l="en">Message language</span>
+          <select class="in" id="language"><option value="nl">Nederlands</option><option value="en">English</option></select></label>
+      <div class="opts" id="modes">
+        <label class="opt" id="o-self" hidden><input type="radio" name="mode" id="m-self" value="self"><span data-l="nl">Mail me de tips (gratis)</span><span data-l="en">Email me the tips (free)</span></label>
+        <label class="opt"><input type="radio" name="mode" id="m-easy" value="easy" checked><span data-l="nl">Iemand regelt het voor me</span><span data-l="en">Someone sets it up for me</span></label>
+        <label class="opt"><input type="radio" name="mode" id="m-github" value="github"><span data-l="nl">Mijn eigen GitHub-kopie</span><span data-l="en">My own GitHub copy</span></label>
+      </div>
+      <p class="hint" data-mode="self"><span data-l="nl">Geen app, geen account. Je vult dit in, bevestigt je e-mailadres en krijgt elke middag je plan voor morgen. Stoppen kan met één klik.</span><span data-l="en">No app, no account. Fill this in, confirm your email address and get tomorrow's plan every afternoon. Stop with one click.</span></p>
+      <p class="hint" data-mode="easy"><span data-l="nl">Geen GitHub nodig. Je stuurt straks een code naar degene die ZonTijd voor je regelt. Je bericht krijg je per e-mail of in de gratis ntfy-app.</span><span data-l="en">No GitHub needed. You will send a code to whoever runs ZonTijd for you. Your message comes by email or in the free ntfy app.</span></p>
+      <p class="hint" data-mode="github"><span data-l="nl">Voor wie het zelf wil beheren. Kost ongeveer 15 minuten.</span><span data-l="en">For people who want to manage it themselves. Takes about 15 minutes.</span></p>
+      <h3 class="sub-h"><span data-l="nl">Mail of een app?</span><span data-l="en">Email or an app?</span></h3>
+      <div class="opts" id="alertPick">
+        <label class="opt"><input type="radio" name="alerts" value="email" checked><span><b data-l="nl">E-mail</b><b data-l="en">Email</b><br><small data-l="nl">Makkelijkst: niets te installeren</small><small data-l="en">Easiest: nothing to install</small></span></label>
+        <label class="opt"><input type="radio" name="alerts" value="ntfy"><span><b data-l="nl">ntfy-app</b><b data-l="en">ntfy app</b><br><small data-l="nl">Een gratis app voor meldingen op je telefoon</small><small data-l="en">A free app for notifications on your phone</small></span></label>
+        <label class="opt"><input type="radio" name="alerts" value="both"><span><b data-l="nl">Allebei</b><b data-l="en">Both</b></span></label>
+      </div>
+      <p class="hint" data-l="nl">Het dagplan, herinneringen en rapporten passen goed in je mail. Wil je seintjes die meteen tellen (zoals "zon over nú" met een P1-lezer), kies dan de ntfy-app of allebei.</p>
+      <p class="hint" data-l="en">The daily plan, reminders and reports suit email well. For alerts that count right now (like "spare sun now" with a P1 reader), pick the ntfy app or both.</p>
       <div data-mode="easy">
         <label class="f"><span data-l="nl">Je voornaam</span><span data-l="en">Your first name</span><input class="in" id="who" placeholder="Jan" data-ph-nl="Jan" data-ph-en="Anna" autocomplete="given-name">
           <small data-l="nl">Zodat degene die het regelt weet van wie de code is.</small><small data-l="en">So the person setting it up knows whose code it is.</small></label>
@@ -232,14 +261,7 @@
         <div class="note teal" style="margin-top:20px" data-l="nl">Na het invullen: ga naar <b>Actions → ZonTijd daily → Run workflow</b>. Binnen een minuut krijg je een testbericht (per e-mail en/of in de ntfy-app, op het onderwerp van NTFY_TOPIC).</div>
         <div class="note teal" style="margin-top:20px" data-l="en">When done: go to <b>Actions → ZonTijd daily → Run workflow</b>. A test message arrives within a minute (by email and/or in the ntfy app, on the NTFY_TOPIC topic).</div>
       </div>
-    </section>
-
-    <div class="actions">
-      <button type="button" class="btn ghost sm" id="back"><i data-i="back"></i><span data-l="nl">Terug</span><span data-l="en">Back</span></button>
-      <button type="button" class="btn primary sm" id="next"><span id="nextLabel"></span><i data-i="arrow"></i></button>
-      <a class="btn ghost sm" id="toCheck" href="../check/" hidden><span data-l="nl">Check mijn huis</span><span data-l="en">Check my home</span><i data-i="arrow"></i></a>
-    </div>
-  </form>
+  </div>
 </div>
 </main>
 <footer class="foot"></footer>
@@ -250,13 +272,12 @@
   var $ = function(id){ return document.getElementById(id); };
   var T = function(nl, en){ return ZT.T(nl, en); };
   var num = function(v){ return String(v).trim().replace(",", "."); };
-  var step = 1, seen = 1;
 
   var topicSuffix = Math.random().toString(36).slice(2, 10);
   try { var s = localStorage.getItem("zt-topic"); if (s) topicSuffix = s; else localStorage.setItem("zt-topic", topicSuffix); } catch (e) {}
 
   function rows(){
-    var r = [], c = $("contract").value;
+    var r = [], c = kind();
     var ch = channel();
     if (ch !== "email") r.push(["NTFY_TOPIC", "zontijd-" + topicSuffix, "secret"]);
     r.push(["ALERTS", ch]);
@@ -290,8 +311,12 @@
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function(){});
   }
 
+  // "Weet ik niet" counts as one fixed price, the same as before this question had that answer.
+  function kind(){ var c = $("contract").value; return c === "" || c === "unknown" ? "fixed" : c; }
+
   function render(){
     var c = $("contract").value;
+    $("sunBox").hidden = !$("hasSun").checked;
     document.querySelectorAll("[data-show]").forEach(function(el){
       var k = el.dataset.show;
       el.hidden = !(k === c || (k === "notdynamic" && c !== "dynamic") || (k === "ev" && $("a-ev").checked));
@@ -326,27 +351,41 @@
     }
   }
 
-  function show(n, focus){
-    step = n; seen = Math.max(seen, n);
-    document.querySelectorAll(".pane").forEach(function(p){ p.hidden = +p.dataset.step !== n; });
-    document.querySelectorAll("#steps button").forEach(function(b){
-      var k = +b.dataset.go, cur = k === n;
-      if (cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
-      b.querySelector(".n").innerHTML = (!cur && k < seen) || (!cur && k < n) ? ZT.icon("check") : String(k);
-    });
-    $("back").disabled = n === 1;
-    $("next").hidden = n === 4; $("toCheck").hidden = n !== 4;
-    $("nextLabel").textContent = n === 3 ? T("Naar mijn code", "Get my code") : T("Verder", "Continue");
-    if (focus) {
-      var top = document.querySelector(".wiz").getBoundingClientRect().top + scrollY - 90;
-      if (scrollY > top) scrollTo({ top: top });
-    }
+  document.querySelectorAll("#ways input, #signbox input").forEach(function(el){ el.addEventListener("input", render); el.addEventListener("change", render); });
+  var L2 = function(nl, en){ return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
+  var SIGN = $("signbox"), WAYS = $("ways");
+  function answer(){
+    $("store3").appendChild(SIGN); $("store3").appendChild(WAYS);
+    $("res").innerHTML = ZT.answer(tool.isSample() ? {
+      title: L2("Doe de was morgen tussen 10 en 12 uur", "Do the laundry tomorrow between 10 and 12"), text: L2("Zo’n bericht krijg je elke middag. De bedragen zijn een voorbeeld.", "You get a message like this every afternoon. The amounts are an example."),
+      steps: [[L2("Wasmachine: 10.00 tot 12.00 uur", "Washing machine: 10:00 to 12:00"), L2("Scheelt ongeveer €0,19", "Saves about €0.19")], [L2("Droger: 12.00 tot 14.00 uur", "Dryer: 12:00 to 14:00"), L2("Scheelt ongeveer €0,76", "Saves about €0.76")],
+        [L2("Auto laden: 1.00 tot 5.00 uur", "Charge the car: 1:00 to 5:00"), L2("Scheelt ongeveer €3,73", "Saves about €3.73")]],
+      button: '<button type="button" class="btn primary" data-own>' + L2("Nu met mijn gegevens", "Now with my details") + "</button>", folds: [[L2("Hoe rekenen we dit?", "How do we work this out?"), HOW]], cond: L2("Een vaste prijs is de hele dag gelijk. Dan gaat het bericht over je zonnepanelen en je contract.", "A fixed price is the same all day. Then the message is about your solar panels and your contract.")
+    } : {
+      title: L2("Waar sturen we de mail heen?", "Where do we send the email?"), text: L2("Je plan voor morgen komt elke middag rond half drie.", "Your plan for tomorrow comes every afternoon around half past two."),
+      steps: [[L2("Vul je mailadres in", "Fill in your email address"), ""], [L2("Klik op de link in onze mail", "Click the link in our email"), L2("Kijk ook bij spam.", "Check your spam folder too.")], [L2("Kijk elke middag wat morgen goedkoop is", "See every afternoon what is cheap tomorrow"), L2("Stoppen kan met één klik.", "Stop with one click.")]],
+      button: '<div id="signSlot"></div>', folds: [[L2("Hoe rekenen we dit?", "How do we work this out?"), HOW], [L2("Liever een app, of zelf beheren?", "Rather an app, or manage it yourself?"), '<div id="waySlot"></div>', "manieren"]],
+      cond: L2("De uren zijn een voorspelling. Prijzen en weer kunnen anders uitvallen.", "The hours are a forecast. Prices and weather can turn out differently.") });
+    if ($("signSlot")) { $("signSlot").appendChild(SIGN); $("waySlot").appendChild(WAYS); if (mode() !== "self") $("manieren").open = true; }
+    ZT.paintIcons($("res"));
+    render();
   }
-
-  document.querySelectorAll("#wiz input, #wiz select").forEach(function(el){ el.addEventListener("input", render); el.addEventListener("change", render); });
-  document.querySelectorAll("#steps button").forEach(function(b){ b.addEventListener("click", function(){ show(+b.dataset.go, true); }); });
-  $("back").addEventListener("click", function(){ if (step > 1) show(step - 1, true); });
-  $("next").addEventListener("click", function(){ if (step < 4) show(step + 1, true); });
+  var HOW = "<p>" + L2("We kijken naar de stroomprijs per uur, je eigen contract en, met zonnepanelen, de zon bij jou in de buurt. Je plaats ronden we af op ongeveer 10 km.", "We look at the power price per hour, your own contract and, with solar panels, the sun near you. We round your location to about 10 km.") + "</p>";
+  document.querySelectorAll("#wiz input, #wiz select").forEach(function(el){ if (el.type !== "checkbox" && !el.dataset.std) el.dataset.std = el.value; });
+  var FIRST = {}; document.querySelectorAll("#wiz input, #wiz select").forEach(function(el){ if (el.id) FIRST[el.id] = el.type === "checkbox" ? el.checked : el.value; });
+  var tool = ZT.tool({
+    name: "setup",
+    skip: function(q){ return q === "rates" && $("contract").value === "unknown"; },
+    check: function(q){
+      if (q === "sun" && !$("hasSun").dataset.picked) return T("Kies ja of nee.", "Pick yes or no.");
+      if (q === "apps" && !document.querySelector("#apps input:checked")) return T("Kies minstens één apparaat, bijvoorbeeld de wasmachine.", "Pick at least one device, for example the washing machine.");
+      return "";
+    },
+    changed: render,
+    done: function(again){ answer(); tool.answer(again); },
+    sample: function(){ answer(); tool.answer(); },
+    clear: function(){ Object.keys(FIRST).forEach(function(id){ var el = $(id); if (el.type === "checkbox") { el.checked = FIRST[id]; delete el.dataset.picked; } else { el.value = FIRST[id]; delete el.dataset.picked; } }); render(); }
+  });
   $("copyCode").addEventListener("click", function(e){ copyText($("code").textContent, e.currentTarget); });
   $("copyTopic").addEventListener("click", function(e){ copyText($("topicShow").textContent, e.currentTarget); });
   // Free daily tips: sign up here, straight to the ZonTijd Worker (only when it is switched on).
@@ -358,14 +397,14 @@
       FREE = c.api;
       $("o-self").hidden = false;
       $("m-self").checked = true;
-      render();
+      render(); if ($("manieren")) $("manieren").open = false;
     });
   }).catch(function(){});
   function say(nl, en, bad){ var m = $("signupMsg"); m.hidden = false; m.className = "note" + (bad ? " coral" : " teal"); m.textContent = T(nl, en); }
   $("signup").addEventListener("click", function(){
     var email = $("email").value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("Vul eerst je e-mailadres in (boven).", "Fill in your email address first (above).", true); $("email").focus(); return; }
-    if (!$("consent").checked) { say("Zet eerst het vinkje voor de privacy.", "Tick the privacy box first.", true); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say("Vul je mailadres in, bijvoorbeeld naam@voorbeeld.nl.", "Fill in your email address, for example name@example.com.", true); $("email").focus(); return; }
+    if (!$("consent").checked) { say("Zet eerst het vinkje. Zonder jouw toestemming mogen we je adres niet bewaren.", "Tick the box first. Without your permission we may not keep your address.", true); return; }
     var cfg = {};
     rows().forEach(function(x){ if (x[0] !== "EMAIL") cfg[x[0]] = x[1]; });
     var btn = $("signup"); btn.disabled = true;
@@ -382,7 +421,8 @@
   });
 
   // Switching the page language also sets the language of the daily message.
-  ZT.onLang(function(l){ $("language").value = l; render(); show(step); });
+  ZT.onLang(function(l){ $("language").value = l; render(); });
+  tool.start();
 })();
 </script>
 </body>
