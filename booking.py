@@ -29,6 +29,7 @@ TASK_WORDS = {"service": ("onderhoudsbeurt", "service"), "filters": ("nieuwe fil
 LAST_WORDS = {"service": ("Laatste onderhoudsbeurt", "Last service"),
               "filters": ("Laatste filterwissel", "Filters last changed")}
 SITE = "https://zontijd.nl"
+HOMES_MAX = 50                    # "Samen met de straat": at most this many homes in one group request
 
 
 def kind_text(cat: str, nl: bool) -> str:
@@ -49,15 +50,19 @@ def due_devices(data: dict, today: date) -> list[dict]:
 
 def draft(dev: dict, today: date, lang: str = "nl", house: dict | None = None, you: dict | None = None) -> dict:
     """{"to", "subject", "body", "tips", "due"}. tips are for the owner, not part of the email.
-    you: optional {"name", "phone", "address", "dates"}; what is missing becomes a [placeholder]."""
+    you: optional {"name", "phone", "address", "dates"}; what is missing becomes a [placeholder].
+    With {"homes": 2 or more, "brands"} it asks a group price for the street instead of planning one visit."""
     nl = lang != "en"
     lang = "nl" if nl else "en"
     you = {k: str(v or "").strip() for k, v in (you or {}).items()}
     st = vault.status(dev, today)
     todo = [t for t in st["tasks"] if t["in"] is not None and t["in"] <= vault.SERVICE_WARN_DAYS]
     due = bool(todo)
-    if not todo:          # nothing due yet: book the next service anyway (or whatever upkeep it has)
-        todo = [t for t in st["tasks"] if t["task"] == "service"] or st["tasks"]
+    service_task = [t for t in st["tasks"] if t["task"] == "service"]
+    homes = min(int(vault._num(you.get("homes")) or 0), HOMES_MAX) if service_task else 0
+    homes = homes if homes >= 2 else 0
+    if not todo or homes:  # nothing due yet: book the next service anyway (or whatever upkeep it has)
+        todo = service_task or st["tasks"]
     names = [t["task"] for t in todo]
     service = "service" in names or not names
     cat = vault.category(dev)
@@ -128,6 +133,9 @@ def draft(dev: dict, today: date, lang: str = "nl", house: dict | None = None, y
     else:
         intro = (f"Mijn {kind} heeft nieuwe filters nodig. Het gaat om dit apparaat:" if nl else
                  f"My {kind} needs new filters. This is the device:")
+    if homes:
+        intro = ("Graag vraag ik een groepsprijs aan voor onderhoud. Bij mij gaat het om dit apparaat:" if nl else
+                 "I would like to ask for a group price for a service. In my home it is this device:")
     if gone:
         who = f" ({seller_name})" if seller_name else ""
         intro = (f"Het bedrijf dat dit apparaat installeerde{who} bestaat niet meer. Daarom zoek ik een nieuw bedrijf "
@@ -148,6 +156,15 @@ def draft(dev: dict, today: date, lang: str = "nl", house: dict | None = None, y
                f"zelf vervangen, dan komen deze dagen mij goed uit: {dates}." if nl else
                "Could you supply new filters? Please let me know which type I need and what they cost. If you'd "
                f"rather come and replace them, these days suit me: {dates}.")
+    if homes:
+        brands = " ".join((you.get("brands") or "").split())[:300]
+        ask = (f"We zijn met {homes} woningen in dezelfde straat die onderhoud willen laten doen. Merken: "
+               f"{brands or '[merken en types]'}. Wat is uw prijs per woning als u alles op één dag doet? Kunt u al deze "
+               "merken onderhouden, en blijft de fabrieksgarantie daarbij geldig? Elke woning maakt zelf de afspraak en "
+               "betaalt zelf." if nl else
+               f"We are {homes} homes in the same street that want a service. Brands: {brands or '[brands and types]'}. "
+               "What is your price per home if you do them all on one day? Can you service all these brands, and does "
+               "the maker's warranty stay valid? Each home makes its own appointment and pays its own bill.")
     paras = [greet, "", intro, "", *lines, ""]
     if service and st["warranty_end"] and st["days_left"] is not None and st["days_left"] >= 0:
         paras += [(f"Het apparaat valt nog onder de garantie (tot {claims.day_text(st['warranty_end'], lang)}). Ik laat "
@@ -161,6 +178,9 @@ def draft(dev: dict, today: date, lang: str = "nl", house: dict | None = None, y
 
     head = (f"Onderhoud inplannen: {what}" if nl else f"Booking a service: {what}") if service else \
         (f"Nieuwe filters: {what}" if nl else f"New filters: {what}")
+    if homes:
+        head = f"Groepsprijs voor onderhoud, {homes} woningen: {what}" if nl else \
+            f"Group price for a service, {homes} homes: {what}"
     subject = head + ((f", serienummer {serial}" if nl else f", serial {serial}") if serial else "")
     to = "" if gone else claims.recipient(dev)
 
@@ -178,6 +198,9 @@ def draft(dev: dict, today: date, lang: str = "nl", house: dict | None = None, y
     if "filters" in names:
         tips.append("Filters vervangen lukt meestal ook zelf: het type staat in de handleiding of op de unit." if nl else
                     "You can usually replace filters yourself: the type is in the manual or on the unit.")
+    if homes:
+        tips.append("Vergelijk de groepsprijs met je normale prijs, en kijk eerst in je eigen onderhoudscontract." if nl
+                    else "Compare the group price with your normal price, and check your own service contract first.")
     tips.append("Is het gedaan? Noteer het bij het apparaat, dan rekent ZonTijd de volgende keer uit." if nl else
                 "Done? Log it with the device and ZonTijd works out the next one.")
     return {"to": to, "subject": subject, "body": body, "tips": tips, "due": due}

@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 import zipfile
 from datetime import date
 
@@ -184,6 +185,45 @@ class SameAsPhone(unittest.TestCase):
         self.assertEqual(out[0], vault.safe_name("../a b/ç.jpg"))
         self.assertEqual(out[1], vault.safe_name("..."))
         self.assertEqual(out[2:], [True, False, False, True])
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class StreetMessage(unittest.TestCase):
+    DEV = {"id": "a1b2c3d4", "name": "Ketel van Jansen", "category": "boiler", "brand": "Remeha", "serial": "SN12345", "seller": "Warmte BV info@warmte.example",
+           "installed": "2020-02-10", "service_months": "12", "last_service": "2026-02-10", "notes": "Dorpsstraat 1"}
+
+    def msg(self, day, lang="nl", by="null", **extra):
+        dev = {**self.DEV, **extra}
+        return json.loads(node(f"console.log(JSON.stringify([V.streetMessage({json.dumps(dev)},V.parseDay('{day}'),'{lang}',V.parseDay({by})),"
+                    f"!!V.streetTask({json.dumps(dev)},V.parseDay('{day}'))]))"))
+
+    def test_message(self):
+        nl, show = self.msg("2026-12-25")
+        self.assertTrue(show)
+        self.assertIn("Onze cv-ketel heeft in februari onderhoud nodig.", nl)
+        self.assertIn("Reageer vóór 1 januari 2027 met je huisnummer", nl)
+        en, _ = self.msg("2026-12-25", "en", "'2027-01-10'")
+        self.assertIn("Our boiler needs a service in February.", en)
+        self.assertIn("before 10 January 2027", en)
+        for text in (nl, en):
+            for private in ("Jansen", "Dorpsstraat", "SN12345", "Warmte", "warmte.example", "Remeha"):
+                self.assertNotIn(private, text)
+
+    def test_overdue_says_soon(self):
+        self.assertIn("heeft binnenkort onderhoud nodig", self.msg("2027-03-01")[0])
+        self.assertIn("needs a service soon.", self.msg("2027-03-01", "en")[0])
+
+    def test_from_sixty_days_and_only_for_a_service(self):
+        self.assertFalse(self.msg("2026-12-11")[1])      # 61 days
+        self.assertTrue(self.msg("2026-12-12")[1])       # 60 days
+        self.assertFalse(self.msg("2026-12-25", category="ventilation", service_months="0", filter_months="1")[1])
+
+    def test_whatsapp_link_keeps_the_text(self):
+        text = "Hoi & hallo 👋\nregel 2 #1 +1"
+        link = json.loads(node(f"console.log(JSON.stringify(V.whatsapp({json.dumps(text)})))"))
+        self.assertTrue(link.startswith("https://wa.me/?text="))
+        self.assertEqual(urllib.parse.unquote(link.split("text=", 1)[1]), text)
+        self.assertNotRegex(link.split("text=", 1)[1], r"[&#+\s]")
 
 
 if __name__ == "__main__":
