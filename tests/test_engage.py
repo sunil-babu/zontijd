@@ -119,7 +119,7 @@ class Pages(unittest.TestCase):
             html = read("web", page, "index.html")
             self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'), page)
             self.assertIn(f"web/{page}", yml)
-            self.assertIn(f'"{page}/"', menu)
+            self.assertRegex(menu, rf'{page}: \["energy", "{page}/", "[^"]+", "[^"]+"\]')   # in the list at the end of each energy page
         self.assertIn("day_prices.py", yml)
         self.assertIn('content="https://zontijd.nl/jaar/og.jpg"', read("web", "jaar", "index.html"))
         size = os.path.getsize(os.path.join(ROOT, "web", "jaar", "og.jpg"))

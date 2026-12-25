@@ -17,6 +17,7 @@
   };
   var BRAND = { "solar_inverter|enphase": 20, "ev_charger|zaptec": 5 };   // maker's standard warranty
   var QUICK = ["boiler", "solar_panels", "solar_inverter", "heat_pump", "ventilation", "ev_charger", "battery", "other"];
+  var EX = false, mine = null, back = false, opened = -1;   // EX = the made-up home: nothing is kept
   var st = load();
   var T = function (nl, en) { return ZT.lang() === "en" ? en : nl; };
 
@@ -25,6 +26,7 @@
     return { house: {}, devices: [] };
   }
   function keep() {
+    if (EX) return;
     try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(Date.now())); } catch (e) {}
     syncSoon();
   }
@@ -33,7 +35,7 @@
   // The newest copy wins: this browser's save time ("zt-pack-at") against the one stored with the cloud copy.
   var cloud = null, syncTimer = null;
   function syncSoon() {
-    if (!cloud || !window.ZB || !ZB.on()) return;
+    if (EX || !cloud || !window.ZB || !ZB.on()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () { cloud.sync(true); }, 3000);
   }
@@ -41,13 +43,14 @@
     try { if (m) localStorage.setItem(KEY + "-cloud", JSON.stringify(m)); else return JSON.parse(localStorage.getItem(KEY + "-cloud")) || {}; } catch (e) { return {}; }
   }
   function syncPack(tries) {
+    if (EX) return Promise.resolve();
     var m = cmeta(), at = Number(localStorage.getItem(KEY + "-at") || 0);
     return ZB.getJSON("m-pack").then(function (r) {
       var rd = r && r.data && r.data.v === 1 && r.data.pack ? r.data : null;
       if (rd && rd.at > at) {                                   // the cloud copy is newer: take it
         st = { house: rd.pack.house || {}, devices: Array.isArray(rd.pack.devices) ? rd.pack.devices : [] };
         try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(rd.at)); } catch (e) {}
-        fillHouse(); drawDevices(); render();
+        fillHouse(); drawDevices(); render(); if (any()) result();
         return cmeta({ ver: r.ver, at: rd.at });
       }
       if (!at || (rd && rd.at === at)) return rd && cmeta({ ver: r.ver, at: rd.at });   // nothing new here
@@ -92,10 +95,10 @@
   }
 
   // ---------------------------------------------------------------- the form
-  function field(i, key, nl, en, type, wide) {
+  function field(i, key, nl, en, type) {
     var v = st.devices[i][key] || "";
-    return '<label' + (wide ? ' class="wide"' : "") + '><span>' + T(nl, en) + '</span><input data-d="' + i + '" data-k="' + key +
-      '" type="' + (type || "text") + '" value="' + esc(v) + '"' + (type === "num" ? ' inputmode="decimal"' : "") + "></label>";
+    return '<label class="f ask"><span>' + T(nl, en) + '</span><input class="in" data-d="' + i + '" data-k="' + key +
+      '" type="' + (type === "num" ? "text" : type || "text") + '" value="' + esc(v) + '"' + (type === "num" ? ' inputmode="decimal"' : "") + "></label>";
   }
   function drawDevices() {
     document.getElementById("quick").innerHTML = QUICK.map(function (k) {
@@ -103,15 +106,15 @@
     document.getElementById("devs").innerHTML = st.devices.map(function (d, i) {
       var opts = Object.keys(KINDS).map(function (k) { return '<option value="' + k + '"' + (k === kind(d) ? " selected" : "") + ">" +
         esc(KINDS[k][ZT.lang() === "en" ? 1 : 0]) + "</option>"; }).join("");
-      return '<div class="devrow"><button type="button" class="rm" data-rm="' + i + '">' + T("Verwijder", "Remove") + '</button>' +
-        '<div class="form"><label><span>' + T("Soort", "Kind") + '</span><select data-d="' + i + '" data-k="category">' + opts + "</select></label>" +
-        field(i, "name", "Naam", "Name") + field(i, "brand", "Merk", "Brand") + field(i, "model", "Type", "Model") +
-        field(i, "serial", "Serienummer", "Serial number") + field(i, "installed", "Geplaatst", "Installed", "date") +
-        field(i, "warranty_years", "Garantie (jaar, van factuur)", "Warranty (years, from invoice)", "num") +
+      return '<details class="fold devrow"' + (i === opened ? " open" : "") + "><summary>" + esc(d.name || kname(d)) + "</summary><div>" +
+        field(i, "brand", "Merk", "Brand") + field(i, "model", "Type", "Model") + field(i, "serial", "Serienummer", "Serial number") + field(i, "installed", "Geplaatst op", "Installed on", "date") +
+        '<details class="fold"><summary>' + T("Garantie, onderhoud en meer", "Warranty, service and more") + "</summary><div>" +
+        '<label class="f ask"><span>' + T("Soort", "Kind") + '</span><select class="in" data-d="' + i + '" data-k="category">' + opts + "</select></label>" + field(i, "name", "Naam", "Name") +
+        field(i, "warranty_years", "Garantie in jaren, van je factuur", "Warranty in years, from your invoice", "num") +
         field(i, "warranty_end", "Of: garantie tot", "Or: warranty until", "date") +
         field(i, "last_service", "Laatste onderhoud", "Last service", "date") +
         field(i, "seller", "Installateur", "Installer") + field(i, "price", "Prijs (€)", "Price (€)", "num") +
-        field(i, "notes", "Notitie", "Note", "text", true) + "</div></div>";
+        field(i, "notes", "Notitie", "Note") + '</div></details><button type="button" class="linkbtn" data-rm="' + i + '">' + T("Verwijder dit apparaat", "Remove this device") + "</button></div></details>";
     }).join("");
   }
   function fillHouse() {
@@ -211,6 +214,42 @@
     document.getElementById("pack").innerHTML = p.join("");
   }
 
+  // ---------------------------------------------------------------- the three steps
+  var $ = function (id) { return document.getElementById(id); };
+  function any() { return st.devices.length > 0 || Object.keys(st.house).some(function (k) { return st.house[k]; }); }
+  function park() { $("park").appendChild($("sheet")); $("slot1").appendChild($("copies")); }
+  var PARTS = [["place", "Adres", "Address"], ["label", "Energielabel en bouwjaar", "Energy label and year built"], ["use", "Energie per jaar", "Energy a year"], ["devices", "Apparaten", "Devices"]];
+  function result() {
+    park();
+    $("res").innerHTML = ZT.answer({ title: T("Je papieren zijn klaar", "Your papers are ready"), text: T("Kijk ze hieronder even na.", "Please check them below."),
+      steps: [[T("Bewaar ze als pdf", "Save them as a PDF"), T("Kies bij printen voor “Opslaan als pdf”.", "Choose “Save as PDF” when printing.")], [T("Stuur ze naar je makelaar", "Send them to your estate agent"), T("Die kan ze aan kopers laten zien.", "They can show them to buyers.")],
+        [T("Leg bonnen en handleidingen klaar", "Get receipts and manuals ready"), T("Die geef je mee met de sleutels.", "You hand those over with the keys.")]],
+      button: '<button type="button" class="btn primary" id="print">' + T("Bewaar als pdf", "Save as PDF") + '</button><div id="slot"></div>',
+      folds: [[T("Hoe rekenen we dit?", "How do we work this out?"), "<p>" + T("Staat er geen garantie op je papieren? Dan rekenen we met wat gewoon is voor dat soort apparaat. Er staat dan “schatting” bij. Energiekosten zijn zonder vaste kosten.", "No warranty on your papers? Then we use what is normal for that kind of device, marked “estimate”. Energy costs are without fixed charges.") + "</p>", "how"],
+        !EX && [T("Papieren aanpassen", "Change the papers"), '<ul class="read">' + PARTS.map(function (p) { return "<li><span><b>" + T(p[1], p[2]) + '</b></span><button type="button" class="linkbtn" data-part="' + p[0] + '">' + T("Aanpassen", "Change") + '<span class="sr"> ' + T(p[1], p[2]) + "</span></button></li>"; }).join("") + "</ul>", "change"],
+        !EX && [T("Reservekopie", "Backup"), '<div id="slot2"></div>', "copy"]],
+      again: EX ? "" : '<button type="button" class="rowbtn" id="clear">' + T("Opnieuw invullen", "Fill in again") + ZT.icon("arrow") + "</button>",
+      cond: T("Dit is geen taxatie en geen bouwkundig rapport.", "This is not a valuation and not a building survey.") });
+    $("slot").appendChild($("sheet"));
+    if (!EX) $("slot2").appendChild($("copies"));
+    $("res").querySelectorAll("[data-ex]").forEach(function (b) { b.hidden = !EX; });
+  }
+  function family() {
+    if (!EX) mine = st;
+    EX = true;
+    var u = ZTExample.use, v = ZTExample.vault(null, ZT.lang() === "en").devices;
+    v[0].brand = "Voorbeeld"; v[0].last_service = v[0].history[0].date; v[1].installed = v[1].bought;
+    st = { house: { energy_label: "B", built: String(u.built), "import": String(u.imp), "export": String(u.exp), gas: String(u.gas), solar: "3400", panels: "9" }, devices: v };
+  }
+  var tool = ZT.tool({
+    name: "huispaspoort",
+    base: function () { return !EX && any() ? 3 : 1; },   // papers that exist open straight away
+    after: function () { var b = back; back = false; return b ? "done" : ""; },
+    done: function (again) { render(); result(); tool.answer(again); },
+    sample: function () { family(); render(); result(); tool.answer(); },
+    clear: function () { if (EX) { EX = false; st = mine; } fillHouse(); drawDevices(); render(); if (any()) result(); else { park(); $("res").innerHTML = ""; } }
+  });
+
   // ---------------------------------------------------------------- events
   document.addEventListener("input", function (e) {
     var el = e.target;
@@ -226,15 +265,16 @@
       e.target.files[0].text().then(function (txt) {
         var d = JSON.parse(txt);
         if (!d || !Array.isArray(d.devices)) throw new Error("bad file");
-        st = { house: d.house || {}, devices: d.devices }; keep(); fillHouse(); drawDevices(); render();
-      }).catch(function () { alert(T("Dit bestand kan ik niet lezen.", "I can't read this file.")); });
+        st = { house: d.house || {}, devices: d.devices }; keep(); fillHouse(); drawDevices(); tool.own(); render(); result(); tool.answer();
+      }).catch(function () { ZT.fail("photo", { file: "load", other: [["Zelf invullen", "Fill it in myself"], tool.begin], safe: true }); });
     }
   });
   document.addEventListener("click", function (e) {
     var add = e.target.closest("[data-add]"), rm = e.target.closest("[data-rm]");
-    if (add) { var k = add.dataset.add; st.devices.push({ category: k, name: KINDS[k][ZT.lang() === "en" ? 1 : 0] }); keep(); drawDevices(); render(); }
-    if (rm) { st.devices.splice(+rm.dataset.rm, 1); keep(); drawDevices(); render(); }
-    if (e.target.closest("#print")) { ZT.rep.count("huispaspoort"); window.print(); }
+    if (add) { var k = add.dataset.add; st.devices.push({ category: k, name: KINDS[k][ZT.lang() === "en" ? 1 : 0] }); keep(); opened = st.devices.length - 1; drawDevices(); render(); document.querySelector('[data-d="' + opened + '"][data-k="brand"]').focus(); }
+    if (rm) { st.devices.splice(+rm.dataset.rm, 1); keep(); opened = -1; drawDevices(); render(); }
+    var part = e.target.closest("[data-part]"); if (part) { back = true; tool.show(2, part.dataset.part); }
+    if (e.target.closest("#print")) { if (!EX) ZT.rep.count("huispaspoort"); window.print(); }
     if (e.target.closest("#save")) {
       e.preventDefault();
       var a = document.createElement("a");
@@ -249,11 +289,13 @@
         // Logged out first, so the empty pack doesn't replace the cloud copy.
         if (withCloud) { ZB.logout().then(function () { if (cloud) cloud.redraw(); }); try { localStorage.removeItem(KEY + "-cloud"); } catch (x) {} }
         st = { house: {}, devices: [] }; try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.removeItem(KEY + "-at"); } catch (x) {}
-        fillHouse(); drawDevices(); render(); }
+        fillHouse(); drawDevices(); render(); park(); $("res").innerHTML = ""; tool.show(1); }
     }
   });
-  ZT.onLang(function () { drawDevices(); render(); });
-  fillHouse(); findCheck();
+  fillHouse(); drawDevices(); render(); park(); if (any()) result();
+  tool.start();
+  ZT.onLang(function () { if (EX) family(); drawDevices(); render(); if ($("res").innerHTML) result(); });
+  findCheck();
   addEventListener("pageshow", function (e) { if (e.persisted) findCheck(); });
   if (window.ZB) cloud = ZB.mount(document.getElementById("cloud"), { sync: function () { return syncPack(0); },
     forget: function () { try { localStorage.removeItem(KEY + "-cloud"); } catch (e) {} } });

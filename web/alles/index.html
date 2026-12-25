@@ -3,65 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Alles op één plek · ZonTijd</title>
-<meta name="description" content="Meter, zonnepanelen, laadpaal, ketel en apparaten in één overzicht, op een oude telefoon of Raspberry Pi bij jou thuis. Je gegevens blijven bij jou.">
+<title>Alles wat ZonTijd kan · ZonTijd</title>
+<meta name="description" content="Alle pagina’s van ZonTijd op een rij: energie, kapot, je huis, en je apparaten koppelen.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
+.grp{margin-top:30px;max-width:760px}.grp .sec{margin-bottom:4px}
 .why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
 .why .ico{color:var(--teal);width:30px;height:30px;stroke-width:1.6;margin-bottom:16px}
 .why h3{font-size:19px;margin-bottom:8px}
-.why p{color:var(--ink2);font-size:15.5px;line-height:1.65}
+.why p{color:var(--ink2);font-size:16px;line-height:1.65}
 .keys{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:22px}
 .devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .dev{padding:22px 24px;display:flex;flex-direction:column;gap:10px}
-.dev .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dev .dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .dev h3{font-size:19px;display:flex;align-items:center;gap:10px}
 .dev h3 .ico{width:24px;height:24px;color:var(--amber)}
 .dev.car h3 .ico{color:var(--teal)}.dev.heat h3 .ico{color:var(--coral)}
-.dev .brands{color:var(--ink2);font-size:14.5px}
-.dev p{font-size:15px;line-height:1.6}
-.dev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:var(--sunken);border-radius:8px;padding:6px 10px;display:inline-block;overflow-wrap:anywhere}
-.dev .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px}
+.dev .brands{color:var(--ink2);font-size:16px}
+.dev p{font-size:16px;line-height:1.6}
+.dev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;background:var(--sunken);border-radius:8px;padding:6px 10px;display:inline-block;overflow-wrap:anywhere}
+.dev .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:16px}
 .dev .go a{color:var(--teal-ink);font-weight:600}
 .flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
-.flow ol{margin:0;padding-left:22px;color:var(--ink2);font-size:15.5px;line-height:1.7}
+.flow ol{margin:0;padding-left:22px;color:var(--ink2);font-size:16px;line-height:1.7}
 .flow ol li+li{margin-top:8px}
 .flow ol b{color:var(--ink)}
-.flow p{color:var(--ink2);font-size:15.5px;line-height:1.7}
+.flow p{color:var(--ink2);font-size:16px;line-height:1.7}
 .flow p+p{margin-top:12px}
 @media (max-width:900px){.why{grid-template-columns:minmax(0,1fr)}.devs,.flow{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.dev{padding:18px 16px}.badge{white-space:normal}}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Alles op één plek · ZonTijd" data-title-en="Everything in one place · ZonTijd"></span>
+<span hidden data-title-nl="Alles wat ZonTijd kan · ZonTijd" data-title-en="Everything ZonTijd can do · ZonTijd"></span>
 <header class="nav" data-page="alles"></header>
 <main class="wrap">
 
 <div class="head">
-  <p class="eyebrow" data-l="nl">Eén plek · Jouw data</p><p class="eyebrow" data-l="en">One place · Your data</p>
-  <h1 data-l="nl">Alles op één plek. Je gegevens blijven bij jou.</h1><h1 data-l="en">Everything in one place. Your data stays with you.</h1>
-  <p class="lead" data-l="nl">Geen zes apps meer voor meter, zonnepanelen, laadpaal, ketel en vaatwasser. ZonTijd draait op een oude telefoon of een Raspberry Pi bij jou thuis, leest je apparaten zelf uit en zegt wanneer je wat het beste kunt doen.</p>
-  <p class="lead" data-l="en">No more six apps for meter, solar, charger, boiler and dishwasher. ZonTijd runs on an old phone or a Raspberry Pi in your home, reads your devices itself and tells you the best time for everything.</p>
+  <h1 data-l="nl">Alles wat ZonTijd kan</h1><h1 data-l="en">Everything ZonTijd can do</h1>
 </div>
 
-<a class="promo" href="../apparaten/" style="margin-bottom:clamp(28px,4vw,44px)"><i data-i="wrench"></i><div>
-  <b data-l="nl">Geen oude telefoon? Begin met de apparatenkluis</b><b data-l="en">No spare phone? Start with the device vault</b>
-  <span class="s" data-l="nl">Garanties, onderhoud en papieren van al je apparaten, met herinneringen in je eigen agenda. Gratis, in je browser, klaar in twee minuten.</span>
-  <span class="s" data-l="en">Warranties, upkeep and papers for all your devices, with reminders in your own calendar. Free, in your browser, done in two minutes.</span></div>
-  <span class="btn primary sm"><span data-l="nl">Naar de kluis</span><span data-l="en">Open the vault</span><i data-i="arrow"></i></span></a>
+<section class="grp">
+  <h2 class="sec" data-l="nl">Energie</h2><h2 class="sec" data-l="en">Energy</h2>
+  <ul class="rows">
+    <li><a href="../contract/"><span><span data-l="nl">Betaal ik te veel voor energie?</span><span data-l="en">Am I paying too much for energy?</span><small data-l="nl">De contractcheck</small><small data-l="en">The contract check</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../rekening/"><span><span data-l="nl">Klopt mijn maandbedrag of jaarafrekening?</span><span data-l="en">Is my monthly amount or yearly bill right?</span><small data-l="nl">De Rekeningwacht</small><small data-l="en">The Bill Guard</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../check/"><span><span data-l="nl">Loont een batterij, warmtepomp of isolatie?</span><span data-l="en">Is a battery, heat pump or insulation worth it?</span><small data-l="nl">De huis-check, met subsidie</small><small data-l="en">The home check, with subsidy</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../jaar/"><span><span data-l="nl">Mijn huis naast huizen zoals dat van mij</span><span data-l="en">My home next to homes like mine</span><small data-l="nl">Je energiejaar op één kaart</small><small data-l="en">Your energy year on one card</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../vandaag/"><span><span data-l="nl">Tip van vandaag</span><span data-l="en">Today’s tip</span><small data-l="nl">Eén kleine tip per dag</small><small data-l="en">One small tip a day</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../setup/"><span><span data-l="nl">Elke dag een mail met de goedkope uren</span><span data-l="en">A daily email with the cheap hours</span><small data-l="nl">Gratis</small><small data-l="en">Free</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../tips/"><span><span data-l="nl">Mijn dagelijkse mail</span><span data-l="en">My daily email</span><small data-l="nl">Wijzigen of stoppen</small><small data-l="en">Change or stop</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../rapport/"><span><span data-l="nl">Wat kost 2027 mij precies?</span><span data-l="en">What will 2027 cost me exactly?</span><small data-l="nl">Een rapport met je eigen meterdata</small><small data-l="en">A report with your own meter data</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../demo/"><span><span data-l="nl">Voorbeeld van het live dashboard</span><span data-l="en">Example of the live dashboard</span><small data-l="nl">Met verzonnen cijfers</small><small data-l="en">With made-up numbers</small></span><i data-i="chevr"></i></a></li>
+  </ul>
+</section>
+<section class="grp">
+  <h2 class="sec" data-l="nl">Kapot?</h2><h2 class="sec" data-l="en">Broken?</h2>
+  <ul class="rows">
+    <li><a href="../garantie/"><span><span data-l="nl">Er is iets kapot. Wat nu?</span><span data-l="en">Something is broken. What now?</span><small data-l="nl">Winkel, repareren of vervangen</small><small data-l="en">Shop, repair or replace</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../installateur-weg/"><span><span data-l="nl">Installateur failliet of gestopt?</span><span data-l="en">Installer bankrupt or stopped?</span></span><i data-i="chevr"></i></a></li>
+  </ul>
+</section>
+<section class="grp">
+  <h2 class="sec" data-l="nl">Mijn huis</h2><h2 class="sec" data-l="en">My house</h2>
+  <ul class="rows">
+    <li><a href="../apparaten/"><span><span data-l="nl">Ik wil garantie en onderhoud niet vergeten</span><span data-l="en">I don’t want to forget warranties and service</span><small data-l="nl">Mijn apparaten</small><small data-l="en">My devices</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../huischeck/"><span><span data-l="nl">Huischeck</span><span data-l="en">House check</span><small data-l="nl">In 15 minuten veilig en op orde</small><small data-l="en">Safe and in order in 15 minutes</small></span><i data-i="chevr"></i></a></li>
+    <li><a href="../oppaskaart/"><span><span data-l="nl">Kaart voor de oppas</span><span data-l="en">Card for the house-sitter</span></span><i data-i="chevr"></i></a></li>
+    <li><a href="../huispaspoort/"><span><span data-l="nl">Papieren voor de verkoop</span><span data-l="en">Papers for the sale</span></span><i data-i="chevr"></i></a></li>
+  </ul>
+</section>
+<section class="grp">
+  <h2 class="sec" data-l="nl">Plus en hulp</h2><h2 class="sec" data-l="en">Plus and help</h2>
+  <ul class="rows">
+    <li><a href="../plus/"><span><span data-l="nl">Gratis of Plus</span><span data-l="en">Free or Plus</span></span><i data-i="chevr"></i></a></li>
+    <li><a href="../plus/mijn/"><span><span data-l="nl">Mijn Plus</span><span data-l="en">My Plus</span></span><i data-i="chevr"></i></a></li>
+    <li><a href="../plus/live/"><span><span data-l="nl">Plus Live: zelf installeren</span><span data-l="en">Plus Live: set it up yourself</span></span><i data-i="chevr"></i></a></li>
+    <li><a href="../cadeau/"><span><span data-l="nl">Een jaar Plus cadeau geven</span><span data-l="en">Give a year of Plus</span></span><i data-i="chevr"></i></a></li>
+    <li><a href="../start/"><span><span data-l="nl">Hulp</span><span data-l="en">Help</span></span><i data-i="chevr"></i></a></li>
+  </ul>
+</section>
 
-<p class="hint" style="margin:-12px 0 24px"><span data-l="nl">Op vakantie? Maak met je kluis een <a href="../oppaskaart/">oppaskaart</a>: één A4 voor wie op je huis past.</span><span data-l="en">Going on holiday? Use your vault to make a <a href="../oppaskaart/">house-sitter card</a>: one page for whoever watches your home.</span></p>
-<p class="hint" style="margin:-12px 0 clamp(28px,4vw,44px)"><span data-l="nl">Eén keer per jaar: loop met de <a href="../huischeck/">huischeck</a> in ongeveer 15 minuten na of alles veilig en op orde is.</span><span data-l="en">Once a year: use the <a href="../huischeck/">house check</a> to go over everything in about 15 minutes, safe and in order.</span></p>
-
-<a class="promo" href="../garantie/" style="margin-bottom:clamp(28px,4vw,44px)"><i data-i="info"></i><div>
-  <b data-l="nl">Je onderhoudspakket: op tijd, kapot, of samen met de straat</b><b data-l="en">Your maintenance package: on time, broken, or with your street</b>
-  <span class="s" data-l="nl">Een seintje voor onderhoud, hulp bij claimen, repareren of vervangen, en een groepsprijs aanvragen met de buren.</span>
-  <span class="s" data-l="en">A nudge for upkeep, help to claim, repair or replace, and a group price together with the neighbours.</span></div>
-  <span class="btn primary sm"><span data-l="nl">Kapot? Wat nu?</span><span data-l="en">Broken? What now?</span><i data-i="arrow"></i></span></a>
-
+<section class="band" id="koppelen">
+  <h2 class="sec" data-l="nl">Je apparaten koppelen</h2><h2 class="sec" data-l="en">Connect your devices</h2>
+  <p class="lead" style="margin-bottom:26px" data-l="nl">ZonTijd kan je meter, zonnepanelen, laadpaal en ketel ook zelf uitlezen. Dat draait op een oude telefoon of een Raspberry Pi (een klein computertje) bij jou thuis.</p>
+  <p class="lead" style="margin-bottom:26px" data-l="en">ZonTijd can also read your meter, solar panels, car charger and boiler itself. That runs on an old phone or a Raspberry Pi (a small computer) in your home.</p>
 <div class="why">
   <div><i data-i="home"></i><h3 data-l="nl">Eén overzicht</h3><h3 data-l="en">One overview</h3>
     <p data-l="nl">Stroom, zon, gas, auto en apparaten op één pagina en in één soort bericht. Het combineert wat losse apps niet kunnen: "de zon schijnt én de auto staat klaar".</p>
@@ -74,7 +102,8 @@
     <p data-l="en">The code is public on GitHub, so anyone can see what happens. Every connection has a short setup script and guide.</p></div>
 </div>
 
-<section class="band" style="margin-top:clamp(40px,5vw,64px)">
+</section>
+<section class="band">
   <h2 class="sec" data-l="nl">Wat je kunt koppelen</h2><h2 class="sec" data-l="en">What you can connect</h2>
   <div class="keys">
     <span class="badge yes"><i data-i="lock"></i><span data-l="nl">Lokaal: blijft in huis</span><span data-l="en">Local: stays at home</span></span>
@@ -84,21 +113,21 @@
   <div class="devs">
 
     <article class="card dev">
-      <div class="top"><h3><i data-i="bolt"></i><span data-l="nl">Slimme meter (P1)</span><span data-l="en">Smart meter (P1)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="bolt"></i><span data-l="nl">Slimme meter (P1)</span><span data-l="en">Smart meter (P1)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands" data-l="nl">Bijvoorbeeld HomeWizard P1, of een open P1-lezer (SlimmeLezer+, ESPHome, DSMR)</p><p class="brands" data-l="en">For example HomeWizard P1, or an open P1 reader (SlimmeLezer+, ESPHome, DSMR)</p>
       <p data-l="nl">Stroom van en naar het net, live. Basis voor de meldingen bij zon over en voor het slim laden.</p><p data-l="en">Electricity to and from the grid, live. The basis for spare-sun alerts and smart charging.</p>
       <div class="go"><code>sh ~/zontijd/setup_termux.sh</code><a href="https://github.com/sunil-babu/zontijd#phase-2-live-solar-alerts-runs-at-home"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev">
-      <div class="top"><h3><i data-i="flame"></i><span data-l="nl">Gas</span><span data-l="en">Gas</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="flame"></i><span data-l="nl">Gas</span><span data-l="en">Gas</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands" data-l="nl">Via dezelfde P1-meter, niets extra nodig</p><p class="brands" data-l="en">Through the same P1 meter, nothing extra needed</p>
       <p data-l="nl">Gasverbruik per uur en wat het kost met jouw prijs.</p><p data-l="en">Gas use per hour and what it costs at your price.</p>
       <div class="go"><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev">
-      <div class="top"><h3><i data-i="sun"></i><span data-l="nl">Zonnepanelen</span><span data-l="en">Solar panels</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="sun"></i><span data-l="nl">Zonnepanelen</span><span data-l="en">Solar panels</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands">Enphase (IQ Gateway / Envoy)</p>
       <p data-l="nl">Hoeveel zon je opwekt en zelf gebruikt. Eén keer inloggen bij Enphase voor een sleutel, daarna leest ZonTijd de gateway in huis uit.</p><p data-l="en">How much solar you make and use yourself. Sign in to Enphase once for a key, after that ZonTijd reads the gateway in your home.</p>
       <p data-l="nl">Levert één paneel minder dan de rest, dan krijg je een seintje en staat de <a href="../garantie/">garantieclaim</a> klaar, met bewijs.</p><p data-l="en">If one panel gives less than the rest, you get a message and the <a href="../garantie/">warranty claim</a> is ready, with proof.</p>
@@ -106,49 +135,49 @@
     </article>
 
     <article class="card dev car">
-      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Laadpaal (OCPP)</span><span data-l="en">EV charger (OCPP)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="car"></i><span data-l="nl">Laadpaal (OCPP)</span><span data-l="en">EV charger (OCPP)</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands" data-l="nl">Alfen, Wallbox, Peblar, ABB, Schneider, Autel en de meeste andere laadpalen</p><p class="brands" data-l="en">Alfen, Wallbox, Peblar, ABB, Schneider, Autel and most other chargers</p>
       <p data-l="nl">Je laadpaal praat met de telefoon in plaats van met een bedrijfscloud. Meldingen bij inpluggen en klaar, en (in test) pauzeren tot het goedkoopste uur.</p><p data-l="en">Your charger talks to the phone instead of a company cloud. Alerts when you plug in and when it's done, and (in testing) pausing until the cheapest hour.</p>
       <div class="go"><code>sh ~/zontijd/setup_ocpp.sh</code><a href="https://github.com/sunil-babu/zontijd#other-chargers-alfen-wallbox-peblar-abb-and-more-ocpp-fully-local"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev car">
-      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Laadpaal Zaptec</span><span data-l="en">Zaptec charger</span></h3><span class="badge maybe"><span data-l="nl">Via Zaptec-cloud</span><span data-l="en">Via Zaptec cloud</span></span></div>
+      <div class="dtop"><h3><i data-i="car"></i><span data-l="nl">Laadpaal Zaptec</span><span data-l="en">Zaptec charger</span></h3><span class="badge maybe"><span data-l="nl">Via Zaptec-cloud</span><span data-l="en">Via Zaptec cloud</span></span></div>
       <p class="brands">Zaptec Go, Zaptec Pro</p>
       <p data-l="nl">Dezelfde meldingen en (in test) slim laden, maar via de cloud van Zaptec. Je login blijft alleen op je telefoon.</p><p data-l="en">The same alerts and (in testing) smart charging, but through Zaptec's cloud. Your login stays only on your phone.</p>
       <div class="go"><code>sh ~/zontijd/setup_zaptec.sh</code><a href="https://github.com/sunil-babu/zontijd#zaptec-optional-better-car-alerts"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev heat">
-      <div class="top"><h3><i data-i="flame"></i><span data-l="nl">Cv-ketel</span><span data-l="en">Boiler</span></h3><span class="badge maybe"><span data-l="nl">Via Remeha-cloud</span><span data-l="en">Via Remeha cloud</span></span></div>
+      <div class="dtop"><h3><i data-i="flame"></i><span data-l="nl">Cv-ketel</span><span data-l="en">Boiler</span></h3><span class="badge maybe"><span data-l="nl">Via Remeha-cloud</span><span data-l="en">Via Remeha cloud</span></span></div>
       <p class="brands" data-l="nl">Remeha (ook Baxi en De Dietrich met dezelfde app-login)</p><p class="brands" data-l="en">Remeha (also Baxi and De Dietrich with the same app login)</p>
       <p data-l="nl">Alleen uitlezen: een seintje bij lage waterdruk, een storing of als de ketel offline gaat.</p><p data-l="en">Read-only: a heads-up for low water pressure, a fault or when the boiler goes offline.</p>
       <div class="go"><code>sh ~/zontijd/setup_heating.sh</code><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev heat">
-      <div class="top"><h3><i data-i="home"></i><span data-l="nl">Elektrische vloerverwarming</span><span data-l="en">Electric floor heating</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="home"></i><span data-l="nl">Elektrische vloerverwarming</span><span data-l="en">Electric floor heating</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands" data-l="nl">Wifi-thermostaten op Tuya (bijvoorbeeld Magnum MRC)</p><p class="brands" data-l="en">Wi-Fi thermostats on Tuya (for example Magnum MRC)</p>
       <p data-l="nl">Leest de thermostaat in huis uit. De sleutel haal je één keer op via Tuya; dat is de lastigste stap.</p><p data-l="en">Reads the thermostat in your home. You fetch the key once through Tuya; that is the hardest step.</p>
       <div class="go"><code>sh ~/zontijd/setup_floor.sh</code><a href="https://github.com/sunil-babu/zontijd#gas-boiler-and-floor-heating"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev">
-      <div class="top"><h3><i data-i="dish"></i><span data-l="nl">Vaatwasser en koelkast</span><span data-l="en">Dishwasher and fridge</span></h3><span class="badge maybe"><span data-l="nl">Via Home Connect-cloud</span><span data-l="en">Via Home Connect cloud</span></span></div>
+      <div class="dtop"><h3><i data-i="dish"></i><span data-l="nl">Vaatwasser en koelkast</span><span data-l="en">Dishwasher and fridge</span></h3><span class="badge maybe"><span data-l="nl">Via Home Connect-cloud</span><span data-l="en">Via Home Connect cloud</span></span></div>
       <p class="brands">Bosch, Siemens, Neff, Gaggenau (Home Connect)</p>
       <p data-l="nl">Tip voor het goedkoopste uur als de vaatwasser klaarstaat, en een seintje als de koelkastdeur openstaat.</p><p data-l="en">A tip for the cheapest hour when the dishwasher is ready, and a heads-up when the fridge door is left open.</p>
       <div class="go"><code>sh ~/zontijd/setup_homeconnect.sh</code><a href="https://github.com/sunil-babu/zontijd#home-connect-appliances-bosch-siemens-neff-gaggenau"><span data-l="nl">Uitleg</span><span data-l="en">Guide</span></a></div>
     </article>
 
     <article class="card dev">
-      <div class="top"><h3><i data-i="washer"></i><span data-l="nl">Wasmachine en droger</span><span data-l="en">Washer and dryer</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
+      <div class="dtop"><h3><i data-i="washer"></i><span data-l="nl">Wasmachine en droger</span><span data-l="en">Washer and dryer</span></h3><span class="badge yes"><span data-l="nl">Lokaal</span><span data-l="en">Local</span></span></div>
       <p class="brands" data-l="nl">Elk merk, ook niet-slimme apparaten</p><p class="brands" data-l="en">Any brand, including non-smart machines</p>
       <p data-l="nl">ZonTijd zegt wanneer je ze het beste aanzet en vraagt 's avonds of het gelukt is. Er komt geen extra app bij.</p><p data-l="en">ZonTijd tells you the best time to start them and asks in the evening if it worked out. No extra app.</p>
       <div class="go"><a href="../start/"><span data-l="nl">Zo begin je</span><span data-l="en">Get started</span></a></div>
     </article>
 
     <article class="card dev car">
-      <div class="top"><h3><i data-i="car"></i><span data-l="nl">Easee, Tesla Wall Connector</span><span data-l="en">Easee, Tesla Wall Connector</span></h3><span class="badge info"><span data-l="nl">Nog niet</span><span data-l="en">Not yet</span></span></div>
+      <div class="dtop"><h3><i data-i="car"></i><span data-l="nl">Easee, Tesla Wall Connector</span><span data-l="en">Easee, Tesla Wall Connector</span></h3><span class="badge info"><span data-l="nl">Nog niet</span><span data-l="en">Not yet</span></span></div>
       <p data-l="nl">Deze laadpalen werken alleen via hun eigen cloud. Heb je er een? Laat het weten via Feedback sturen, dan kijken we of het de moeite waard is.</p><p data-l="en">These chargers only work through their own cloud. Have one? Let us know through Send feedback, and we'll see if it's worth adding.</p>
     </article>
   </div>
@@ -215,13 +244,8 @@
     </div>
   </div>
 </section>
-<a class="promo" href="../huispaspoort/" style="margin-top:clamp(32px,4vw,48px)"><i data-i="home"></i><div>
-  <b data-l="nl">Huis verkopen? Maak een huispaspoort</b><b data-l="en">Selling your house? Make a house passport</b>
-  <span class="s" data-l="nl">Alle apparaten, garanties, onderhoud en energiekosten in één PDF voor makelaar en koper. Gratis, zonder account.</span>
-  <span class="s" data-l="en">Every device, warranty, upkeep and energy cost in one PDF for the agent and buyer. Free, no account.</span>
-</div></a>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 </body>
 </html>

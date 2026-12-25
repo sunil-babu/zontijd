@@ -7,36 +7,36 @@
 <meta name="description" content="Stap voor stap: ZonTijd Plus Live op een oude Android-telefoon of een Raspberry Pi, met je eigen P1-lezer. Met oplossingen als iets niet werkt.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261225e">
 <style>
-.need{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-.need .card{padding:20px 22px}
-.need .ico{color:var(--teal);width:28px;height:28px;stroke-width:1.6;margin-bottom:12px}
-.need h3{font-size:17px;margin-bottom:6px}
-.need p{color:var(--ink2);font-size:14.5px;line-height:1.6}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.kit .card{padding:18px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+.kit .ico{color:var(--teal);width:28px;height:28px;stroke-width:1.6;margin-bottom:12px}
+.kit h3{font-size:17px;margin-bottom:6px}
+.kit p{color:var(--ink2);font-size:16px;line-height:1.6}
 .pick{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 26px}
-.pick button{font:inherit;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.pick button{font:inherit;font-weight:600;min-height:52px;padding:12px 20px;border-radius:14px;border:2px solid var(--edge);background:var(--page);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
 .pick button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
-.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:18px}
-.steps>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
-.steps>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;display:grid;place-items:center;font-size:16px}
-.steps h3{font-size:18px;margin:5px 0 6px}
-.steps p,.steps li li{color:var(--ink2);font-size:15.5px;line-height:1.65}
-.steps ul{margin:6px 0 0;padding-left:20px}
+.howto{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:18px}
+.howto>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
+.howto>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;display:grid;place-items:center;font-size:16px}
+.howto h3{font-size:18px;margin:5px 0 6px}
+.howto p,.howto li li{color:var(--ink2);font-size:16px;line-height:1.65}
+.howto ul{margin:6px 0 0;padding-left:20px}
 .cmds{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;max-width:640px}
 .cmd{display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:12px;padding:6px 6px 6px 14px}
-.cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;overflow-wrap:anywhere;color:var(--ink)}
-.cmd button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;overflow-wrap:anywhere;color:var(--ink)}
+.cmd button{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--edge);background:var(--page);color:var(--ink);border-radius:12px;min-height:48px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 .cmd button.done{background:var(--teal-soft);border-color:transparent}
-.tip{font-size:14.5px;color:var(--ink2);margin-top:8px}
+.tip{font-size:16px;color:var(--ink2);margin-top:8px}
 .trouble h3{font-size:19px;margin:26px 0 10px}
 .trouble details{border-bottom:1px solid var(--line);padding:12px 0}
-.trouble summary{cursor:pointer;font-weight:600;font-size:16px}
-.trouble details p,.trouble details li{color:var(--ink2);font-size:15px;line-height:1.65}
+.trouble summary{cursor:pointer;min-height:48px;align-content:center;font-weight:600;font-size:16px}
+.trouble details p,.trouble details li{color:var(--ink2);font-size:16px;line-height:1.65}
 .trouble details ol,.trouble details ul{padding-left:20px;margin:8px 0}
 .trouble details p{margin-top:8px}
-@media (max-width:980px){.need{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.need{grid-template-columns:minmax(0,1fr)}.steps>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.steps>li::before{width:30px;height:30px;font-size:14px}}
+@media (max-width:980px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.kit{grid-template-columns:minmax(0,1fr)}.howto>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.howto>li::before{width:30px;height:30px;font-size:16px}}
 @media print{.pick{display:none}[data-dev]{display:block!important}}
 </style>
 </head>
@@ -52,9 +52,9 @@
   <p class="lead" data-l="en">An old Android phone or a Raspberry Pi reads your P1 meter at home and sends alerts to your own phone. Pick your device below and follow the steps. Takes about 20 minutes.</p>
 </div>
 
-<section class="band" style="padding-top:0">
+<section class="band">
   <h2 class="sec" data-l="nl">Wat je nodig hebt</h2><h2 class="sec" data-l="en">What you need</h2>
-  <div class="need">
+  <div class="kit">
     <div class="card"><i data-i="plug"></i><h3 data-l="nl">Een P1-lezer</h3><h3 data-l="en">A P1 reader</h3>
       <p data-l="nl">Een open lezer zoals de SlimmeLezer+ (ongeveer €40, ESPHome) of een HomeWizard P1. Hij gaat in de P1-poort van je slimme meter.</p>
       <p data-l="en">An open reader such as the SlimmeLezer+ (about €40, ESPHome) or a HomeWizard P1. It plugs into your smart meter's P1 port.</p></div>
@@ -72,7 +72,7 @@
 
 <section class="band">
   <h2 class="sec" data-l="nl">Eerst: je P1-lezer op wifi</h2><h2 class="sec" data-l="en">First: your P1 reader on Wi-Fi</h2>
-  <ol class="steps">
+  <ol class="howto">
     <li><div><h3 data-l="nl">Steek de lezer in de P1-poort</h3><h3 data-l="en">Plug the reader into the P1 port</h3>
       <p data-l="nl">De poort zit op je slimme meter, vaak achter een klepje (RJ12-stekker). De lezer krijgt stroom van de meter; bij sommige meters is een USB-voeding nodig.</p>
       <p data-l="en">The port is on your smart meter, often behind a flap (RJ12 plug). The reader gets power from the meter; some meters need a USB power supply.</p></div></li>
@@ -94,7 +94,7 @@
 
   <div data-dev="android" id="android">
     <h3 style="font-size:22px;margin-bottom:16px" data-l="nl">Oude Android-telefoon</h3><h3 style="font-size:22px;margin-bottom:16px" data-l="en">Old Android phone</h3>
-    <ol class="steps">
+    <ol class="howto">
       <li><div><h3 data-l="nl">Zet de telefoon klaar</h3><h3 data-l="en">Get the phone ready</h3>
         <p data-l="nl">Reset hem eventueel, verbind met je wifi en leg hem bij de lader. Een simkaart is niet nodig.</p>
         <p data-l="en">Reset it if you like, connect it to your Wi-Fi and put it on the charger. No SIM card needed.</p></div></li>
@@ -129,7 +129,7 @@
 
   <div data-dev="pi" id="pi" hidden>
     <h3 style="font-size:22px;margin-bottom:16px">Raspberry Pi</h3>
-    <ol class="steps">
+    <ol class="howto">
       <li><div><h3 data-l="nl">Zet Raspberry Pi OS op de SD-kaart</h3><h3 data-l="en">Put Raspberry Pi OS on the SD card</h3>
         <p data-l="nl">Installeer op je computer <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>. Kies je Pi, dan <b>Raspberry Pi OS Lite (64-bit)</b>, dan je SD-kaart. Vul bij de instellingen in:</p>
         <p data-l="en">On your computer, install <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>. Choose your Pi, then <b>Raspberry Pi OS Lite (64-bit)</b>, then your SD card. In the settings, fill in:</p>
@@ -284,7 +284,7 @@
 </section>
 </main>
 <footer class="foot"></footer>
-<script src="../../assets/zt.js?v=20261225d"></script>
+<script src="../../assets/zt.js?v=20261225e"></script>
 <script>
 (function(){
   "use strict";

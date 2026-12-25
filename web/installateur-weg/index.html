@@ -7,96 +7,82 @@
 <meta name="description" content="Je installateur bestaat niet meer en er is iets kapot? In 6 stappen: wat er met je garantie gebeurt, wie je moet mailen en hoe je een nieuwe installateur vindt.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.guide{max-width:760px;padding-bottom:56px}
-.short{padding:20px 24px;margin-bottom:28px}
-.short ul{margin:8px 0 0;padding-left:20px;line-height:1.6}
-.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;padding:22px 24px;margin-bottom:16px}
-.step .n{width:36px;height:36px;border-radius:50%;background:var(--amber-soft);color:var(--amber-ink);display:grid;place-items:center;font-weight:800;font-size:16px}
-.step h2{font-size:19px;margin:4px 0 6px;line-height:1.3}
-.step p,.step li{font-size:15.5px;line-height:1.6;color:var(--ink)}
-.step p{margin:0 0 8px}.step ul{margin:4px 0 8px;padding-left:20px}
-.step .hint{color:var(--ink2);font-size:14px}
-.step a:not(.btn){color:var(--teal-ink);font-weight:600}
-.step .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-.src{font-size:13.5px;line-height:1.6;color:var(--ink2)}.src a{color:var(--ink2)}
-.src ul{padding-left:18px}
-@media (max-width:520px){.step{grid-template-columns:1fr;padding:18px 16px}.short{padding:18px 16px}}
+.guide ul{margin:10px 0 0;padding-left:22px;color:var(--ink2)}.guide li{margin-bottom:8px}
+.guide .acts{margin-top:14px}
 </style>
 </head>
 <body>
 <span hidden data-title-nl="Installateur failliet of gestopt? Zo regel je je garantie · ZonTijd" data-title-en="Installer bankrupt or gone? How to sort out your warranty · ZonTijd"></span>
-<header class="nav" data-page="garantie"></header>
-<main class="wrap">
+<header class="nav" data-page="installateur"></header>
+<main class="wrap tool">
 <div class="head">
-  <p class="eyebrow" data-l="nl">Gratis uitleg · zonnepanelen, omvormer, warmtepomp, ketel, laadpaal, batterij</p>
-  <p class="eyebrow" data-l="en">Free guide · solar panels, inverter, heat pump, boiler, charger, battery</p>
-  <h1 data-l="nl">Installateur failliet of gestopt? Dit kun je doen</h1>
-  <h1 data-l="en">Installer bankrupt or gone? Here's what you can do</h1>
-  <p class="lead" data-l="nl">Er is iets kapot en het bedrijf dat het heeft geplaatst bestaat niet meer. Vervelend, maar je staat meestal niet met lege handen. In zes stappen, in gewone taal.</p>
-  <p class="lead" data-l="en">Something is broken and the company that installed it no longer exists. Annoying, but you usually aren't empty-handed. Six steps, in plain language.</p>
+  <h1 data-l="nl">Is je installateur gestopt?</h1><h1 data-l="en">Has your installer stopped?</h1>
+  <p class="lead" data-l="nl">Geen paniek. De garantie van het merk zelf loopt meestal gewoon door.</p><p class="lead" data-l="en">Don’t worry. The brand’s own warranty usually carries on.</p>
 </div>
 
+<div class="body">
+<h2 data-l="nl">Wat doe je nu?</h2><h2 data-l="en">What do you do now?</h2>
+<ol class="do">
+  <li><b data-l="nl">Kijk of het bedrijf echt weg is</b><b data-l="en">Check the company is really gone</b><span data-l="nl">Soms gaat het verder onder een andere naam.</span><span data-l="en">Sometimes it carries on under another name.</span></li>
+  <li><b data-l="nl">Schrijf het merk een e-mail</b><b data-l="en">Write the brand an email</b><span data-l="nl">Wij zetten de tekst voor je klaar.</span><span data-l="en">We get the text ready for you.</span></li>
+  <li><b data-l="nl">Bewaar je papieren op één plek</b><b data-l="en">Keep your papers in one place</b><span data-l="nl">De volgende installateur weet dan meteen wat er staat.</span><span data-l="en">Your next installer then knows straight away what is there.</span></li>
+</ol>
+<div class="go"><a class="btn primary" href="../garantie/?to=maker"><span data-l="nl">Schrijf het merk een e-mail</span><span data-l="en">Write the brand an email</span></a></div>
 <div class="guide">
 <div data-l="nl">
-  <div class="card note teal short"><b>Kort gezegd</b>
+  <details class="fold"><summary>Kort gezegd</summary><div>
     <ul>
       <li>De <b>fabrieksgarantie</b> is een belofte van het merk zelf. Die loopt meestal gewoon door: claim hem rechtstreeks bij het merk.</li>
       <li>De garantie van de <b>installateur</b> zelf (op het werk, vaak 5 of 10 jaar) vervalt meestal bij een faillissement, tenzij die verzekerd is of via een garantiefonds loopt.</li>
       <li>Een nieuwe installateur rekent meestal arbeid, ook als het onderdeel onder garantie valt. Vraag dat vooraf.</li>
     </ul>
-  </div>
+  </div></details>
 
-  <section class="card step"><span class="n">1</span><div>
-    <h2>Kijk of het bedrijf echt weg is</h2>
+  <details class="fold" id="stap-1"><summary>1. Kijk of het bedrijf echt weg is</summary><div>
     <p>Soms is een bedrijf overgenomen of doorgestart onder een andere naam. De nieuwe eigenaar neemt garanties niet altijd over, maar vraag het wel.</p>
     <ul>
       <li>Zoek de naam op in het <a href="https://www.kvk.nl/zoeken/" target="_blank" rel="noopener">KVK-handelsregister</a>.</li>
       <li>Failliet? Dan staat het in het <a href="https://insolventies.rechtspraak.nl/" target="_blank" rel="noopener">Centraal Insolventieregister</a>, met de naam en het telefoonnummer van de curator (degene die het faillissement afhandelt).</li>
     </ul>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">2</span><div>
-    <h2>Claim de fabrieksgarantie bij het merk</h2>
+  <details class="fold" id="stap-2"><summary>2. Claim de fabrieksgarantie bij het merk</summary><div>
     <p>De garantie op het apparaat zelf (omvormer, panelen, warmtepomp, ketel, batterij) komt van de fabrikant, niet van de installateur. Normaal regelt de installateur de claim, maar als die weg is, mag je het merk zelf benaderen.</p>
     <p>Zet klaar: merk en type, het serienummer (staat op het typeplaatje of in de app), de installatiedatum, je factuur en een foto van het typeplaatje. Vraag het merk ook welke erkende installateur bij jou in de buurt het voor hen kan oplossen.</p>
-    <div class="acts"><a class="btn primary sm" href="../garantie/?to=maker"><span>Schrijf het merk een e-mail</span></a><a class="btn ghost sm" href="../apparaten/"><span>Mijn apparaten</span></a></div>
+    <div class="acts"><a class="btn ghost" href="../apparaten/"><span>Mijn apparaten</span></a></div>
     <p class="hint" style="margin-top:10px">Garantie al verlopen? Vraag het merk toch om coulance (een oplossing uit goodwill). Dat lukt vaker dan je denkt bij een apparaat dat nog jong is.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">3</span><div>
-    <h2>Zoek in je papieren naar een garantiefonds of verzekering</h2>
+  <details class="fold" id="stap-3"><summary>3. Zoek in je papieren naar een garantiefonds of verzekering</summary><div>
     <p>Kijk in je offerte, factuur of garantiebewijs of er een <b>garantiefonds</b> of <b>verzekerde garantie</b> genoemd wordt. Alleen dan blijft de garantie van de installateur zelf bestaan na een faillissement.</p>
     <ul>
       <li>Zonnepanelen en thuisbatterijen: de <a href="https://www.sgze.nl/" target="_blank" rel="noopener">Stichting Garantiefonds Zon &amp; Energie (SGZE)</a>. Volgens de stichting is je aanbetaling gedekt en helpt ze bij claims op de fabrieksgarantie als je leverancier niet meer bestaat. Je hebt dan wel een garantiecertificaat nodig. Bij de faillissementen van BonGo Solar en Novavolt (2024) dekte het fonds de aanbetalingen en, met een geldig certificaat, de fabrieksgarantie (<a href="https://radar.avrotros.nl/artikel/verschillende-zonnepaneelbedrijven-failliet-dit-betekent-het-voor-jou-als-klant-60650" target="_blank" rel="noopener">Radar</a>).</li>
       <li>Staat er een verzekeraar op je garantiebewijs? Neem dan contact op met die verzekeraar, met je polis- of certificaatnummer.</li>
     </ul>
     <p class="hint">Let op: een garantie die alleen "verzekerd" heet kan stoppen als het bedrijf de premie niet meer betaalt (<a href="https://www.consumentenbond.nl/zonnepanelen/garantie-zonnepanelen" target="_blank" rel="noopener">Consumentenbond</a>). Vraag het na.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">4</span><div>
-    <h2>Geld tegoed? Meld het bij de curator</h2>
+  <details class="fold" id="stap-4"><summary>4. Geld tegoed? Meld het bij de curator</summary><div>
     <p>Heb je betaald voor iets dat nooit geleverd of afgemaakt is, of moet de installateur je nog geld terugbetalen? Stuur dan een brief of e-mail naar de curator (zie stap 1) met je factuur en betaalbewijs. Eerlijk is eerlijk: consumenten komen achteraan in de rij, na bijvoorbeeld de Belastingdienst en de bank, dus verwacht er niet te veel van.</p>
     <p class="hint">Een lening (bijvoorbeeld van het Warmtefonds) moet je meestal gewoon terugbetalen, ook als de installateur failliet is (<a href="https://solarmagazine.nl/nieuws-zonne-energie/i41237/zonnepaneelinstallateur-failliet-maar-consument-moet-lening-warmtefonds-terugbetalen" target="_blank" rel="noopener">Solar Magazine</a>).</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">5</span><div>
-    <h2>Vind een nieuwe installateur</h2>
+  <details class="fold" id="stap-5"><summary>5. Vind een nieuwe installateur</summary><div>
     <ul>
       <li>Vraag het merk om een erkende installateur bij jou in de buurt (zie stap 2). Die kent het product en kan de garantieclaim namens jou indienen.</li>
       <li>Zoek een bedrijf met een erkenning van InstallQ op <a href="https://echteinstallateur.nl/" target="_blank" rel="noopener">EchteInstallateur.nl</a> (zonnepanelen, warmtepomp, ketel en meer).</li>
     </ul>
     <p>Vertel er meteen bij dat de oude installateur weg is en dat het onder de fabrieksgarantie valt. Vraag vooraf wat het voorrijden en de arbeid kosten.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">6</span><div>
-    <h2>Bewaar alles op één plek</h2>
+  <details class="fold" id="stap-6"><summary>6. Bewaar alles op één plek</summary><div>
     <p>Zet je factuur, garantiebewijs, handleiding en onderhoudsrapporten bij het apparaat in de <a href="../apparaten/">ZonTijd-apparatenkluis</a> (gratis, zonder account) en zet daar "installateur gestopt" aan. Dan staat de e-mail aan het merk klaar met alle gegevens, en weet je volgende installateur meteen wat er staat.</p>
     <p class="hint">Volgende keer iets laten plaatsen? Kies een installateur die bij een garantiefonds is aangesloten, betaal zo min mogelijk vooruit, en vraag een garantiecertificaat.</p>
-  </div></section>
+  </div></details>
 
-  <div class="src"><p><b>Bronnen</b> (gecontroleerd december 2026). Dit is uitleg, geen juridisch advies. Twijfel je? Het Juridisch Loket of je rechtsbijstandsverzekering kan meekijken.</p>
+  <details class="fold"><summary>Bronnen</summary><div><p>(gecontroleerd december 2026). Dit is uitleg, geen juridisch advies. Twijfel je? Het Juridisch Loket of je rechtsbijstandsverzekering kan meekijken.</p>
     <ul>
       <li><a href="https://radar.avrotros.nl/artikel/verschillende-zonnepaneelbedrijven-failliet-dit-betekent-het-voor-jou-als-klant-60650" target="_blank" rel="noopener">Radar: Verschillende zonnepaneelbedrijven failliet (juni 2024)</a></li>
       <li><a href="https://radar.avrotros.nl/artikel/zonnepanelenfabrikant-failliet-wat-gebeurt-er-met-de-garantie-60212" target="_blank" rel="noopener">Radar: wat gebeurt er met de garantie? (feb 2024)</a></li>
@@ -104,68 +90,60 @@
       <li><a href="https://www.sgze.nl/" target="_blank" rel="noopener">Stichting Garantiefonds Zon &amp; Energie</a></li>
       <li><a href="https://www.rechtspraak.nl/registers/toelichting-insolventieregister" target="_blank" rel="noopener">Rechtspraak: uitleg over het insolventieregister</a></li>
       <li><a href="https://installq.nl/" target="_blank" rel="noopener">InstallQ (erkenningen voor installateurs)</a></li>
-    </ul>
-  </div>
+    </ul></div></details>
 </div>
-
 <div data-l="en">
-  <div class="card note teal short"><b>In short</b>
+  <details class="fold"><summary>In short</summary><div>
     <ul>
       <li>The <b>manufacturer's warranty</b> is the brand's own promise. It usually carries on: claim it from the brand directly.</li>
       <li>The <b>installer's</b> own guarantee (on the work, often 5 or 10 years) usually ends with a bankruptcy, unless it is insured or runs through a guarantee fund.</li>
       <li>A new installer usually charges for labour, even when the part is under warranty. Ask first.</li>
     </ul>
-  </div>
+  </div></details>
 
-  <section class="card step"><span class="n">1</span><div>
-    <h2>Check the company is really gone</h2>
+  <details class="fold" id="en-stap-1"><summary>1. Check the company is really gone</summary><div>
     <p>Sometimes a company was taken over or restarted under another name. The new owner doesn't always take over warranties, but do ask.</p>
     <ul>
       <li>Look up the name in the <a href="https://www.kvk.nl/zoeken/" target="_blank" rel="noopener">KVK business register</a>.</li>
       <li>Bankrupt? Then it's in the <a href="https://insolventies.rechtspraak.nl/" target="_blank" rel="noopener">Central Insolvency Register</a>, with the name and phone number of the trustee (the "curator", who handles the bankruptcy).</li>
     </ul>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">2</span><div>
-    <h2>Claim the manufacturer's warranty from the brand</h2>
+  <details class="fold" id="en-stap-2"><summary>2. Claim the manufacturer's warranty from the brand</summary><div>
     <p>The warranty on the device itself (inverter, panels, heat pump, boiler, battery) comes from the maker, not the installer. Normally the installer handles the claim, but if they're gone you can go to the brand yourself.</p>
     <p>Have ready: brand and model, the serial number (on the type plate or in the app), the install date, your invoice and a photo of the type plate. Also ask the brand which certified installer near you can fix it for them.</p>
-    <div class="acts"><a class="btn primary sm" href="../garantie/?to=maker"><span>Write the brand an email</span></a><a class="btn ghost sm" href="../apparaten/"><span>My devices</span></a></div>
+    <div class="acts"><a class="btn ghost" href="../apparaten/"><span>My devices</span></a></div>
     <p class="hint" style="margin-top:10px">Warranty already over? Ask the brand for goodwill anyway. It works more often than you'd think for a young device.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">3</span><div>
-    <h2>Look for a guarantee fund or insurance in your papers</h2>
+  <details class="fold" id="en-stap-3"><summary>3. Look for a guarantee fund or insurance in your papers</summary><div>
     <p>Check your quote, invoice or warranty certificate for a <b>guarantee fund</b> (garantiefonds) or <b>insured warranty</b> (verzekerde garantie). Only then does the installer's own guarantee survive a bankruptcy.</p>
     <ul>
       <li>Solar panels and home batteries: the <a href="https://www.sgze.nl/" target="_blank" rel="noopener">Stichting Garantiefonds Zon &amp; Energie (SGZE)</a>. The fund says your down payment is covered and it helps with manufacturer warranty claims if your supplier no longer exists. You need a guarantee certificate. When BonGo Solar and Novavolt went bankrupt (2024), the fund covered down payments and, with a valid certificate, the manufacturer's warranty (<a href="https://radar.avrotros.nl/artikel/verschillende-zonnepaneelbedrijven-failliet-dit-betekent-het-voor-jou-als-klant-60650" target="_blank" rel="noopener">Radar</a>).</li>
       <li>An insurer named on your warranty certificate? Contact that insurer with your policy or certificate number.</li>
     </ul>
     <p class="hint">Note: a warranty that is only called "insured" can stop when the company stops paying the premium (<a href="https://www.consumentenbond.nl/zonnepanelen/garantie-zonnepanelen" target="_blank" rel="noopener">Consumentenbond</a>). Check it.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">4</span><div>
-    <h2>Owed money? Tell the trustee</h2>
+  <details class="fold" id="en-stap-4"><summary>4. Owed money? Tell the trustee</summary><div>
     <p>Paid for something that was never delivered or finished, or does the installer still owe you money? Send the trustee (see step 1) a letter or email with your invoice and proof of payment. To be honest: consumers are at the back of the queue, after for example the tax office and the bank, so don't expect much.</p>
     <p class="hint">A loan (for example from the Warmtefonds) usually still has to be repaid, even if the installer went bankrupt (<a href="https://solarmagazine.nl/nieuws-zonne-energie/i41237/zonnepaneelinstallateur-failliet-maar-consument-moet-lening-warmtefonds-terugbetalen" target="_blank" rel="noopener">Solar Magazine</a>).</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">5</span><div>
-    <h2>Find a new installer</h2>
+  <details class="fold" id="en-stap-5"><summary>5. Find a new installer</summary><div>
     <ul>
       <li>Ask the brand for a certified installer near you (see step 2). They know the product and can file the warranty claim for you.</li>
       <li>Find a company recognised by InstallQ on <a href="https://echteinstallateur.nl/" target="_blank" rel="noopener">EchteInstallateur.nl</a> (solar, heat pump, boiler and more).</li>
     </ul>
     <p>Tell them straight away that the old installer is gone and that it falls under the manufacturer's warranty. Ask up front what the call-out and labour cost.</p>
-  </div></section>
+  </div></details>
 
-  <section class="card step"><span class="n">6</span><div>
-    <h2>Keep everything in one place</h2>
+  <details class="fold" id="en-stap-6"><summary>6. Keep everything in one place</summary><div>
     <p>Put your invoice, warranty certificate, manual and service reports with the device in the <a href="../apparaten/">ZonTijd device vault</a> (free, no account) and mark "installer stopped" there. Then the email to the brand is ready with every detail, and your next installer knows straight away what you have.</p>
     <p class="hint">Getting something installed next time? Pick an installer that is part of a guarantee fund, pay as little as possible up front, and ask for a guarantee certificate.</p>
-  </div></section>
+  </div></details>
 
-  <div class="src"><p><b>Sources</b> (checked December 2026). This is an explanation, not legal advice. Not sure? Het Juridisch Loket or your legal expenses insurance can help.</p>
+  <details class="fold"><summary>Sources</summary><div><p>(checked December 2026). This is an explanation, not legal advice. Not sure? Het Juridisch Loket or your legal expenses insurance can help.</p>
     <ul>
       <li><a href="https://radar.avrotros.nl/artikel/verschillende-zonnepaneelbedrijven-failliet-dit-betekent-het-voor-jou-als-klant-60650" target="_blank" rel="noopener">Radar: several solar companies bankrupt (June 2024, Dutch)</a></li>
       <li><a href="https://radar.avrotros.nl/artikel/zonnepanelenfabrikant-failliet-wat-gebeurt-er-met-de-garantie-60212" target="_blank" rel="noopener">Radar: what happens to the warranty? (Feb 2024, Dutch)</a></li>
@@ -173,12 +151,13 @@
       <li><a href="https://www.sgze.nl/" target="_blank" rel="noopener">Stichting Garantiefonds Zon &amp; Energie</a></li>
       <li><a href="https://www.rechtspraak.nl/registers/toelichting-insolventieregister" target="_blank" rel="noopener">Rechtspraak: about the insolvency register (Dutch)</a></li>
       <li><a href="https://installq.nl/" target="_blank" rel="noopener">InstallQ (installer recognition)</a></li>
-    </ul>
-  </div>
+    </ul></div></details>
 </div>
+</div>
+<p class="cond"><span data-l="nl">Dit is uitleg, geen juridisch advies.</span><span data-l="en">This is an explanation, not legal advice.</span></p>
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 </body>
 </html>

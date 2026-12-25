@@ -8,32 +8,30 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var T = function (nl, en) { return ZT.T(nl, en); };
-  var E = window.ZTEngage, K = window.ZTCard, D = null, live = null, cur = null, blob = null, drawn = 0;
+  var E = window.ZTEngage, K = window.ZTCard, D = null, live = null, cur = null, blob = null, drawn = 0, have = false, shareable = false;
   var loc = function () { return ZT.lang() === "en" ? "en-GB" : "nl-NL"; };
   var num = function (x) { return Math.round(x).toLocaleString(loc()); };
   var read = function (k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } };
   var write = function (k, o) { try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {} };
 
-  // A made-up home, shown until the visitor fills in their own.
-  var EX = { b: { imp: 2350, exp: 1900, gas: 640, solar: true, ev: false }, home: "terraced", lost: 480 };
-  EX.cmp = E.compare(EX.b, EX.home); EX.persona = E.persona(EX.b, EX.cmp);
-
   function err(t) { $("err").hidden = !t; $("err").textContent = t || ""; }
   function show() { $("expBox").hidden = !$("solar").checked; }
+  function pick(id, on) { $(id).checked = !!on; $(id).dataset.picked = "1"; }
   function fields() {
     var v = function (id) { var x = $(id).value.trim(); return x === "" ? null : +x; };
     return { imp: v("imp"), gas: v("gas"), exp: $("solar").checked ? v("exp") : 0, solar: $("solar").checked, ev: $("ev").checked };
   }
+  // The card and the note about the numbers stay the same boxes while the answer around them is written again.
+  function park() { ["cardbox", "basis"].forEach(function (id) { document.querySelector("main > [hidden]:not(.step)").appendChild($(id)); }); }
   function load() {
     var y = read("zt-year"), c = read("zt-contract");
     live = y.live || null;
     if (live) c = { imp: live.imp != null ? live.imp : c.imp, exp: live.exp != null ? live.exp : c.exp, gas: live.gas != null ? live.gas : c.gas,
       solar: live.imp != null ? live.exp > 0 : c.solar, ev: live.ev };
     ["imp", "exp", "gas"].forEach(function (k) { $(k).value = c[k] != null ? c[k] : ""; });
-    $("solar").checked = !!c.solar; $("ev").checked = !!c.ev;
+    if (c.imp != null && c.imp !== "") { pick("solar", c.solar); pick("ev", c.ev); }
     if (E.BENCH.homes[y.home]) $("home").value = y.home;
     $("exact").checked = !!y.exact;
-    $("forget").hidden = !(c.imp || y.home);
     show(); source();
     return !!(c.imp && c.gas !== "" && c.gas != null && y.home);
   }
@@ -45,7 +43,6 @@
     c.ev = b.ev; c.type = c.type || "unknown";
     write("zt-contract", c);
     write("zt-year", { home: $("home").value, exact: $("exact").checked, live: live || undefined });
-    $("forget").hidden = false;
   }
 
   // ---------------------------------------------------------- numbers from the visitor's own meter
@@ -53,9 +50,8 @@
   function setLive(n) {
     var y = read("zt-year"); n.ev = !!(n.ev || read("zt-contract").ev); y.live = n; write("zt-year", y);
     err("");
-    if (load()) return make(true);
-    cur = null; render();   // something is still missing: no card from half of the old numbers
-    $(!$("home").value ? "home" : $("imp").value === "" ? "imp" : "gas").focus({ preventScroll: true });
+    if (load()) return tool.done();
+    tool.show(2, !$("home").value ? "home" : $("imp").value === "" ? "imp" : "gas");   // something is still missing: ask only that
   }
   function source() {
     $("src").hidden = !live;
@@ -111,17 +107,13 @@
     if (bad) err(T("Een van je bestanden konden we niet lezen; de rest is wel gebruikt.", "We couldn't read one of your files; the others were used."));
   }
 
-  function make(scroll) {
-    err("");
-    var home = $("home").value, b = fields();
-    if (!home) return err(T("Kies eerst wat voor huis je hebt.", "First pick what kind of home you have."));
-    if (!(b.imp >= 300 && b.imp <= 100000)) return err(T("Vul in hoeveel kWh stroom je per jaar van het net haalt (minstens 300).", "Fill in how many kWh of power you take from the grid a year (at least 300)."));
-    if (b.gas == null || b.gas < 0 || b.gas > 20000) return err(T("Vul je gas in m³ per jaar in. Geen gas? Vul 0 in.", "Fill in your gas in m³ a year. No gas? Fill in 0."));
-    if (b.solar && !(b.exp > 0 && b.exp <= 100000)) return err(T("Vul ook in hoeveel kWh je per jaar teruglevert, of zet het vinkje bij zonnepanelen uit.", "Also fill in how many kWh you send back a year, or untick solar panels."));
-    var cmp = E.compare(b, home), x = { b: b, home: home, cmp: cmp, persona: E.persona(b, cmp), lost: null, src: live };
+  // The sums for these answers. The example never looks at what this browser has kept.
+  function make() {
+    var ex = tool.isSample(), home = $("home").value, b = fields();
+    var cmp = E.compare(b, home), x = { b: b, home: home, cmp: cmp, persona: E.persona(b, cmp), lost: null, src: ex ? null : live };
     if (D) {
       // The same sums as the contract check: your own rates if you gave them there, else a typical fixed contract.
-      var own = E.contractOf(read("zt-contract"), D.switch.tax), ok = own && ZTReport.validOwn(own);
+      var own = ex ? null : E.contractOf(read("zt-contract"), D.switch.tax), ok = own && ZTReport.validOwn(own);
       try {
         var r = ZTReport.report(ZTReport.billYear(b, D), D, { current: ok ? own : "unknown", gasM3: b.gas, gasPrice: 0, heat: "gas" });
         x.lost = b.solar ? r.lost : null; x.own = !!ok;
@@ -130,45 +122,49 @@
         x.pGas = b.gas > 0 ? r.current.gas / b.gas : (o.gas || 0);
       } catch (e) { x.lost = null; }
     }
-    cur = x; keep(b); render();
-    if (scroll && innerWidth <= 900) $("cardbox").scrollIntoView({ behavior: "smooth", block: "start" });
+    cur = x; if (!ex) { keep(b); have = true; }
+    render();
   }
 
   function bar(cls, label, value, unit, max, me) {
-    return '<div class="bar' + (me ? " me" : "") + '" title="' + label + ": " + num(value) + " " + unit + '"><div class="top"><span>' + label + "</span><b>" + num(value) + " " + unit + '</b></div><i class="' + cls + '" style="width:' + Math.max(0, (value / max) * 100).toFixed(1) + '%"></i></div>';
+    return '<div class="bar' + (me ? " me" : "") + '" title="' + label + ": " + num(value) + " " + unit + '"><div class="top2"><span>' + label + "</span><b>" + num(value) + " " + unit + '</b></div><i class="' + cls + '" style="width:' + Math.max(0, (value / max) * 100).toFixed(1) + '%"></i></div>';
   }
   function render() {
-    var x = cur || EX, job = ++drawn;
-    $("mine").hidden = $("res").hidden = !cur; $("exNote").hidden = !!cur;
-    $("card").setAttribute("aria-label", (cur ? "" : T("Voorbeeldkaart. ", "Example card. ")) + K.words(x));
+    if (!cur) return;
+    var x = cur, job = ++drawn, ex = tool.isSample();
+    park();
+    $("card").setAttribute("aria-label", (ex ? T("Voorbeeldkaart. ", "Example card. ") : "") + K.words(x));
     K.ready().then(function () {
       if (job !== drawn) return;
-      K.draw($("card"), x, { year: E.cardYear(new Date()), exact: !!cur && $("exact").checked, example: !cur });
+      K.draw($("card"), x, { year: E.cardYear(new Date()), exact: !ex && $("exact").checked, example: ex });
       blob = null;
-      if (cur) $("card").toBlob(function (b) { if (job === drawn) blob = b; }, "image/png");
+      $("card").toBlob(function (b) { if (job === drawn) blob = b; }, "image/png");
     });
-    if (!cur) return;
     var file = null; try { file = new File([new Blob(["x"])], "a.png", { type: "image/png" }); } catch (e) {}
-    $("share").hidden = !(file && navigator.canShare && navigator.canShare({ files: [file] }));
-    $("save").className = "btn " + ($("share").hidden ? "primary" : "ghost");
+    shareable = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    $("save2").hidden = !shareable;
     $("wa").href = "https://wa.me/?text=" + encodeURIComponent(message());
-    var c = x.cmp, h = c.avg, mine = T("Jij", "You"), avg = T("Gemiddelde ", "Average ") + T(h.nl, h.en);
+    var c = x.cmp, h = c.avg, mine = T("Jij", "You"), avg = T("Gemiddelde ", "Average ") + T(h.nl, h.en), who = T(h.nls, h.ens);
     if (ZT.lang() === "nl" && (x.home === "flat" || x.home === "detached")) avg = "Gemiddeld " + h.nl;
     var mg = Math.max(c.gas, h.gas), mp = Math.max(c.power, h.power);
-    $("likeBox").innerHTML =
-      '<div class="card"><h3>' + ZT.icon("flame", "t-coral") + "Gas</h3><p class=\"muted\">" + line(c.gasPct, x.b.gas > 0) + '</p><div class="bars">' + bar("g", mine, c.gas, "m³", mg, true) + bar("g", avg, h.gas, "m³", mg) + "</div></div>" +
-      '<div class="card"><h3>' + ZT.icon("bolt", "t-amber") + T("Stroom van het net", "Power from the grid") + "</h3><p class=\"muted\">" + line(c.powerPct, true) + '</p><div class="bars">' + bar("p", mine, c.power, "kWh", mp, true) + bar("p", avg, h.power, "kWh", mp) + "</div></div>";
-    var m = x.pKwh ? ((c.power - h.power) * x.pKwh + (c.gas - h.gas) * x.pGas) / 12 : null;
-    $("money").hidden = m == null;
-    if (m != null) {
-      var e = "€" + num(Math.abs(m)), who = T(h.nls, h.ens);
-      $("money").textContent = (Math.abs(m) < 3 ? T("Je betaalt ongeveer evenveel voor je verbruik als gemiddelde " + who + ".", "You pay about the same for your usage as average " + who + ".")
-        : m < 0 ? T("Je verbruik kost ongeveer " + e + " per maand minder dan dat van gemiddelde " + who + ".", "Your usage costs about " + e + " a month less than that of average " + who + ".")
-        : T("Gemiddelde " + who + " zijn ongeveer " + e + " per maand minder kwijt aan hun verbruik.", "Average " + who + " spend about " + e + " a month less on their usage.")) + " " +
-        (x.own ? T("Schatting, voor allebei met jouw eigen tarieven", "Estimate, using your own rates for both") : T("Schatting, voor allebei met de prijs van een gewoon vast contract", "Estimate, using a typical fixed contract's price for both")) +
-        (x.b.solar ? T(". Wat je teruglevert telt hier niet mee.", ". What you send back is not counted here.") : ".");
-    }
-    ZT.paintIcons($("res"));
+    var like = '<div class="like"><h3>Gas</h3><p>' + line(c.gasPct, x.b.gas > 0) + '</p><div class="bars">' + bar("g", mine, c.gas, "m³", mg, true) + bar("g", avg, h.gas, "m³", mg) + "</div>" +
+      "<h3>" + T("Stroom van het net", "Power from the grid") + "</h3><p>" + line(c.powerPct, true) + '</p><div class="bars">' + bar("p", mine, c.power, "kWh", mp, true) + bar("p", avg, h.power, "kWh", mp) + "</div></div>";
+    var m = x.pKwh ? ((c.power - h.power) * x.pKwh + (c.gas - h.gas) * x.pGas) / 12 : null, same = m == null || Math.abs(m) < 3;
+    $("money").textContent = m == null ? "" : (x.own ? T("Het bedrag is een schatting, voor allebei met jouw eigen tarieven", "The amount is an estimate, using your own rates for both") : T("Het bedrag is een schatting, voor allebei met de prijs van een gewoon vast contract", "The amount is an estimate, using a typical fixed contract's price for both")) +
+      (x.b.solar ? T(". Wat je teruglevert telt hier niet mee.", ". What you send back is not counted here.") : ".");
+    $("res").innerHTML = ZT.answer({
+      title: m == null ? T("Dit is jouw energiejaar", "This is your energy year") : same ? T("Jouw huis doet het gemiddeld", "Your home is about average") : m < 0 ? T("Jouw huis doet het goed", "Your home is doing well") : T("Jouw huis gebruikt meer dan gemiddeld", "Your home uses more than average"),
+      pre: same ? "" : T("ongeveer", "about"), amount: same ? "" : "€" + num(Math.abs(m)), unit: m < 0 ? T("per maand minder", "less a month") : T("per maand meer", "more a month"),
+      text: m == null ? line(c.powerPct, true) : same ? T("Je betaalt ongeveer evenveel voor je verbruik als gemiddelde " + who + ".", "You pay about the same for your usage as average " + who + ".") : T("Dat is vergeleken met gemiddelde " + who + ".", "That is compared with average " + who + "."),
+      steps: [[T("Deel of bewaar je kaart", "Share or save your card"), T("Er staan geen naam en geen adres op.", "It has no name and no address.")],
+        [T("Kijk of je contract nog past", "Check if your contract still fits"), '<a href="../contract/">' + T("Doe de contractcheck", "Do the contract check") + "</a>"],
+        [T("Doe elke dag een kleine tip", "Do one small tip a day"), '<a href="../vandaag/">' + T("Bekijk de tip van vandaag", "See today’s tip") + "</a>"]],
+      button: '<button type="button" class="btn primary" id="' + (shareable ? "share" : "save") + '">' + (shareable ? T("Deel mijn kaart", "Share my card") : T("Bewaar mijn kaart", "Save my card")) + "</button>",
+      folds: [[T("Hoe rekenen we dit?", "How do we work this out?"), '<div id="slotB"></div>', "how"], [T("Mijn kaart", "My card"), '<div id="slotC"></div>', "mycard"], [T("Huizen zoals dat van jou", "Homes like yours"), like, "like"]],
+      cond: T("Dit is een schatting. Het CBS telt niet mee hoe groot je huis is en hoeveel mensen er wonen.", "This is an estimate. The averages from CBS (Statistics Netherlands) don’t count how big your home is or how many people live there.")
+    });
+    $("slotB").appendChild($("basis")); $("slotC").appendChild($("cardbox")); $("mycard").open = true;
+    $("res").querySelectorAll("[data-ex]").forEach(function (b) { b.hidden = !ex; });
   }
   function line(p, any) {
     if (!any) return T("Je gebruikt geen gas.", "You use no gas.");
@@ -177,10 +173,28 @@
   }
   function message() { return K.words(cur) + " " + T("En jouw huis? ", "And your home? ") + "https://zontijd.nl/jaar/"; }
 
-  $("form").addEventListener("submit", function (e) { e.preventDefault(); make(true); });
-  $("solar").addEventListener("change", function () { show(); typed(); });
+  var tool = ZT.tool({
+    name: "jaar",
+    base: function () { return have ? 3 : 1; },   // the numbers are already known: open on the answer
+    check: function (q) { return q === "ev" && !$("ev").dataset.picked ? T("Kies ja of nee.", "Pick yes or no.") : ZTEnergy.check(q); },
+    changed: show,
+    done: function (again) { data.then(function () { make(); tool.answer(again); }); },
+    sample: function () {
+      var u = ZTExample.use;
+      $("home").value = u.home; $("imp").value = u.imp; $("exp").value = u.exp; $("gas").value = u.gas; pick("solar", true); pick("ev", false);
+      show(); data.then(function () { make(); tool.answer(); });
+    },
+    clear: function (all) {
+      $("form").reset(); ["solar", "ev", "home"].forEach(function (id) { delete $(id).dataset.picked; }); cur = null; park(); $("res").innerHTML = "";
+      if (all) { have = false; live = null; try { localStorage.removeItem("zt-contract"); localStorage.removeItem("zt-year"); } catch (e) {} }
+      else if (load() && D) make();
+      source(); show();
+    }
+  });
+  tool.done = function () { data.then(function () { make(); tool.answer(); }); };
+  $("form").addEventListener("change", function (e) { if (e.isTrusted && e.target.name === "yn-solar") typed(); });
   ["imp", "exp", "gas"].forEach(function (k) { $(k).addEventListener("input", function () { if (live && live[k] != null) typed(); }); });
-  $("useBill").addEventListener("click", function () { typed(); if (load()) make(false); });
+  $("useBill").addEventListener("click", function () { typed(); if (load()) make(); });
   $("file").addEventListener("change", function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = "";
     if (!files.length) return;
@@ -188,21 +202,18 @@
     Promise.all(files.map(function (f) { return f.text(); }).concat(data)).then(function (t) { fromFiles(t.slice(0, -1)); })
       .catch(function () { err(T("We konden dit bestand niet lezen.", "We couldn't read this file.")); });
   });
-  $("exact").addEventListener("change", function () { if (cur) { keep(cur.b); render(); } });
+  $("exact").addEventListener("change", function () { if (cur) { if (!tool.isSample()) keep(cur.b); render(); } });
   var FILE = "zontijd-energiejaar.png";
-  $("save").addEventListener("click", function () {
+  function save() {
     if (!blob) return;
     var a = document.createElement("a"), u = URL.createObjectURL(blob);
     a.href = u; a.download = FILE; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-  });
-  $("share").addEventListener("click", function () {
-    if (!blob) return;
-    navigator.share({ files: [new File([blob], FILE, { type: "image/png" })], text: message() }).catch(function (e) { if (e && e.name !== "AbortError") $("save").click(); });
-  });
-  $("forget").addEventListener("click", function () {
-    try { localStorage.removeItem("zt-contract"); localStorage.removeItem("zt-year"); } catch (e) {}
-    $("form").reset(); live = null; source(); show(); cur = null; $("forget").hidden = true; err(""); render();
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#save,#save2")) save();
+    if (!e.target.closest("#share") || !blob) return;
+    navigator.share({ files: [new File([blob], FILE, { type: "image/png" })], text: message() }).catch(function (x) { if (x && x.name !== "AbortError") save(); });
   });
   ZT.onLang(function () { source(); render(); });
   var auto = false, start = fromLink(), data = fetch("../check/data.json").then(function (r) { return r.json(); }).then(function (d) { D = d; }).catch(function () {});
@@ -212,6 +223,15 @@
     if (l0 && !l0.est && ["imp", "gas"].some(function (k) { return l0[k] != null && String(l0[k]) !== String(c0[k]); })) { delete y0.live; write("zt-year", y0); }
     auto = load();
   }
-  data.then(function () { if (start) setLive(start); else if (auto) make(false); });
+  data.then(function () {
+    var st = history.state && history.state.zts;
+    if (auto && !(st && st.s === 2)) {   // known numbers win from an older half-finished form
+      var d = read("zt-draft"); if (d.jaar) { delete d.jaar; write("zt-draft", d); }
+      make();
+    }
+    if (start) { tool.start(); setLive(start); }
+    else if (/[?&](voorbeeld|example)\b/.test(location.search)) tool.sample();
+    else tool.start();
+  });
   addEventListener("hashchange", function () { var n = fromLink(); if (n) setLive(n); });
 })();

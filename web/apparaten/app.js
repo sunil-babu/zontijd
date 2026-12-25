@@ -39,8 +39,11 @@
   // ------------------------------------------------------------ storage (IndexedDB)
 
   // In store.js, shared with /oppaskaart/. A save puts only this tab's changes on top of what is stored.
-  var S = window.ZVStore, tx = S.tx, get = S.get, put = S.put, del = S.del;
-  function keepVault() { return S.save(function () { return data; }, adopt); }
+  // While the example is open (EX) nothing is read from or written to the visitor's list: the made-up home is in memory only.
+  var S = window.ZVStore, EX = false, mine = null, tool = null, isOpen = {};
+  var guarded = function (fn, out) { return function () { return EX ? Promise.resolve(out) : fn.apply(null, arguments); }; };
+  var tx = guarded(S.tx), get = guarded(S.get), put = guarded(S.put), del = guarded(S.del);
+  function keepVault() { if (EX) return Promise.resolve(); return S.save(function () { return mine ? mine.data : data; }, function (v) { if (mine) mine.data = v; else adopt(v); }); }
   // Take over a vault that another tab changed too. Devices keep their object, because forms may still hold on to one.
   function adopt(next) {
     next.devices = next.devices.map(function (d) {
@@ -57,6 +60,7 @@
     return keepVault().then(function () { return put("kv", "meta", meta); }).then(syncSoon);
   }
   function askPersist() {
+    if (EX) return;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   }
 
@@ -191,7 +195,7 @@
       (cat === "ventilation" ? field(T("Filters elke (maanden)", "Filters every (months)"), "filter_months", d.filter_months, "number", "6") : "") +
       field(T("Handleiding (link)", "Manual (link)"), "manual", d.manual, "url", "https://") +
       '<label class="f wide"><span>' + T("Notities", "Notes") + '</span><textarea class="in" name="notes" rows="2">' + esc(d.notes) + "</textarea></label>" +
-      '<div class="wide row"><button class="btn primary sm" type="submit">' + (dev ? T("Opslaan", "Save changes") : T("Toevoegen", "Add device")) + "</button></div></form>";
+      '<div class="wide row"><button class="btn ghost sm" type="submit">' + (dev ? T("Opslaan", "Save changes") : T("Toevoegen", "Add device")) + "</button></div></form>";
   }
 
   // ------------------------------------------------------------ reading type plates and invoices (reader.js)
@@ -231,7 +235,7 @@
           '<input class="in" data-val="' + s.key + '" type="' + (s.date ? "date" : "text") + '" value="' + esc(s.value) + '" aria-label="' + esc(s.label) + '">' +
           (s.now ? '<small class="vrnow">' + T("Nu: ", "Now: ") + esc(s.date && V.parseDay(s.now) ? V.fmt(V.parseDay(s.now), LANG()) : s.now) + T(" (blijft staan als je niet aanvinkt)", " (kept unless you tick it)") + "</small>" : "") + "</div>";
       }).join("") + "</div>" +
-      '<p class="vracts"><button type="button" class="btn primary sm" data-readapply="' + id + '">' + ZT.icon("check") + T("Invullen", "Fill in") + "</button>" + close + "</p></div>";
+      '<p class="vracts"><button type="button" class="btn ghost sm" data-readapply="' + id + '">' + ZT.icon("check") + T("Invullen", "Fill in") + "</button>" + close + "</p></div>";
   }
   function readProgress(id, stage, pct) {
     var r = reads[id]; if (!r || !r.busy) return;
@@ -318,7 +322,7 @@
       '<label class="f"><span>' + T("Aan", "To") + '</span><input class="in" data-bkto type="email" value="' + esc(d.to) + '" placeholder="' + esc(T("e-mail van de installateur", "installer email")) + '"></label>' +
       '<label class="f"><span>' + T("Onderwerp", "Subject") + '</span><input class="in" data-bksub value="' + esc(d.subject) + '"></label>' +
       '<label class="f"><span>' + T("Bericht (pas aan wat je wilt)", "Message (change what you like)") + '</span><textarea class="in" data-bkbody rows="14">' + esc(d.body) + "</textarea></label>" +
-      '<div class="vbacts"><a class="btn primary sm" data-bkgo href="' + esc(V.mailto(d)) + '">' + ZT.icon("open") + T("Open in mijn mail-app", "Open in my mail app") + "</a>" +
+      '<div class="vbacts"><a class="btn ghost sm" data-bkgo href="' + esc(V.mailto(d)) + '">' + ZT.icon("open") + T("Open in mijn mail-app", "Open in my mail app") + "</a>" +
       '<button type="button" class="btn ghost sm" data-bkcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer de tekst", "Copy the text") + "</span></button>" +
       (V.streetTask(dev, day()) && !street[dev.id] ? streetButton(id) : "") + "</div>" +
       (d.tips.length ? '<div class="vbtips">' + d.tips.map(function (t) {
@@ -342,13 +346,13 @@
       "<p><b>1 · " + T("Vraag wie er meedoet", "Ask who wants to join") + '</b></p><p class="hint">' + T("Deel dit in je buurtapp. De buren antwoorden daar, ZonTijd ziet niets.", "Share this in your neighbourhood group. They answer there, ZonTijd sees nothing.") + "</p>" +
       '<label class="f"><span>' + T("Reageren vóór", "Reply before") + '</span><input class="in" type="date" data-st="by" min="' + V.iso(day()) + '" value="' + esc(s.by) + '"></label>' +
       '<label class="f"><span>' + T("Bericht (pas aan wat je wilt)", "Message (change what you like)") + '</span><textarea class="in" data-st="msg" rows="7">' + esc(msg) + "</textarea></label>" +
-      '<div class="vbacts"><a class="btn primary sm" data-stwa target="_blank" rel="noopener" href="' + esc(V.whatsapp(msg)) + '">' + ZT.icon("chat") + T("Deel via WhatsApp", "Share on WhatsApp") + "</a>" +
+      '<div class="vbacts"><a class="btn ghost sm" data-stwa target="_blank" rel="noopener" href="' + esc(V.whatsapp(msg)) + '">' + ZT.icon("chat") + T("Deel via WhatsApp", "Share on WhatsApp") + "</a>" +
       '<button type="button" class="btn ghost sm" data-stcopy="' + id + '">' + ZT.icon("copy") + "<span>" + T("Kopieer", "Copy") + "</span></button></div>" +
       "<p><b>2 · " + T("Vraag de groepsprijs", "Ask for the group price") + "</b></p>" +
       '<div class="vbfields"><label class="f"><span>' + T("Hoeveel woningen, met die van jou?", "How many homes, including yours?") + '</span><input class="in" data-st="homes" type="number" inputmode="numeric" min="2" max="' + V.HOMES_MAX + '" value="' + esc(s.homes) + '"></label>' +
       '<label class="f"><span>' + T("Welke merken? (optioneel)", "Which brands? (optional)") + '</span><input class="in" data-st="brands" maxlength="300" value="' + esc(s.brands) + '" placeholder="Remeha, Nefit, Vaillant"></label></div>' +
       '<p class="hint">' + T("Vul geen namen of adressen van buren in. Dit wordt niet bewaard.", "Don't fill in names or addresses of neighbours. This isn't kept.") + "</p>" +
-      '<div class="vbacts"><button type="button" class="btn primary sm" data-stmail="' + id + '"' + (+s.homes >= 2 ? "" : " disabled") + ">" + ZT.icon("doc") + T("Maak de groepsaanvraag", "Write the group request") + "</button></div>" +
+      '<div class="vbacts"><button type="button" class="btn ghost sm" data-stmail="' + id + '"' + (+s.homes >= 2 ? "" : " disabled") + ">" + ZT.icon("doc") + T("Maak de groepsaanvraag", "Write the group request") + "</button></div>" +
       '<div class="vrem" data-rem="street" data-id="' + id + '"></div>' +
       '<p class="hint">' + T("ZonTijd krijgt hier niets voor.", "ZonTijd earns nothing from this.") + "</p></div>";
   }
@@ -376,7 +380,6 @@
     var today = day(), best = data.devices.map(function (d) { return { d: d, t: V.streetTask(d, today) }; }).filter(function (x) { return x.t; })
       .sort(function (a, b) { return a.t["in"] - b.t["in"]; })[0];
     if (best) return streetOpen(best.d.id);
-    $("#addtitle").scrollIntoView({ behavior: "smooth", block: "start" });
     flash(data.devices.length ? T("Nog geen onderhoud binnen 60 dagen. Zodra dat zo is, staat 'Vraag de straat ook' bij het apparaat.", "No service due within 60 days yet. Once there is, 'Ask your street too' appears with the device.")
       : T("Voeg eerst een apparaat toe dat onderhoud nodig heeft, zoals je ketel.", "First add a device that needs a service, such as your boiler."));
   }
@@ -472,7 +475,8 @@
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   }
   function bookFromHash() {
-    if (location.hash === "#eerst" && data.devices.length) return $("#eerst").scrollIntoView({ block: "start" });   // from the email: hidden until the vault is read
+    if (location.hash === "#addtitle") { if (tool.at().s !== 1) tool.show(1); return; }
+    if (location.hash === "#cloud") $("#kopie").open = true;
     var c = /^#claim-([0-9a-f]{8})-(\d{4}-\d{2}-\d{2})$/.exec(location.hash || "");   // from /garantie/: email me if I hear nothing
     if (c && find(c[1]) && V.parseDay(c[2])) {
       claimDay[c[1]] = c[2]; render();
@@ -480,10 +484,19 @@
       if (box) { box.scrollIntoView({ block: "center" }); box.querySelector("b").focus({ preventScroll: true }); }
       return;
     }
+    if (location.hash && !/^#(book|claim)-/.test(location.hash)) return ZT.openHash();   // #eerst, #score, #mailrem, #cloud: the parts are there only after the list is read
     var m = /^#(?:book|claim)-([0-9a-f]{8})/.exec(location.hash || "");
     if (m && find(m[1])) bookOpen(m[1]);
     else if (m) flash(T("Deze herinnering hoort bij een kluis in een andere browser. Open de link daar, of zet hier je backup terug.",
       "This reminder belongs to a vault in another browser. Open the link there, or restore your backup here."));
+  }
+
+  // One line under the name in the list.
+  function shortState(st) {
+    var due = st.tasks.filter(function (t) { return t["in"] !== null && t["in"] <= V.SERVICE_WARN_DAYS; })[0];
+    if (due) return due.unknown ? T("Laatste onderhoud onbekend", "Last service unknown") : due["in"] <= 0 ? T("Onderhoud nodig", "Service due") : T("Onderhoud over ", "Service in ") + due["in"] + T(" dagen", " days");
+    if (!st.warranty_end) return T("Garantie onbekend", "Warranty unknown");
+    return (st.days_left < 0 ? T("Garantie voorbij sinds ", "Warranty over since ") : T("Garantie tot ", "Warranty until ")) + V.fmt(st.warranty_end, LANG());
   }
 
   function card(dev, today) {
@@ -518,15 +531,17 @@
     var due = st.tasks.filter(function (t) { return t["in"] !== null && t["in"] <= V.SERVICE_WARN_DAYS; });
     var goneBox = gone ? '<div class="vgone"><p><b>' + T("Installateur gestopt of failliet?", "Installer stopped or bankrupt?") + "</b> " +
       T("De garantie van de fabrikant geldt meestal gewoon. Die claim je dan rechtstreeks bij het merk.", "The maker's warranty usually still applies. You then claim it from the brand directly.") + "</p>" +
-      '<p class="vgacts"><a class="btn primary sm" href="' + esc(claimLink(dev, true)) + '">' + ZT.icon("doc") + T("Schrijf het merk", "Write to the maker") + "</a>" +
+      '<p class="vgacts"><a class="btn ghost sm" href="' + esc(claimLink(dev, true)) + '">' + ZT.icon("doc") + T("Schrijf het merk", "Write to the maker") + "</a>" +
       '<a class="textlink" href="../installateur-weg/">' + T("Wat kun je nog meer doen?", "What else can you do?") + "</a></p></div>" : "";
     var note = catNote(cat), askStreet = V.streetTask(dev, today) && !street[dev.id];
     var today_ = V.iso(today);
-    return '<article class="card vcard" id="d-' + esc(dev.id) + '"><div class="vhead"><span class="vico">' + ZT.icon(ICONS[cat] || "wrench") + "</span><div><h3>" + esc(dev.name) + '</h3><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p></div></div>" +
+    var open = isOpen[dev.id] || openId === dev.id || booking[dev.id] || street[dev.id] || claimDay[dev.id] || reads[dev.id];
+    return '<details class="fold dev" data-dev="' + esc(dev.id) + '" id="d-' + esc(dev.id) + '"' + (open ? " open" : "") + '><summary><span class="tile">' + ZT.icon(ICONS[cat] || "wrench") + "</span><span>" + esc(dev.name) + "<small>" + shortState(st) +
+      '</small></span></summary><div class="vcard"><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p>" +
       '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" +
       (due.length && !booking[dev.id] ? '<div class="vdue"><p><b>' + due.map(dueText).join(" · ") + ".</b> " +
         T("Plan het in met een kant-en-klare e-mail aan je installateur: alle gegevens staan er al in.", "Book it with a ready-made email to your installer: all the details are already in it.") + "</p>" +
-        '<p class="vgacts"><button type="button" class="btn primary sm" data-book="' + esc(dev.id) + '">' + ZT.icon("doc") +
+        '<p class="vgacts"><button type="button" class="btn ghost sm" data-book="' + esc(dev.id) + '">' + ZT.icon("doc") +
         (due.every(function (t) { return t.task === "filters"; }) ? T("Filters bestellen", "Order filters") : T("Onderhoud inplannen", "Book a service")) + "</button>" + (askStreet ? streetButton(esc(dev.id)) : "") + "</p></div>" : "") +
       (dev.claim_check || claimDay[dev.id] ? claimBox(dev) : "") + (street[dev.id] ? streetPanel(dev) : "") + (booking[dev.id] ? bookPanel(dev) : "") + goneBox +
       (facts.length ? "<dl>" + facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl>" : "") +
@@ -541,18 +556,18 @@
       field(T("Details", "Details"), "what", "", "text", T("bijv. jaarlijkse beurt, nieuw filter", "e.g. yearly service, new filter")) +
       field(T("Kosten (€)", "Cost (€)"), "cost", "", "number") +
       '<label class="f"><span>' + T("Bon", "Receipt") + '</span><input class="in" type="file" name="f_receipt" multiple accept="image/*,application/pdf"></label>' +
-      '<div class="wide row"><button class="btn primary sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
+      '<div class="wide row"><button class="btn ghost sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
       '<div class="vacts"><button type="button" class="textlink" data-sheet="' + esc(dev.id) + '">' + ZT.icon("doc") + T("Onderhoudsblad voor de installateur", "Service sheet for an installer") + "</button>" +
       (st.tasks.length && !due.length && !booking[dev.id] ? '<button type="button" class="textlink" data-book="' + esc(dev.id) + '">' + ZT.icon("bell") + T("Onderhoud inplannen (e-mail)", "Book a service (email)") + "</button>" : "") +
       (askStreet && !booking[dev.id] && !due.length ? streetButton(esc(dev.id), true) : "") +
       (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Kapot? Wat nu?", "Broken? What now?") + "</a>") +
-      '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
+      '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></div></details>";
   }
 
   // ------------------------------------------------------------ house score (assets/engage.js score())
   // How complete and on time this house's paperwork is, worked out here from the vault and the numbers the
   // visitor gave the contract check and /jaar/. Stays in this browser (localStorage zt-score, for /vandaag/).
-  function stored(k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }
+  function stored(k) { if (EX) return {}; try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }
   function drawScore() {
     var el = $("#scorebox"); if (!el || !window.ZTEngage) return;
     var today = day(), c = stored("zt-contract"), y = stored("zt-year"), ids = {};
@@ -580,7 +595,7 @@
       "<div><h2>" + word + "</h2><p>" + T("Je huisscore telt wat je hebt vastgelegd en of het onderhoud bij is. Het is geen energielabel.", "Your house score counts what you've recorded and whether upkeep is on time. It's not an energy label.") + "</p></div>" +
       (s.steps.length ? "<ul>" + s.steps.slice(0, 3).map(function (p) { var x = text(p); return '<li><a href="' + x[0] + '"><b>+' + p.pts + "</b><span>" + x[1] + "</span>" + ZT.icon("arrow") + "</a></li>"; }).join("") + "</ul>"
         : "<p>" + T("Niets meer te doen. Wij houden de datums in de gaten.", "Nothing left to do. We keep an eye on the dates.") + "</p>");
-    try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
+    if (!EX) try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
   }
 
   // One line about the yearly house check (/huischeck/). It has nothing to do with the score's points.
@@ -623,38 +638,32 @@
       var x = V.status(a, today, lang).days_left, y = V.status(b, today, lang).days_left;
       return (x === null) - (y === null) || (x || 0) - (y || 0);
     });
-    $("#count").hidden = !devs.length;
-    $("#count").textContent = devs.length ? devs.length + " " + (devs.length === 1 ? T("apparaat", "device") : T("apparaten", "devices")) : "";
-    $("#quick").innerHTML = QUICK.map(function (k) {
-      var has = data.devices.some(function (d) { return d.category === k; });
-      return '<button type="button" class="qpick' + (has ? " has" : "") + '" data-add="' + k + '">' + ZT.icon(ICONS[k] || "wrench") + "<span>" + esc(catLabel(k)) + "</span>" + (has ? ZT.icon("check", "ok") : "") + "</button>";
-    }).join("");
-    $("#empty").hidden = devs.length > 0;
-    $("#have").hidden = devs.length === 0;
-    $("#shots").hidden = $("#shotslink").hidden = devs.length > 0;   // the example is for newcomers
-    $("#addtitle").innerHTML = devs.length ? T("Nog iets toevoegen?", "Add something else?") : T("Stap 1 · Wat heb je in huis?", "Step 1 · What do you have at home?");
-
-    var up = V.upcoming(data, today, lang);
-    $("#coming").innerHTML = up.length ? up.map(function (u) {
-      return '<li class="' + (u.days <= 0 ? "late" : "") + '"><span class="when">' + (u.days <= 0 ? T("nu", "now") : u.days + T(" d", " d")) + "</span><span>" + esc(u.text) +
-        (u.kind !== "warranty" ? ' <button type="button" class="textlink vbook-link" data-book="' + esc(u.dev.id) + '">' + T("Kant-en-klare e-mail", "Ready-made email") + "</button>" : "") + "</span></li>";
-    }).join("") : '<li class="none"><span>' + (devs.length ? T("Niets in de komende 90 dagen. Je krijgt een seintje in je agenda als je die hieronder toevoegt.", "Nothing in the next 90 days. Add the calendar below to get a nudge in time.") : T("Voeg eerst een apparaat toe.", "Add a device first.")) + "</span></li>";
+    var up = V.upcoming(data, today, lang), n = up.length, book = up.filter(function (u) { return u.kind !== "warranty"; })[0];
+    $("#count").textContent = !n ? T("Je hebt nu niets te doen", "Nothing to do right now") : n === 1 ? T("Je hebt 1 ding te doen", "You have 1 thing to do") : T("Je hebt " + n + " dingen te doen", "You have " + n + " things to do");
+    $("#coming").innerHTML = (n ? up.map(function (u) { return [esc(u.dev.name) + ": " + (u.kind === "warranty" ? T("de garantie stopt", "the warranty ends") : u.kind === "filters" ? T("nieuwe filters", "new filters") : T("onderhoud", "service")) + (u.days > 0 ? T(" over " + u.days + (u.days === 1 ? " dag" : " dagen"), " in " + u.days + (u.days === 1 ? " day" : " days")) : ""), esc(u.text)]; })
+      : [[T("Zet de datums in je agenda", "Put the dates in your calendar"), T("Dan krijg je op tijd een seintje.", "Then you get a nudge in time.")], [T("Bewaar je bonnen hier", "Keep your receipts here"), T("Tik op een apparaat en voeg een foto toe.", "Tap a device and add a photo.")], [T("Maak een reservekopie", "Make a backup"), T("Voor als je telefoon stukgaat.", "In case your phone breaks.")]])
+      .map(function (x) { return "<li><b>" + x[0] + "</b><span>" + x[1] + "</span></li>"; }).join("");
+    // One dark button: the email for the first job, the claim help when a warranty ends, or the calendar.
+    var btn = $("#mainbtn");
+    btn.dataset.book = book ? book.dev.id : ""; btn.dataset.claim = !book && n ? up[0].dev.id : "";
+    btn.textContent = book ? T("Bekijk de e-mail", "See the email") : n ? T("Werkt het niet goed? Bekijk de e-mail", "Not working well? See the email") : T("Zet in mijn agenda", "Add to my calendar");
     var missing = devs.filter(function (d) { return !V.warrantyEnd(d)[0] && !d.date_known; }).length;
     $("#missing").hidden = !missing;
-    $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Open 'Gegevens aanvullen' en vul de datum in (staat op de factuur). Weet je het niet, of zat het al in het huis? Kies dat daar.",
-      missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Open 'Fill in details' and add the date (it's on the invoice). Don't know it, or did it come with the house? Pick that there instead.") : "";
+    $("#missing").textContent = missing ? T(missing + (missing === 1 ? " apparaat heeft" : " apparaten hebben") + " nog geen aankoop- of installatiedatum, dus ZonTijd weet niet wanneer de garantie afloopt. Tik op het apparaat, open 'Gegevens aanvullen' en vul de datum in (staat op de factuur). Weet je het niet, of zat het al in het huis? Kies dat daar.",
+      missing + (missing === 1 ? " device has" : " devices have") + " no purchase or install date yet, so ZonTijd can't tell when the warranty ends. Tap the device, open 'Fill in details' and add the date (it's on the invoice). Don't know it, or did it come with the house? Pick that there instead.") : "";
 
     $("#devices").innerHTML = devs.map(function (d) { return card(d, today); }).join("");
     var cal = V.calendar(data, today, lang);
     $("#calcount").textContent = cal.events ? T(cal.events + " herinneringen", cal.events + " reminders") : "";
     var last = [meta.changed || "", (data.sitter || {}).at || ""].concat((data.checks || []).map(function (c) { return c.at; })).sort().pop().slice(0, 10);   // the card and the house check count as a change too
-    $("#backupnote").textContent = meta.backup ? T("Laatste backup: ", "Last backup: ") + V.fmt(V.parseDay(meta.backup), lang) +
-      (last > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen backup gemaakt.", "No backup made yet.");
+    $("#backupnote").textContent = meta.backup ? T("Laatste reservekopie: ", "Last backup: ") + V.fmt(V.parseDay(meta.backup), lang) +
+      (last > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen reservekopie gemaakt.", "No backup made yet.");
     $("#backupnote").className = "hint" + (devs.length && (!meta.backup || last > meta.backup) ? " warn" : "");
     var h = data.house || {};
     document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
     drawScore(); drawCheck();
-    drawRems();
+    drawFirst(); drawRems();
+    $("#own").hidden = !devs.length;
     thumbs();
     if (openId) {
       var el = document.getElementById("d-" + openId);
@@ -717,6 +726,7 @@
     return out;
   }
   function syncVault() {
+    if (EX) return Promise.resolve();
     if (!syncing) syncing = syncOnce(0).then(function (x) { syncing = null; return x; }, function (e) { syncing = null; throw e; });
     return syncing;
   }
@@ -835,7 +845,7 @@
     var el = $("#mailrem");
     if (!el) return;
     var pl = cloud && cloud.info && cloud.info();
-    if (!window.ZB || !cloud) { el.hidden = true; return; }
+    if (EX || !window.ZB || !cloud) { el.hidden = true; return; }
     el.hidden = false;
     var h = '<h3><i data-i="bell"></i>' + T("Herinneringen per mail", "Reminders by email") + ' <span class="badge info">Plus</span></h3>';
     if (!ZB.on() || !pl) {
@@ -858,7 +868,7 @@
       h += "<p>" + T("We mailen naar je inlogadres ", "We email your login address ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
         T(". Daarvoor bewaren we dat adres, de datums en de namen van je apparaten (niet versleuteld, anders kunnen we niet mailen). Uitzetten wist ze.",
           ". For that we keep that address, the dates and your devices' names (not encrypted, or we couldn't send the mail). Turning it off deletes them.") + "</p>" +
-        '<button class="btn primary sm" type="button" data-mailrem="on"' + (remBusy ? " disabled" : "") + ">" + T("Mail me herinneringen", "Email me reminders") + "</button>";
+        '<button class="btn ghost sm" type="button" data-mailrem="on"' + (remBusy ? " disabled" : "") + ">" + T("Mail me herinneringen", "Email me reminders") + "</button>";
     }
     if (remErr) h += '<p class="hint warn" role="alert">' + esc(remErr) + "</p>";
     el.innerHTML = h;
@@ -884,19 +894,99 @@
     }).catch(function (e) { remBusy = false; remErr = ZB.errText(e); drawMailRem(); });
   }
 
-  function addQuick(cat) {
-    var n = data.devices.filter(function (d) { return d.category === cat; }).length;
+  // ------------------------------------------------------------ add a device: one question per screen (ZT.tool)
+  var COMMON = ["washer", "dishwasher", "boiler", "fridge", "solar_panels", "ventilation", "other"], allCats = false, paper = null;
+  var EXTRA = ["brand", "model", "serial", "bought", "installed", "about_year", "seller", "price", "warranty_years", "warranty_end"];
+  var val = function (id) { return document.getElementById(id).value.trim(); };
+  function fillCats() {
+    var sel = $("#cat"), cur = sel.value;
+    sel.innerHTML = '<option value=""></option>' + COMMON.slice(0, -1).concat(QUICK.filter(function (k) { return k !== "other" && COMMON.indexOf(k) < 0; }), "other").map(function (k) { return '<option value="' + k + '"' + (allCats || COMMON.indexOf(k) >= 0 || k === cur ? "" : " hidden") + ">" + esc(catLabel(k)) + "</option>"; }).join("");
+    sel.value = cur; $("#moreCats").hidden = allCats;
+    if (sel._paint) sel._paint();
+  }
+  function readList() {
+    var none = T("Niet gevonden", "Not found"), when = val("bought") || val("installed");
+    $("#readList").innerHTML = [["cat", T("Apparaat", "Device"), val("cat") ? catLabel(val("cat")) : none], ["brand", T("Merk", "Brand"), val("brand") || none], ["known", T("Gekocht op", "Bought on"), when ? V.fmt(V.parseDay(when), LANG()) : none]]
+      .map(function (r) { return "<li><span><span>" + r[1] + "</span><b>" + esc(r[2]) + '</b></span><button type="button" class="linkbtn" data-edit="' + r[0] + '">' + T("Aanpassen", "Change") + '<span class="sr"> ' + r[1] + "</span></button></li>"; }).join("") +
+      [["price", T("Prijs", "Price")], ["serial", T("Serienummer", "Serial number")], ["seller", T("Gekocht bij", "Bought from")]].filter(function (r) { return val(r[0]); }).map(function (r) { return "<li><span><span>" + r[1] + "</span><b>" + esc(val(r[0])) + "</b></span></li>"; }).join("");
+  }
+  function clearAdd() {
+    document.querySelectorAll("#cform input[id],#cform select[id]").forEach(function (x) { x.value = ""; delete x.dataset.picked; });
+    paper = null; allCats = false; fillCats(); $("#dateBox").hidden = true;
+  }
+  function readFirst(file) {
+    var bad = function (kind) { ZT.fail(kind, { file: "file", other: [["Zelf invullen", "Fill it in myself"], tool.begin], safe: true }); };
+    if (!file) return;
+    if (file.size > MAX_FILE) { bad("big"); return; }
+    tool.own();
+    var w = ZT.wait(["We lezen je foto", "We’re reading your photo"], tool.begin);
+    w.set(0, T("Dit gebeurt op je eigen toestel. De eerste keer halen we het leesprogramma op (ongeveer 10 MB).", "This happens on your own device. The first time we get the reader (about 10 MB)."));
+    R.read(file, function (st, x) { w.set(x || 0, ""); }).then(function (text) {
+      if (!w.end()) return;
+      var got = R.parse(text), f = got.fields;
+      if (!Object.keys(f).length) { bad("receipt"); return; }
+      ZT.rep.count("vault-read");
+      clearAdd();
+      EXTRA.forEach(function (k) { var v = f[k === "about_year" ? "made_year" : k]; if (v) document.getElementById(k).value = v; });
+      if (f.bought || f.installed) { if (!f.bought) $("#bought").value = f.installed; $("#known").value = "date"; }
+      $("#photo").value = "1"; paper = { file: file, kind: got.as };
+      tool.show(2, "cat");
+    }).catch(function (e) { if (w.end()) bad(e && e.code === "load" ? "server" : "receipt"); });
+  }
+  function addDevice() {
+    var cat = val("cat"), n = data.devices.filter(function (d) { return d.category === cat; }).length, known = val("known"), got = paper;
     var dev = { id: V.newId(), key: "", source: "you", category: cat, name: catLabel(cat) + (n ? " " + (n + 1) : ""), history: [], files: [] };
+    EXTRA.forEach(function (k) { if (val(k) && !(k === "bought" && known !== "date")) dev[k] = val(k).slice(0, 2000); });
+    if (known === "house" || known === "unknown") { dev.date_known = known; delete dev.installed; }
+    if (val("service")) dev.history.push({ date: val("service"), kind: "service", what: "", cost: "" });
     data.devices.push(dev);
-    openId = dev.id;
     if (data.devices.length === 1) { askPersist(); ZT.rep.count("vault"); }
     var pl = cloud && cloud.info && cloud.info(), over = window.ZB && ZB.on() && pl && pl.limit != null && data.devices.length > pl.limit;
-    return save().then(render).then(function () {
-      flash(over ? T(dev.name + " toegevoegd, in deze browser. De gratis cloud-backup houdt " + pl.limit + " apparaten; zie onderaan voor Plus.",
-          dev.name + " added, in this browser. The free cloud backup keeps " + pl.limit + " devices; see the bottom for Plus.")
-        : T(dev.name + " toegevoegd. Vul merk en datum in voor de garantie.", dev.name + " added. Fill in brand and date for the warranty."));
-    });
+    return (got ? storeFiles(dev, got.kind, [got.file]) : Promise.resolve()).then(save).then(function () {
+      clearAdd(); render(); tool.home();
+      flash(over ? T(dev.name + " staat op je lijst, in deze browser. De gratis cloud-backup houdt " + pl.limit + " apparaten; zie “Reservekopie” voor Plus.",
+          dev.name + " is on your list, in this browser. The free cloud backup keeps " + pl.limit + " devices; see “backup” for Plus.")
+        : T(dev.name + " staat op je lijst.", dev.name + " is on your list."));
+    }).catch(function () { ZT.fail("storage", { go: function () {}, other: [["Hulp", "Help"], "../start/#apparaten"], safe: true }); });
   }
+  function makeTool() {
+    fillCats();
+    tool = ZT.tool({
+      name: "apparaten", base: function () { return data.devices.length ? 3 : 1; },
+      skip: function (q) { var c = val("cat"); return q === "check" ? !val("photo") : q === "service" ? !(c && V.CATEGORIES[c] && V.CATEGORIES[c][3]) : false; },
+      // After a photo: only what the photo didn't say, then "Klopt dit?".
+      after: function (q) {
+        if (!val("photo")) return "";
+        if (q === "check") return "done";
+        return q === "cat" && !val("bought") && !val("known") ? "known" : q === "cat" || q === "known" ? (val("brand") ? "check" : "brand") : q === "service" ? "check" : "check";
+      },
+      check: function (q) {
+        if (q === "cat" && !val("cat")) return T("Kies een apparaat. Staat het er niet bij? Kies “Overig”.", "Pick a device. Not in the list? Pick “Other”.");
+        if (q === "known" && val("known") === "date" && !(V.parseDay(val("bought")) && val("bought") <= V.iso(day()))) return T("Kies de dag waarop je het kocht. Die mag niet in de toekomst liggen.", "Pick the day you bought it. It can’t be in the future.");
+        if (q === "service" && !(V.parseDay(val("service")) && val("service") <= V.iso(day()))) return T("Kies de dag van de laatste beurt. Weet je die niet? Kies “Weet ik niet”.", "Pick the day of the last service. Don’t know? Pick “I don’t know”.");
+        return "";
+      },
+      changed: function () { $("#dateBox").hidden = val("known") !== "date"; if (val("photo")) readList(); },
+      done: function (again) { if (again) tool.answer(true); else addDevice(); },
+      sample: function () {
+        if (syncing) { var again = function () { if (tool.isSample()) sample(); }; syncing.then(again, again); return; }   // never swap the list under a running backup
+        sample();
+      },
+      clear: function () {
+        if (EX) { EX = false; data = mine.data; meta = mine.meta; mine = null; isOpen = {}; booking = {}; street = {}; bookEdited = {}; bookDates = {}; $("#shared").hidden = false; render(); drawMailRem(); }
+        else clearAdd();
+      }
+    });
+    $("#addnew").addEventListener("click", function () { if (EX) example(); else tool.show(1); });
+    $("#moreCats").addEventListener("click", function () { allCats = true; fillCats(); });
+    $("#file").addEventListener("change", function () { readFirst(this.files[0]); this.value = ""; });
+  }
+  function sample() {
+    if (!EX) mine = { data: data, meta: meta };
+    EX = true; data = ZTExample.vault(null, LANG() === "en"); meta = {}; isOpen = {}; booking = {}; street = {};
+    render(); drawMailRem(); $("#shared").hidden = true; tool.answer();
+  }
+  function example() { flash(T("Dit is een voorbeeld. Hier wordt niets bewaard.", "This is an example. Nothing is kept here.")); }
 
   function applyFields(fd, dev) {
     V.FIELDS.forEach(function (k) { if (fd.has(k)) { var v = String(fd.get(k)).trim().slice(0, 2000); if (v) dev[k] = v; else delete dev[k]; } });
@@ -1026,7 +1116,7 @@
         data = incoming; meta.backup = V.iso(day());
         askPersist();
         return save();
-      }).then(render).then(function () { flash(T("Teruggezet: " + data.devices.length + " apparaten.", "Restored: " + data.devices.length + " devices.")); });
+      }).then(render).then(function () { tool.home(); flash(T("Teruggezet: " + data.devices.length + " apparaten.", "Restored: " + data.devices.length + " devices.")); });
     }).catch(function (e) {
       flash(T("Dit bestand kan ik niet lezen. Kies een ZonTijd-backup (.zip). ", "Can't read this file. Pick a ZonTijd backup (.zip). ") + "(" + e.message + ")");
     });
@@ -1039,7 +1129,7 @@
     if (!v || ["WISSEN", "DELETE"].indexOf(v.trim().toUpperCase()) < 0) { flash(T("Niets gewist.", "Nothing deleted.")); return; }
     Promise.all([S.wipe(), withCloud ? ZB.logout() : null]).then(function () {
       data = { devices: [], house: {} }; meta = {};
-      render(); if (cloud) cloud.redraw();
+      render(); tool.home(); if (cloud) cloud.redraw();
       flash(T("Alles is uit deze browser gewist.", "Everything is deleted from this browser."));
     });
   }
@@ -1086,12 +1176,20 @@
 
   // ------------------------------------------------------------ wiring
 
+  // In the example you can look around, but not change, save or send anything.
+  document.addEventListener("click", function (e) {
+    if (EX && e.target.closest("[data-remove],[data-delfile],[data-mailrem],[data-remon],[data-remoff],[data-readall],[data-stmail],.vpick,#cal,#wipe,[data-form] [type=submit],#house [type=submit]")) { e.preventDefault(); e.stopImmediatePropagation(); example(); }
+  }, true);
+  document.addEventListener("toggle", function (e) { var d = e.target.dataset && e.target.dataset.dev; if (d) isOpen[d] = e.target.open; }, true);
   document.addEventListener("click", function (e) {
     var b;
-    if ((b = e.target.closest("[data-mailrem]"))) mailRem(b.dataset.mailrem === "on");
-    else if ((b = e.target.closest("[data-add]"))) addQuick(b.dataset.add);
+    if ((b = e.target.closest("#mainbtn"))) {
+      if (b.dataset.book) bookOpen(b.dataset.book); else if (b.dataset.claim) location.assign(claimLink(find(b.dataset.claim), false)); else if (EX) example(); else addCalendar();
+    } else if ((b = e.target.closest('a[href="#addtitle"]'))) { e.preventDefault(); if (EX) example(); else tool.show(1); }
+    else if ((b = e.target.closest("[data-edit]"))) tool.show(2, b.dataset.edit);
+    else if ((b = e.target.closest("[data-mailrem]"))) mailRem(b.dataset.mailrem === "on");
     else if ((b = e.target.closest("[data-remove]"))) remove(b.dataset.remove);
-    else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
+    else if ((b = e.target.closest("[data-open][data-name]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
     else if (e.target.closest("[data-planprint]")) printSheet(ZVFirst.paper(data.devices, day(), firstOpts()));
@@ -1138,7 +1236,7 @@
   });
 
   // Back from /oppaskaart/ or another page with the browser's Back button: pick up what was saved there.
-  window.addEventListener("pageshow", function (e) { if (e.persisted) keepVault().then(render).catch(function () {}); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && tool) keepVault().then(render).catch(function () {}); });
   if (!window.indexedDB) {
     $("#nodb").hidden = false;
     return;
@@ -1146,7 +1244,9 @@
   Promise.all([S.load(), get("kv", "meta")]).then(function (r) {
     data = r[0];
     meta = r[1] || {};
-    ZT.onLang(function () { bookEdited = {}; Object.keys(street).forEach(function (k) { street[k].msg = null; }); render(); });
+    $("#bar3").innerHTML = ZT.progressBar(3);
+    makeTool(); render(); tool.start();
+    ZT.onLang(function () { bookEdited = {}; Object.keys(street).forEach(function (k) { street[k].msg = null; }); fillCats(); if (EX) data = ZTExample.vault(null, LANG() === "en"); render(); });
     bookFromHash();
     if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; delete meta.remSent; return put("kv", "meta", meta); },
       count: function () { return data.devices.length; }, onPlan: drawMailRem });

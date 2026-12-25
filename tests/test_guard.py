@@ -148,7 +148,7 @@ class Pages(unittest.TestCase):
         html = read("web", "rekening", "index.html")
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         self.assertIn("web/rekening", read(".github", "workflows", "pages.yml"))
-        self.assertIn("rekening/", read("web", "assets", "zt.js"))
+        self.assertIn('rekening: ["energy", "rekening/", "Klopt mijn maandbedrag of jaarafrekening?"', read("web", "assets", "zt.js"))
         self.assertNotRegex(html, r"@[A-Z]+@")
 
     def test_guarantee_is_in_the_terms_where_the_pages_point(self):

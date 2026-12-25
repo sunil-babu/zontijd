@@ -3,84 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mijn dagtips · ZonTijd</title>
+<title>Mijn dagelijkse mail · ZonTijd</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
-.mp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
-.mp .card{padding:24px 26px}
-.mp h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.mp h3 .ico{width:22px;height:22px;color:var(--teal)}
-.mp p{color:var(--ink2);font-size:15px;line-height:1.65}
-.mp p+p{margin-top:8px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
-.copyrow{display:flex;gap:8px;margin-top:12px}
-.copyrow .in{flex:1}
+.mp:not([hidden]){display:flex;flex-direction:column;gap:34px}
+.mp p{color:var(--ink2)}.mp p+p{margin-top:8px}
+#lostForm{margin-top:16px}#lostForm .btn{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}.row[hidden]{display:none}
 .facts{list-style:none;padding:0;margin:4px 0 0}
-.facts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
 .facts li span{color:var(--ink2)}
 .facts li b{text-align:right;overflow-wrap:anywhere}
 .danger{color:var(--coral-ink)}
 #msg{margin-bottom:18px}
-@media (max-width:860px){.mp{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Mijn dagtips · ZonTijd" data-title-en="My daily tips · ZonTijd"></span>
+<span hidden data-title-nl="Mijn dagelijkse mail · ZonTijd" data-title-en="My daily email · ZonTijd"></span>
 <header class="nav" data-page="setup"></header>
-<main class="wrap">
+<main class="wrap tool">
 <div class="head">
-  <p class="eyebrow" data-l="nl">Gratis dagtips</p><p class="eyebrow" data-l="en">Free daily tips</p>
-  <h1 data-l="nl">Mijn dagtips</h1><h1 data-l="en">My daily tips</h1>
-  <p class="lead" data-l="nl">Bekijk, pauzeer of stop je dagelijkse ZonTijd-mail.</p>
-  <p class="lead" data-l="en">See, pause or stop your daily ZonTijd email.</p>
+  <h1 data-l="nl">Mijn dagelijkse mail</h1><h1 data-l="en">My daily email</h1>
+  <p class="lead" data-l="nl">Bekijk, pauzeer of stop je mail met de goedkope uren.</p>
+  <p class="lead" data-l="en">See, pause or stop your email with the cheap hours.</p>
 </div>
 
-<p class="note" id="msg" hidden></p>
+<div class="body">
+<p class="note" id="msg" role="status" hidden></p>
 
 <!-- No link on this device -->
 <div class="mp" id="login" hidden>
-  <article class="card">
-    <h3><i data-i="chat"></i><span data-l="nl">Stuur me mijn link</span><span data-l="en">Send me my link</span></h3>
+  <article>
+    <h2><span data-l="nl">Stuur me mijn link</span><span data-l="en">Send me my link</span></h2>
     <p data-l="nl">Vul het adres in waarmee je je aanmeldde. Kennen we het, dan mailen we je persoonlijke link.</p>
     <p data-l="en">Enter the address you signed up with. If we know it, we email your personal link.</p>
-    <form class="copyrow" id="lostForm"><input class="in" id="lostEmail" type="email" autocomplete="email" required placeholder="naam@voorbeeld.nl"><button class="btn primary sm"><span data-l="nl">Stuur</span><span data-l="en">Send</span></button></form>
+    <form id="lostForm"><label class="f ask"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span><input class="in" id="lostEmail" type="email" autocomplete="email" required placeholder="naam@voorbeeld.nl"></label><button class="btn primary"><span data-l="nl">Stuur mijn link</span><span data-l="en">Send my link</span></button></form>
   </article>
-  <article class="card">
-    <h3><i data-i="sun"></i><span data-l="nl">Nog niet aangemeld?</span><span data-l="en">Not signed up yet?</span></h3>
+  <article>
+    <h2><span data-l="nl">Nog niet aangemeld?</span><span data-l="en">Not signed up yet?</span></h2>
     <p data-l="nl">Vul de korte vragenlijst in en krijg elke middag je plan voor morgen: wanneer wassen, laden en drogen het goedkoopst is.</p>
     <p data-l="en">Fill in the short questionnaire and get tomorrow's plan every afternoon: when washing, charging and drying is cheapest.</p>
-    <div class="row"><a class="btn ghost sm" href="../setup/"><span data-l="nl">Naar de vragenlijst</span><span data-l="en">To the questionnaire</span><i data-i="arrow"></i></a></div>
+    <div class="row"><a class="btn ghost" href="../setup/"><span data-l="nl">Meld me aan</span><span data-l="en">Sign me up</span><i data-i="arrow"></i></a></div>
   </article>
 </div>
 
 <!-- Signed in with the link -->
 <div class="mp" id="me" hidden>
-  <article class="card">
-    <h3><i data-i="check"></i><span data-l="nl">Je tips</span><span data-l="en">Your tips</span></h3>
+  <article>
+    <h2><span data-l="nl">Je tips</span><span data-l="en">Your tips</span></h2>
     <ul class="facts" id="facts"></ul>
     <div class="row">
-      <button class="btn primary sm" type="button" id="pause"></button>
-      <a class="btn ghost sm" href="../setup/"><span data-l="nl">Instellingen wijzigen</span><span data-l="en">Change settings</span></a>
+      <button class="btn ghost" type="button" id="pause"></button>
+      <a class="btn ghost" href="../setup/"><span data-l="nl">Instellingen wijzigen</span><span data-l="en">Change settings</span></a>
     </div>
     <p style="margin-top:12px" data-l="nl">Wijzigen: vul de vragenlijst opnieuw in met hetzelfde e-mailadres; je krijgt een mail om de wijziging te bevestigen.</p>
     <p style="margin-top:12px" data-l="en">To change: fill in the questionnaire again with the same email address; you get an email to confirm the change.</p>
   </article>
-  <article class="card">
-    <h3><i data-i="shield"></i><span data-l="nl">Je gegevens</span><span data-l="en">Your data</span></h3>
+  <article>
+    <h2><span data-l="nl">Je gegevens</span><span data-l="en">Your data</span></h2>
     <p data-l="nl">We bewaren alleen je e-mailadres, je taal en je antwoorden uit de vragenlijst, met je plaats afgerond op ongeveer 10 km. Zie de <a href="../privacy/#tips">privacyverklaring</a>.</p>
     <p data-l="en">We only keep your email address, language and questionnaire answers, with your location rounded to about 10 km. See the <a href="../privacy/#tips-en">privacy statement</a>.</p>
-    <div class="row"><button class="btn ghost sm danger" type="button" id="del"><span data-l="nl">Wis alles en stop</span><span data-l="en">Delete everything and stop</span></button></div>
+    <div class="row"><button class="btn ghost danger" type="button" id="del"><span data-l="nl">Wis alles en stop</span><span data-l="en">Delete everything and stop</span></button></div>
     <div class="row" id="delAsk" hidden><span data-l="nl">Zeker weten? Dit kan niet terug.</span><span data-l="en">Sure? This can't be undone.</span>
-      <button class="btn primary sm" type="button" id="delYes"><span data-l="nl">Ja, wis alles</span><span data-l="en">Yes, delete all</span></button></div>
+      <button class="btn primary" type="button" id="delYes"><span data-l="nl">Ja, wis alles</span><span data-l="en">Yes, delete all</span></button></div>
   </article>
+</div>
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 <script>
 (function(){
   "use strict";

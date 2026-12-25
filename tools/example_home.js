@@ -1,4 +1,4 @@
-// The made-up example home, shared by apparaten_shots.js and demo_video.js.
+// The made-up example home, used by demo_video.js.
 // ---- the example home (made up) ----
 const F = (kind, name, added) => ({ kind, name: `${added.replace(/-/g, '')}-101500-${kind}-${name}`, added });
 const DEVICES = [

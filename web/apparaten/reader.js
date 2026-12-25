@@ -292,7 +292,7 @@
       s.src = src; s.async = true;
       if (sri && !window.ZR_CDN) { s.integrity = sri; s.crossOrigin = "anonymous"; }
       s.onload = function () { ok(); };
-      s.onerror = function () { s.remove(); fail(new Error("load " + src)); };
+      s.onerror = function () { s.remove(); var e = new Error("load " + src); e.code = "load"; fail(e); };
       document.head.appendChild(s);
     });
   }
@@ -314,7 +314,7 @@
     if (!pdfP) pdfP = import(cdn() + PDFJS + "/build/pdf.min.mjs").then(function (lib) {
       lib.GlobalWorkerOptions.workerSrc = cdn() + PDFJS + "/build/pdf.worker.min.mjs";
       return lib;
-    }).catch(function (e) { pdfP = null; throw e; });
+    }).catch(function (e) { pdfP = null; e = new Error("load pdf reader: " + e); e.code = "load"; throw e; });
     return pdfP;
   }
 

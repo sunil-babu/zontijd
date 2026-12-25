@@ -1,5 +1,7 @@
 // Makes the 30-second demo video on the home page (web/assets/video/demo-<nl|en>-<wide|tall>.mp4 + poster .jpg).
 // Everything on screen is the real site with its own made-up examples. Serve a built site first
+// The video on the site shows the pages of before 25 Dec 2026. Since then each page has three steps, so check
+// the selectors in SCENES (click, from, css) before making a new one.
 // (the steps of .github/workflows/pages.yml, in /tmp/site), then:
 //   python3 -m http.server 8811 -d /tmp/site
 //   node tools/demo_video.js http://localhost:8811              all four videos (needs ffmpeg)
@@ -65,7 +67,7 @@ async function capture(b, lang) {
     if (s.seed) { await seed(p, lang); await p.goto(url, { waitUntil: 'networkidle' }); }
     if (s.click) await p.click(s.click);
     await p.waitForTimeout(700);
-    await p.addStyleTag({ content: 'header.nav,.vmsg{display:none!important}*{animation:none!important;transition:none!important}' + (s.css || '') });
+    await p.addStyleTag({ content: 'header.nav,.bar,.vmsg{display:none!important}*{animation:none!important;transition:none!important}' + (s.css || '') });
     if (s.id === 'demo') await p.evaluate(() => { [...document.querySelectorAll('body *')].find(e => !e.children.length && e.textContent.trim() === 'Week by week').id = 'from'; });
     if (s.id === 'check') await p.evaluate(nm => {   // no brand names in the video; heat pump first
       const bat = document.querySelector('#r-battery'), h = bat.querySelector('h3');

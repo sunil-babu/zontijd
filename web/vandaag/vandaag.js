@@ -47,10 +47,10 @@
     var now = new Date(), r = rates(), today = E.iso(now), pr = prices(now, r), net = now < new Date(2027, 0, 1);
     var n = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
     var o = { kind: S.kind, solar: S.solar, loads: S.loads, gas: !(bill.gas !== "" && bill.gas != null && +bill.gas === 0) };
-    var t = E.tip(o, n, now.getHours(), pr.p, r), L = E.LOADS[t.load], name = L && T(L.nl, L.en), head, body, strip = "", icon = L ? L.icon : t.icon || "sun", when = T("Vandaag", "Today");
+    var t = E.tip(o, n, now.getHours(), pr.p, r), L = E.LOADS[t.load], name = L && T(L.nl, L.en), head, body, strip = "", when = T("Vandaag", "Today");
     if (t.type === "tomorrow") {   // too late for a run today: look at tomorrow
       var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1); pr = prices(tm, r); when = T("Morgen", "Tomorrow");
-      t = E.tip(o, n + 1, 0, pr.p, r); L = E.LOADS[t.load]; name = T(L.nl, L.en); icon = L.icon;
+      t = E.tip(o, n + 1, 0, pr.p, r); L = E.LOADS[t.load]; name = T(L.nl, L.en);
     }
     if (t.type === "price") {
       head = t.flat ? T("Zet " + name + " aan wanneer het jou uitkomt", "Run " + name + " whenever it suits you") : T("Zet " + name + " aan om " + clock(t.start), "Start " + name + " at " + clock(t.start));
@@ -75,9 +75,10 @@
       var H = HABIT[t.key]; head = T(H[0], H[1]); body = T(H[2], H[3]);
     }
     var is = S.done[today] != null, save = t.save != null && t.save >= 0.05 && !t.flat ? t.save : null;
-    $("tip").innerHTML = '<span class="k">' + ZT.icon(icon) + (when === "Vandaag" || when === "Today" ? T("Tip van vandaag", "Today's tip") : T("Voor morgen", "For tomorrow")) + "</span><h2>" + head + "</h2><p>" + body + "</p>" + strip +
-      (save ? '<span class="badge yes save">' + ZT.icon("euro") + T("Scheelt ongeveer ", "Saves about ") + eur(save) + "</span>" : "") +
-      '<div class="foot2"><button type="button" class="btn ' + (is ? "done" : "primary") + '" id="did" aria-pressed="' + is + '">' + ZT.icon("check") + (is ? T("Gedaan, tot morgen", "Done, see you tomorrow") : T("Doe ik", "I'll do it")) + "</button></div>";
+    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (when === "Vandaag" || when === "Today" ? 0 : 1)).toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
+    $("tip").innerHTML = '<span class="k">' + when + ", " + day + "</span><h2>" + head + "</h2><p>" + body + "</p>" + strip +
+      (save ? '<p class="save">' + T("Dat scheelt ongeveer ", "That saves about ") + eur(save) + "</p>" : "") +
+      '<button type="button" class="btn ' + (is ? "ghost" : "primary") + '" id="did" aria-pressed="' + is + '">' + ZT.icon("check") + (is ? T("Gedaan, tot morgen", "Done, see you tomorrow") : T("Doe ik", "I'll do it")) + "</button>";
     $("did").addEventListener("click", function () {
       if (S.done[today] != null) delete S.done[today]; else S.done[today] = save ? Math.round(save * 100) / 100 : 0;
       keep(); drawTip(); drawStreak(); drawMonths(); $("did").focus();
@@ -86,7 +87,7 @@
 
   function drawStreak() {
     var s = E.streak(S.done, new Date()), days = T("ma di wo do vr za zo", "Mo Tu We Th Fr Sa Su").split(" "), left = s.goal - s.here;
-    $("streak").innerHTML = "<h3>" + T("Je reeks", "Your streak") + '</h3><div class="big">' + s.weeks + " <small>" + (s.weeks === 1 ? T("week op rij", "week in a row") : T("weken op rij", "weeks in a row")) + "</small></div>" +
+    $("streak").innerHTML = '<p>' + T("Doe je drie tips in een week, dan groeit je reeks.", "Do three tips in a week and your streak grows.") + '</p><div class="big">' + s.weeks + " <small>" + (s.weeks === 1 ? T("week op rij", "week in a row") : T("weken op rij", "weeks in a row")) + "</small></div>" +
       '<ul class="dots">' + s.week.map(function (d, i) { return '<li class="' + (d.done ? "on " : "") + (d.today ? "now" : "") + '"><i>' + (d.done ? ZT.icon("check") : "") + "</i>" + days[i] + (d.done ? '<span class="sr"> ' + T("gedaan", "done") + "</span>" : "") + "</li>"; }).join("") + "</ul>" +
       '<p class="muted small">' + (left > 0 ? T("Nog " + left + (left === 1 ? " tip" : " tips") + " en deze week telt mee.", left + (left === 1 ? " more tip" : " more tips") + " and this week counts.") : T("Deze week telt mee. Mooi!", "This week counts. Nice!")) + "</p>" +
       (s.total ? '<p class="small"><b>' + s.total + (s.total === 1 ? T(" tip gedaan", " tip done") : T(" tips gedaan", " tips done")) + "</b>" + (s.saved >= 0.05 ? T(", samen ongeveer ", ", together about ") + eur(s.saved) + T(" bespaard", " saved") : "") + "</p>" : "");
@@ -145,7 +146,6 @@
     });
   });
   function draw() {
-    $("date").textContent = new Date().toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" });
     var s = read("zt-score").s;
     $("scoreT").textContent = s > 0 ? T("Je huisscore: " + s + " van 100", "Your house score: " + s + " out of 100") : T("Hoe goed is jouw huis op orde?", "How well is your house in order?");
     monthOptions(); drawTip(); drawStreak(); drawMonths();
@@ -153,5 +153,5 @@
   ZT.onLang(draw);
   var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   Promise.all([get("../check/data.json"), get("prices.json").catch(function () { return {}; })]).then(function (x) { D = x[0]; P = x[1].days || {}; drawTip(); })
-    .catch(function () { $("tip").innerHTML = "<p>" + T("De tip kon niet laden. Ververs de pagina.", "The tip couldn't load. Refresh the page.") + "</p>"; });
+    .catch(function () { ZT.fail("server", { go: function () { location.reload(); }, other: [["Hulp", "Help"], "../start/"], safe: true }); });
 })();

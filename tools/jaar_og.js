@@ -6,7 +6,7 @@ const base = process.argv[2] || 'http://localhost:8811';
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1200, height: 630 }, locale: 'nl-NL' });
-  await p.goto(base + '/jaar/?lang=nl&test');
+  await p.goto(base + '/jaar/?lang=nl&test&voorbeeld');
   await p.waitForTimeout(800);
   await p.evaluate(() => {
     const src = document.getElementById('card').toDataURL();

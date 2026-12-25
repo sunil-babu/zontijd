@@ -6,7 +6,7 @@
 <title>Privacyverklaring · ZonTijd</title>
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<link rel="stylesheet" href="../assets/zt.css?v=20261225e">
 <style>
 .doc{max-width:74ch;padding-bottom:64px}
 .doc h2{font-size:clamp(20px,2vw,23px);margin:34px 0 10px}
@@ -14,8 +14,8 @@
 .doc p+p{margin-top:10px}
 .doc ul{padding-left:20px;margin:8px 0}
 .doc li+li{margin-top:6px}
-.doc code{background:var(--sunken);border-radius:6px;padding:1px 6px;font-size:14px}
-.doc .upd{font-size:14px;color:var(--ink2);margin-top:30px}
+.doc code{background:var(--sunken);border-radius:6px;padding:1px 6px;font-size:16px}
+.doc .upd{font-size:16px;color:var(--ink2);margin-top:30px}
 </style>
 </head>
 <body>
@@ -38,6 +38,7 @@
   <p>De site bewaart een paar instellingen in de opslag van je browser (<code>localStorage</code>), zodat je ze niet opnieuw hoeft in te vullen. Ze worden niet naar ons gestuurd:</p>
   <ul>
     <li><code>zt-lang</code>: je taal (NL/EN)</li>
+      <li><code>zt-draft</code>: wat je aan het invullen bent, zodat het blijft staan als je teruggaat of de pagina sluit. Bij hulp met iets kapots kan daar ook een naam, adres of mailadres in staan. Het blijft in je browser en gaat weg na 30 dagen, of als je op “Opnieuw invullen” tikt.</li>
     <li><code>zt-check</code> en <code>zt-plus</code>: je antwoorden in de "Loont het?"-check en op de Plus-pagina</li>
     <li><code>zt-topic</code>: het ntfy-onderwerp dat de vragenlijst voor je maakt</li>
     <li><code>zt-rep</code>: welke prijs je ziet bij het 2027-rapport en welke anonieme tellingen al zijn verstuurd (zie hieronder)</li>
@@ -49,7 +50,7 @@
     <li><code>zt-backup</code>: alleen als je de cloud-backup aanzet: je e-mailadres, je inlogsleutel en je herstelcode (zie hieronder)</li>
   </ul>
   <p>De apparatenkluis (<code>/apparaten/</code>) bewaart je apparaten, foto's en papieren in de database van je browser (<code>IndexedDB</code>, naam <code>zontijd-vault</code>). Die gaan nergens heen, tenzij je zelf de cloud-backup aanzet (zie hieronder). Vul je in wat een nieuw apparaat zou kosten, dan staat dat ook in je kluis: in je browser, en versleuteld in de cloud-backup als je die aanzet. Leeftijd, volgorde en maandbedrag rekent je eigen browser uit. Heb je Plus op dit apparaat gekoppeld, dan vraagt de pagina aan onze server of je Plus nog loopt. De zip-backup en het agendabestand maakt je browser zelf; jij bepaalt waar ze blijven. Wissen kan met "Alles wissen" op die pagina. Bij je eerste apparaat telt de site één keer anoniem <code>vault</code>, en bij je eerste agendabestand <code>vault-cal</code> (zie hieronder).</p>
-  <p>De oppaskaart (<code>/oppaskaart/</code>) bewaart wat je invult in dezelfde database in je browser: namen en telefoonnummers van jou en je contactpersonen, waar de kranen en de meterkast zitten, en je notities. Wij krijgen dat niet. Staat je cloud-backup aan, dan gaat het versleuteld mee. Wissen kan met "Kaart wissen" op die pagina.</p>
+  <p>De oppaskaart (<code>/oppaskaart/</code>) bewaart wat je invult in dezelfde database in je browser: namen en telefoonnummers van jou en je contactpersonen, waar de kranen en de meterkast zitten, en je notities. Wij krijgen dat niet. Staat je cloud-backup aan, dan gaat het versleuteld mee. Wissen kan met "Opnieuw invullen" op die pagina.</p>
   <p>De huischeck (<code>/huischeck/</code>) bewaart per jaar je antwoorden en de datum in dezelfde kluis: in je browser, en versleuteld in de cloud-backup als je die aanzet. We bewaren maximaal 10 jaar. Het certificaat maakt je eigen browser. Op de versie om te delen staan geen adres, naam of open punten.</p>
   <p>Een meterbestand dat je bij het 2027-rapport kiest, wordt in je browser gelezen en nergens heen gestuurd. Je wist alles door de sitegegevens van zontijd.nl in je browser te verwijderen.</p>
 
@@ -146,6 +147,7 @@
   <p>The site keeps a few settings in your browser's storage (<code>localStorage</code>), so you don't have to fill them in again. They are not sent to us:</p>
   <ul>
     <li><code>zt-lang</code>: your language (NL/EN)</li>
+      <li><code>zt-draft</code>: what you are filling in, so it stays when you go back or close the page. For help with something broken this can include a name, address or email address. It stays in your browser and is removed after 30 days, or when you tap “Fill in again”.</li>
     <li><code>zt-check</code> and <code>zt-plus</code>: your answers in the "Is it worth it?" check and on the Plus page</li>
     <li><code>zt-topic</code>: the ntfy topic the questionnaire makes for you</li>
     <li><code>zt-rep</code>: which price you see for the 2027 report and which anonymous counts were already sent (see below)</li>
@@ -157,7 +159,7 @@
     <li><code>zt-backup</code>: only if you turn on the cloud backup: your email address, your login key and your recovery code (see below)</li>
   </ul>
   <p>The device vault (<code>/apparaten/</code>) keeps your devices, photos and papers in your browser's database (<code>IndexedDB</code>, named <code>zontijd-vault</code>). They don't go anywhere, unless you turn on the cloud backup yourself (see below). If you fill in what a new device would cost, that is kept in your vault too: in your browser, and encrypted in the cloud backup if you turn that on. Your own browser works out the age, order and monthly amount. If Plus is linked on this device, the page asks our server whether your Plus is still running. Your browser makes the zip backup and the calendar file itself; you decide where they go. Wipe it with "Delete everything" on that page. With your first device the site counts <code>vault</code> once, anonymously, and with your first calendar file <code>vault-cal</code> (see below).</p>
-  <p>The house-sitter card (<code>/oppaskaart/</code>) keeps what you fill in in the same database in your browser: names and phone numbers of you and your contacts, where the taps and fuse box are, and your notes. We don't receive it. If your cloud backup is on, it goes along encrypted. You can delete it with "Delete card" on that page.</p>
+  <p>The house-sitter card (<code>/oppaskaart/</code>) keeps what you fill in in the same database in your browser: names and phone numbers of you and your contacts, where the taps and fuse box are, and your notes. We don't receive it. If your cloud backup is on, it goes along encrypted. You can delete it with "Fill in again" on that page.</p>
   <p>The house check (<code>/huischeck/</code>) keeps your answers and the date for each year in the same vault: in your browser, and encrypted in the cloud backup if you turn that on. We keep at most 10 years. Your own browser makes the certificate. The version for sharing has no address, name or open items.</p>
   <p>A meter file you choose for the 2027 report is read in your browser and never sent anywhere. You can wipe everything by clearing the site data for zontijd.nl in your browser.</p>
 
@@ -248,6 +250,6 @@
 </article>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225d"></script>
+<script src="../assets/zt.js?v=20261225e"></script>
 </body>
 </html>

@@ -87,6 +87,9 @@
   }
   var MON = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
   var MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  /* Known only by year or month ("about": "year" | "month")? Then the text says no more than that. */
+  function roughly(s, about, lang) { return !about || !s ? dayText(s, lang) : about === "year" ? s.slice(0, 4) : dayText(s, lang).replace(/^\d+ /, ""); }
+  function ageText(start, today, about, lang) { return about ? (lang === "nl" ? "ongeveer " : "about ") + Math.max(1, Math.round(ageYears(start, today))) : dec(ageYears(start, today), lang); }
   function dayText(s, lang) {
     if (!isDay(s)) return "";
     var p = s.split("-");
@@ -173,11 +176,11 @@
         T("Je kocht het minder dan 12 maanden geleden. De verkoper moet dan laten zien dat het jouw schuld is, niet andersom.",
           "You bought it less than 12 months ago. The seller then has to show that it is your fault, not the other way round.")],
       maker: ["yes", w && w.sure ? T("Binnen de garantie", "Under warranty") : T("Waarschijnlijk binnen de garantie", "Probably under warranty"), T("Gebruik de garantie", "Use the warranty"),
-        w ? (w.sure ? T("De garantie loopt tot " + dayText(w.end, lang) + ". ", "The warranty runs until " + dayText(w.end, lang) + ". ")
-          : T("De garantie is voor dit soort apparaten meestal " + dec(w.years, lang).replace(",0", "") + " jaar, dus tot ongeveer " + dayText(w.end, lang) + ". Check je papieren. ",
-            "The warranty on this kind of device is usually " + dec(w.years, lang).replace(".0", "") + " years, so until about " + dayText(w.end, lang) + ". Check your papers. ")) +
+        w ? (w.sure ? T("De garantie loopt tot " + roughly(w.end, o.about, lang) + ". ", "The warranty runs until " + roughly(w.end, o.about, lang) + ". ")
+          : T("De garantie is voor dit soort apparaten meestal " + dec(w.years, lang).replace(",0", "") + " jaar, dus tot ongeveer " + roughly(w.end, o.about, lang) + ". Check je papieren. ",
+            "The warranty on this kind of device is usually " + dec(w.years, lang).replace(".0", "") + " years, so until about " + roughly(w.end, o.about, lang) + ". Check your papers. ")) +
           T("De verkoper blijft daarnaast zelf verantwoordelijk voor een goed product.", "The seller also stays responsible for a sound product.") : ""],
-      good: ["yes", T("Goede kans", "Good chance"), T("Goede kans dat de winkel het moet oplossen", "Good chance that the shop has to fix it"),
+      good: ["yes", T("Goede kans", "Good chance"), T("Goede kans dat de winkel dit moet oplossen", "Good chance that the shop has to fix this"),
         table + T("Daar zit je nog binnen. Omdat je het langer dan 12 maanden hebt, moet jij wel laten zien dat het aan het apparaat ligt.",
           "You are still within that. Because you have had it for more than 12 months, you do have to show that the product is at fault.")],
       maybe: ["maybe", T("Het vragen waard", "Worth asking"), T("Vraag het, maar reken op een eigen bijdrage", "Ask, but expect to pay part of it"),
@@ -215,7 +218,7 @@
     var facts = [
       [T("Apparaat", "Device"), what + (brand || model ? " (" + kind + ")" : "")],
       [T("Serienummer", "Serial number"), serial],
-      [both ? T("Gekocht op", "Bought on") : T("Gekocht / geïnstalleerd op", "Bought / installed on"), dayText(start, lang)],
+      [both ? T("Gekocht op", "Bought on") : T("Gekocht / geïnstalleerd op", "Bought / installed on"), roughly(start, o.about, lang)],
       [T("Geïnstalleerd op", "Installed on"), both ? dayText(o.installed, lang) : ""],
       [T("Gemaakt of geplaatst rond", "Made or installed around"), start ? "" : made || ""],
       [maker ? T("Geïnstalleerd door", "Installed by") : T("Gekocht bij", "Bought from"), maker && priv ? "" : seller + (maker && seller ? T(" (bestaat niet meer)", " (no longer in business)") : "")],
@@ -248,8 +251,8 @@
       warr = T("Ik ga ervan uit dat dit onder de garantie valt.", "I assume this is covered by the warranty.");
       tips.push(T("Vul bovenaan de aankoopdatum in, dan rekent de pagina de garantie uit.", "Fill in the purchase date at the top and the page works out the warranty."));
     } else if (running) {
-      warr = maker ? T("Volgens mijn gegevens valt het apparaat nog binnen uw fabrieksgarantie (tot " + dayText(end, lang) + ").", "As far as I know the device is still under your manufacturer's warranty (until " + dayText(end, lang) + ").")
-        : T("Volgens mijn gegevens valt het apparaat nog binnen de garantie (tot " + dayText(end, lang) + ").", "As far as I know the device is still under warranty (until " + dayText(end, lang) + ").");
+      warr = maker ? T("Volgens mijn gegevens valt het apparaat nog binnen uw fabrieksgarantie (tot " + roughly(end, o.about, lang) + ").", "As far as I know the device is still under your manufacturer's warranty (until " + roughly(end, o.about, lang) + ").")
+        : T("Volgens mijn gegevens valt het apparaat nog binnen de garantie (tot " + roughly(end, o.about, lang) + ").", "As far as I know the device is still under warranty (until " + roughly(end, o.about, lang) + ").");
     } else if (goodwill(cat, o.price, start, today)) {
       soft = true;
       warr = T("Ik heb het apparaat ongeveer " + Math.round(ageYears(start, today)) + " jaar. Ik begrijp dat de garantie voorbij is en vraag u daarom om een oplossing uit coulance, of om advies over reparatie.",
@@ -259,17 +262,17 @@
     } else if (maker && (o.used || priv)) {
       warr = T("Ik heb het apparaat tweedehands gekocht en weet niet of uw fabrieksgarantie nog loopt.", "I bought the device second-hand and don't know whether your manufacturer's warranty is still running.");
     } else if (maker) {
-      warr = T("Volgens mijn gegevens liep de fabrieksgarantie tot " + dayText(end, lang) + ". Een " + kind + " hoort echter langer mee te gaan. Ik vraag u daarom om een oplossing uit coulance.",
-        "As far as I know the manufacturer's warranty ran until " + dayText(end, lang) + ". " + cap(an(kind)) + " should however last longer, so I ask you for a goodwill solution.");
+      warr = T("Volgens mijn gegevens liep de fabrieksgarantie tot " + roughly(end, o.about, lang) + ". Een " + kind + " hoort echter langer mee te gaan. Ik vraag u daarom om een oplossing uit coulance.",
+        "As far as I know the manufacturer's warranty ran until " + roughly(end, o.about, lang) + ". " + cap(an(kind)) + " should however last longer, so I ask you for a goodwill solution.");
       tips.push(T("Garantie verlopen en de installateur weg? Vraag het merk toch om coulance: dat lukt vaker dan je denkt, zeker als het apparaat nog jong is.",
         "Warranty over and the installer gone? Ask the maker for goodwill anyway: it works more often than you'd think, especially for a young device."));
     } else if (o.used) {
       warr = T("Ik heb het apparaat tweedehands bij u gekocht. Ook dan mag ik een product verwachten dat het gewoon doet. Ik doe daarom een beroep op de wettelijke garantie (conformiteit, artikel 7:17 BW).",
         "I bought the device from you second-hand. Even then I may expect a product that simply works, so I rely on the legal guarantee (Dutch Civil Code 7:17).");
     } else {
-      warr = T("De fabrieksgarantie liep volgens mijn gegevens tot " + dayText(end, lang) + ". Een " + kind + " hoort echter langer mee te gaan dan " + dec(ageYears(start, today), lang) +
+      warr = T("De fabrieksgarantie liep volgens mijn gegevens tot " + roughly(end, o.about, lang) + ". Een " + kind + " hoort echter langer mee te gaan dan " + ageText(start, today, o.about, lang) +
           " jaar. Ik doe daarom ook een beroep op de wettelijke garantie (conformiteit, artikel 7:17 BW): het product moet de normale levensduur halen.",
-        "As far as I know the maker's warranty ran until " + dayText(end, lang) + ". " + cap(an(kind)) + " should however last longer than " + dec(ageYears(start, today), lang) +
+        "As far as I know the maker's warranty ran until " + roughly(end, o.about, lang) + ". " + cap(an(kind)) + " should however last longer than " + ageText(start, today, o.about, lang) +
           " years, so I also rely on the legal guarantee (Dutch Civil Code 7:17): a product must last its normal lifetime.");
       tips.push(T("Garantie verlopen? Vraag het toch: veel installateurs en merken helpen uit coulance, en de wettelijke garantie geldt zolang de normale levensduur.",
         "Warranty over? Ask anyway: many installers and brands help as a goodwill gesture, and the legal guarantee lasts as long as the normal lifetime."));
@@ -334,7 +337,7 @@
     var nl = lang === "nl", T = function (a, b) { return nl ? a : b; }, cat = CATS[o.cat] ? o.cat : "other", kind = kindOf(cat, lang);
     var name = [o.brand, o.model].filter(Boolean).join(" "), start = isDay(o.start) && o.start <= today ? o.start : "";
     var it = T("mijn ", "my ") + kind + (name ? " (" + name + (o.serial ? T(", serienummer ", ", serial ") + o.serial : "") + ")" : "");
-    var bought = start ? T(", gekocht op " + dayText(start, lang) + (o.price > 0 ? " voor € " + money(o.price, lang) : ""), ", bought on " + dayText(start, lang) + (o.price > 0 ? " for €" + money(o.price, lang) : "")) : "";
+    var bought = start ? T((o.about ? ", gekocht in " : ", gekocht op ") + roughly(start, o.about, lang) + (o.price > 0 ? " voor € " + money(o.price, lang) : ""), (o.about ? ", bought in " : ", bought on ") + roughly(start, o.about, lang) + (o.price > 0 ? " for €" + money(o.price, lang) : "")) : "";
     var P = {
       years: T("U schrijft dat de garantie maar 2 jaar is. Dat is de garantie die u of de fabrikant geeft. Daarnaast bestaat de wettelijke garantie, en die heeft geen vaste termijn. Het gaat erom wat ik van dit product mag verwachten, gezien het soort product, de prijs en het merk.\n\nWilt u mijn klacht op basis daarvan opnieuw beoordelen?",
         "You say that the warranty is only 2 years. That is the warranty you or the maker give. Besides that there is the legal guarantee, which has no fixed term. It depends on what I may expect of this product, given its type, price and brand.\n\nCould you look at my complaint again on that basis?"),
@@ -424,7 +427,10 @@
     return f;
   }
 
-  return { CHECKED: CHECKED, CATS: CATS, LIFESPAN: LIFESPAN, MAYBE_YEARS: MAYBE_YEARS, GOODWILL_AGE: GOODWILL_AGE, GOODWILL_AGE_PANELS: GOODWILL_AGE_PANELS,
+  // Does the price change the expected years for this kind of device?
+  function byPrice(cat) { return (LIFESPAN[group(cat)] || []).length > 1; }
+
+  return { CHECKED: CHECKED, byPrice: byPrice, CATS: CATS, LIFESPAN: LIFESPAN, MAYBE_YEARS: MAYBE_YEARS, GOODWILL_AGE: GOODWILL_AGE, GOODWILL_AGE_PANELS: GOODWILL_AGE_PANELS,
     REPLIES: REPLIES, RULES: RULES, REPLY_DAYS: REPLY_DAYS, EXTRA_YEARS: EXTRA_YEARS, lifespan: lifespan, warranty: warranty, outcome: outcome, goodwill: goodwill,
     message: message, letter: letter, reply: reply, yearly: yearly, repairOrReplace: repairOrReplace, kwhPrice: kwhPrice, fromLink: fromLink,
     isDay: isDay, addYears: addYears, addDays: addDays, dayText: dayText, euro: euro, money: money, esc: esc };
