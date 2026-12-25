@@ -24,6 +24,7 @@ Off by default: no PLUS_API / PLUS_JOB_TOKEN = nothing happens.
   python plus_cloud.py setup        one-time: Stripe products, links, portal, webhook + the Worker
                                     (run sh setup_plus.sh, which asks for the keys)
   python plus_cloud.py free-setup on|off   free daily tips: self sign-up on zontijd.nl (sh setup_free.sh)
+  python plus_cloud.py gift-setup on|off   gift years: codes for zontijd.nl/cadeau/ (sh setup_gift.sh; codes: gift.py)
 """
 
 from __future__ import annotations
@@ -319,7 +320,8 @@ def snapshot_for(summary: dict, today: date) -> dict:
     return snap
 
 
-def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None, once: bool = False) -> str:
+def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None, once: bool = False,
+            gift: bool = False) -> str:
     """The 1st-of-month note: what Plus checked and found last month, next to what it cost."""
     import plus
     key = month.strftime("%Y-%m")
@@ -355,6 +357,10 @@ def receipt(state: dict, snap: dict, month: date, plan: str, started: int | None
     else:
         lines.append(plus.tr("Nothing worth acting on right now; Plus keeps watching.",
                              "Nu niets dat de moeite loont; Plus blijft opletten."))
+    if gift:                                           # somebody else gave it: nothing was paid here
+        lines.append(plus.tr("Your gift year ends by itself. Everything about it: zontijd.nl/plus/mijn/",
+                             "Je cadeaujaar loopt vanzelf af. Alles erover: zontijd.nl/plus/mijn/"))
+        return "\n".join(lines)
     if once:                                           # a year pass: paid once, nothing this month
         lines.append(plus.tr("Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/",
                              "Je jaar is betaald en loopt vanzelf af. Alles erover: zontijd.nl/plus/mijn/"))
@@ -386,7 +392,7 @@ def run_one(sub: dict, today: date, send) -> tuple[dict, int]:
         if not first_time and state.get("receipt") != prev.strftime("%Y-%m"):
             state["receipt"] = prev.strftime("%Y-%m")
             counted("ZonTijd Plus", receipt(state, snap, prev, sub.get("plan", "plus"), sub.get("started"),
-                                            bool(sub.get("once"))))
+                                            bool(sub.get("once")), bool(sub.get("gift"))))
         if first_time:
             state["receipt"] = prev.strftime("%Y-%m")      # first receipt next month, not for a month they weren't in
         state["alerts"] = {k: v for k, v in (state.get("alerts") or {}).items() if k >= (today - timedelta(days=95)).strftime("%Y-%m")}
@@ -734,11 +740,19 @@ FREE_DB = "zontijd-free"
 
 
 def free_schema() -> list[str]:
+    return worker_schema("FREE_SCHEMA")
+
+
+def gift_schema() -> list[str]:
+    return worker_schema("GIFT_SCHEMA")
+
+
+def worker_schema(name: str) -> list[str]:
     """The CREATE statements, read from plus_worker.js so the two can't drift apart."""
     import re
     with open(os.path.join(HERE, "plus_worker.js"), encoding="utf-8") as fh:
         js = fh.read()
-    block = re.search(r"export const FREE_SCHEMA = \[(.*?)\];", js, re.S).group(1)
+    block = re.search(rf"export const {name} = \[(.*?)\];", js, re.S).group(1)
     return re.findall(r'"(CREATE [^"]+)"', block)
 
 
@@ -803,6 +817,69 @@ def free_setup(switch: str) -> int:
     return 0
 
 
+def gift_setup(switch: str) -> int:
+    """Gift years: puts the newest Worker code live and switches gift codes on or off (Worker secrets GIFT and
+    GIFT_KEY, so every other setup script keeps them). Uses the sign-ups database for two tables of its own and
+    leaves the free tips switch (FREE) as it is. Off = codes can't be used or made; gift years already running
+    carry on."""
+    import getpass
+    import secrets
+    import cloud
+    if switch not in ("on", "off"):
+        print("Usage: sh setup_gift.sh on   (or: off)")
+        return 1
+    cfg = {}
+    if os.path.exists(CONFIG):
+        with open(CONFIG, encoding="utf-8") as fh:
+            cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
+    account, kv, cf = cfg.get("account", ""), cfg.get("kv", ""), cfg.get("cf", "")
+    if not (cf and account and kv and cfg.get("job")):
+        print("Run sh setup_plus.sh first (it saves the Cloudflare key and the job token this needs).")
+        return 1
+    if switch == "on":
+        cf = getpass.getpass("Cloudflare API token with D1 Edit (as for setup_free.sh), Enter = the saved one: ").strip() or cf
+    print("Cloudflare ...")
+    db, where = free_db(cf, account)
+    query = f"/accounts/{account}/d1/database/{db}/query"
+    for sql in gift_schema():
+        cloud.call(cf, "POST", query, {"sql": sql})
+    print(f"   Gift codes in database {FREE_DB}: {where}")
+    if where != "eu":
+        print("   Note: not in the EU jurisdiction; the privacy page says EU. Ask before switching on.")
+    key = cfg.get("gift_key", "")
+    if not key:
+        # A new key can't reprint cards made with the old one, so never replace a key that was lost.
+        found = cloud.call(cf, "POST", query, {"sql": "SELECT COUNT(*) AS n FROM gift_codes"})["result"][0]["results"][0]["n"]
+        if found and switch == "on":
+            print(f"   Stopped: there are {found} codes already, but their key (gift_key) is not in {CONFIG} on this device.")
+            print("   Run this on the device where you set gifts up first, or copy the gift_key line from there.")
+            return 1
+        if switch == "on":
+            key = cfg["gift_key"] = secrets.token_urlsafe(32)
+            cloud.save_config(cfg, CONFIG)             # saved before it is used, so it can't get lost halfway
+            print(f"   New key for the codes, saved in {CONFIG}. Keep a copy: without it lost cards can't be reprinted.")
+    with open(os.path.join(HERE, "plus_worker.js"), "rb") as fh:
+        script = fh.read()
+    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
+            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv},
+                         {"type": "d1", "name": "FREEDB", "id": db}],
+            "keep_bindings": ["secret_text", "plain_text"]}
+    body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
+                                   ("worker.js", "worker.js", "application/javascript+module", script)])
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
+    for name, value in (("GIFT_KEY", key), ("GIFT", switch)):
+        if value:
+            cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}/secrets",
+                       {"name": name, "text": value, "type": "secret_text"})
+    print()
+    if switch == "on":
+        print('Gift years are ON. Make a code:  python gift.py make --count 1 --from "Your name"')
+        print("and try it on zontijd.nl/cadeau/")
+    else:
+        print("Gift years are OFF: codes can't be used or made. Gift years already running carry on.")
+    return 0
+
+
 # ---------------------------------------------------------------- command line
 
 def main(argv: list[str]) -> int:
@@ -812,6 +889,8 @@ def main(argv: list[str]) -> int:
         return mail_setup()
     if argv[:1] == ["free-setup"]:
         return free_setup((argv[1:2] or ["on"])[0])
+    if argv[:1] == ["gift-setup"]:
+        return gift_setup((argv[1:2] or [""])[0])
     if argv[:1] == ["demo"]:
         sub = {"summary": demo_summary(), "lang": (argv[1] if len(argv) > 1 else "nl"), "plan": "plus", "state": {}}
         today = date.today()

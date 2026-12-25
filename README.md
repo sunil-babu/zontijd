@@ -832,6 +832,44 @@ Past a few hundred subscribers, add a paid ntfy token as secret `PLUS_NTFY_TOKEN
 In Creem, once: set the store's support email to hallo@zontijd.nl (My Plus's "Payment and
 invoices" opens Creem's customer portal).
 
+## Gift years of Plus (codes and a printed card)
+
+One code = one ordinary one-time Plus year that somebody else gives, for example an estate agent to people who just
+bought a home. Not for sale: you make the codes yourself.
+
+| Piece | What it does |
+|---|---|
+| `/cadeau/` | Activate a code (the QR code opens `/cadeau/#CODE`; the part after `#` never reaches a server). Not in the menu, `noindex`. |
+| `/cadeau/kaart/` | Print page: A4 landscape, double-sided, flip on the short edge, folded to A5. Every code is checked first. Linked from nowhere. |
+| `gift.py` | `make`, `list`, `show`, `void`. Uses `~/.zontijd-plus`; on another computer set `PLUS_API` and `PLUS_JOB_TOKEN`. |
+| `setup_gift.sh on` / `off` | Tables in the sign-ups database (D1), the newest Worker, switch `GIFT`. Leaves the free tips switch alone. Off: running gift years carry on. |
+
+```
+python gift.py make --count 3 --from "Makelaar X"
+python gift.py list
+python gift.py show <batch>
+python gift.py void <batch>
+```
+
+- Codes are valid for 2 years, to the end of that month (`GIFT_VALID_YEARS` in `plus_worker.js`). The database keeps only
+  hashes. The codes are recalculated from `gift_key` in `~/.zontijd-plus`: **keep a copy of that line and never change it**,
+  or lost cards can't be reprinted. Setup refuses to make a new key when codes exist.
+- A one-time year gets 365 days on top. With a subscription or Plus Live the code is not used and stays valid.
+- 20 wrong codes an hour per internet address; right ones don't count, so a whole batch prints in one go.
+- The daily Plus job deletes codes one year after their last valid day.
+
+**Going live: Worker first, then the website** (merging publishes the website). On the S22, before merging:
+
+```
+cd ~/zontijd
+git fetch origin claude/project-thread-pbflnj
+git checkout FETCH_HEAD
+sh setup_gift.sh on
+git checkout main
+```
+
+Then merge, wait for the "Demo page" workflow, and try one code before you print cards.
+
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 
 Instead of a HomeWizard P1 meter you can use any open P1 reader. Put one line in `~/.zontijd-env`:

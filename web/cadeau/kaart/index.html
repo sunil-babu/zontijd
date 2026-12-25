@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl" data-base="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cadeaukaart printen · ZonTijd</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261218a">
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 28px;align-items:start}
+.tool .card{padding:clamp(20px,3vw,28px)}
+.tool textarea{font-family:var(--mono);min-height:130px;resize:vertical;text-transform:uppercase}
+.tool form{display:grid;gap:18px}
+.tool ol{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--ink2);font-size:15.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#msg{margin:20px 0 0;white-space:pre-line}
+#preview{container-type:inline-size;margin:28px 0 48px;display:grid;gap:18px}
+@media (max-width:760px){.tool{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- the card. Every size is in --mm: a real millimetre on paper, a scaled one in the preview.
+   Fixed light colours: a card is always printed light, also from a computer in dark mode. */
+.sheet{--mm:calc(100cqw / 297);width:calc(297*var(--mm));height:calc(210*var(--mm));display:flex;overflow:hidden;background:#fff;color:#13213a;color-scheme:light;
+  font:500 calc(4.1*var(--mm))/1.45 "Manrope",sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.25);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheet>section{position:relative;width:50%;height:100%;padding:calc(15*var(--mm)) calc(14*var(--mm));overflow:hidden;display:flex;flex-direction:column}
+.sheet h2{font-size:calc(8*var(--mm));line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:0}
+.sheet p{margin:0}
+.sheet .grey{color:#4a5262}
+.back{align-items:center;text-align:center;justify-content:space-between}
+.back .giver{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(6*var(--mm))}
+.back .giver img{max-width:calc(80*var(--mm));max-height:calc(42*var(--mm));object-fit:contain}
+.back .giver b{font-size:calc(6.4*var(--mm));line-height:1.25;overflow-wrap:anywhere}
+.back .zt{display:flex;flex-direction:column;align-items:center;gap:calc(1.6*var(--mm))}
+.back .zt img{width:calc(13*var(--mm));height:calc(13*var(--mm))}
+.back .zt b{font-size:calc(5.6*var(--mm));font-weight:800}
+.back .zt .site{color:#0b7068;font-weight:700}
+.front{background:#f8d983;text-align:center;align-items:center}
+.front svg{position:absolute;inset:0;width:100%;height:100%}
+.front h2{position:relative;font-size:calc(18*var(--mm));margin-top:calc(8*var(--mm))}
+.front p{position:relative;font-size:calc(5*var(--mm));line-height:1.35;margin-top:calc(4*var(--mm));max-width:calc(92*var(--mm))}
+.list h3{font-size:calc(4.3*var(--mm));color:#0b7068;font-weight:800;margin:calc(5.4*var(--mm)) 0 calc(1.8*var(--mm))}
+.list ul{list-style:none;margin:0;padding:0;display:grid;gap:calc(2*var(--mm))}
+.list li{display:flex;gap:calc(3*var(--mm));line-height:1.4}
+.list li::before{content:"";flex:none;width:calc(4*var(--mm));height:calc(4*var(--mm));margin-top:calc(.8*var(--mm));border:calc(.45*var(--mm)) solid #13213a;border-radius:calc(.9*var(--mm))}
+.write{margin-top:auto;border:calc(.5*var(--mm)) solid #13213a;border-radius:calc(4*var(--mm));padding:calc(4.5*var(--mm)) calc(6*var(--mm)) calc(6*var(--mm))}
+.write>b{font-size:calc(4.6*var(--mm));font-weight:800}
+.write div{display:flex;align-items:flex-end;gap:calc(3*var(--mm));height:calc(9*var(--mm))}
+.write div::after{content:"";flex:1;border-bottom:calc(.35*var(--mm)) solid #4a5262}
+.inside{background:#fbf0d4}
+.inside .lead2{margin-top:calc(3.4*var(--mm))}
+.inside ul{list-style:none;margin:calc(6*var(--mm)) 0 0;padding:0;display:grid;gap:calc(3.4*var(--mm))}
+.inside li{display:flex;gap:calc(3.4*var(--mm));line-height:1.42}
+.inside li::before{content:"";flex:none;width:calc(6*var(--mm));height:calc(6*var(--mm));border-radius:50%;background:#e1f1ee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b7068' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 12.5 3.7 3.7L17.5 8.5'/%3E%3C/svg%3E") center/100%}
+.box{margin-top:auto;background:#fff;border-radius:calc(4*var(--mm));padding:calc(5*var(--mm));display:flex;gap:calc(5.5*var(--mm));align-items:center}
+.box svg{flex:none;width:calc(38*var(--mm));height:calc(38*var(--mm))}
+.box .code{display:block;font:800 calc(5.1*var(--mm))/1.3 var(--mono);white-space:nowrap;margin:calc(2*var(--mm)) 0 calc(1.4*var(--mm))}
+.box .until{font-weight:700;color:#0b7068;text-wrap:balance}
+.inside .end{margin-top:calc(5*var(--mm));font-size:calc(3.7*var(--mm))}
+.example .until{color:#a5311a}
+
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{background:#fff!important;margin:0;padding:0;height:auto;min-height:0}
+  body,main{display:block}
+  .nav,.foot,.head,.tool,#msg,dialog{display:none!important}
+  main.wrap{max-width:none;padding:0;margin:0}
+  #preview{container-type:normal;display:block;margin:0}
+  .sheet{--mm:1mm;box-shadow:none;break-after:page;break-inside:avoid}
+  .sheet:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Cadeaukaart printen · ZonTijd" data-title-en="Print a gift card · ZonTijd"></span>
+<header class="nav" data-page="cadeau"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow">ZonTijd Plus</p>
+  <h1 data-l="nl">Cadeaukaart printen</h1><h1 data-l="en">Print a gift card</h1>
+  <p class="lead" data-l="nl">Eén dubbelzijdig A4 per code, gevouwen tot A5. Codes, naam en logo blijven in je browser. Alleen om te kijken of een code geldig is, sturen we hem naar ZonTijd.</p>
+  <p class="lead" data-l="en">One double-sided A4 per code, folded to A5. Codes, name and logo stay in your browser. A code is only sent to ZonTijd to check that it is valid. The card itself is in Dutch.</p>
+</div>
+<div class="tool">
+  <article class="card"><form id="form">
+    <label class="f" for="codes"><span data-l="nl">Codes, één per regel</span><span data-l="en">Codes, one per line</span><textarea class="in" id="codes" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></textarea></label>
+    <label class="f" for="giver"><span data-l="nl">Naam van de gever</span><span data-l="en">Giver's name</span><input class="in" id="giver" maxlength="60" autocomplete="off">
+      <small><span data-l="nl">Leeg = de naam die bij de code hoort</span><span data-l="en">Empty = the name that belongs to the code</span></small></label>
+    <label class="f" for="logo"><span data-l="nl">Logo (mag leeg blijven)</span><span data-l="en">Logo (optional)</span><input class="in" id="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+    <div class="row"><button class="btn primary sm" id="make"><span data-l="nl">Maak de kaarten</span><span data-l="en">Make the cards</span></button>
+      <button type="button" class="btn ghost sm" id="print"><span data-l="nl">Printen</span><span data-l="en">Print</span></button></div>
+  </form></article>
+  <article class="card">
+    <h3 data-l="nl" style="margin-bottom:12px">Zo print je</h3><h3 data-l="en" style="margin-bottom:12px">How to print</h3>
+    <ol data-l="nl"><li>Kies A4, liggend, op ware grootte (100%) en zonder marges.</li><li>Kies dubbelzijdig, omslaan langs de <b>korte</b> kant.</li><li>Zet achtergronden of achtergrondkleuren aan.</li><li>Print eerst één kaart, scan de QR-code en vouw hem in het midden.</li></ol>
+    <ol data-l="en"><li>Choose A4, landscape, actual size (100%) and no margins.</li><li>Choose double-sided, flip on the <b>short</b> edge.</li><li>Switch on background graphics.</li><li>Print one card first, scan the QR code and fold it in the middle.</li></ol>
+  </article>
+</div>
+<p class="note amber" id="msg" role="status" hidden></p>
+<div id="preview" lang="nl"></div>
+</main>
+<footer class="foot"></footer>
+<script>
+// Codes and name after the # (the link gift.py prints) never reach a server; take them out of the address bar first.
+var CARD_HASH = location.hash.replace(/^#/, "");
+addEventListener("hashchange", function(){ if (/^#(.*&)?codes=/.test(location.hash)) location.reload(); });
+if (/(^|&)codes=/.test(CARD_HASH)) history.replaceState(null, "", location.pathname + location.search); else CARD_HASH = "";
+</script>
+<script src="../../assets/zt.js?v=20261225a"></script>
+<script src="../../assets/plus.js?v=20261209a"></script>
+<script src="../../assets/qrcode.js?v=20261225a"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return ZT.T(nl, en); };
+  var CARDS = [], BAD = [], LOGO = "", STOP = "", BUSY = false;
+  var esc = function(t){ return String(t).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; }); };
+  var day = function(d){ return new Date(d + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }); };
+  function clean(v){ return v.toUpperCase().replace(/[\s\-\u2010-\u2015\u2212]+/g, ""); }
+  function pretty(c){ return c.length === 12 ? c.replace(/(.{4})(.{4})(.{4})/, "$1-$2-$3") : c; }
+
+  // One path of black squares with the four white modules around it that scanners need.
+  function qr(text){
+    var q = qrcode(0, "M"), d = "", r, c; q.addData(text); q.make();
+    var n = q.getModuleCount();
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + 4) + " " + (r + 4) + "h1v1h-1z";
+    return '<svg viewBox="0 0 ' + (n + 8) + " " + (n + 8) + '" shape-rendering="crispEdges" role="img" aria-label="QR-code"><path fill="#fff" d="M0 0h' + (n + 8) + "v" + (n + 8) + 'H0z"/><path fill="#000" d="' + d + '"/></svg>';
+  }
+  var HOUSE = '<svg aria-hidden="true" viewBox="0 0 562 794">' +
+    '<circle cx="281" cy="506" r="196" fill="#fbe7b0"/><circle cx="281" cy="506" r="138" fill="#fff"/>' +
+    '<g stroke="#13213a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M-20 794V560h22v-26h26v-26h26v-26h40v26h26v26h26v26h22v234z" fill="#e9b949"/>' +
+    '<path d="M394 794V560h22v-26h26v-26h26v-26h40v26h26v26h26v26h22v234z" fill="#e9b949"/>' +
+    '<path d="M168 794V500L281 372l113 128v294z" fill="#fff"/>' +
+    '<path d="M322 418v-58h32v95" fill="#e0573a"/>' +
+    '<path d="M154 516 281 372l127 144" fill="none" stroke-width="9"/>' +
+    '<g fill="#f8d983">' +
+    '<rect x="36" y="592" width="38" height="54"/><rect x="98" y="592" width="38" height="54"/>' +
+    '<rect x="426" y="592" width="38" height="54"/><rect x="488" y="592" width="38" height="54"/>' +
+    '<rect x="36" y="690" width="38" height="60"/><rect x="488" y="690" width="38" height="60"/>' +
+    '<circle cx="281" cy="476" r="24"/><rect x="198" y="544" width="58" height="66"/><rect x="306" y="544" width="58" height="66"/>' +
+    '</g>' +
+    '<path d="M281 452v48M257 476h48M227 544v66M198 577h58M335 544v66M306 577h58" fill="none"/>' +
+    '<path d="M238 794V690a43 43 0 0 1 86 0v104z" fill="#0f9a90"/>' +
+    '<circle cx="308" cy="728" r="5" fill="#fff" stroke-width="3"/>' +
+    '</g></svg>';
+
+  // card = {code, from, until}, or null for the example.
+  function card(k){
+    var from = $("giver").value.trim() || (k ? k.from : "");
+    return '<div class="sheet' + (k ? "" : " example") + '"><section class="back"><div class="giver">' +
+      (LOGO || from ? '<p class="grey">Dit cadeau krijg je van</p>' + (LOGO ? '<img src="' + esc(LOGO) + '" alt="">' : "") + (from ? "<b>" + esc(from) + "</b>" : "") : "") +
+      '</div><div class="zt"><img src="../../assets/favicon.svg" alt=""><b>ZonTijd</b><p class="grey">Alle techniek in je huis: bewaakt, onderhouden, nooit vergeten.</p><p class="site">zontijd.nl</p></div></section>' +
+      '<section class="front">' + HOUSE + "<h2>Welkom thuis</h2><p>Een cadeau waar je huis een jaar plezier van heeft</p></section></div>" +
+      '<div class="sheet' + (k ? "" : " example") + '"><section class="list"><h2>Je eerste 30 dagen</h2>' +
+      "<h3>Op de dag van de sleutel</h3><ul><li>Maak een foto van de meterstanden: stroom, gas en water.</li><li>Zoek de hoofdkraan en de groepenkast.</li><li>Vraag de vorige eigenaar om facturen, handleidingen en garantiebewijzen.</li></ul>" +
+      "<h3>In de eerste week</h3><ul><li>Controleer of energie en water op jouw naam staan.</li><li>Test alle rookmelders.</li></ul>" +
+      "<h3>Binnen een maand</h3><ul><li>Zoek uit wanneer de cv-ketel de laatste beurt kreeg.</li><li>Zet je apparaten in de ZonTijd-kluis, met de papieren erbij.</li></ul>" +
+      '<div class="write"><b>Schrijf het hier op</b><div>Stroom</div><div>Gas</div><div>Water</div><div>Hoofdkraan zit</div></div></section>' +
+      '<section class="inside"><h2>Voor jou: een jaar ZonTijd Plus</h2><p class="lead2">Zodat jij aan je nieuwe huis kunt wennen, en ZonTijd de rest onthoudt.</p>' +
+      "<ul><li><span><b>Op tijd een mail</b> voor de ketelbeurt en voordat een garantie afloopt.</span></li>" +
+      "<li><span><b>Je energierekening bewaakt,</b> zodat je weet of je genoeg per maand betaalt.</span></li>" +
+      "<li><span><b>Een seintje</b> als je met een ander energiecontract goedkoper uit bent.</span></li></ul>" +
+      '<div class="box">' + qr("https://zontijd.nl/cadeau/" + (k ? "#" + k.code : "")) + "<div><p>Scan de code of ga naar <b>zontijd.nl/cadeau</b> en vul in:</p>" +
+      '<span class="code">' + (k ? esc(k.code) : "VOORBEELD") + '</span><p class="until">' + (k ? "Geldig tot en met " + esc(day(k.until)) : "Voorbeeldkaart, niet geldig als cadeau") + "</p></div></div>" +
+      '<p class="end">Je hoeft niets op te zeggen: Plus stopt na een jaar vanzelf. Je apparaten en papieren raak je dan niet kwijt.</p></section></div>';
+  }
+  function draw(){
+    $("preview").innerHTML = CARDS.length ? CARDS.map(card).join("") : card(null);
+    var why = { unknown: T("onbekend", "unknown"), used: T("al gebruikt", "already used"), expired: T("verlopen", "expired"), "void": T("ingetrokken", "withdrawn"), twice: T("staat er dubbel in", "listed twice") };
+    var lines = [];
+    if (CARDS.length) lines.push(CARDS.length === 1 ? T("1 kaart klaar om te printen.", "1 card ready to print.") : T(CARDS.length + " kaarten klaar om te printen.", CARDS.length + " cards ready to print."));
+    if (BAD.length) lines.push(T("Niet op een kaart gezet:", "Not put on a card:") + "\n" + BAD.map(function(b){ return b.code + ": " + (why[b.state] || b.state); }).join("\n"));
+    if (STOP) lines.push(({ slow_down: T("Te veel verkeerde codes. Wacht een uur en probeer het opnieuw.", "Too many wrong codes. Wait an hour and try again."),
+      closed: T("Cadeaucodes staan uit, dus we kunnen niet controleren of ze geldig zijn. Zet ze aan met setup_gift.sh on.", "Gift codes are switched off, so we can't check whether they are valid. Switch them on with setup_gift.sh on.") })[STOP]
+      || T("Geen verbinding: niet alle codes zijn gecontroleerd. Probeer het opnieuw.", "No connection: not every code was checked. Try again."));
+    if (!CARDS.length) lines.push(T("Hieronder staat een voorbeeldkaart. Die is niet geldig als cadeau.", "Below is an example card. It is not valid as a gift."));
+    $("msg").hidden = false; $("msg").textContent = lines.join("\n\n");
+    $("msg").className = "note " + (CARDS.length && !BAD.length && !STOP ? "teal" : "amber");
+  }
+  // Every code is checked first: only an open one gets a card, with the date the server gives.
+  function make(){
+    if (BUSY) return;
+    var seen = {}, todo = [];
+    CARDS = []; BAD = []; STOP = "";
+    $("codes").value.split(/[\n,;]+/).forEach(function(line){
+      var c = clean(line); if (!c) return;
+      if (seen[c]) { BAD.push({ code: pretty(c), state: "twice" }); return; }
+      seen[c] = 1; todo.push(c);
+    });
+    if (!todo.length) return draw();
+    BUSY = true; $("make").disabled = $("print").disabled = true;
+    ZTPlus.config().then(function(cfg){
+      if (!cfg.api || !cfg.gift) { STOP = "closed"; return; }
+      return todo.reduce(function(p, c){
+        return p.then(function(){
+          if (STOP) return;
+          return ZTPlus.call("/api/gift/check", "POST", { code: c }, "-").then(function(r){
+            if (!r.ok) { STOP = r.status === 503 ? "closed" : r.status === 429 ? "slow_down" : "offline"; return; }
+            if (r.body.state === "open" && /^\d{4}-\d\d-\d\d$/.test(r.body.valid_until)) CARDS.push({ code: pretty(c), from: r.body.from || "", until: r.body.valid_until });
+            else BAD.push({ code: pretty(c), state: r.body.state || "unknown" });
+          });
+        });
+      }, Promise.resolve());
+    }).then(function(){ BUSY = false; $("make").disabled = $("print").disabled = false; draw(); });
+  }
+  $("form").addEventListener("submit", function(e){ e.preventDefault(); make(); });
+  $("giver").addEventListener("input", function(){ if (!BUSY) draw(); });
+  $("codes").addEventListener("input", function(){ if (CARDS.length && !BUSY) { CARDS = []; BAD = []; STOP = ""; draw(); } });   // changed: check again first
+  $("logo").addEventListener("change", function(){
+    if (LOGO) URL.revokeObjectURL(LOGO);
+    LOGO = this.files[0] ? URL.createObjectURL(this.files[0]) : "";
+    if (!BUSY) draw();
+  });
+  $("print").addEventListener("click", function(){ window.print(); });
+
+  CARD_HASH.split("&").forEach(function(kv){
+    var i = kv.indexOf("="), v = kv.slice(i + 1);
+    try { v = decodeURIComponent(v); } catch (e) {}
+    if (kv.slice(0, i) === "codes") $("codes").value = v.split(",").join("\n").slice(0, 2000);
+    if (kv.slice(0, i) === "van") $("giver").value = v.slice(0, 60);
+  });
+  var first = true;
+  ZT.onLang(function(){ if (first) { first = false; make(); } else if (!BUSY) draw(); });
+})();
+</script>
+</body>
+</html>
