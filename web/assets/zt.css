@@ -5,7 +5,7 @@
 /* Manrope (SIL OFL 1.1, see licenses/manrope-OFL.txt) is served from this site, so no visitor IP goes to Google Fonts. */
 @font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;font-display:swap;src:url("manrope.woff2") format("woff2")}
 :root{
-  color-scheme:light;
+  color-scheme:only light;   /* the design has one set of colours, also when the phone is in dark mode; "only" stops Chrome darkening it */
   --page:#ffffff; --surface:#ffffff; --sunken:#f3f5f8; --chip:#e9edf3;
   --ink:#13213a; --ink2:#4a5262; --ink3:#5d6675; --line:#e6e9ee; --edge:#7f8898; --ring:#e6e9ee;
   --navy:#13213a; --navy-ink:#ffffff; --navy-hover:#24365a;
@@ -20,16 +20,6 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --wrap:1100px; --gutter:clamp(20px,4vw,40px); --bar:0px;
 }
-@media (prefers-color-scheme:dark){:root{
-  color-scheme:dark;
-  --page:#101826; --surface:#101826; --sunken:#1a2436; --chip:#25314a;
-  --ink:#f2f5fa; --ink2:#b8c0cf; --ink3:#a6afc0; --line:#2b374c; --edge:#77839a; --ring:#2b374c;
-  --navy:#f2f5fa; --navy-ink:#13213a; --navy-hover:#ffffff;
-  --yellow:#4a3a0c; --mint:#173f38; --peach:#4d2a22; --sky:#1d3650; --cream:#3a3117;
-  --teal:#6fd6c8; --teal-soft:#173f38; --teal-ink:#6fd6c8;
-  --amber:#ffd257; --amber-soft:#3a3117; --amber-ink:#ffdf8a;
-  --coral:#ff9d86; --coral-soft:#4d2a22; --coral-ink:#ffc2b3;
-}}
 /* one colour per subject; zt.js sets data-topic on <body> */
 body[data-topic=energy]{--topic:var(--mint)}
 body[data-topic=broken]{--topic:var(--peach)}

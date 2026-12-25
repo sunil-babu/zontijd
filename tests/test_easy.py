@@ -3,6 +3,7 @@
 The first classes only read the files. `Browser` opens every tool in Chromium (needs node with Playwright,
 otherwise it is skipped) and checks what a visitor sees: the parts in the same order, and an example that
 leaves no trace."""
+import glob
 import functools
 import http.server
 import json
@@ -91,6 +92,16 @@ class Published(unittest.TestCase):
             for link in set(re.findall(r'(?:src|href)="([^"#?:]+\.(?:js|css|svg|jpg|png|webp|mp4|json))(?:\?[^"]*)?"', read("web", *filter(None, p.split("/")), "index.html"))):
                 f = os.path.normpath(os.path.join(p, link)).replace(os.sep, "/")
                 self.assertTrue(f in made or any(f == c or f.startswith(c + "/") for c in copied), f"/{p}/ loads {f}, which pages.yml does not publish")
+
+
+class Colours(unittest.TestCase):
+    def test_same_colours_when_the_phone_is_in_dark_mode(self):
+        """The design is light only: a dark phone must not turn the yellow start page brown."""
+        self.assertIn("color-scheme:only light", read("web", "assets", "zt.css"))
+        for f in glob.glob(os.path.join(ROOT, "web", "**", "*.*"), recursive=True):
+            if f.endswith((".css", ".html", ".js")):
+                with open(f, encoding="utf-8") as h:
+                    self.assertNotIn("prefers-color-scheme:dark", h.read().replace(" ", ""), f)
 
 
 class Start(unittest.TestCase):

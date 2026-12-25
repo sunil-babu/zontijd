@@ -305,7 +305,7 @@
     if (typeof window !== "undefined" && window.ZR) return Promise.resolve(window.ZR);
     if (!readerP) readerP = new Promise(function (ok, fail) {
       var s = document.createElement("script");
-      s.src = (base || "../") + "apparaten/reader.js?v=20261225e";
+      s.src = (base || "../") + "apparaten/reader.js?v=20261225f";
       s.onload = function () { ok(window.ZR); };
       s.onerror = function () { readerP = null; s.remove(); fail(Object.assign(new Error("reader"), { code: "load" })); };
       document.head.appendChild(s);
