@@ -540,8 +540,20 @@ and since when. Nothing is sent until you press send in your own mail app, and n
 phone. Put the installer's email in the device's Seller field (e.g. `Zon BV, info@zonbv.nl`).
 Enphase replacements go through the installer (an RMA), and the email asks for that.
 
-New users without a phone setup: https://zontijd.nl/garantie/ makes the same email in the browser
-from what they type in (nothing stored), and points solar owners to the automatic check.
+A device that is too old for a claim gets a goodwill email instead (more than 2 years past the lifespan
+table for its price; without a price or a table 10 years, solar panels 25). The legal guarantee
+counts from the purchase date; the install date is listed separately.
+
+For everyone, without a phone setup: https://zontijd.nl/garantie/ ("Kapot? Wat nu?" / "Broken? What
+now?"). Six fields give an outcome (claim, ask for goodwill, repair or replace), then the same email,
+ready replies for when the shop says no (with a 14-day calendar reminder), and a repair-or-replace sum that
+includes electricity at the visitor's own rate from the contract check. Nothing is sent or stored; links from
+the device vault carry their details after a `#`, which browsers don't send to the server.
+
+- Rules, texts and the lifespan table (`LIFESPAN`, trade guideline of November 2014) live in
+  `web/garantie/advice.js`; `claim.js` is only the page. `claims.py` has a copy of the table for large
+  appliances and the same goodwill rule, and `tests/test_garantie_web.py` checks that they match.
+- After checking the rules and links again, update `CHECKED` in `advice.js`: it is the date on the page.
 
 ### Free-power alerts
 
