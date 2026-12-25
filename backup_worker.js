@@ -354,6 +354,7 @@ async function linkPlus(req, env, uid) {
 // ------------------------------------------------------------------ email reminders (Plus)
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HOUSE_ID = "00000000";       // the house check belongs to no device; vault.js never gives a device this id
 export function cleanItems(list) {
   if (!Array.isArray(list)) return null;
   const out = [];
@@ -361,6 +362,7 @@ export function cleanItems(list) {
     if (!x || typeof x !== "object") continue;
     const id = String(x.id || ""), k = String(x.k || ""), d = String(x.d || "");
     if (!/^[0-9a-f]{8}$/.test(id) || !/^[a-z_]{2,20}$/.test(k) || !DAY.test(d)) continue;
+    if ((k === "homecheck") !== (id === HOUSE_ID)) continue;
     out.push({ id, k, d, n: String(x.n || "").replace(/[\r\n<>]/g, " ").slice(0, 80),
       ...(k === "warranty" && ["papers", "maker", "estimate"].includes(x.b) ? { b: x.b } : {}) });
   }
@@ -390,7 +392,8 @@ const dayNum = (d) => Math.floor(Date.parse(d + "T00:00:00Z") / 86400000);
 // claim = "has the shop replied?", on the day; street = "ask your street again", once, 60 days before a
 // service, and never in the last 30 days, because the service mail comes then. replace = "a good age", once, 180 days
 // before replacing is due on average; switched on later it still comes, but not once that day is there.
-const STEPS = { warranty: [WARN, 0], claim: [[0], -7], street: [[60], TASK_WARN + 1], replace: [[180], 1] };
+// homecheck = the yearly house check, once, on the day a year after the last one.
+const STEPS = { warranty: [WARN, 0], claim: [[0], -7], street: [[60], TASK_WARN + 1], replace: [[180], 1], homecheck: [[0], -7] };
 const UPKEEP = [[TASK_WARN, 0], -7];
 // What is due today for one list: [{item, w}] with w = days before (90/30 warranty, 30/0 upkeep).
 export function dueToday(items, sent, today) {
@@ -409,7 +412,7 @@ export function dueToday(items, sent, today) {
 
 const KIND = { warranty: ["Garantie loopt af", "Warranty ends"], service: ["Onderhoudsbeurt", "Service"], filters: ["Nieuwe filters", "New filters"],
   claim: ["Antwoord van de winkel", "Reply from the shop"], street: ["Je straat vragen", "Asking your street"],
-  replace: ["Vooruitkijken", "Planning ahead"] };   // /config lists these, so the page only offers a mail this Worker can write
+  replace: ["Vooruitkijken", "Planning ahead"], homecheck: ["Huischeck", "House check"] };   // /config lists these, so the page only offers a mail this Worker can write
 function longDate(d, en) {
   const [y, m, dd] = d.split("-").map(Number);
   const M = en ? ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -438,13 +441,18 @@ export function reminderText(due, lang, site, stop) {
       return en ? `- ${name}: ${when} it reaches the age at which replacing is due on average. It can still last for years. This is a good time to compare calmly: ${site}/apparaten/#eerst`
         : `- ${name}: ${when} komt de leeftijd waarop vervangen gemiddeld aan de orde is. Hij kan nog jaren mee. Dit is een goed moment om rustig te vergelijken: ${site}/apparaten/#eerst`;
     }
+    if (item.k === "homecheck") {
+      return en ? `- Your last house check was a year ago. In about 15 minutes you go through everything again: ${site}/huischeck/`
+        : `- Je vorige huischeck is een jaar geleden. In ongeveer 15 minuten loop je alles weer na: ${site}/huischeck/`;
+    }
     const what = (KIND[item.k] || [item.k, item.k])[en ? 1 : 0].toLowerCase();
     return en ? `- ${name}: ${what} due ${when}. Book it with a ready-made email: ${site}/apparaten/#book-${item.id}`
       : `- ${name}: ${what} ${left <= 0 ? "vandaag" : when}. Plan het met een kant-en-klare e-mail: ${site}/apparaten/#book-${item.id}`;
   });
-  const subject = en ? (due.length === 1 ? `ZonTijd: ${(KIND[due[0].item.k] || ["", "Reminder"])[1].toLowerCase()} for ${due[0].item.n || "a device"}` : `ZonTijd: ${due.length} reminders for your devices`)
+  const house = due.length === 1 && due[0].item.k === "homecheck";
+  const subject = house ? (en ? "ZonTijd: time for your house check" : "ZonTijd: tijd voor je huischeck") : en ? (due.length === 1 ? `ZonTijd: ${(KIND[due[0].item.k] || ["", "Reminder"])[1].toLowerCase()} for ${due[0].item.n || "a device"}` : `ZonTijd: ${due.length} reminders for your devices`)
     : (due.length === 1 ? `ZonTijd: ${(KIND[due[0].item.k] || ["Herinnering"])[0].toLowerCase()} voor ${due[0].item.n || "een apparaat"}` : `ZonTijd: ${due.length} herinneringen voor je apparaten`);
-  const log = due.some(({ item }) => item.k !== "replace");      // nothing to log for "a good age"
+  const log = due.some(({ item }) => !["replace", "homecheck"].includes(item.k));      // nothing to log for "a good age" or the house check
   const text = (en ? "Hi,\n\nA reminder from your ZonTijd device vault:\n\n" : "Hoi,\n\nEen seintje uit je ZonTijd-apparatenkluis:\n\n") + lines.join("\n") +
     (!log ? "" : en ? `\n\nDone? Log it in ${site}/apparaten/ and the next date moves along by itself.`
       : `\n\nGedaan? Zet het in ${site}/apparaten/, dan schuift de volgende datum vanzelf op.`) +

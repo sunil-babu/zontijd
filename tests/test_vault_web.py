@@ -14,6 +14,7 @@ import unittest
 import urllib.parse
 import zipfile
 from datetime import date
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -185,6 +186,33 @@ class SameAsPhone(unittest.TestCase):
         self.assertEqual(out[0], vault.safe_name("../a b/ç.jpg"))
         self.assertEqual(out[1], vault.safe_name("..."))
         self.assertEqual(out[2:], [True, False, False, True])
+
+    def test_no_device_gets_the_house_id(self):
+        """00000000 stands for the house itself in the email list (the yearly house check)."""
+        raw = json.dumps({"devices": [{"id": "00000000", "name": "x"}], "house": {"homecheck_mail": "1", "bogus": "x"}})
+        out = json.loads(node(
+            "let n=0;const real=crypto.getRandomValues.bind(crypto);crypto.getRandomValues=a=>n++?real(a):a.fill(0);const first=V.newId();n=0;"
+            f"console.log(JSON.stringify([V.HOUSE_ID,first,V.cleanVault({raw})]))"))
+        self.assertEqual((out[0], vault.HOUSE_ID), ("00000000", "00000000"))
+        for i in (out[1], out[2]["devices"][0]["id"]):
+            self.assertRegex(i, r"^[0-9a-f]{8}$")
+            self.assertNotEqual(i, "00000000")
+        self.assertEqual(out[2]["house"], {"homecheck_mail": "1"})
+        with mock.patch("vault.secrets.token_hex", side_effect=["00000000", "a1b2c3d4"]):
+            self.assertEqual(vault.new_id(), "a1b2c3d4")
+
+    def test_phone_house_form_keeps_the_email_switch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "v.json")
+            vault.save({"devices": [], "house": {"name": "Oud", "homecheck_mail": "1"}}, path)
+            vault.handle_post({"action": "house", "name": "Thuis"}, [], path, tmp)
+            self.assertEqual((vault.load(path)["house"]["name"], vault.load(path)["house"]["homecheck_mail"]), ("Thuis", "1"))
+
+    def test_yearly_reminder(self):
+        once, yearly = json.loads(node("console.log(JSON.stringify([0,1].map(y=>V.reminder('x',{y:2027,m:12,d:25},'S','D',new Date(0),y))))"))
+        self.assertNotIn("RRULE", once)
+        self.assertIn("DTSTART;VALUE=DATE:20271225", yearly)
+        self.assertEqual(yearly.replace("RRULE:FREQ=YEARLY\r\n", ""), once)
 
 
 @unittest.skipUnless(NODE, "node not installed")

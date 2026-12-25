@@ -208,7 +208,20 @@ class FreeAndPlus(unittest.TestCase):
             self.assertIn("STOP", m["text"])
             self.assertNotRegex(m["text"], "#book-|kant-en-klare|ready-made|Gedaan|Done|stuk|break")
         self.assertIn("Gedaan? Zet het in", r["mixed"])
-        self.assertEqual(r["kinds"], ["warranty", "service", "filters", "claim", "street", "replace"])   # the page offers only these
+        self.assertEqual(r["kinds"], ["warranty", "service", "filters", "claim", "street", "replace", "homecheck"])   # the page offers only these
+
+    def test_house_check_reminder(self):
+        r = self.out["homecheck"]
+        self.assertEqual((r["days"], r["missed"], r["old"]), ([0], 1, 0))        # once, on the day; a missed run is caught up for a week
+        self.assertEqual([r[k]["subject"] for k in ("nl", "en")], ["ZonTijd: tijd voor je huischeck", "ZonTijd: time for your house check"])
+        self.assertIn("Je vorige huischeck is een jaar geleden. In ongeveer 15 minuten loop je alles weer na: https://zontijd.nl/huischeck/", r["nl"]["text"])
+        self.assertIn("Your last house check was a year ago. In about 15 minutes you go through everything again: https://zontijd.nl/huischeck/", r["en"]["text"])
+        for m in (r["nl"], r["en"]):
+            self.assertIn("STOP", m["text"])
+            self.assertNotRegex(m["text"], "#book-|kant-en-klare|ready-made|Gedaan|Done|homecheck|00000000|[Aa] device:|apparaat:")
+        self.assertIn("Gedaan? Zet het in", r["mixed"])
+        # One fixed id, for this kind only.
+        self.assertEqual(r["clean"], [{"id": "00000000", "k": "homecheck", "d": "2027-12-25", "n": ""}])
 
     def test_stop_link(self):
         o = self.out

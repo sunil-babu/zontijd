@@ -154,6 +154,15 @@ out.mails_new = mails.length - before;
   out.replace = { early: run(200), late: run(100), day_before: run(1), on_the_day: run(0), passed: run(-1), nl: mail("nl"), en: mail("en"), mixed: mail("nl", [service]).text,
     kinds: (await (await W.fetch(new Request(API + "/config"), env)).json()).kinds };
 }
+{
+  const it = { id: "00000000", k: "homecheck", d: "2027-12-25", n: "" }, day = (n) => new Date(Date.UTC(2027, 11, 25 + n)).toISOString().slice(0, 10);
+  const sent = [], days = [];
+  for (let n = -200; n <= 20; n++) for (const d of worker.dueToday([it], sent, day(n))) { sent.push(d.key); days.push(n); }
+  const mail = (l, more = []) => worker.reminderText([{ item: it, left: 0 }, ...more], l, "https://zontijd.nl", "STOP");
+  out.homecheck = { days, missed: worker.dueToday([it], [], day(7)).length, old: worker.dueToday([it], [], day(8)).length, nl: mail("nl"), en: mail("en"),
+    mixed: mail("nl", [{ item: { id: "a1b2c3d4", k: "service", d: "2027-12-25", n: "Ketel" }, left: 0 }]).text,
+    clean: worker.cleanItems([{ ...it, answers: { rcd: "todo" }, address: "x" }, { ...it, id: "a1b2c3d4" }, { ...it, k: "service" }]) };
+}
 out.due_steps = worker.dueToday([{ id: "a", k: "warranty", d: "2027-04-01" }], [], "2027-01-01").map((d) => d.w);
 out.due_late = worker.dueToday([{ id: "a", k: "service", d: "2027-01-01" }], [], "2027-01-03").map((d) => d.w);
 out.due_old = worker.dueToday([{ id: "a", k: "service", d: "2026-12-01" }], [], "2027-01-03").length;

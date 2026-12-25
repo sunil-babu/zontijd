@@ -37,6 +37,19 @@ class LegalPages(unittest.TestCase):
         self.assertEqual(plus.count("5-year plan for all your devices"), 1)
         self.assertEqual(plus.count('data-l="nl"'), plus.count('data-l="en"'))
 
+    def test_house_check(self):
+        terms, privacy, plus = (read("web", p, "index.html") for p in ("voorwaarden", "privacy", "plus"))
+        for want in ("De huischeck is een zelfcheck.", "The house check is a self-check.", "geen officiële keuring, geen keurmerk en geen bouwkundig rapport",
+                     "not an official inspection, not a quality mark and not a survey"):
+            self.assertIn(want, terms)
+        for want in ("de jaarlijkse huischeck)", "the yearly house check)", "Je antwoorden van de huischeck komen niet in deze lijst.",
+                     "Your house check answers are never in this list.", "We bewaren maximaal 10 jaar.", "We keep at most 10 years."):
+            self.assertIn(want, privacy)
+        self.assertIn('<span data-l="en">House check with certificate</span></td><td>✓</td><td>✓</td><td>✓</td>', plus)
+        self.assertIn('<span data-l="en">Yearly email for the house check</span></td><td>–</td><td>✓</td><td>✓</td>', plus)
+        for html in (terms, privacy, plus):
+            self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
+
     def test_no_google_fonts(self):
         files = glob.glob(os.path.join(ROOT, "web", "**", "*.html"), recursive=True)
         files += [os.path.join(ROOT, f) for f in ("dashboard.py", "demo.py")]

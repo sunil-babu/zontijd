@@ -79,7 +79,8 @@ BRAND_WARRANTY = {
     ("ev_charger", "zaptec"): 5,         # help.zaptec.com: five years on every Zaptec charging station
 }
 # The vault belongs to the house, not the person: hand it over with the keys when you move.
-HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built")
+HOUSE_FIELDS = ("name", "address", "postcode", "bag_id", "energy_label", "built", "homecheck_mail")  # homecheck_mail: the website's yearly email
+HOUSE_ID = "00000000"      # stands for the house itself in the website's email list, never a device
 FIELDS = ("name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
           "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes",
           "installer_status", "date_known", "about_year",
@@ -188,7 +189,10 @@ def export_zip(path: str = VAULT_FILE, root: str = FILES_DIR) -> bytes:
 
 
 def new_id() -> str:
-    return secrets.token_hex(4)
+    while True:
+        i = secrets.token_hex(4)
+        if i != HOUSE_ID:
+            return i
 
 
 def find(data: dict, dev_id: str) -> dict | None:
@@ -631,7 +635,8 @@ def handle_post(fields: dict, files: list, path: str = VAULT_FILE, root: str = F
         save(data, path)
         return f"Checked your systems: {added} new, {updated} updated."
     if action == "house":
-        data["house"] = {k: fields.get(k, "").strip()[:200] for k in HOUSE_FIELDS}
+        old = data.get("house") or {}      # a field without an input here (homecheck_mail) stays as it was
+        data["house"] = {k: str(fields.get(k, old.get(k) or "")).strip()[:200] for k in HOUSE_FIELDS}
         save(data, path)
         return "Saved the house details."
     if action == "wipe":

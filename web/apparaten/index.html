@@ -30,6 +30,11 @@
 .hs li a:hover{background:var(--chip)}.hs li a b{flex:none;min-width:38px;color:var(--teal-ink)}
 .hs li a span{flex:1;min-width:0;overflow-wrap:anywhere}.hs li .ico{width:16px;height:16px;color:var(--ink2)}
 @media (max-width:900px){.hs{grid-template-columns:auto minmax(0,1fr)}.hs ul{grid-column:1/-1}}
+.hcline{display:flex;gap:10px 14px;align-items:center;margin-top:14px;padding:0 6px;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.hcline span{flex:1;min-width:0}.hcline b{color:var(--ink)}.hcline>.ico{width:20px;height:20px;color:var(--teal-ink)}.hcline a{flex:none}
+@media (max-width:640px){.hcline{flex-wrap:wrap}.hcline a{flex-basis:100%;padding-left:34px}}
+.hcmail{display:flex;gap:11px;align-items:flex-start;cursor:pointer;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.45}
+.hcmail input{width:20px;height:20px;accent-color:var(--teal);flex:none;margin:1px 0 0}.hcmail b{font-weight:600}.hcmail small{display:block;color:var(--ink2);font-size:13.5px}
 @media (max-width:480px){.hs .ring{width:104px;height:104px}.hs .ring b{font-size:31px}.hs{gap:16px}}
 @media (max-width:900px){#shots,#score{scroll-margin-top:136px}}
 @media (min-width:1700px){.swipe{display:none}}
@@ -202,6 +207,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 
 <section class="band" id="score" style="margin-top:clamp(32px,4vw,48px)">
   <div class="card panel hs" id="scorebox"></div>
+  <p class="hcline" id="hcline"></p>
 </section>
 
 <section class="band" id="shots">
@@ -328,15 +334,16 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <p class="vmsg" id="vmsg" role="status" hidden></p>
 <footer class="foot"></footer>
 <section id="sheet" aria-hidden="true"></section>
-<script src="../assets/zt.js?v=20261225b"></script>
+<script src="../assets/zt.js?v=20261225d"></script>
 <script src="../assets/plus.js?v=20261217d"></script>
 <script src="../assets/backup.js?v=20261225a"></script>
-<script src="vault.js?v=20261225c"></script>
+<script src="vault.js?v=20261225d"></script>
 <script src="store.js?v=20261225b"></script>
 <script src="lifespan.js?v=20261225a"></script>
 <script src="eerst.js?v=20261225a"></script>
+<script src="../huischeck/checks.js?v=20261225a"></script>
 <script src="reader.js?v=20261217b"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
-<script src="app.js?v=20261225c"></script>
+<script src="app.js?v=20261225d"></script>
 </body>
 </html>
