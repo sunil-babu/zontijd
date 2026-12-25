@@ -63,7 +63,7 @@ class Page(unittest.TestCase):
 
     def test_nothing_is_sent(self):
         """The vault never talks to a server: no fetch or XHR in its code, only the anonymous count."""
-        for name in ("vault.js", "app.js"):
+        for name in ("vault.js", "store.js", "app.js"):
             with open(os.path.join(ROOT, "web", "apparaten", name), encoding="utf-8") as f:
                 code = f.read()
             self.assertNotRegex(code, r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket", name)

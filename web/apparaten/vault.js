@@ -46,7 +46,15 @@
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
     "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
     "date_known", "about_year",
-    "claim_check", "street_yearly"];   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year
+    "claim_check", "street_yearly",   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year
+    "replace_cost"];   // what a new one would cost (euro)
+  // The house-sitter card (/oppaskaart/): key -> longest text. Same tables as vault.py.
+  var SITTER_FIELDS = { me_name: 80, me_phone: 40, second_name: 80, second_phone: 40, neighbour_name: 80, neighbour_phone: 40,
+    address: 200, show_address: 1, water: 200, fuse: 200, gas: 200, boiler: 200, router: 200,
+    no_heating: 600, no_hot_water: 600, no_power: 600, leak: 600, plants: 600, pets: 600, bins: 600, post: 600, asked: 1 };
+  var SITTER_STEPS = ["no_heating", "no_hot_water", "no_power", "leak"];   // empty = "leave this one off", missing = the standard steps
+  var SITTER_LISTS = { devices: [40, { id: 8, phone: 60 }], extra: [15, { name: 80, contact: 120 }] };   // key -> [most rows, {field: longest text}]
+  var CHECK_ANSWERS = ["ok", "todo", "na", "skip"], CHECKS_MAX = 10;       // /huischeck/: one check per year
   var BASIS = { papers: ["je papieren", "your papers"], maker: ["standaard van de fabrikant", "maker's standard"], estimate: ["schatting", "estimate"] };
 
   // ------------------------------------------------------------ dates (plain y-m-d, no time zones)
@@ -538,26 +546,95 @@
     });
     var h = raw.house || {};
     HOUSE_FIELDS.forEach(function (k) { if (h[k]) out.house[k] = String(h[k]).slice(0, 200); });
+    var s = cleanSitter(raw.sitter), c = cleanChecks(raw.checks);
+    if (s) out.sitter = s;
+    if (c.length) out.checks = c;
     return out;
+  }
+
+  // When something was last changed: an ISO time in UTC, so two of them compare as text.
+  function stamp(v) { return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(v || "") ? String(v) : ""; }
+  // The house-sitter card: known keys only. A card with nothing but its time is a deleted card, so the deletion syncs too.
+  function cleanSitter(raw) {
+    if (!raw || typeof raw !== "object" || !stamp(raw.at)) return null;
+    var out = { at: stamp(raw.at) }, k;
+    for (k in SITTER_FIELDS) if (typeof raw[k] === "string" && (raw[k] || SITTER_STEPS.indexOf(k) >= 0)) out[k] = raw[k].slice(0, SITTER_FIELDS[k]);
+    for (k in SITTER_LISTS) {
+      var rows = (Array.isArray(raw[k]) ? raw[k] : []).map(function (r) {
+        var row = {}, f = SITTER_LISTS[k][1];
+        for (var x in f) if (r && typeof r[x] === "string" && r[x]) row[x] = r[x].slice(0, f[x]);
+        return row;
+      }).filter(function (r) { return k === "devices" ? /^[0-9a-f]{8}$/.test(r.id || "") : r.name || r.contact; }).slice(0, SITTER_LISTS[k][0]);
+      if (rows.length) out[k] = rows;
+    }
+    return out;
+  }
+  // Yearly house checks [{year, at, items: {check: answer}}]: one per year (the newest), the last CHECKS_MAX years.
+  function cleanChecks(raw) {
+    var by = {};
+    (Array.isArray(raw) ? raw : []).forEach(function (c) {
+      if (!c || typeof c !== "object" || !stamp(c.at) || typeof c.year !== "number" || c.year % 1 || c.year < 2020 || c.year > 2100) return;
+      var items = {}, n = 0, src = c.items && typeof c.items === "object" ? c.items : {};
+      for (var k in src) if (/^[a-z_]{1,30}$/.test(k) && CHECK_ANSWERS.indexOf(src[k]) >= 0 && n < 40) { items[k] = src[k]; n++; }
+      if (!by[c.year] || by[c.year].at < c.at) by[c.year] = { year: c.year, at: c.at, items: items };
+    });
+    return Object.keys(by).sort().slice(-CHECKS_MAX).map(function (y) { return by[y]; });
   }
 
   // Cloud sync: join this browser's vault with the cloud copy. Devices are matched by id; a device in both
   // keeps this browser's version when it changed here since the last sync (preferLocal), else the cloud's.
   // gone = ids removed on any device, so a removed device doesn't come back from the other copy.
-  function mergeVault(local, remote, gone, preferLocal) {
+  // The house-sitter card and the yearly checks have their own rule, whichever side changed: the newest wins, and a copy
+  // without them (from a browser tab with an older script) never deletes them. oldScript = that is where the cloud copy
+  // comes from: then it can't know replace_cost either, so this browser's is kept.
+  function mergeVault(local, remote, gone, preferLocal, oldScript) {
     var dead = {}, byId = {}, order = [], out = { devices: [], house: {} };
     (gone || []).forEach(function (id) { dead[id] = 1; });
-    var r = cleanVault(remote), l = cleanVault(local);
+    var r = cleanVault(remote), l = cleanVault(local), sitter = newest(l.sitter, r.sitter), checks = cleanChecks((l.checks || []).concat(r.checks || []));
+    if (oldScript && !preferLocal) l.devices.forEach(function (d) {
+      r.devices.forEach(function (x) { if (x.id === d.id && d.replace_cost && !x.replace_cost) x.replace_cost = d.replace_cost; });
+    });
     if (!preferLocal) l = { devices: [], house: {} };
     r.devices.forEach(function (d) { byId[d.id] = d; order.push(d.id); });
     l.devices.forEach(function (d) { if (!byId[d.id]) order.push(d.id); byId[d.id] = d; });
     order.forEach(function (id) { if (!dead[id]) out.devices.push(byId[id]); });
     out.house = preferLocal && Object.keys(l.house).length ? l.house : r.house;
+    if (sitter) out.sitter = sitter;
+    if (checks.length) out.checks = checks;
     return out;
+  }
+  function newest(a, b) { return !a ? b : !b ? a : a.at >= b.at ? a : b; }
+
+  /* Two tabs on the same browser: put what this tab changed (mine against base, what it loaded) on top of what is stored
+     now, field by field. Another tab's changes stay; when both changed the same field, the one saving now wins. */
+  function mergeTab(base, stored, mine) {
+    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+    function fields(b, s, m) {
+      var out = {}, k;
+      b = b || {}; s = s || {}; m = m || {};
+      for (k in m) if (!same(m[k], b[k]) || !(k in b)) out[k] = m[k]; else if (k in s) out[k] = s[k];
+      for (k in s) if (!(k in m) && !(k in b)) out[k] = s[k];
+      return out;
+    }
+    function byId(v) { var o = {}; ((v && v.devices) || []).forEach(function (d) { o[d.id] = d; }); return o; }
+    var B = byId(base), S = byId(stored), M = byId(mine), out = { devices: [], house: fields(base.house, stored.house, mine.house) };
+    mine.devices.forEach(function (d) {
+      if (S[d.id]) out.devices.push(fields(B[d.id], S[d.id], d));
+      else if (!B[d.id] || !same(B[d.id], d)) out.devices.push(d);      // new here, or removed elsewhere but changed here
+    });
+    stored.devices.forEach(function (d) { if (!M[d.id] && !B[d.id]) out.devices.push(d); });
+    if (mine.sitter || stored.sitter) {
+      var s = !mine.sitter || same(mine.sitter, base.sitter) ? stored.sitter : fields(base.sitter, stored.sitter, mine.sitter);
+      if (s) { out.sitter = s; if (stored.sitter && stored.sitter.at > s.at) s.at = stored.sitter.at; }
+    }
+    var checks = cleanChecks((stored.checks || []).concat(mine.checks || []));
+    if (checks.length) out.checks = checks;
+    return JSON.parse(JSON.stringify(out));
   }
 
   return {
-    mergeVault: mergeVault,
+    mergeVault: mergeVault, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
+    SITTER_FIELDS: SITTER_FIELDS, SITTER_STEPS: SITTER_STEPS, SITTER_LISTS: SITTER_LISTS, CHECK_ANSWERS: CHECK_ANSWERS, CHECKS_MAX: CHECKS_MAX,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween, fmt: fmt,
