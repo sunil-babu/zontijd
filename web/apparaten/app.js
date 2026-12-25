@@ -129,15 +129,17 @@
   }
   function mb(n) { var v = n / 1048576; return (v >= 10 ? Math.round(v) : (Math.round(v * 10) / 10)).toString().replace(".", LANG() === "en" ? "." : ",") + " MB"; }
   function size(n) { return n >= 1048576 ? mb(n) : Math.max(1, Math.round(n / 1024)) + " kB"; }
-  // Links into the claim helper and the "installer stopped" guide, filled in from this device.
+  // Link into "Kapot? Wat nu?" (/garantie/), filled in from this device. After a # and not a ?, because a browser
+  // never sends that part to the web server: the serial number and the shop stay in this browser.
   function claimLink(dev, toMaker) {
     var q = { cat: V.category(dev), brand: dev.brand, model: dev.model, serial: dev.serial && dev.serial.length <= 60 ? dev.serial : "",
       start: (V.parseDay(dev.installed) || V.parseDay(dev.bought)) ? V.iso(V.parseDay(dev.installed) || V.parseDay(dev.bought)) : "",
+      bought: V.parseDay(dev.bought) ? V.iso(V.parseDay(dev.bought)) : "", price: dev.price,
       years: dev.warranty_years, end: dev.warranty_end, seller: dev.seller, to: toMaker ? "maker" : "",
       made: dev.about_year && /^\d{4}$/.test(String(dev.about_year).trim()) ? String(dev.about_year).trim() : "", house: dev.date_known === "house" ? "1" : "" };
     var parts = [];
     for (var k in q) if (q[k]) parts.push(k + "=" + encodeURIComponent(q[k]));
-    return "../garantie/" + (parts.length ? "?" + parts.join("&") : "");
+    return "../garantie/" + (parts.length ? "#" + parts.join("&") : "");
   }
 
   // ------------------------------------------------------------ rendering
@@ -432,7 +434,7 @@
       '<div class="wide row"><button class="btn primary sm" type="submit">' + T("Noteren", "Log it") + "</button></div></form></details>" +
       '<div class="vacts"><button type="button" class="textlink" data-sheet="' + esc(dev.id) + '">' + ZT.icon("doc") + T("Onderhoudsblad voor de installateur", "Service sheet for an installer") + "</button>" +
       (st.tasks.length && !due.length && !booking[dev.id] ? '<button type="button" class="textlink" data-book="' + esc(dev.id) + '">' + ZT.icon("bell") + T("Onderhoud inplannen (e-mail)", "Book a service (email)") + "</button>" : "") +
-      (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Iets kapot? Garantieclaim", "Broken? Warranty claim") + "</a>") +
+      (gone ? "" : '<a class="textlink" href="' + esc(claimLink(dev, false)) + '">' + ZT.icon("wrench") + T("Kapot? Wat nu?", "Broken? What now?") + "</a>") +
       '<button type="button" class="textlink danger" data-remove="' + esc(dev.id) + '">' + ZT.icon("x") + T("Verwijderen", "Remove") + "</button></div></article>";
   }
 

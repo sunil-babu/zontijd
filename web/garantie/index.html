@@ -3,80 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Garantieclaim schrijven · ZonTijd</title>
-<meta name="description" content="Gratis: een kant-en-klare garantieclaim voor je omvormer, zonnepanelen, cv-ketel, warmtepomp of apparaat. Alles blijft in je browser.">
+<title>Kapot? Wat nu? Claimen, repareren of vervangen · ZonTijd</title>
+<meta name="description" content="Wasmachine, tv of omvormer kapot? Kijk in een minuut of je bij de winkel kunt claimen, of repareren of vervangen goedkoper is. Met kant-en-klare e-mail. Gratis, alles blijft in je browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://zontijd.nl/garantie/">
 <link rel="stylesheet" href="../assets/zt.css?v=20261218a">
 <style>
-.gw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start;padding-bottom:8px}
-.gw .card{padding:22px 24px}
-.gf{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.gf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .gf .wide{grid-column:1/-1}
+.gf .f{min-width:0}.gf .in{width:100%;min-width:0}
 .gf textarea.in{min-height:84px;resize:vertical;font:inherit}
+.sec{padding-top:clamp(40px,6vw,64px);scroll-margin-top:60px}
+.sec>h2{font-size:clamp(25px,3.4vw,34px);line-height:1.15;letter-spacing:-.025em;font-weight:800;margin:0 0 8px}
+.sec>.hint{font-size:15.5px;max-width:68ch;margin:0 0 20px}
+h2:focus{outline:none}
+.res h2{font-size:clamp(22px,2.6vw,28px);line-height:1.2;letter-spacing:-.02em;margin:14px 0 8px}
+.res p{line-height:1.6;margin:0}
+.rnotes{margin:14px 0 0;padding:0 0 0 18px;color:var(--ink2);font-size:14.5px;line-height:1.5}.rnotes li{margin:6px 0}
 .mail label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px}
 .mail textarea.in{min-height:460px;width:100%;font:inherit;font-size:14.5px;line-height:1.55;resize:vertical}
+#replyBox textarea.in{min-height:380px}
 .mail .in{width:100%}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .acts .btn{flex:0 1 auto}
 .tips{background:var(--sunken);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5;margin-bottom:6px}
 .tips p{margin:4px 0}
-.promo-live{margin-top:18px;padding:18px 20px}
+.noes{display:flex;flex-direction:column;gap:10px}
+.no{font:600 15.5px/1.4 var(--font);text-align:left;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px 18px;cursor:pointer}
+.no:hover{background:var(--sunken)}
+.no[aria-pressed=true]{background:var(--teal-soft);border-color:var(--teal)}
+.no:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.next{margin-top:24px}.next h3{margin:0 0 8px;font-size:17px}.next ul{margin:0;padding-left:18px;line-height:1.6;font-size:15px}.next li{margin:6px 0}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px}
+#calcOut h3{font-size:clamp(20px,2.4vw,25px);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}
+#calcOut .hint{margin:14px 0 0}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vs div{background:var(--sunken);border-radius:var(--r-sm);padding:16px;border:2px solid transparent;min-width:0}
+.vs .win{background:var(--teal-soft);border-color:var(--teal)}
+.vs span{display:block;font-size:14px;color:var(--ink2)}.vs b{font-size:clamp(21px,2.6vw,28px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.vs small{color:var(--ink2);font-size:13.5px}
+.src{padding:32px 0 56px;max-width:74ch}.src h2{font-size:18px;margin:0 0 8px}.src ul{padding-left:18px;margin:8px 0;font-size:14px;line-height:1.6;color:var(--ink2)}
+.solar{max-width:620px}
+.promo-live{margin-top:clamp(40px,6vw,64px);padding:18px 20px}
 .promo-live h3{margin:0 0 6px;font-size:17px}
-@media (max-width:860px){.gw{grid-template-columns:1fr}.gf{grid-template-columns:1fr}}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.gf{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<span hidden data-title-nl="Garantieclaim schrijven · ZonTijd" data-title-en="Write a warranty claim · ZonTijd"></span>
+<span hidden data-title-nl="Kapot? Wat nu? · ZonTijd" data-title-en="Broken? What now? · ZonTijd"></span>
 <header class="nav" data-page="garantie"></header>
 <main class="wrap">
 <div class="head">
-  <p class="eyebrow" data-l="nl">Gratis · niets wordt opgeslagen</p><p class="eyebrow" data-l="en">Free · nothing is stored</p>
-  <h1 data-l="nl">Iets kapot? Je garantieclaim in 2 minuten</h1><h1 data-l="en">Something broken? Your warranty claim in 2 minutes</h1>
-  <p class="lead" data-l="nl">Omvormer, zonnepaneel, cv-ketel, warmtepomp, laadpaal of wasmachine: vul in wat je weet, en je krijgt een nette e-mail voor de installateur of winkel, met de garantie en je rechten erin.</p>
-  <p class="lead" data-l="en">Inverter, solar panel, boiler, heat pump, EV charger or washing machine: fill in what you know and get a clear email for the installer or shop, with the warranty and your rights in it.</p>
+  <p class="eyebrow" data-l="nl">Kapot? Wat nu? · gratis, zonder account</p><p class="eyebrow" data-l="en">Broken? What now? · free, no account</p>
+  <h1 data-l="nl">Kapot? Koop nog niets nieuws.</h1><h1 data-l="en">Broken? Don't buy new yet.</h1>
+  <p class="lead" data-l="nl">Kijk in een minuut of je bij de winkel terecht kunt, of repareren loont, of dat je beter kunt vervangen. Met een kant-en-klare e-mail erbij.</p><p class="lead" data-l="en">Check in a minute whether you can go back to the shop, whether a repair pays off, or whether you should replace it. With a ready-made email.</p>
 </div>
 
-<div class="gw">
-<div>
-  <form class="card gf" id="gform" onsubmit="return false">
-    <label class="f wide"><span data-l="nl">Wat is kapot?</span><span data-l="en">What is broken?</span>
-      <select class="in" id="cat"></select></label>
-    <label class="f"><span data-l="nl">Merk</span><span data-l="en">Brand</span><input class="in" id="brand" placeholder="Enphase"></label>
-    <label class="f"><span data-l="nl">Type / model</span><span data-l="en">Type / model</span><input class="in" id="model" placeholder="IQ8PLUS"></label>
+<div class="two">
+  <form class="card pad gf" id="cform" novalidate>
+    <label class="f wide"><span data-l="nl">Wat is er kapot?</span><span data-l="en">What is broken?</span><select class="in" id="cat"></select></label>
+    <label class="f"><span data-l="nl">Gekocht op</span><span data-l="en">Bought on</span><input class="in" id="start" type="date"></label>
+    <label class="f"><span data-l="nl">Betaalde prijs (€)</span><span data-l="en">Price paid (€)</span><input class="in" id="price" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="f"><span data-l="nl">Gekocht bij</span><span data-l="en">Bought from</span><select class="in" id="from"><option value="shop" data-nl="Winkel of installateur" data-en="Shop or installer">Winkel of installateur</option><option value="private" data-nl="Particulier" data-en="Private person">Particulier</option><option value="house" data-nl="Zat al in het huis" data-en="Came with the house">Zat al in het huis</option></select></label>
+    <label class="f"><span data-l="nl">Nieuw of tweedehands?</span><span data-l="en">New or second-hand?</span><select class="in" id="used"><option value="0" data-nl="Nieuw" data-en="New">Nieuw</option><option value="1" data-nl="Tweedehands" data-en="Second-hand">Tweedehands</option></select></label>
+    <label class="f wide"><span data-l="nl">Komt het door eigen schade, zoals een val?</span><span data-l="en">Did you damage it yourself, like dropping it?</span><select class="in" id="damage"><option value="no" data-nl="Nee" data-en="No">Nee</option><option value="yes" data-nl="Ja" data-en="Yes">Ja</option><option value="unsure" data-nl="Weet ik niet zeker" data-en="Not sure">Weet ik niet zeker</option></select></label>
+    <p class="hint wide" data-l="nl">Alles blijft in je browser. Er wordt niets verstuurd of opgeslagen.</p><p class="hint wide" data-l="en">Everything stays in your browser. Nothing is sent or stored.</p>
+  </form>
+  <div class="card pad res">
+    <div id="result" aria-live="polite"></div>
+    <div class="acts"><button type="button" class="btn primary sm" id="act1"></button><button type="button" class="btn ghost sm" id="act2"></button></div>
+    <p class="hint" style="margin-top:16px" data-l="nl">Dit is een inschatting, geen juridisch advies.</p><p class="hint" style="margin-top:16px" data-l="en">This is an estimate, not legal advice.</p>
+  </div>
+</div>
+
+<section class="sec" id="mail" hidden>
+  <h2 tabindex="-1" data-l="nl">Schrijf de e-mail</h2><h2 tabindex="-1" data-l="en">Write the email</h2>
+  <p class="hint" data-l="nl">Vul aan wat je weet. De gegevens van hierboven staan er al in.</p><p class="hint" data-l="en">Add what you know. The details from above are already in it.</p>
+  <div class="two">
+  <form class="card pad gf" id="gform" novalidate>
+    <label class="f"><span data-l="nl">Merk</span><span data-l="en">Brand</span><input class="in" id="brand" placeholder="Bosch"></label>
+    <label class="f"><span data-l="nl">Type / model</span><span data-l="en">Type / model</span><input class="in" id="model"></label>
     <label class="f wide"><span data-l="nl">Serienummer</span><span data-l="en">Serial number</span><input class="in" id="serial">
       <small data-l="nl">Staat op het typeplaatje (de sticker) of in de app van het merk.</small><small data-l="en">On the type plate (the sticker) or in the brand's app.</small></label>
-    <label class="f"><span data-l="nl">Gekocht of geïnstalleerd op</span><span data-l="en">Bought or installed on</span><input class="in" id="start" type="date"></label>
+    <label class="f wide"><span data-l="nl">Wat is er mis?</span><span data-l="en">What is wrong?</span>
+      <textarea class="in" id="fault" data-ph-nl="bijv. pompt niet meer af en geeft fout E24" data-ph-en="e.g. does not drain and shows error E24"></textarea></label>
+    <label class="f"><span data-l="nl">Sinds wanneer?</span><span data-l="en">Since when?</span><input class="in" id="since" type="date"></label>
     <label class="f"><span data-l="nl">Garantie (jaar)</span><span data-l="en">Warranty (years)</span><input class="in" id="years" type="number" min="0" max="30" step="0.5">
       <small id="yearsHint"></small></label>
     <label class="f wide"><span data-l="nl">Aan wie stuur je het?</span><span data-l="en">Who do you send it to?</span>
-      <select class="in" id="who"><option value="seller">Installateur of winkel</option><option value="maker">Fabrikant (de installateur is gestopt of failliet)</option></select>
+      <select class="in" id="who"><option value="seller" data-nl="Winkel of installateur" data-en="Shop or installer">Winkel of installateur</option><option value="maker" data-nl="Fabrikant (verkoper is weg)" data-en="The maker (seller is gone)">Fabrikant (verkoper is weg)</option></select>
       <small id="whoHint"></small></label>
-    <label class="f"><span data-l="nl">Installateur of winkel</span><span data-l="en">Installer or shop</span><input class="in" id="seller"></label>
+    <label class="f"><span data-l="nl">Naam winkel of installateur</span><span data-l="en">Name of shop or installer</span><input class="in" id="seller"></label>
     <label class="f"><span id="toL"></span><input class="in" id="to" type="email"></label>
-    <label class="f wide"><span data-l="nl">Wat is er mis?</span><span data-l="en">What is wrong?</span>
-      <textarea class="in" id="fault" data-ph-nl="bijv. paneel 7 levert al 2 weken een derde minder dan de andere panelen" data-ph-en="e.g. panel 7 has produced a third less than the other panels for 2 weeks"></textarea></label>
-    <label class="f"><span data-l="nl">Sinds wanneer?</span><span data-l="en">Since when?</span><input class="in" id="since" type="date"></label>
+    <label class="f"><span data-l="nl">Later geïnstalleerd? Datum</span><span data-l="en">Installed later? Date</span><input class="in" id="installed" type="date"></label>
     <label class="f"><span data-l="nl">Adres (optioneel)</span><span data-l="en">Address (optional)</span><input class="in" id="addr"></label>
   </form>
-
-</div>
-
-<div class="card mail">
-  <div class="tips" id="tips"></div>
-  <label for="subj" data-l="nl">Onderwerp</label><label for="subj" data-l="en">Subject</label>
-  <input class="in" id="subj">
-  <label for="body" data-l="nl">Bericht (pas aan wat je wilt)</label><label for="body" data-l="en">Message (change what you like)</label>
-  <textarea class="in" id="body"></textarea>
-  <div class="acts">
-    <a class="btn primary sm" id="go" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
-    <button class="btn ghost sm" type="button" id="copy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
+  <div class="card pad mail">
+    <div class="tips" id="tips"></div>
+    <label for="subj" data-l="nl">Onderwerp</label><label for="subj" data-l="en">Subject</label>
+    <input class="in" id="subj">
+    <label for="body" data-l="nl">Bericht (pas aan wat je wilt)</label><label for="body" data-l="en">Message (change what you like)</label>
+    <textarea class="in" id="body"></textarea>
+    <div class="acts">
+      <a class="btn primary sm" id="go" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
+      <button class="btn ghost sm" type="button" id="copy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
+    </div>
+    <p class="hint" style="margin-top:12px" data-l="nl">De tekst wordt in je eigen browser gemaakt en pas verstuurd als jij dat in je mail-app doet. Stuur een foto van het typeplaatje en je factuur mee.</p><p class="hint" style="margin-top:12px" data-l="en">The text is made in your own browser and only sent when you do so in your mail app. Attach a photo of the type plate and your invoice.</p>
   </div>
-  <p class="hint" data-l="nl" style="margin-top:12px">Niets wordt verstuurd of opgeslagen: de tekst wordt in je eigen browser gemaakt. Stuur een foto van het typeplaatje en je factuur mee. Dit is een concept, geen juridisch advies.</p>
-  <p class="hint" data-l="en" style="margin-top:12px">Nothing is sent or stored: the text is made in your own browser. Attach a photo of the type plate and your invoice. This is a draft, not legal advice.</p>
-</div>
-</div>
-<div style="max-width:620px;padding-bottom:56px">
+  </div>
+</section>
+
+<section class="sec" id="nee">
+  <h2 tabindex="-1" data-l="nl">De winkel zegt nee</h2><h2 tabindex="-1" data-l="en">The shop says no</h2>
+  <p class="hint" data-l="nl">Dat is vaak niet het laatste woord. Kies wat ze zeiden, dan staat er een rustig en feitelijk antwoord klaar.</p><p class="hint" data-l="en">That is often not the last word. Pick what they said and a calm, factual reply is ready.</p>
+  <div class="two">
+  <div>
+    <div class="noes" id="noes"></div>
+    <div class="next">
+      <h3 data-l="nl">Komen jullie er niet uit?</h3><h3 data-l="en">Can't work it out together?</h3>
+      <ul data-l="nl">
+        <li><a href="https://consument.acm.nl/garantie-reparatie-geld-terug/garantie">ACM ConsuWijzer</a>: uitleg over je rechten en voorbeeldbrieven.</li>
+        <li><a href="https://www.juridischloket.nl/aankopen-en-garantie/garantie/ondeugdelijk-product/">Juridisch Loket</a>: gratis juridische hulp en de stappen op een rij.</li>
+        <li><a href="https://www.degeschillencommissie.nl/klacht-indienen/aangesloten-ondernemers/">De Geschillencommissie</a>: doet uitspraak, maar alleen als de winkel is aangesloten. Kijk dat eerst na.</li>
+      </ul>
+      <ul data-l="en">
+        <li><a href="https://consument.acm.nl/garantie-reparatie-geld-terug/garantie">ACM ConsuWijzer</a> (in Dutch): your rights explained, with sample letters.</li>
+        <li><a href="https://www.juridischloket.nl/aankopen-en-garantie/garantie/ondeugdelijk-product/">Juridisch Loket</a> (in Dutch): free legal help and the steps in order.</li>
+        <li><a href="https://www.degeschillencommissie.nl/klacht-indienen/aangesloten-ondernemers/">De Geschillencommissie</a> (in Dutch): gives a ruling, but only if the shop is affiliated. Check that first.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card pad mail" id="replyBox" hidden>
+    <label for="rsubj" style="margin-top:0" data-l="nl">Onderwerp</label><label for="rsubj" style="margin-top:0" data-l="en">Subject</label>
+    <input class="in" id="rsubj">
+    <label for="rbody" data-l="nl">Bericht (pas aan wat je wilt)</label><label for="rbody" data-l="en">Message (change what you like)</label>
+    <textarea class="in" id="rbody"></textarea>
+    <div class="acts">
+      <a class="btn primary sm" id="rgo" href="#"><span data-l="nl">Open in mijn mail-app</span><span data-l="en">Open in my mail app</span></a>
+      <button class="btn ghost sm" type="button" id="rcopy"><span data-l="nl">Kopieer de tekst</span><span data-l="en">Copy the text</span></button>
+      <button class="btn ghost sm" type="button" id="ics"><span data-l="nl">Zet in mijn agenda</span><span data-l="en">Add to my calendar</span></button>
+    </div>
+    <p class="hint" id="calState" aria-live="polite" style="margin-top:12px"></p>
+    <p class="hint" style="margin-top:8px" data-l="nl">De 14 dagen zijn een redelijk verzoek, geen wettelijke termijn. De agenda herinnert je eraan om te kijken of er antwoord is.</p><p class="hint" style="margin-top:8px" data-l="en">The 14 days are a reasonable request, not a legal deadline. The calendar reminds you to check for a reply.</p>
+  </div>
+  </div>
+</section>
+
+<section class="sec" id="calc">
+  <h2 tabindex="-1" data-l="nl">Repareren of vervangen?</h2><h2 tabindex="-1" data-l="en">Repair or replace?</h2>
+  <p class="hint" data-l="nl">Wat kost elk jaar dat je er nog mee doet? Vraag een reparateur om een prijs en vergelijk.</p><p class="hint" data-l="en">What does each year of use cost? Ask a repairer for a quote and compare.</p>
+  <div class="two">
+  <form class="card pad gf" id="rform" novalidate>
+    <label class="f"><span data-l="nl">Prijs van de reparatie (€)</span><span data-l="en">Repair quote (€)</span><input class="in" id="crep" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="f"><span data-l="nl">Gaat daarna nog mee (jaar)</span><span data-l="en">Lasts after that (years)</span><input class="in" id="cextra" type="number" inputmode="decimal" min="0.5" step="0.5"></label>
+    <label class="f"><span data-l="nl">Prijs van een nieuwe (€)</span><span data-l="en">Price of a new one (€)</span><input class="in" id="cnew" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label class="f"><span data-l="nl">Een nieuwe gaat mee (jaar)</span><span data-l="en">A new one lasts (years)</span><input class="in" id="cyears" type="number" inputmode="decimal" min="0.5" step="0.5">
+      <small data-l="nl">Uit de tabel van de branche, als je apparaat erin staat. Pas gerust aan.</small><small data-l="en">From the trade's table, if your appliance is in it. Feel free to change it.</small></label>
+    <div class="f wide"><label for="oldKwh"><span data-l="nl">Stroomverbruik oude (kWh, optioneel)</span><span data-l="en">Electricity, old one (kWh, optional)</span></label><div class="pw"><input class="in" id="oldKwh" type="number" inputmode="decimal" min="0" step="any"><select class="in" id="oldPer" aria-label="kWh per"><option value="1" data-nl="per jaar" data-en="a year">per jaar</option><option value="100" data-nl="per 100 beurten" data-en="per 100 cycles">per 100 beurten</option></select></div></div>
+    <div class="f wide"><label for="newKwh"><span data-l="nl">Stroomverbruik nieuwe (kWh, optioneel)</span><span data-l="en">Electricity, new one (kWh, optional)</span></label><div class="pw"><input class="in" id="newKwh" type="number" inputmode="decimal" min="0" step="any"><select class="in" id="newPer" aria-label="kWh per"><option value="1" data-nl="per jaar" data-en="a year">per jaar</option><option value="100" data-nl="per 100 beurten" data-en="per 100 cycles">per 100 beurten</option></select></div>
+      <small data-l="nl">Staat op het energielabel. Bij wasmachines en vaatwassers is dat vaak per 100 beurten.</small><small data-l="en">It is on the energy label. For washing machines and dishwashers it is often per 100 cycles.</small></div>
+    <label class="f wide" id="cycleBox" hidden><span data-l="nl">Hoeveel beurten draai je per jaar?</span><span data-l="en">How many cycles do you run a year?</span><input class="in" id="cycles" type="number" inputmode="numeric" min="1" step="1"></label>
+    <label class="f wide"><span data-l="nl">Stroomprijs (€ per kWh)</span><span data-l="en">Electricity price (€ per kWh)</span><input class="in" id="eur" type="number" inputmode="decimal" min="0" step="any"><small id="eurHint"></small></label>
+  </form>
+  <div class="card pad">
+    <div id="calcOut" aria-live="polite"></div>
+    <p style="margin:20px 0 0"><a class="textlink" href="../contract/"><span data-l="nl">Betaal je te veel voor stroom?</span><span data-l="en">Paying too much for power?</span><i data-i="arrow"></i></a></p>
+  </div>
+  </div>
+</section>
+
+<div class="solar">
   <div class="card promo-live" data-l="nl">
     <h3>Zonnepanelen? Laat ZonTijd het zelf zien</h3>
     <p class="hint">Met een oude telefoon thuis vergelijkt ZonTijd elke dag je panelen met elkaar (Enphase, Hoymiles, APsystems, SolarEdge via Home Assistant). Levert er één minder, dan krijg je een seintje en staat deze e-mail al klaar, met serienummer, installatiedatum en een grafiek als bewijs.</p>
@@ -88,9 +186,24 @@
     <p><a class="textlink" href="../plus/">See Plus Live</a> · <a class="textlink" href="../start/">How to start</a></p>
   </div>
 </div>
+<section class="src">
+  <h2 data-l="nl">Waar komt dit vandaan?</h2><h2 data-l="en">Where does this come from?</h2>
+  <p class="hint" data-l="nl">De levensduur per prijsklasse komt uit een tabel van de branche zelf (UNETO-VNI, nu Techniek Nederland, 2014). Dat is een richtlijn en geen wet, en volgens de Consumentenbond is hij aan de lage kant. Je mag dus best meer verwachten.</p><p class="hint" data-l="en">The lifespan per price range comes from a table by the trade itself (UNETO-VNI, now Techniek Nederland, 2014). It is a guideline, not law, and according to consumer organisation Consumentenbond it is on the low side. So you may well expect more.</p>
+  <ul>
+    <li><a href="https://consument.acm.nl/garantie-reparatie-geld-terug/garantie"><span data-l="nl">ACM ConsuWijzer: garantie</span><span data-l="en">ACM ConsuWijzer: warranty (in Dutch)</span></a></li>
+    <li><a href="https://www.rijksoverheid.nl/onderwerpen/bescherming-van-consumenten/vraag-en-antwoord/welke-garanties-heb-ik-op-een-product"><span data-l="nl">Rijksoverheid: welke garanties heb ik op een product?</span><span data-l="en">Dutch government: which guarantees do I have? (in Dutch)</span></a></li>
+    <li><a href="https://downloads.technieknederland.nl/stream/flyer-gebruiksduurverwachting.pdf"><span data-l="nl">Techniek Nederland: gebruiksduurverwachting (pdf)</span><span data-l="en">Techniek Nederland: expected years of use (PDF, in Dutch)</span></a></li>
+    <li><a href="https://www.consumentenbond.nl/nieuws/2016/consumenten-hebben-vaak-langer-recht-op-garantie"><span data-l="nl">Consumentenbond over die tabel</span><span data-l="en">Consumentenbond on that table (in Dutch)</span></a></li>
+  </ul>
+  <p class="hint"><span data-l="nl">Dit is een inschatting, geen juridisch advies. Regels voor het laatst nagekeken op </span><span data-l="en">This is an estimate, not legal advice. Rules last checked on </span><span id="checked"></span>.</p>
+</section>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261222b"></script>
-<script src="claim.js?v=20261217a"></script>
+<script src="../assets/zt.js?v=20261225a"></script>
+<script src="../check/calc.js?v=20261209p"></script>
+<script src="../assets/engage.js?v=20261222a"></script>
+<script src="../apparaten/vault.js?v=20261225a"></script>
+<script src="advice.js?v=20261225a"></script>
+<script src="claim.js?v=20261225a"></script>
 </body>
 </html>

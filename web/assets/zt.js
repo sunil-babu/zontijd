@@ -1,5 +1,5 @@
 /* ZonTijd shared page script: icons, top bar, footer (feedback + privacy) and the NL/EN switch.
-   Pages mark the top bar with <header class="nav" data-page="contract|rekening|jaar|vandaag|start|setup|alles|apparaten|plus|check|rapport|insights"></header>
+   Pages mark the top bar with <header class="nav" data-page="contract|rekening|jaar|vandaag|start|setup|alles|apparaten|garantie|plus|check|rapport|insights"></header>
    and the footer with <footer class="foot"></footer>. ZT.onLang(fn) runs fn(lang) on every switch. */
 (function () {
   "use strict";
@@ -87,6 +87,7 @@
     if (FREE_TIPS) tools.splice(3, 0, ["setup", "setup/", "Gratis dagtips", "Free daily tips", "Elke dag per mail: wanneer is stroom goedkoop?", "Daily by email: when is power cheap?"]);
     var house = [
       ["apparaten", "apparaten/", "Apparaten", "Devices", "Je huisscore, garantie en onderhoud, nooit vergeten", "Your house score, warranty and service, never forgotten"],
+      ["garantie", "garantie/", "Kapot? Wat nu?", "Broken? What now?", "Claimen, repareren of vervangen?", "Claim, repair or replace?"],
       ["alles", "alles/", "Eén plek", "One place", "Zon, auto, gas en apparaten samen in beeld", "Solar, car, gas and devices in one view"]
     ];
     return [

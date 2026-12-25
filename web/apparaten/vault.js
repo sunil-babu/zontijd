@@ -334,24 +334,30 @@
   }
   function icsDay(d) { return String(d.y) + pad(d.m) + pad(d.d); }
 
+  function icsStamp(when) { return (when || new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""); }
+  // One all-day event as .ics lines, with an alarm the given numbers of days beforehand.
+  function icsEvent(uid, d, summary, desc, rrule, alarms, dtstamp) {
+    var L = ["BEGIN:VEVENT", "UID:" + uid + "@zontijd.nl", "DTSTAMP:" + dtstamp,
+      "DTSTART;VALUE=DATE:" + icsDay(d), "DTEND;VALUE=DATE:" + icsDay(addDays(d, 1)),
+      "SUMMARY:" + icsText(summary), "DESCRIPTION:" + icsText(desc), "TRANSP:TRANSPARENT"];
+    if (rrule) L.push(rrule);
+    alarms.forEach(function (days) {
+      L.push("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER;RELATED=START:-P" + days + "D", "DESCRIPTION:" + icsText(summary), "END:VALARM");
+    });
+    return L.concat("END:VEVENT");
+  }
+  function icsFile(name, events) {
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZonTijd//Apparatenkluis//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:" + name]
+      .concat(events, "END:VCALENDAR").map(fold).join("\r\n") + "\r\n";
+  }
+  // A calendar file with one reminder (also used by /garantie/).
+  function reminder(uid, d, summary, desc, stamp) { return icsFile("ZonTijd", icsEvent(uid, d, summary, desc, "", [0], icsStamp(stamp))); }
+
   // One calendar file with every warranty end and upkeep date, each with alarms beforehand. The UIDs stay
   // the same, so importing a newer file again updates the events in most calendar apps.
   function calendar(data, day, lang, stamp) {
-    var en = lang === "en", L = [], now = stamp || new Date();
-    var dtstamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    function alarm(days, text) {
-      L.push("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER;RELATED=START:-P" + days + "D", "DESCRIPTION:" + icsText(text), "END:VALARM");
-    }
-    function event(uid, d, summary, desc, rrule, alarms) {
-      L.push("BEGIN:VEVENT", "UID:" + uid + "@zontijd.nl", "DTSTAMP:" + dtstamp,
-        "DTSTART;VALUE=DATE:" + icsDay(d), "DTEND;VALUE=DATE:" + icsDay(addDays(d, 1)),
-        "SUMMARY:" + icsText(summary), "DESCRIPTION:" + icsText(desc), "TRANSP:TRANSPARENT");
-      if (rrule) L.push(rrule);
-      alarms.forEach(function (a) { alarm(a, summary); });
-      L.push("END:VEVENT");
-    }
-    L.push("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ZonTijd//Apparatenkluis//NL", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "X-WR-CALNAME:" + (en ? "ZonTijd devices" : "ZonTijd apparaten"));
+    var en = lang === "en", L = [], dtstamp = icsStamp(stamp);
+    function event(uid, d, summary, desc, rrule, alarms) { L = L.concat(icsEvent(uid, d, summary, desc, rrule, alarms, dtstamp)); }
     var count = 0;
     (data.devices || []).forEach(function (dev) {
       var st = status(dev, day, lang), name = dev.name || (en ? "Device" : "Apparaat");
@@ -377,8 +383,7 @@
         count++;
       });
     });
-    L.push("END:VCALENDAR");
-    return { text: L.map(fold).join("\r\n") + "\r\n", events: count };
+    return { text: icsFile(en ? "ZonTijd devices" : "ZonTijd apparaten", L), events: count };
   }
 
   // ------------------------------------------------------------ the zip backup (same layout as the phone's export)
@@ -517,7 +522,7 @@
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
     parseDay: parseDay, iso: iso, today: today, addYears: addYears, addMonths: addMonths, daysBetween: daysBetween, fmt: fmt,
     category: category, warrantyYears: warrantyYears, dateUnknown: dateUnknown, roughEnd: roughEnd, warrantyEnd: warrantyEnd, serviceMonths: serviceMonths,
-    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, booking: booking, dueTasks: dueTasks, mailto: mailto, longDay: longDay,
+    tasks: tasks, status: status, upcoming: upcoming, calendar: calendar, reminder: reminder, booking: booking, dueTasks: dueTasks, mailto: mailto, longDay: longDay,
     crc32: crc32, zip: zip, unzip: unzip, newId: newId, safeName: safeName, fileName: fileName, validFile: validFile, cleanVault: cleanVault
   };
 });
