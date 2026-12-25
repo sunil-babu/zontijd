@@ -577,6 +577,14 @@ answer in their own group; the number of homes and the brands are not stored.
 `street_yearly`, `"1"`) and go into the list that `backup_worker.js` mails from (kinds `claim` and `street`, timing in
 `STEPS`). Deploy that Worker (`sh setup_backup.sh`) before the website: an older one mails them at the wrong moment.
 
+**What breaks first?** The `#eerst` section of `/apparaten/` ("Wat gaat er eerst stuk?") estimates when replacing is due
+from age and average lifespan: `lifespan.js` has the table (years, source, link, check date) and the sums,
+`eerst.js` the text. Free shows the first device in full and how many others follow within 5 years; Plus shows all of
+them, a table per year, an amount to set aside a month (cost divided by the months left, at least 12) and a printable plan. It is a fair-use lock in
+the page. The email 6 months ahead (vault field `replace_mail`, kind `replace`) needs the new `backup_worker.js`: its
+`/config` lists the `kinds` it can write, and the page offers the email only when `replace` is among them. Deploy it before the website.
+Recheck the sources once a year; heat pump and battery years must match `loonhet.py` and `battery.py` (a test checks this).
+
 **Broken? What now?** For everyone, without a phone setup: https://zontijd.nl/garantie/ ("Kapot? Wat nu?" / "Broken? What
 now?"). Six fields give an outcome (claim, ask for goodwill, repair or replace), then the same email,
 the rule for when the shop says no (the full reply is in Plus, a fair-use lock in the page, like `/rekening/`), a 14-day calendar reminder, and a repair-or-replace sum that

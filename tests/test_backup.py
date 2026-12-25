@@ -195,6 +195,21 @@ class FreeAndPlus(unittest.TestCase):
         self.assertIn("Vraag je straat mee", street_nl)
         self.assertEqual(self.out["clean"], [{"id": "a1b2c3d4", "k": "claim", "d": "2027-01-01", "n": "Ketel"}])
 
+    def test_replace_reminder(self):
+        r = self.out["replace"]
+        self.assertEqual((r["early"], r["late"], r["day_before"]), ([180], [100], [1]))    # once; switched on late = the next run
+        self.assertEqual((r["on_the_day"], r["passed"]), ([], []))
+        self.assertEqual(r["nl"]["subject"], "ZonTijd: vooruitkijken voor Ketel")
+        self.assertEqual(r["en"]["subject"], "ZonTijd: planning ahead for Ketel")
+        self.assertIn("Ketel: over 180 dagen (1 december 2027) komt de leeftijd waarop vervangen gemiddeld aan de orde is.", r["nl"]["text"])
+        self.assertIn("Ketel: in 180 days (1 December 2027) it reaches the age at which replacing is due on average.", r["en"]["text"])
+        for m in (r["nl"], r["en"]):
+            self.assertIn("https://zontijd.nl/apparaten/#eerst", m["text"])
+            self.assertIn("STOP", m["text"])
+            self.assertNotRegex(m["text"], "#book-|kant-en-klare|ready-made|Gedaan|Done|stuk|break")
+        self.assertIn("Gedaan? Zet het in", r["mixed"])
+        self.assertEqual(r["kinds"], ["warranty", "service", "filters", "claim", "street", "replace"])   # the page offers only these
+
     def test_stop_link(self):
         o = self.out
         self.assertEqual((o["stop_get"], o["still_there"], o["stop_post"], o["after_stop"], o["bad_stop"]), (200, 1, 200, 0, 400))

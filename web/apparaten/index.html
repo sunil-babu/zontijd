@@ -127,6 +127,25 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 .house .wide{grid-column:1/-1}
 .danger-zone{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px 22px}
 .danger-zone .btn{color:var(--coral-ink)}
+/* "Wat gaat er eerst stuk?" (eerst.js) */
+#eerst{margin:clamp(32px,4vw,48px) 0;scroll-margin-top:90px}#eerst>.hint{margin:-12px 0 16px}
+#first{display:flex;flex-direction:column;gap:14px}#first p{margin:0;line-height:1.55}
+.efirst{display:flex;flex-direction:column;gap:12px}.efirst h3{font-size:22px;overflow-wrap:anywhere}.efirst .etext{font-size:17px}
+.efirst dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:0;font-size:15px}.efirst dt{color:var(--ink2)}.efirst dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ecost{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;font-weight:600}.ecost span{display:flex;gap:8px}.ecost .in{width:130px;min-height:42px;padding:8px 12px;font-size:15px}
+.etips{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.etips li{display:flex;gap:10px}.etips .ico{width:18px;height:18px;flex:none;margin-top:2px;color:var(--teal)}
+.etable{contain:inline-size;overflow-x:auto;margin:12px 0}.etable table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}
+.etable td,.etable th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}.etable th{color:var(--ink2);font-weight:600}.etable small{display:block;color:var(--ink2)}
+.etable .n{text-align:right;white-space:nowrap}.etable .n small{white-space:normal}.etable th:last-child,.etable td:last-child{padding-right:0}
+.eplan{display:flex;flex-direction:column;gap:14px}.eplan h3{font-size:20px}.eplan h4{margin:8px 0 -8px;font-size:16px}.emonth{font-size:18px}
+.elist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.5}.elist li>b,.elist li>span{display:block;overflow-wrap:anywhere}.elist li>span{color:var(--ink2)}.elist .ecost{margin-top:8px}
+.emails{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.emails li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.emails small{display:block;color:var(--ink2);font-size:13.5px}.emails span{min-width:0;overflow-wrap:anywhere}.emails .btn{flex:none}
+.lockcard{padding:clamp(20px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;border:2px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;background:linear-gradient(135deg,var(--amber-soft),var(--surface) 60%)}
+.lockcard h3{font-size:20px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.lockcard p{color:var(--ink2)}
+@media (max-width:640px){.lockcard{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.efirst dl{grid-template-columns:minmax(0,1fr);gap:0}.efirst dd{margin-bottom:8px}}
 #sheet{display:none}
 .head .hook{font-size:clamp(17px,2.2vw,20px);color:var(--teal-ink);margin:4px 0 10px}
 @media (max-width:900px){.steps,.tools{grid-template-columns:minmax(0,1fr)}}
@@ -138,7 +157,7 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   #sheet h1{font-size:22px;margin:0 0 2px}#sheet h2{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#5d6574}
   #sheet .sub{color:#5d6574;margin:0 0 10px}#sheet table{width:100%;border-collapse:collapse}
   #sheet td,#sheet th{text-align:left;padding:5px 8px;border-bottom:1px solid #e8e2d7;vertical-align:top}#sheet th{color:#5d6574;font-weight:600}
-  #sheet .facts th{width:34%}#sheet .due{font-weight:700;color:#c2452b}#sheet footer{margin-top:22px;color:#5d6574;font-size:11px}
+  #sheet .facts th{width:34%}#sheet .due{font-weight:700;color:#c2452b}#sheet small{display:block;color:#5d6574}#sheet .n{text-align:right}#sheet footer{margin-top:22px;color:#5d6574;font-size:11px}
 }
 </style>
 </head>
@@ -208,6 +227,12 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
   <h2 class="sec" data-l="nl">Binnenkort</h2><h2 class="sec" data-l="en">Coming up</h2>
   <div class="card panel"><ul class="coming" id="coming"></ul></div>
   <p class="hint" id="missing" style="margin-top:12px" hidden></p>
+  <div id="eerst">
+    <h2 class="sec" data-l="nl">Wat gaat er eerst stuk?</h2><h2 class="sec" data-l="en">What breaks first?</h2>
+    <p class="hint" data-l="nl">Een schatting op basis van leeftijd en gemiddelde levensduur, zodat de kosten je niet verrassen.</p>
+    <p class="hint" data-l="en">An estimate from age and average lifespan, so the cost doesn't take you by surprise.</p>
+    <div id="first"></div>
+  </div>
   <div class="tools">
     <div class="card"><h3><i data-i="bell"></i><span data-l="nl">Herinneringen in je agenda</span><span data-l="en">Reminders in your calendar</span></h3>
       <p data-l="nl">Eén bestand met elke garantiedatum en onderhoudsbeurt, met een seintje 90 en 30 dagen vooraf. Werkt met iPhone, Android, Outlook en Google Agenda.</p>
@@ -306,10 +331,12 @@ details.more>summary{font-size:15px;color:var(--teal-ink)}
 <script src="../assets/zt.js?v=20261225b"></script>
 <script src="../assets/plus.js?v=20261217d"></script>
 <script src="../assets/backup.js?v=20261225a"></script>
-<script src="vault.js?v=20261225b"></script>
+<script src="vault.js?v=20261225c"></script>
 <script src="store.js?v=20261225b"></script>
+<script src="lifespan.js?v=20261225a"></script>
+<script src="eerst.js?v=20261225a"></script>
 <script src="reader.js?v=20261217b"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
-<script src="app.js?v=20261225b"></script>
+<script src="app.js?v=20261225c"></script>
 </body>
 </html>

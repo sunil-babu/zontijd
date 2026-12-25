@@ -180,6 +180,7 @@
       field(T("Geïnstalleerd op", "Installed"), "installed", d.installed, "date") +
       field(T("Gekocht op", "Bought"), "bought", d.bought, "date") +
       field(T("Prijs (€)", "Price (€)"), "price", d.price, "number") +
+      field(T("Een nieuwe kost nu ongeveer (€)", "A new one costs about (€)"), "replace_cost", d.replace_cost, "number") +
       field(T("Verkoper / installateur", "Seller / installer"), "seller", d.seller, "text", T("naam, e-mail", "name, email")) +
       '<label class="f"><span>' + T("Bestaat de installateur nog?", "Is the installer still in business?") + '</span><select class="in" name="installer_status">' +
         '<option value="">' + T("Ja, of weet ik niet", "Yes, or not sure") + "</option>" +
@@ -390,6 +391,7 @@
       '<div class="vrem" data-rem="claim" data-id="' + esc(dev.id) + '"></div></div>';
   }
   function drawRems() {
+    drawFirst();      // its emails follow the same switch
     var st = mailState();
     document.querySelectorAll("[data-rem]").forEach(function (el) {
       var dev = find(el.dataset.id), claim = el.dataset.rem === "claim", h = ""; if (!dev) return;
@@ -421,9 +423,13 @@
       if (on && !d) return flash(T("Kies eerst een datum.", "Pick a date first."));
       if (d) dev.claim_check = V.iso(d); else delete dev.claim_check;
       delete claimDay[id];
-    } else if (on) dev.street_yearly = "1"; else delete dev.street_yearly;
+    } else {
+      var key = kind === "replace" ? "replace_mail" : "street_yearly";
+      if (on) dev[key] = "1"; else delete dev[key];
+    }
     var start = on && mailState() === "ready";
     save().then(function () { if (start) return mailRem(true); return pushReminders(); }).then(render)
+      .then(function () { var b = kind === "replace" && document.querySelector('#first [data-id="' + id + '"][data-remon],#first [data-id="' + id + '"][data-remoff]'); if (b) b.focus({ preventScroll: true }); })
       .then(function () { if (!start) flash(on ? T("De mail staat aan.", "The email is on.") : T("De mail staat uit.", "The email is off.")); });
   }
 
@@ -466,6 +472,7 @@
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
   }
   function bookFromHash() {
+    if (location.hash === "#eerst" && data.devices.length) return $("#eerst").scrollIntoView({ block: "start" });   // from the email: hidden until the vault is read
     var c = /^#claim-([0-9a-f]{8})-(\d{4}-\d{2}-\d{2})$/.exec(location.hash || "");   // from /garantie/: email me if I hear nothing
     if (c && find(c[1]) && V.parseDay(c[2])) {
       claimDay[c[1]] = c[2]; render();
@@ -576,6 +583,30 @@
     try { localStorage.setItem("zt-score", JSON.stringify({ s: t })); } catch (e) {}
   }
 
+  // ------------------------------------------------------------ "Wat gaat er eerst stuk?" (lifespan.js, eerst.js)
+  // The 5-year plan is for a running Plus or Plus Live. No personal link in this browser = no question to the server.
+  var ME = null, meWait = !!(window.ZTPlus && ZTPlus.token());
+  if (meWait) ZTPlus.call("/api/me").then(function (r) { ME = r.ok ? r.body : null; meWait = false; drawFirst(); });
+  function firstOpts() { return { lang: LANG(), icon: ZT.icon, plus: ZVFirst.active(ME), wait: meWait,
+    mail: canReplace ? { state: mailState(), busy: remBusy, err: remErr } : null }; }
+  function drawFirst() {
+    var typing = document.activeElement, id = typing && typing.name === "replace_cost" && typing.closest("#first") && typing.id, text = id && typing.value, how = $("#first .ehow");
+    var opened = how && how.open;
+    $("#first").innerHTML = ZVFirst.html(data.devices, day(), firstOpts());
+    if (opened) $("#first .ehow").open = true;
+    if (id && (typing = document.getElementById(id))) { typing.value = text; typing.focus({ preventScroll: true }); }   // a sync may redraw while someone types
+  }
+  function onCost(form) {
+    var dev = find(form.elements.id.value), v = form.elements.replace_cost.value.trim(), id = form.elements.replace_cost.id;
+    if (!dev) return;
+    if (v && ZVLife.euro(v) === null) { flash(T("Vul een bedrag in, zoals 1500.", "Fill in an amount, such as 1500.")); return; }
+    if (v) dev.replace_cost = v; else delete dev.replace_cost;
+    return save().then(render).then(function () {
+      var el = document.getElementById(id); if (el) el.focus({ preventScroll: true });
+      flash(T("Opgeslagen.", "Saved."));
+    });
+  }
+
   function render() {
     urls.forEach(URL.revokeObjectURL); urls = [];
     var today = day(), lang = LANG(), devs = data.devices.slice();
@@ -658,7 +689,8 @@
   // The cloud holds one encrypted "m-vault" object ({vault, gone, files}) plus one encrypted object per
   // photo or paper ("f-<random>"). meta.cloud remembers the version last synced, which file went where,
   // and the meta.changed stamp of that moment: a different stamp means this browser changed since.
-  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks.
+  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks;
+  // fields = the device fields it knows, so a field that an older script dropped is not taken for "emptied".
 
   var cloud = null, syncing = null, syncTimer = null;
   function syncSoon() {
@@ -687,7 +719,8 @@
       files = {};
       [r && r.files, c.files].forEach(function (m) { for (var k in m || {}) files[k] = m[k]; });
       gone = (c.gone || []).concat((r && r.gone) || []).filter(function (id, i, a) { return a.indexOf(id) === i; }).slice(-500);
-      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty, r.f !== 2);
+      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty,
+        V.FIELDS.filter(function (k) { return r.fields ? r.fields.indexOf(k) < 0 : k === "replace_mail" || (k === "replace_cost" && r.f !== 2); }));
       // Photos and papers this browser doesn't have yet come down from the cloud.
       return fileKeys(data).reduce(function (p, k) {
         return p.then(function () { return get("files", k); }).then(function (have) {
@@ -725,7 +758,7 @@
         var keep = {};
         fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
         files = keep;
-        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
+        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, fields: V.FIELDS, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
       }).then(function (res) { return res.ver; });
     }).then(function (ver) {
       meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
@@ -764,10 +797,18 @@
       if (st.warranty_end && st.days_left >= 0) out.push({ id: dev.id, k: "warranty", d: V.iso(st.warranty_end), n: n, b: st.basis });
       st.tasks.forEach(function (t) { if (t.next && !t.unknown) out.push({ id: dev.id, k: t.task, d: V.iso(t.next), n: n }); });
       V.extraReminders(dev, today).forEach(function (x) { out.push({ id: dev.id, k: x[0], d: V.iso(x[1]), n: n }); });
+      var old = dev.replace_mail === "1" && canReplace && ZVLife.mailDate(dev, today);
+      if (old) out.push({ id: dev.id, k: "replace", d: V.iso(old), n: n });
     });
     return out;
   }
-  function pushReminders() {
+  // The backup Worker says which emails it can write. An older one would turn "replace" into "book a service": then it isn't offered.
+  var canReplace = false, kindsAsked = !window.ZB ? Promise.resolve(false) : ZB.config().then(function (c) {
+    canReplace = (c.kinds || []).indexOf("replace") >= 0;
+    return !!c.open;      // no answer from the Worker: leave the list there as it is
+  });
+  function pushReminders() { return kindsAsked.then(function (known) { return known ? pushList() : null; }); }
+  function pushList() {
     var pl = cloud && cloud.info && cloud.info();
     if (!pl || !pl.reminders || pl.plan === "free") return Promise.resolve();
     var items = remItems(), h = JSON.stringify(items) + LANG();
@@ -805,9 +846,10 @@
   }
   var mailCanBuy = false;
   if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
+  kindsAsked.then(drawFirst);
   function mailRem(onOff) {
     remBusy = true; remErr = ""; drawMailRem();
-    return ZB.reminders(onOff ? remItems() : null).then(function () {
+    return kindsAsked.then(function () { return ZB.reminders(onOff ? remItems() : null); }).then(function () {
       meta.remSent = onOff ? JSON.stringify(remItems()) + LANG() : ""; put("kv", "meta", meta);
       remBusy = false; drawMailRem();
       flash(onOff ? T("Herinneringen per mail staan aan.", "Email reminders are on.") : T("Herinneringen per mail staan uit; je adres en datums zijn gewist.", "Email reminders are off; your address and dates are deleted."));
@@ -1002,7 +1044,10 @@
     if ((dev.files || []).length) html += "<h2>" + T("Papieren", "Papers on file") + "</h2><p>" + dev.files.map(function (f) { return esc(kindLabel(f.kind)) + " (" + esc(f.added) + ")"; }).join(", ") + "</p>";
     if (dev.notes) html += "<h2>" + T("Notities", "Notes") + "</h2><p>" + esc(dev.notes) + "</p>";
     html += "<footer>" + T("Gemaakt met ZonTijd op ", "Made with ZonTijd on ") + V.fmt(today, lang) + ". " + T("Installateur: geef de eigenaar de datum en wat je hebt gedaan, zodat de volgende beurt daarop wordt gepland.", "Installer: please give the owner the date and what you did, so the next service is planned from it.") + "</footer>";
-    var el = $("#sheet"); el.innerHTML = html;
+    printSheet(html);
+  }
+  function printSheet(html) {
+    $("#sheet").innerHTML = html;
     document.body.classList.add("printing");
     var done = function () { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
     window.addEventListener("afterprint", done);
@@ -1020,6 +1065,7 @@
     else if ((b = e.target.closest("[data-open]"))) openFile(b.dataset.open, b.dataset.name);
     else if ((b = e.target.closest("[data-delfile]"))) removeFile(b.dataset.delfile, b.dataset.name);
     else if ((b = e.target.closest("[data-sheet]"))) sheet(b.dataset.sheet);
+    else if (e.target.closest("[data-planprint]")) printSheet(ZVFirst.paper(data.devices, day(), firstOpts()));
     else if ((b = e.target.closest("[data-book]"))) bookOpen(b.dataset.book);
     else if ((b = e.target.closest("[data-bkclose]"))) { delete booking[b.dataset.bkclose]; delete bookEdited[b.dataset.bkclose]; render(); }
     else if ((b = e.target.closest("[data-bkcopy],[data-stcopy]"))) bookCopy(b);
@@ -1040,6 +1086,7 @@
   document.addEventListener("submit", function (e) {
     var f = e.target;
     if (f.dataset.form === "save") { e.preventDefault(); onSave(f); }
+    else if (f.dataset.form === "cost") { e.preventDefault(); onCost(f); }
     else if (f.dataset.form === "log") { e.preventDefault(); onLog(f); }
     else if (f.id === "house") { e.preventDefault(); saveHouse(f); }
   });

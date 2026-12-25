@@ -27,6 +27,16 @@ class LegalPages(unittest.TestCase):
         self.assertIn("privacy/", js)
         self.assertIn("voorwaarden/", js)
 
+    def test_five_year_plan(self):
+        terms, privacy, plus = (read("web", p, "index.html") for p in ("voorwaarden", "privacy", "plus"))
+        for want in ("geen garantie en geen voorspelling voor jouw apparaat", "not a guarantee and not a prediction for your device",
+                     "Ook bedragen uit het 5-jarenplan tellen niet mee.", "Amounts from the 5-year plan don't count either."):
+            self.assertIn(want, terms)
+        for want in ("nadenken over vervangen", "thinking about replacing", "Leeftijd en kosten van je apparaat komen niet in deze lijst.", "Your device's age and cost are never in this list."):
+            self.assertIn(want, privacy)
+        self.assertEqual(plus.count("5-year plan for all your devices"), 1)
+        self.assertEqual(plus.count('data-l="nl"'), plus.count('data-l="en"'))
+
     def test_no_google_fonts(self):
         files = glob.glob(os.path.join(ROOT, "web", "**", "*.html"), recursive=True)
         files += [os.path.join(ROOT, f) for f in ("dashboard.py", "demo.py")]

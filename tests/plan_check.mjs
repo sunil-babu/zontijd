@@ -143,6 +143,17 @@ out.mails_new = mails.length - before;
   out.nudge_text = ["claim", "street"].map((k) => ["nl", "en"].map((l) => { const m = text(k, k === "claim" ? 0 : 60, l); return m.subject + "\n" + m.text; }));
   out.clean = worker.cleanItems([{ id: "a1b2c3d4", k: "claim", d: "2027-01-01", n: "Ketel", shop: "Witgoed", fault: "lekt", serial: "SN1", b: "papers" }]);
 }
+{
+  const run = (left, lastDay = -10) => {                                  // the mails for one date, day by day
+    let sent = []; const got = [];
+    for (let l = left; l >= lastDay; l--) for (const d of worker.dueToday([{ id: "a1b2c3d4", k: "replace", d: "2027-12-01" }], sent, new Date(Date.UTC(2027, 11, 1 - l)).toISOString().slice(0, 10))) { sent.push(d.key); got.push(d.left); }
+    return got;
+  };
+  const mail = (l, more = []) => worker.reminderText([{ item: { id: "a1b2c3d4", k: "replace", d: "2027-12-01", n: "Ketel" }, left: 180 }, ...more], l, "https://zontijd.nl", "STOP");
+  const service = { item: { id: "a1b2c3d4", k: "service", d: "2027-12-01", n: "Ketel" }, left: 30 };
+  out.replace = { early: run(200), late: run(100), day_before: run(1), on_the_day: run(0), passed: run(-1), nl: mail("nl"), en: mail("en"), mixed: mail("nl", [service]).text,
+    kinds: (await (await W.fetch(new Request(API + "/config"), env)).json()).kinds };
+}
 out.due_steps = worker.dueToday([{ id: "a", k: "warranty", d: "2027-04-01" }], [], "2027-01-01").map((d) => d.w);
 out.due_late = worker.dueToday([{ id: "a", k: "service", d: "2027-01-01" }], [], "2027-01-03").map((d) => d.w);
 out.due_old = worker.dueToday([{ id: "a", k: "service", d: "2026-12-01" }], [], "2027-01-03").length;

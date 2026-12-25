@@ -46,8 +46,9 @@
   var FIELDS = ["name", "category", "brand", "model", "serial", "installed", "bought", "price", "seller",
     "warranty_years", "warranty_end", "service_months", "filter_months", "last_service", "manual", "notes", "installer_status",
     "date_known", "about_year",
-    "claim_check", "street_yearly",   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year
+    "claim_check", "street_yearly", "replace_mail",   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year; "1" = 6 months before replacing is due on average
     "replace_cost"];   // what a new one would cost (euro)
+  var LATER_FIELDS = ["replace_cost", "replace_mail"];   // added after the cloud backup began: a script from before drops them
   // The house-sitter card (/oppaskaart/): key -> longest text. Same tables as vault.py.
   var SITTER_FIELDS = { me_name: 80, me_phone: 40, second_name: 80, second_phone: 40, neighbour_name: 80, neighbour_phone: 40,
     address: 200, show_address: 1, water: 200, fuse: 200, gas: 200, boiler: 200, router: 200,
@@ -585,14 +586,15 @@
   // keeps this browser's version when it changed here since the last sync (preferLocal), else the cloud's.
   // gone = ids removed on any device, so a removed device doesn't come back from the other copy.
   // The house-sitter card and the yearly checks have their own rule, whichever side changed: the newest wins, and a copy
-  // without them (from a browser tab with an older script) never deletes them. oldScript = that is where the cloud copy
-  // comes from: then it can't know replace_cost either, so this browser's is kept.
-  function mergeVault(local, remote, gone, preferLocal, oldScript) {
+  // without them (from a browser tab with an older script) never deletes them. unknown = device fields that the script
+  // which wrote the cloud copy didn't know yet, so this browser's are kept.
+  function mergeVault(local, remote, gone, preferLocal, unknown) {
     var dead = {}, byId = {}, order = [], out = { devices: [], house: {} };
     (gone || []).forEach(function (id) { dead[id] = 1; });
     var r = cleanVault(remote), l = cleanVault(local), sitter = newest(l.sitter, r.sitter), checks = cleanChecks((l.checks || []).concat(r.checks || []));
-    if (oldScript && !preferLocal) l.devices.forEach(function (d) {
-      r.devices.forEach(function (x) { if (x.id === d.id && d.replace_cost && !x.replace_cost) x.replace_cost = d.replace_cost; });
+    if (unknown === true) unknown = LATER_FIELDS;
+    if (unknown && !preferLocal) l.devices.forEach(function (d) {
+      r.devices.forEach(function (x) { if (x.id === d.id) unknown.forEach(function (k) { if (d[k] && !x[k]) x[k] = d[k]; }); });
     });
     if (!preferLocal) l = { devices: [], house: {} };
     r.devices.forEach(function (d) { byId[d.id] = d; order.push(d.id); });
