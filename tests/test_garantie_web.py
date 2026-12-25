@@ -356,7 +356,7 @@ class Page(unittest.TestCase):
                          r'href="\.\./apparaten/#claim-a1b2c3d4-\d{4}-\d{2}-\d{2}"')
 
     def test_menu_scripts_and_languages(self):
-        self.assertIn('["garantie", "garantie/", "Kapot? Wat nu?", "Broken? What now?"', read("web", "assets", "zt.js"))
+        self.assertIn('garantie: ["broken", "garantie/", "Er is iets kapot. Wat nu?", "Something is broken. What now?"]', read("web", "assets", "zt.js"))
         src = read("web", "garantie", "index.html")
         self.assertLess(src.index("advice.js"), src.index("claim.js"))
         self.assertIn('rel="canonical" href="https://zontijd.nl/garantie/"', src)

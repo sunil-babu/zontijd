@@ -21,6 +21,8 @@
     var v = function (id) { var x = $(id).value.trim(); return x === "" ? null : +x; };
     return { imp: v("imp"), gas: v("gas"), exp: $("solar").checked ? v("exp") : 0, solar: $("solar").checked, ev: $("ev").checked };
   }
+  // The card and the note about the numbers stay the same boxes while the answer around them is written again.
+  function park() { ["cardbox", "basis"].forEach(function (id) { document.querySelector("main > [hidden]:not(.step)").appendChild($(id)); }); }
   function load() {
     var y = read("zt-year"), c = read("zt-contract");
     live = y.live || null;
@@ -130,7 +132,7 @@
   function render() {
     if (!cur) return;
     var x = cur, job = ++drawn, ex = tool.isSample();
-    ["cardbox", "basis"].forEach(function (id) { document.querySelector("main > [hidden]:not(.step)").appendChild($(id)); });   // these stay the same boxes
+    park();
     $("card").setAttribute("aria-label", (ex ? T("Voorbeeldkaart. ", "Example card. ") : "") + K.words(x));
     K.ready().then(function () {
       if (job !== drawn) return;
@@ -183,7 +185,7 @@
       show(); data.then(function () { make(); tool.answer(); });
     },
     clear: function (all) {
-      $("form").reset(); ["solar", "ev", "home"].forEach(function (id) { delete $(id).dataset.picked; }); cur = null; $("res").innerHTML = "";
+      $("form").reset(); ["solar", "ev", "home"].forEach(function (id) { delete $(id).dataset.picked; }); cur = null; park(); $("res").innerHTML = "";
       if (all) { have = false; live = null; try { localStorage.removeItem("zt-contract"); localStorage.removeItem("zt-year"); } catch (e) {} }
       else if (load() && D) make();
       source(); show();

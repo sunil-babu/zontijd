@@ -123,7 +123,7 @@ class Page(unittest.TestCase):
         html = read("web", "oppaskaart", "index.html")
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         self.assertIn("web/oppaskaart", read(".github", "workflows", "pages.yml"))
-        self.assertIn('"oppaskaart/", "Oppaskaart", "House-sitter card"', read("web", "assets", "zt.js"))
+        self.assertIn('"oppaskaart/", "Kaart voor de oppas", "Card for the house-sitter"', read("web", "assets", "zt.js"))
         for page in ("apparaten", "alles"):
             other = read("web", page, "index.html")
             self.assertIn('href="../oppaskaart/"', other)

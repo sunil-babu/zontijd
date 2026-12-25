@@ -60,7 +60,7 @@ class Page(unittest.TestCase):
         with open(os.path.join(ROOT, ".github", "workflows", "pages.yml"), encoding="utf-8") as f:
             self.assertIn("web/apparaten", f.read())
         with open(os.path.join(ROOT, "web", "assets", "zt.js"), encoding="utf-8") as f:
-            self.assertIn('"apparaten/"', f.read())
+            self.assertIn('["house", "apparaten/", "Mijn huis", "My house"', f.read())   # one of the four menu items
 
     def test_nothing_is_sent(self):
         """The vault never talks to a server: no fetch or XHR in its code, only the anonymous count."""

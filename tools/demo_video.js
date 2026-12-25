@@ -1,5 +1,7 @@
 // Makes the 30-second demo video on the home page (web/assets/video/demo-<nl|en>-<wide|tall>.mp4 + poster .jpg).
 // Everything on screen is the real site with its own made-up examples. Serve a built site first
+// The video on the site shows the pages of before 25 Dec 2026. Since then each page has three steps, so check
+// the selectors in SCENES (click, from, css) before making a new one.
 // (the steps of .github/workflows/pages.yml, in /tmp/site), then:
 //   python3 -m http.server 8811 -d /tmp/site
 //   node tools/demo_video.js http://localhost:8811              all four videos (needs ffmpeg)

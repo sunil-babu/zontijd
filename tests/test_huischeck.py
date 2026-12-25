@@ -198,7 +198,7 @@ class Page(unittest.TestCase):
 
     def test_published_linked_and_both_languages(self):
         self.assertIn(" web/huischeck ", read(".github", "workflows", "pages.yml"))
-        self.assertIn('["huischeck", "huischeck/", "Huischeck " + check, "House check " + check, "In 15 minuten veilig en op orde", "Safe and in order in 15 minutes"]',
+        self.assertIn('huischeck: ["house", "huischeck/", "Huischeck", "House check"]',
                       read("web", "assets", "zt.js"))
         for page in ("huischeck", "apparaten", "alles", "huispaspoort"):
             html = read("web", page, "index.html")

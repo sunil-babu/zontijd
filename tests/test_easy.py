@@ -1,0 +1,228 @@
+"""Easy for everyone from 25 to 65: one menu, five questions, the same three steps on every tool.
+
+The first classes only read the files. `Browser` opens every tool in Chromium (needs node with Playwright,
+otherwise it is skipped) and checks what a visitor sees: the parts in the same order, and an example that
+leaves no trace."""
+import functools
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = os.path.join(ROOT, "web")
+sys.path.insert(0, ROOT)
+sys.path.insert(0, WEB)
+import check_data  # noqa: E402
+
+NODE = shutil.which("node")
+
+# Every tool with the three steps. Mijn huis (apparaten) also has them, but opens on the list when there is one.
+TOOLS = ("contract", "rekening", "garantie", "apparaten", "check", "jaar", "setup", "huischeck", "oppaskaart", "huispaspoort", "rapport")
+
+QUESTIONS = [
+    ("contract/", "Betaal ik te veel voor energie?", "Am I paying too much for energy?"),
+    ("rekening/", "Klopt mijn maandbedrag of jaarafrekening?", "Is my monthly amount or yearly bill right?"),
+    ("garantie/", "Er is iets kapot. Wat nu?", "Something is broken. What now?"),
+    ("apparaten/", "Ik wil garantie en onderhoud niet vergeten", "I don’t want to forget warranties and service"),
+    ("check/", "Loont een batterij, warmtepomp of isolatie?", "Is a battery, heat pump or insulation worth it?"),
+]
+
+# Addresses with a # that are in emails, on printed cards and in links from other sites.
+ANCHORS = {
+    "contract": ("faq",), "rekening": ("jaar", "maand"), "rapport": ("make", "shots", "prijs", "berichten", "faq", "plus"),
+    "apparaten": ("eerst", "score", "cloud"), "plus": ("berichten", "reken", "live", "apparaten"), "voorwaarden": ("garantie",), "jaar": ("card",),
+}
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
+        return f.read()
+
+
+def pages():
+    """Every page of the site: its folder below web/ ("" is the start page)."""
+    return sorted("" if folder == WEB else os.path.relpath(folder, WEB).replace(os.sep, "/") for folder, _, files in os.walk(WEB) if "index.html" in files)
+
+
+class Menu(unittest.TestCase):
+    def test_four_items_with_these_names(self):
+        js = read("web", "assets", "zt.js")
+        menu = js[js.index("function menu()"):js.index("function menuLinks(")]
+        self.assertEqual(re.findall(r'\["(\w+)", "([^"]*)", "([^"]+)", "([^"]+)", "\w+"\]', menu), [
+            ("start", "", "Start", "Start"), ("energy", "contract/", "Energie", "Energy"),
+            ("broken", "garantie/", "Kapot?", "Broken?"), ("house", "apparaten/", "Mijn huis", "My house")])
+
+    def test_every_page_can_be_reached(self):
+        """Through one of the four (the list at the end of a page) or through /alles/, Hulp, Plus or the footer."""
+        js = read("web", "assets", "zt.js")
+        table = js[js.index("var PAGES = {"):js.index("var TITLES")]
+        lists = {m[1].strip("/") for m in re.findall(r'\["(energy|broken|house)", "([^"]+)", "[^"]+", "[^"]+"\]', table)}
+        links = set(re.findall(r'href="\.\./([\w/-]+)/(?:[#?][^"]*)?"', read("web", "alles", "index.html")))
+        links |= set(re.findall(r'href="\.\./([\w/-]+)/(?:[#?][^"]*)?"', read("web", "plus", "index.html")))
+        links |= {"plus/" + x for x in re.findall(r'href="(live|mijn)/', read("web", "plus", "index.html"))}
+        fixed = {"", "alles", "start", "plus", "privacy", "voorwaarden"}   # the start page, Hulp, the menu and the footer
+        # Only with a link of your own: the password page, the gift card and the pages for owners and friends.
+        own = {"live", "cadeau", "cadeau/kaart", "contact", "insights", "bouw"}
+        lost = [p for p in pages() if p not in lists | links | fixed | own]
+        self.assertEqual(lost, [])
+
+    def test_never_a_version_for_older_people(self):
+        for p in pages():
+            self.assertNotRegex(read("web", *filter(None, p.split("/")), "index.html"), r"(?i)\b(ouderen|senioren|65-?plus|seniors|elderly)\b", p)
+
+
+class Start(unittest.TestCase):
+    def test_five_questions(self):
+        html = read("web", "index.html")
+        got = re.findall(r'<li><a href="([^"]+)">.*?<span data-l="nl">([^<]+)</span><span data-l="en">([^<]+)</span></a></li>', html)
+        self.assertEqual(got, QUESTIONS)
+
+    def test_both_languages_everywhere(self):
+        for p in pages():
+            html = read("web", *filter(None, p.split("/")), "index.html")
+            if 'data-l="' in html:
+                self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'), p)
+
+
+class Steps(unittest.TestCase):
+    def test_every_question_has_a_title_and_one_shared_button(self):
+        for p in TOOLS:
+            html = read("web", p, "index.html")
+            for q in re.findall(r'<div class="q" data-q="([\w-]+)"[^>]*>(.{0,200})', html, re.S):
+                self.assertRegex(q[1], r'^\s*<div class="top"><h2', f"{p}: {q[0]}")
+
+    def test_the_answer_is_built_in_one_place(self):
+        js = read("web", "assets", "zt.js")
+        a = js[js.index("function answer(o) {"):js.index("function tool(o) {")]
+        order = ["o.title", "o.amount", "o.text", "Wat doe je nu?", "o.steps", "o.button", "o.folds", "Opnieuw invullen", "o.cond"]
+        at = [a.index(x) for x in order]
+        self.assertEqual(at, sorted(at))
+        for p in TOOLS:
+            code = "".join(read("web", p, f) for f in os.listdir(os.path.join(WEB, p)) if f.endswith((".js", ".html")))
+            self.assertIn("ZT.tool({", code, p)
+            if p != "apparaten":
+                self.assertIn("ZT.answer(", code, p)
+
+    def test_old_addresses_still_work(self):
+        for p, ids in ANCHORS.items():
+            code = "".join(read("web", p, f) for f in os.listdir(os.path.join(WEB, p)) if f.endswith((".js", ".html")))
+            for i in ids:
+                self.assertRegex(code, rf'id="{i}"|"{i}"\]|, "{i}"|"#{i}"', f"/{p}/#{i}")
+
+    def test_drafts_are_on_the_privacy_page(self):
+        self.assertEqual(read("web", "privacy", "index.html").count("<code>zt-draft</code>"), 2)
+
+
+SCRIPT = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const [base, tools] = [process.argv[1], JSON.parse(process.argv[2])];
+  const b = await chromium.launch(), out = {};
+  const dump = () => new Promise(ok => {
+    const o = indexedDB.open('zontijd-vault'), store = JSON.stringify(Object.entries(localStorage).sort());
+    o.onupgradeneeded = e => { e.target.transaction.abort(); };
+    o.onerror = () => ok([store, 'none']);
+    o.onsuccess = () => {
+      const db = o.result, names = [...db.objectStoreNames], all = {};
+      if (!names.length) { db.close(); ok([store, '{}']); return; }
+      const t = db.transaction(names);
+      names.forEach(n => { t.objectStore(n).getAll().onsuccess = e => { all[n] = e.target.result; }; });
+      t.oncomplete = () => { db.close(); ok([store, JSON.stringify(all)]); };
+    };
+  });
+  await Promise.all(tools.map(async t => {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL' }), p = await c.newPage(), err = [];
+    p.on('pageerror', e => err.push(e.stack.slice(0, 300)));
+    await c.route(u => u.origin !== new URL(base).origin, r => r.abort());
+    await p.goto(base + '/' + t + '/?test'); await p.waitForTimeout(900);
+    const first = await p.evaluate(() => {
+      const s = document.querySelector('#s1'), seen = x => x.checkVisibility(), at = q => { const e = [...s.querySelectorAll(q)].find(seen); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : -1; };
+      return { order: ['.steps', 'h1', '.lead', '.need', '.btn.primary', '[data-sample]', '.worry'].map(at), dark: [...s.querySelectorAll('.btn.primary')].filter(seen).length, need: s.querySelectorAll('.need li').length };
+    });
+    const before = await p.evaluate(dump);
+    await p.click('#s1 [data-sample]'); await p.waitForTimeout(900);
+    const parts = await p.evaluate(() => {
+      const s = document.querySelector('#s3'), seen = x => x && x.checkVisibility();
+      const at = q => { const e = [...s.querySelectorAll(q)].find(seen); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : -1; };
+      return { bar: at('.steps'), example: at('.ex'), title: at('h2'), steps: at('ol.do'), button: at('.btn.primary'), fold: at('details'), cond: at('.cond'),
+        dark: [...s.querySelectorAll('.btn.primary')].filter(seen).length, wide: document.documentElement.scrollWidth };
+    });
+    const during = await p.evaluate(dump);
+    await p.click('#s3 [data-own]'); await p.waitForTimeout(400);
+    const own = await p.evaluate(() => !document.querySelector('#s1').hidden);
+    out[t] = { same: JSON.stringify(before) === JSON.stringify(during) && JSON.stringify(before) === JSON.stringify(await p.evaluate(dump)), before, during, first, parts, own, err };
+    await c.close();
+  }));
+  await b.close();
+  console.log(JSON.stringify(out));
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def has_browser():
+    if not NODE:
+        return False
+    r = subprocess.run([NODE, "-e", "const p=require('playwright').chromium.executablePath();process.exit(require('fs').existsSync(p)?0:1)"], capture_output=True)
+    return r.returncode == 0
+
+
+@unittest.skipUnless(has_browser(), "node with Playwright and Chromium not installed")
+class Browser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        site = os.path.join(cls.tmp.name, "site")
+        shutil.copytree(WEB, site)
+        with open(os.path.join(site, "check", "data.json"), "w") as f:
+            json.dump(check_data.data(), f)
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        r = subprocess.run([NODE, "-e", SCRIPT, f"http://127.0.0.1:{cls.server.server_port}", json.dumps(TOOLS)], capture_output=True, text=True, timeout=180)
+        if r.returncode:
+            raise AssertionError(r.stderr[-1500:])
+        cls.out = json.loads(r.stdout)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.tmp.cleanup()
+
+    def test_an_example_saves_nothing(self):
+        for t, o in self.out.items():
+            self.assertEqual(o["err"], [], t)
+            self.assertTrue(o["same"], (t, o["before"], o["during"]))
+            self.assertTrue(o["own"], f"{t}: “Nu met mijn gegevens” goes back to the first step")
+
+    def test_the_first_step_has_the_parts_in_the_same_order(self):
+        for t, o in self.out.items():
+            f = o["first"]
+            self.assertNotIn(-1, f["order"], (t, f))
+            self.assertEqual(f["order"], sorted(f["order"]), (t, f))
+            self.assertEqual((f["dark"], f["need"]), (1, 3), f"{t}: one dark button and three things you need")
+
+    def test_the_answer_has_the_parts_in_the_same_order(self):
+        for t, o in self.out.items():
+            p = o["parts"]
+            order = [p[k] for k in ("bar", "example", "title", "steps", "button", "fold", "cond")]
+            if t == "apparaten":   # Mijn huis: what there is to do, then the list
+                order = [p[k] for k in ("example", "title", "button")]
+            self.assertNotIn(-1, order, (t, p))
+            self.assertEqual(order, sorted(order), (t, p))
+            self.assertEqual(p["dark"], 1, f"{t}: one dark button")
+            self.assertLessEqual(p["wide"], 390, t)
+
+
+if __name__ == "__main__":
+    unittest.main()
