@@ -36,6 +36,8 @@
 // to the owner and a confirmation with date and time to the buyer. The refund itself is done by hand in Creem.
 //
 // Free daily tips (FREE = "on"): self sign-up for the daily plan by email, see "free daily tips" below.
+//
+// Gift years (GIFT = "on"): one year of Plus that somebody else gives, with a code on a card, see "gift years" below.
 
 const STRIPE = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2024-06-20";          // pinned, so invoice.payment_intent keeps its shape
@@ -257,7 +259,8 @@ const passOver = (rec) => !!(rec && rec.once && rec.period_end && rec.period_end
 async function forget(env, sid, rec) {
   const keys = ["s:" + sid, ...(rec.ths || []).map((h) => "t:" + h)];
   if (rec.session) keys.push("cs:" + rec.session);
-  if (rec.eh) keys.push("e:" + rec.eh);
+  // The email lookup may point to a newer record by now (a year bought while a gift year ran): leave that one alone.
+  if (rec.eh && (await env.PLUS.get("e:" + rec.eh)) === sid) keys.push("e:" + rec.eh);
   for (const c of rec.claims || []) keys.push("cs:" + c);
   await Promise.all(keys.map((k) => env.PLUS.delete(k)));
 }
@@ -284,12 +287,13 @@ async function upsertFromSubscription(env, sub, extra = {}) {
 
 // ------------------------------------------------------------------ email (optional, Resend free plan)
 
-async function mailLink(env, to, token, lang) {
+// kind: "" = bought, "gift" = a gift year, "code" = has Plus already and tried a gift code without the link.
+async function mailLink(env, to, token, lang, kind = "") {
   if (!env.RESEND_KEY || !env.MAIL_FROM || !to) return false;
   const link = `${site(env)}/plus/mijn/#${token}`;
   const nl = lang !== "en";
   const subject = nl ? "Je persoonlijke ZonTijd Plus-link" : "Your personal ZonTijd Plus link";
-  const text = nl
+  const text = kind ? giftMailText(env, link, nl, kind) : nl
     ? `Welkom bij ZonTijd Plus!\n\nJe persoonlijke link (bewaar hem goed, hij werkt als wachtwoord):\n${link}\n\n` +
       `Daar zet je je seintjes aan, stop je je abonnement of wis je je gegevens.\nVragen? Antwoord op deze mail of mail ${contact(env)}.`
     : `Welcome to ZonTijd Plus!\n\nYour personal link (keep it safe, it works like a password):\n${link}\n\n` +
@@ -300,6 +304,23 @@ async function mailLink(env, to, token, lang) {
     body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, text, reply_to: contact(env) }),
   });
   return r.ok;
+}
+function giftMailText(env, link, nl, kind) {
+  const ask = nl ? `Vragen? Antwoord op deze mail of mail ${contact(env)}.` : `Questions? Reply to this email or write to ${contact(env)}.`;
+  if (kind === "code") {
+    return nl
+      ? `Iemand vulde op zontijd.nl een cadeaucode in met dit e-mailadres. Je hebt al Plus, dus de code is nog niet gebruikt.\n\n` +
+        `Zo voeg je hem toe: open je persoonlijke link hieronder, tik op Mijn Plus op "Cadeaucode?" en vul de code daar in.\n${link}\n\n` +
+        `Bewaar de link goed, hij werkt als wachtwoord. Was jij dit niet? Dan hoef je niets te doen.\n${ask}`
+      : `Someone entered a gift code on zontijd.nl with this email address. You already have Plus, so the code has not been used yet.\n\n` +
+        `To add it: open your personal link below, tap "Gift code?" on My Plus and enter the code there.\n${link}\n\n` +
+        `Keep the link safe, it works like a password. Wasn't this you? Then there's nothing to do.\n${ask}`;
+  }
+  return nl
+    ? `Welkom bij ZonTijd Plus!\n\nJe persoonlijke link (bewaar hem goed, hij werkt als wachtwoord):\n${link}\n\n` +
+      `Daar zet je je seintjes aan en zie je tot wanneer je cadeaujaar loopt. Het stopt vanzelf; je betaalt niets.\n${ask}`
+    : `Welcome to ZonTijd Plus!\n\nYour personal link (keep it safe, it works like a password):\n${link}\n\n` +
+      `There you switch on your alerts and see how long your gift year runs. It ends by itself; you pay nothing.\n${ask}`;
 }
 const site = (env) => (env.SITE || "https://zontijd.nl").replace(/\/$/, "");
 const contact = (env) => env.CONTACT || "hallo@zontijd.nl";
@@ -355,8 +376,9 @@ export function validGuard(g) {
 }
 const validTopic = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(t);
 
+const isGift = (rec) => rec.provider === "gift";
 function publicView(rec) {
-  const paidAt = rec.paid_at || rec.started || rec.created;
+  const paidAt = isGift(rec) ? null : rec.paid_at || rec.started || rec.created;   // a gift: nothing paid, nothing to refund
   return {
     status: ACTIVE.includes(rec.status) ? "active" : rec.status || "pending",
     plan: rec.plan || "plus", interval: rec.interval || "month",
@@ -367,6 +389,7 @@ function publicView(rec) {
     once: !!rec.once, provider: rec.provider || "stripe",
     alerts: rec.alerts || "ntfy", email: rec.email || "",
     guard: rec.guard || null, paid_at: paidAt || null,
+    gift: isGift(rec), gift_from: rec.gift_from || "", gift_years: (rec.gifts || []).length,
   };
 }
 
@@ -711,6 +734,210 @@ async function freeRoute(req, env, url) {
   return fail(req, env, "not_found", 404);
 }
 
+// ------------------------------------------------------------------ gift years (codes on a printed card)
+//
+// One code = one ordinary one-time Plus year that somebody else gave. The owner makes the codes (gift.py).
+//   POST /api/gift/check     {code} → open (giver, last day), used, expired, void or unknown
+//   POST /api/gift/redeem    {code, email, lang, consent}, with or without a Plus token
+//   POST/GET /api/job/gift   JOB_TOKEN: make a batch (count, label) / list batches, or ?batch=<id> for its codes
+//   POST /api/job/gift/void  JOB_TOKEN: {batch}: its unused codes stop working
+// Stored in the FREEDB database (D1, EU), in tables of their own: D1 because a code must work once, also when
+// two people press the button at the same moment. Only the SHA-256 of a code is stored. The code itself follows
+// from GIFT_KEY, the batch and its number, so a lost card can be reprinted; GIFT_KEY must therefore never change.
+// Codes travel in request bodies only, and are never logged.
+// Off (503) until FREEDB, GIFT_KEY and GIFT = "on" are set (setup_gift.sh). Works without FREE, and doesn't touch it.
+const giftReady = (env) => !!(ready(env) && env.FREEDB && env.GIFT_KEY && env.GIFT === "on");
+const GIFT_VALID_YEARS = 2;           // rounded up to the end of the month; a Dutch gift card may not be shorter
+const GIFT_KEEP_YEARS = 1;            // codes are deleted this long after their last valid day
+const GIFT_MAX_BATCH = 50;
+const GIFT_LABEL = 60;                // characters of the giver's name
+const GIFT_RETRY_SECONDS = 600;       // the same person can finish a redemption that failed halfway
+const GIFT_WRONG_PER_HOUR = 20;       // unknown codes per IP address (real codes don't count: a batch is printed in one go)
+const GIFT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const GIFT_NO_PAYMENT = ["/api/portal", "/api/cancel", "/api/resume", "/api/withdraw"];
+export const GIFT_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS gift_batches (id TEXT PRIMARY KEY, created INTEGER NOT NULL, count INTEGER NOT NULL, label TEXT NOT NULL, source TEXT NOT NULL, valid_until TEXT NOT NULL, order_id TEXT, transaction_id TEXT)",
+  "CREATE TABLE IF NOT EXISTS gift_codes (code_hash TEXT PRIMARY KEY, batch TEXT NOT NULL, num INTEGER NOT NULL, status TEXT NOT NULL, redeemed_at INTEGER, sid TEXT, who TEXT)",
+  "CREATE INDEX IF NOT EXISTS gift_codes_batch ON gift_codes (batch)",
+  "CREATE INDEX IF NOT EXISTS gift_codes_sid ON gift_codes (sid)",
+];
+
+const dutchDay = (at = now()) => new Date(at * 1000).toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+// Last valid day (YYYY-MM-DD): the end of the month, GIFT_VALID_YEARS from now.
+export function giftValidUntil(day) {
+  const [y, m] = day.split("-").map(Number);
+  return new Date(Date.UTC(y + GIFT_VALID_YEARS, m, 0)).toISOString().slice(0, 10);
+}
+// 12 characters from HMAC bytes. Bytes of 240 and up are skipped, so all 30 characters are equally likely.
+export async function giftCode(key, batch, num) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const most = 256 - (256 % GIFT_ALPHABET.length);
+  let out = "";
+  for (let block = 0; out.length < 12; block++) {
+    for (const b of new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(`gift:${batch}:${num}:${block}`)))) {
+      if (b < most && out.length < 12) out += GIFT_ALPHABET[b % GIFT_ALPHABET.length];
+    }
+  }
+  return out;
+}
+const giftShow = (c) => c.match(/.{4}/g).join("-");
+// What someone typed → the 12 characters, or null. Lower case, spaces and missing (or fancy) dashes are fine.
+export function giftNormal(text) {
+  const c = String(text || "").slice(0, 60).toUpperCase().replace(/[\s\-\u2010-\u2015\u2212]+/g, "");
+  return c.length === 12 && [...c].every((x) => GIFT_ALPHABET.includes(x)) ? c : null;
+}
+const giftHash = (code) => sha256("gift:" + code);
+const giftLabel = (t) => [...String(t || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim()].slice(0, GIFT_LABEL).join("").trim();
+
+const giftFind = (env, hash) => fq(env, "SELECT c.*, b.label, b.valid_until FROM gift_codes c JOIN gift_batches b ON b.id = c.batch WHERE c.code_hash = ?", hash).first();
+const giftState = (row) => (!row ? "unknown" : row.status !== "open" ? row.status : row.valid_until < dutchDay() ? "expired" : "open");
+
+async function giftWrongKey(req) {
+  return "gc:" + (await sha256("ip:" + (req.headers.get("CF-Connecting-IP") || "none"))).slice(0, 24) + ":" + Math.floor(now() / 3600);
+}
+async function giftRoute(req, env, url) {
+  if (!giftReady(env)) return fail(req, env, "gift_off", 503);
+  const redeem = url.pathname === "/api/gift/redeem";
+  if (req.method !== "POST" || !(redeem || url.pathname === "/api/gift/check")) return fail(req, env, "not_found", 404);
+  const raw = await req.text();
+  let body = null;
+  try { body = raw.length <= 2000 ? JSON.parse(raw) : null; } catch (e) {}
+  if (!body || typeof body !== "object") return fail(req, env, "bad_json", 400);
+  const wrong = await giftWrongKey(req), tries = Number(await env.PLUS.get(wrong)) || 0;
+  if (tries >= GIFT_WRONG_PER_HOUR) return fail(req, env, "slow_down", 429);
+  const code = giftNormal(body.code), hash = code && await giftHash(code);
+  const row = hash && await giftFind(env, hash);
+  if (!row) {
+    await env.PLUS.put(wrong, String(tries + 1), { expirationTtl: 7200 });
+    return redeem ? fail(req, env, "gift_unknown", 404) : json(req, env, { state: "unknown" });
+  }
+  if (redeem) return giftRedeem(req, env, body, hash, row);
+  const state = giftState(row);
+  return json(req, env, state === "open" ? { state, from: row.label, valid_until: row.valid_until } : { state });
+}
+
+async function giftRedeem(req, env, body, hash, row) {
+  if (body.consent !== true) return fail(req, env, "consent", 400);
+  const lang = body.lang === "en" ? "en" : "nl";
+  // This device's Plus, if it is still running; otherwise the code starts a new record, at an address that follows
+  // from the code, so a second try finds the same one.
+  let me = await byToken(env, bearer(req));
+  if (me && (passOver(me.rec) || !ACTIVE.includes(me.rec.status))) me = null;
+  const email = cleanEmail(body.email);
+  if (!me && (!EMAIL_RE.test(email) || email.length > 200)) return fail(req, env, "bad_email", 400);
+  const sid = me ? me.sid : await sidOf("gift:" + hash);
+  // A failed try may only be finished by the person who made it; to anyone else with this code it is used.
+  const who = await hmacHex(env.GIFT_KEY, me ? "sid:" + sid : "email:" + email);
+  const mine = (r) => !!r && r.status === "used" && r.who === who && r.sid === sid && now() - r.redeemed_at < GIFT_RETRY_SECONDS;
+  const closed = (r) => {
+    const state = giftState(r);
+    return fail(req, env, "gift_" + (state === "open" ? "used" : state), state === "expired" || state === "void" ? 410 : 409);
+  };
+  if (giftState(row) !== "open" && !mine(row)) return closed(row);
+
+  // Cases where the code stays open.
+  const stays = (error, more = {}) => json(req, env, { error, valid_until: row.valid_until, ...more }, 409);
+  if (me && me.rec.plan === "live") return stays("has_live");
+  if (me && !me.rec.once) return stays("has_subscription");
+  const eh = me ? null : await sha256(email);
+  if (!me) {
+    const other = await env.PLUS.get("e:" + eh), rec = other && other !== sid ? await bySid(env, other) : null;
+    if (rec && ACTIVE.includes(rec.status) && !passOver(rec)) {
+      let mailed = !!env.RESEND_KEY;
+      if (mailed && !(await env.PLUS.get("rl:" + eh))) {
+        mailed = await mailLink(env, email, await newLink(env, other, rec), lang, "code").catch(() => false);
+        if (mailed) await env.PLUS.put("rl:" + eh, "1", { expirationTtl: 600 });
+      }
+      return stays("has_plus", { mailed });
+    }
+  }
+
+  // 1. Claim the code: only one request can change it from open to used.
+  if (!mine(row)) {
+    const done = await fq(env, "UPDATE gift_codes SET status = 'used', redeemed_at = ?, sid = ?, who = ? WHERE code_hash = ? AND status = 'open' " +
+      "AND EXISTS (SELECT 1 FROM gift_batches b WHERE b.id = gift_codes.batch AND b.valid_until >= ?) RETURNING code_hash", now(), sid, who, hash, dutchDay()).all();
+    const changed = (done.results || []).length === 1;
+    row = await giftFind(env, hash);
+    if (!changed && !mine(row)) return closed(row);
+  }
+
+  // 2. The Plus record. D1 knows which codes belong to it, the record which of those it has counted: so a retry
+  //    adds nothing twice, and a year that KV was slow to show is caught up instead of lost.
+  let rec = await bySid(env, sid);
+  if (!rec) {
+    rec = { created: row.redeemed_at, customer: null, topic: "zontijd-plus-" + randomHex(5), ths: [], provider: "gift", once: true,
+      subscription: null, plan: "plus", interval: "year", started: now(), transaction: null, cancel_at_period_end: true };
+  }
+  const codes = (await fq(env, "SELECT code_hash FROM gift_codes WHERE sid = ? AND status = 'used' AND redeemed_at >= ? ORDER BY redeemed_at", sid, rec.created).all()).results || [];
+  rec.gifts = rec.gifts || [];
+  for (const c of codes) {
+    if (rec.gifts.includes(c.code_hash)) continue;
+    rec.gifts.push(c.code_hash);
+    rec.period_end = Math.max(rec.period_end || 0, now()) + YEAR;
+  }
+  Object.assign(rec, { status: "active", gift_from: row.label, gift_consent: now() });
+  if (me) {
+    await save(env, sid, rec);
+    return json(req, env, { ...publicView(rec), added: true });
+  }
+  Object.assign(rec, { lang, eh });
+  await env.PLUS.put("e:" + eh, sid);
+  const token = await newLink(env, sid, rec);          // saves the record too
+  const emailed = await mailLink(env, email, token, lang, "gift").catch(() => false);
+  return json(req, env, { token, ...publicView(rec), emailed });
+}
+
+// The owner's side (gift.py). job() has checked JOB_TOKEN already.
+async function giftJob(req, env, url) {
+  if (!giftReady(env)) return fail(req, env, "gift_off", 503);
+  const show = async (b) => {
+    const rows = (await fq(env, "SELECT num, status FROM gift_codes WHERE batch = ? ORDER BY num", b.id).all()).results || [];
+    const codes = [];
+    for (const r of rows) codes.push({ num: r.num, status: r.status, code: giftShow(await giftCode(env.GIFT_KEY, b.id, r.num)) });
+    return json(req, env, { id: b.id, created: b.created, label: b.label, valid_until: b.valid_until, codes });
+  };
+  const find = (id) => (/^[0-9a-f]{12}$/.test(id) ? fq(env, "SELECT * FROM gift_batches WHERE id = ?", id).first() : null);
+  if (req.method === "GET" && url.pathname === "/api/job/gift") {
+    if (url.searchParams.has("batch")) {
+      const b = await find(url.searchParams.get("batch"));
+      return b ? show(b) : fail(req, env, "unknown_batch", 404);
+    }
+    const rows = (await fq(env, "SELECT b.id, b.created, b.count, b.label, b.source, b.valid_until, " +
+      "SUM(c.status = 'used') AS used, SUM(c.status = 'void') AS void FROM gift_batches b JOIN gift_codes c ON c.batch = b.id " +
+      "GROUP BY b.id ORDER BY b.created DESC, b.id LIMIT 500").all()).results || [];
+    return json(req, env, { batches: rows });
+  }
+  if (req.method !== "POST") return fail(req, env, "not_found", 404);
+  const body = (await req.json().catch(() => null)) || {};
+  if (url.pathname === "/api/job/gift/void") {
+    const b = await find(String(body.batch || ""));
+    if (!b) return fail(req, env, "unknown_batch", 404);
+    const done = await fq(env, "UPDATE gift_codes SET status = 'void' WHERE batch = ? AND status = 'open' RETURNING num", b.id).all();
+    return json(req, env, { voided: (done.results || []).length });
+  }
+  if (!Number.isInteger(body.count) || body.count < 1 || body.count > GIFT_MAX_BATCH) return fail(req, env, "bad_count", 400);
+  const b = { id: randomHex(6), created: now(), label: giftLabel(body.label), valid_until: giftValidUntil(dutchDay()) };
+  const list = [fq(env, "INSERT INTO gift_batches (id, created, count, label, source, valid_until) VALUES (?, ?, ?, ?, 'owner', ?)",
+    b.id, b.created, body.count, b.label, b.valid_until)];
+  for (let i = 1; i <= body.count; i++) {
+    list.push(fq(env, "INSERT INTO gift_codes (code_hash, batch, num, status) VALUES (?, ?, ?, 'open')", await giftHash(await giftCode(env.GIFT_KEY, b.id, i)), b.id, i));
+  }
+  await env.FREEDB.batch(list);                         // all or nothing
+  return show(b);
+}
+
+// Runs with the daily job (also when gifts are off): the retry hash goes once it has no use any more, codes and
+// batches go a year after their last valid day.
+async function giftCleanup(env) {
+  if (!env.FREEDB || !env.GIFT_KEY) return;
+  const today = dutchDay(), before = `${Number(today.slice(0, 4)) - GIFT_KEEP_YEARS}${today.slice(4)}`;
+  await env.FREEDB.batch([
+    fq(env, "UPDATE gift_codes SET who = NULL WHERE who IS NOT NULL AND redeemed_at < ?", now() - GIFT_RETRY_SECONDS),
+    fq(env, "DELETE FROM gift_codes WHERE batch IN (SELECT id FROM gift_batches WHERE valid_until < ?)", before),
+    fq(env, "DELETE FROM gift_batches WHERE valid_until < ?", before),
+  ]);
+}
+
 // ------------------------------------------------------------------ routes
 
 async function webhook(req, env) {
@@ -903,7 +1130,7 @@ async function resend(req, env) {
   await env.PLUS.put("rl:" + eh, "1", { expirationTtl: 600 });
   const sid = await env.PLUS.get("e:" + eh);
   const rec = await bySid(env, sid);
-  if (rec && ACTIVE.includes(rec.status)) await mailLink(env, email, await newLink(env, sid, rec), body.lang === "en" ? "en" : rec.lang);
+  if (rec && ACTIVE.includes(rec.status)) await mailLink(env, email, await newLink(env, sid, rec), body.lang === "en" ? "en" : rec.lang, isGift(rec) ? "gift" : "");
   return json(req, env, answer);
 }
 
@@ -918,6 +1145,8 @@ async function account(req, env, url) {
   const { sid, rec } = me;
   const path = url.pathname;
   if (passOver(rec)) { await forget(env, sid, rec); return fail(req, env, "unknown_link", 401); }
+  // A gift year has no payment behind it: these must never reach Stripe or Creem.
+  if (isGift(rec) && GIFT_NO_PAYMENT.includes(path)) return fail(req, env, "gift_ends_by_itself", 409);
   if (rec.provider === "creem") {
     const r = await creemAccount(req, env, path, sid, rec);
     if (r) return r;
@@ -1065,6 +1294,8 @@ async function creemAccount(req, env, path, sid, rec) {
     if (rec.once && rec.period_end - YEAR > now()) {
       // A second year pass bought while the first still ran: only that extra year goes.
       Object.assign(rec, { period_end: rec.period_end - YEAR, paid_at: null, transaction: null });
+      // Only gift years left? Then it is a gift from here on, with nothing left to refund.
+      if (Math.ceil((rec.period_end - now()) / YEAR) <= (rec.gifts || []).length) rec.provider = "gift";
       await save(env, sid, rec);
       return json(req, env, { withdrawn: true, refunded, kept_until: rec.period_end });
     }
@@ -1077,7 +1308,9 @@ async function creemAccount(req, env, path, sid, rec) {
 
 async function job(req, env, url) {
   if (!env.JOB_TOKEN || !same(bearer(req), env.JOB_TOKEN)) return fail(req, env, "forbidden", 403);
+  if (url.pathname === "/api/job/gift" || url.pathname === "/api/job/gift/void") return giftJob(req, env, url);
   if (url.pathname === "/api/job/subscribers" && req.method === "GET") {
+    if (!url.searchParams.get("cursor")) await giftCleanup(env).catch((e) => console.log("gift cleanup", e && e.message));
     const list = await env.PLUS.list({ prefix: "s:", cursor: url.searchParams.get("cursor") || undefined, limit: 200 });
     const subs = [];
     for (const k of list.keys) {
@@ -1087,7 +1320,7 @@ async function job(req, env, url) {
         subs.push({ sid: k.name.slice(2), plan: rec.plan || "plus", topic: rec.topic, lang: rec.lang || "nl",
           alerts: rec.alerts || "ntfy", email: rec.email || "",
           summary: rec.summary, state: rec.state || {}, started: rec.started || rec.created,
-          guard: rec.guard || null, once: !!rec.once, interval: rec.interval || "month" });
+          guard: rec.guard || null, once: !!rec.once, gift: isGift(rec), interval: rec.interval || "month" });
       }
     }
     return json(req, env, { subs, cursor: list.list_complete ? null : list.cursor, scanned: list.keys.length });
@@ -1116,7 +1349,7 @@ export default {
       try { links = JSON.parse(env.LINKS || "{}"); } catch (e) {}
       const open = ready(env) && Object.keys(links).length > 0;
       return json(req, env, { open, mode: env.MODE || payMode(env), provider: provider(env),
-        links: open ? links : {}, mail: !!env.RESEND_KEY, free: freeReady(env) });
+        links: open ? links : {}, mail: !!env.RESEND_KEY, free: freeReady(env), gift: giftReady(env) });
     }
     try {
       if (url.pathname === "/api/mail" && req.method === "POST") return await mailRoute(req, env, url);
@@ -1135,6 +1368,7 @@ export default {
       if (url.pathname === "/api/checkout" && req.method === "POST") return await startCheckout(req, env);
       if (url.pathname === "/api/claim" && req.method === "POST") return await claim(req, env);
       if (url.pathname === "/api/resend" && req.method === "POST") return await resend(req, env);
+      if (url.pathname.startsWith("/api/gift/")) return await giftRoute(req, env, url);
       if (url.pathname.startsWith("/api/job/")) return await job(req, env, url);
       if (url.pathname.startsWith("/api/")) return await account(req, env, url);
       return fail(req, env, "not_found", 404);
