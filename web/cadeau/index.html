@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Welkom thuis · ZonTijd</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/zt.css?v=20261218a">
+<style>
+.gift{max-width:640px}
+.gift .card{padding:clamp(20px,4vw,30px)}
+.gift form{display:grid;gap:20px}
+.gift #code{font-family:var(--mono);font-size:clamp(18px,5.4vw,24px);letter-spacing:.04em;text-transform:uppercase;padding:12px 14px}
+.gift #code::placeholder{letter-spacing:.04em}
+.gift .btn.primary{width:100%}
+.gift .free{font-weight:600}
+.agree{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;cursor:pointer}
+.agree input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--teal);flex:none}
+.gift .note{margin-bottom:20px}
+.gift .note:focus{outline:none}
+.done h2{font-size:clamp(22px,4vw,28px);margin-bottom:8px}
+.done p{color:var(--ink2)}
+.copyrow{display:flex;gap:8px;margin:16px 0 8px}
+.copyrow .in{flex:1;min-width:0;font-family:var(--mono);font-size:13.5px}
+.next{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px}
+.next a{display:flex;align-items:center;gap:14px;padding:15px 16px;border:1px solid var(--line);border-radius:var(--r-sm);text-decoration:none;background:var(--surface);box-shadow:var(--shadow-sm)}
+.next a:hover{background:var(--sunken)}
+.next .ico{color:var(--teal);width:22px;height:22px}
+.next b{display:block;font-size:16px}
+.next small{color:var(--ink2);font-size:14px}
+.days{margin-top:clamp(40px,7vw,64px);padding-bottom:48px}
+.days .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.days .card{padding:22px 24px}
+.days h3{margin-bottom:12px}
+.days ul{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--ink2);font-size:15.5px;line-height:1.55}
+.days li::marker{color:var(--teal)}
+.days a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+@media (max-width:860px){.days .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Welkom thuis · ZonTijd" data-title-en="Welcome home · ZonTijd"></span>
+<header class="nav" data-page="cadeau"></header>
+<main class="wrap">
+<div class="head">
+  <p class="eyebrow">ZonTijd Plus</p>
+  <h1 data-l="nl">Welkom thuis!</h1><h1 data-l="en">Welcome home!</h1>
+  <p class="lead" data-l="nl">Je kreeg een jaar ZonTijd Plus cadeau.</p>
+  <p class="lead" data-l="en">You received a year of ZonTijd Plus.</p>
+</div>
+
+<div class="gift">
+  <div aria-live="polite"><p class="note" id="msg" tabindex="-1" hidden></p></div>
+
+  <article class="card" id="start">
+    <form id="form" novalidate>
+      <label class="f" for="code"><span data-l="nl">Je cadeaucode</span><span data-l="en">Your gift code</span>
+        <input class="in" id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX" aria-describedby="codeInfo">
+        <small id="codeInfo"></small></label>
+      <label class="f" for="email" id="emailBox"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span>
+        <input class="in" id="email" name="email" type="email" autocomplete="email" maxlength="200" aria-describedby="emailInfo">
+        <small id="emailInfo"><span data-l="nl">Daar sturen we je persoonlijke link heen. Die heb je nodig om je Plus te openen.</span><span data-l="en">We send your personal link there. You need it to open your Plus.</span></small></label>
+      <label class="agree"><input type="checkbox" id="agree"><span><span data-l="nl">Ik ga akkoord met de <a href="../voorwaarden/#plus" target="_blank" rel="noopener">voorwaarden</a> en las de <a href="../privacy/#plus" target="_blank" rel="noopener">privacyverklaring</a>.</span><span data-l="en">I agree to the <a href="../voorwaarden/#plus-en" target="_blank" rel="noopener">terms</a> and read the <a href="../privacy/#plus-en" target="_blank" rel="noopener">privacy statement</a>.</span></span></label>
+      <button class="btn primary" id="go"><span data-l="nl">Start mijn jaar</span><span data-l="en">Start my year</span><i data-i="arrow"></i></button>
+      <p class="hint"><span class="free" data-l="nl">Je betaalt niets. Het stopt na een jaar vanzelf.</span><span class="free" data-l="en">You pay nothing. It ends by itself after a year.</span></p>
+    </form>
+  </article>
+
+  <article class="card done" id="done" hidden>
+    <h2 id="doneTitle" tabindex="-1"></h2>
+    <p id="doneText"></p>
+    <div class="copyrow"><input class="in" id="myLink" readonly aria-labelledby="linkInfo"><button type="button" class="btn ghost sm" id="copy"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
+    <p class="hint" id="linkInfo"><span data-l="nl">Je persoonlijke link. Bewaar hem goed en deel hem niet: hij werkt als een wachtwoord.</span><span data-l="en">Your personal link. Keep it safe and don't share it: it works like a password.</span></p>
+    <ol class="next">
+      <li><a href="../apparaten/"><i data-i="shield"></i><span><b data-l="nl">Zet je apparaten erin</b><b data-l="en">Add your devices</b><small data-l="nl">Dan krijg je op tijd een mail over onderhoud en garantie</small><small data-l="en">So you get an email in time about service and warranty</small></span></a></li>
+      <li><a href="../contract/"><i data-i="euro"></i><span><b data-l="nl">Check je energiecontract</b><b data-l="en">Check your energy contract</b><small data-l="nl">Zie of een ander contract goedkoper is</small><small data-l="en">See if another contract is cheaper</small></span></a></li>
+      <li><a href="../plus/mijn/"><i data-i="bell"></i><span><b data-l="nl">Zet je seintjes aan</b><b data-l="en">Switch on your alerts</b><small data-l="nl">Per e-mail of als melding op je telefoon</small><small data-l="en">By email or as a notification on your phone</small></span></a></li>
+    </ol>
+  </article>
+</div>
+
+<section class="days">
+  <h2 class="sec" data-l="nl">Je eerste 30 dagen</h2><h2 class="sec" data-l="en">Your first 30 days</h2>
+  <div class="cols">
+    <article class="card">
+      <h3 data-l="nl">Op de dag van de sleutel</h3><h3 data-l="en">The day you get the key</h3>
+      <ul data-l="nl"><li>Maak een foto van de meterstanden: stroom, gas en water.</li><li>Zoek de hoofdkraan en de groepenkast.</li><li>Vraag de vorige eigenaar om facturen, handleidingen en garantiebewijzen. <a href="../apparaten/">Bewaar ze bij je apparaten</a></li></ul>
+      <ul data-l="en"><li>Take a photo of the meter readings: power, gas and water.</li><li>Find the main water tap and the fuse box.</li><li>Ask the previous owner for invoices, manuals and warranty papers. <a href="../apparaten/">Keep them with your devices</a></li></ul>
+    </article>
+    <article class="card">
+      <h3 data-l="nl">In de eerste week</h3><h3 data-l="en">In the first week</h3>
+      <ul data-l="nl"><li>Controleer of energie en water op jouw naam staan. <a href="../contract/">Check meteen je energiecontract</a></li><li>Test alle rookmelders.</li></ul>
+      <ul data-l="en"><li>Check that energy and water are in your name. <a href="../contract/">Check your energy contract too</a></li><li>Test every smoke alarm.</li></ul>
+    </article>
+    <article class="card">
+      <h3 data-l="nl">Binnen een maand</h3><h3 data-l="en">Within a month</h3>
+      <ul data-l="nl"><li>Zoek uit wanneer de cv-ketel de laatste beurt kreeg.</li><li>Zet je apparaten in de ZonTijd-kluis, met de papieren erbij. <a href="../apparaten/">Open de kluis</a></li></ul>
+      <ul data-l="en"><li>Find out when the boiler had its last service.</li><li>Put your devices in the ZonTijd vault, with their papers. <a href="../apparaten/">Open the vault</a></li></ul>
+    </article>
+  </div>
+</section>
+</main>
+<footer class="foot"></footer>
+<script>
+// The code sits after the # on the card's QR code. That part never reaches a server; take it out of the address bar
+// before any other script runs, so it can't end up in the history, a screenshot or a shared link.
+var GIFT_HASH = location.hash.replace(/^#/, ""), GIFT_LIKE = /^[0-9A-Za-z][0-9A-Za-z\s%-]{10,39}$/;
+// A second card opened in the same tab only changes the part after the #: start again with that code.
+addEventListener("hashchange", function(){ if (GIFT_LIKE.test(location.hash.slice(1))) location.reload(); });
+if (GIFT_LIKE.test(GIFT_HASH)) history.replaceState(null, "", location.pathname + location.search);
+else GIFT_HASH = "";
+try { GIFT_HASH = decodeURIComponent(GIFT_HASH); } catch (e) {}
+</script>
+<script src="../assets/zt.js?v=20261225a"></script>
+<script src="../assets/plus.js?v=20261209a"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var T = function(nl, en){ return ZT.T(nl, en); };
+  var ME = null, INFO = null, NOTE = null, DONE = null, OPEN = false;
+  // Everything from the code, the giver or the server is put on the page as text, never as HTML.
+  function day(x){
+    var d = typeof x === "number" ? new Date(x * 1000) : new Date(x + "T12:00:00Z");
+    return isNaN(d) ? "" : d.toLocaleDateString(ZT.lang() === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function clean(v){ return v.toUpperCase().replace(/[\s\-\u2010-\u2015\u2212]+/g, ""); }
+  function pretty(c){ return c.length === 12 ? c.replace(/(.{4})(.{4})(.{4})/, "$1-$2-$3") : c; }
+
+  // Every message says what to do next.
+  function text(code, b){
+    b = b || {};
+    var until = b.valid_until ? day(b.valid_until) : "";
+    return ({
+      empty: T("Vul de code van je kaart in.", "Enter the code from your card."),
+      short: T("Een cadeaucode heeft 12 tekens. Kijk nog eens op je kaart; de letters I, L, O en U en de cijfers 0 en 1 komen er niet in voor.", "A gift code has 12 characters. Check your card again; the letters I, L, O and U and the digits 0 and 1 are never used."),
+      unknown: T("Deze code kennen we niet. Kijk of je hem goed overnam van de kaart en probeer het opnieuw.", "We don't know this code. Check that you copied it from the card correctly and try again."),
+      used: T("Deze code is al gebruikt. Deed je dat zelf? Open dan de link in je mail, of vraag een nieuwe aan op Mijn Plus. Zo niet, mail ons op " + ZT.contact + ".", "This code has already been used. Was that you? Then open the link in your email, or ask for a new one on My Plus. If not, email us at " + ZT.contact + "."),
+      expired: T("Deze code is verlopen. Vraag de gever om een nieuwe, of mail ons op " + ZT.contact + ".", "This code has expired. Ask the giver for a new one, or email us at " + ZT.contact + "."),
+      "void": T("Deze code is ingetrokken en werkt niet meer. Vraag het na bij wie je de kaart gaf, of mail ons op " + ZT.contact + ".", "This code was withdrawn and no longer works. Ask the person who gave you the card, or email us at " + ZT.contact + "."),
+      bad_email: T("Vul een geldig e-mailadres in. Zonder adres kunnen we je geen nieuwe link sturen als je hem kwijtraakt.", "Enter a valid email address. Without one we can't send you a new link if you lose it."),
+      consent: T("Zet een vinkje bij de voorwaarden om te starten.", "Tick the box for the terms to start."),
+      slow_down: T("Te veel verkeerde codes. Wacht een uur en probeer het dan opnieuw. Je code blijft geldig.", "Too many wrong codes. Wait an hour and try again. Your code stays valid."),
+      has_subscription: T("Je hebt al een lopend Plus-abonnement, dus we hebben je code niet gebruikt. Hij blijft geldig tot en met " + until + ". Gebruik hem nadat je abonnement is gestopt, of geef hem aan iemand anders.", "You already have a running Plus subscription, so we didn't use your code. It stays valid until " + until + ". Use it after your subscription has stopped, or give it to someone else."),
+      has_live: T("Je hebt al Plus Live, dus we hebben je code niet gebruikt. Hij blijft geldig tot en met " + until + ". Gebruik hem nadat Plus Live is gestopt, of geef hem aan iemand anders.", "You already have Plus Live, so we didn't use your code. It stays valid until " + until + ". Use it after Plus Live has stopped, or give it to someone else."),
+      has_plus: b.mailed ? T("Dit e-mailadres heeft al Plus. We hebben je code niet gebruikt en je persoonlijke link gemaild (kijk ook bij spam). Open die link, tik op Mijn Plus op \"Cadeaucode?\" en vul de code daar in.", "This email address already has Plus. We didn't use your code and emailed your personal link (check spam too). Open that link, tap \"Gift code?\" on My Plus and enter the code there.")
+        : T("Dit e-mailadres heeft al Plus. We hebben je code niet gebruikt. Open eerst je persoonlijke link, tik op Mijn Plus op \"Cadeaucode?\" en vul de code daar in. Link kwijt? Mail ons op " + ZT.contact + ".", "This email address already has Plus. We didn't use your code. Open your personal link first, tap \"Gift code?\" on My Plus and enter the code there. Lost the link? Email us at " + ZT.contact + "."),
+      closed: T("Codes activeren kan nu even niet. Je code blijft geldig tot de datum op je kaart; probeer het later opnieuw. De lijst hieronder kun je nu al gebruiken.", "Activating codes isn't possible right now. Your code stays valid until the date on your card; try again later. You can already use the list below."),
+      offline: T("Geen verbinding. Kijk of je internet hebt en probeer het opnieuw. Je code blijft geldig.", "No connection. Check your internet and try again. Your code stays valid.")
+    })[code] || T("Er ging iets mis. Druk nog een keer op de knop, binnen 10 minuten en met hetzelfde e-mailadres. Lukt het niet, mail ons dan op " + ZT.contact + ".", "Something went wrong. Press the button again, within 10 minutes and with the same email address. If it doesn't work, email us at " + ZT.contact + ".");
+  }
+  function say(code, b, focus){
+    NOTE = code ? { code: code, b: b } : null;
+    $("msg").hidden = !NOTE; $("msg").className = "note amber";
+    $("msg").textContent = NOTE ? text(code, b) : "";
+    if (NOTE && focus) $("msg").focus();
+  }
+  function errorOf(r){
+    var e = r.body.error || "";
+    if (!r.status) return e === "not_open" ? "closed" : "offline";
+    if (r.status === 503) return "closed";
+    return e.replace(/^gift_/, "") || "server";
+  }
+
+  function draw(){
+    if (NOTE) $("msg").textContent = text(NOTE.code, NOTE.b);
+    $("codeInfo").textContent = INFO ? (INFO.from ? T("Van ", "From ") + INFO.from + " · " : "") + T("geldig tot en met ", "valid until ") + day(INFO.valid_until)
+      : T("Hoofdletters en streepjes maken niet uit.", "Capitals and dashes don't matter.");
+    // A device that already has a one-time year: the gift is added to it, no email address needed.
+    var adds = !!(ME && ME.once && ME.plan !== "live");
+    $("emailBox").hidden = !!ME;
+    if (ME && !DONE) {
+      var n = $("addNote") || document.createElement("p");
+      n.id = "addNote"; n.className = "note teal"; n.style.margin = "0";
+      n.textContent = adds ? T("Op dit apparaat staat al Plus, tot " + day(ME.period_end) + ". Dit cadeaujaar komt erachteraan. Is het cadeau voor iemand anders? Geef dan de kaart door en activeer hem hier niet.", "This device already has Plus, until " + day(ME.period_end) + ". This gift year is added after it. Is the gift for someone else? Then pass on the card and don't activate it here.")
+        : T("Op dit apparaat staat al " + (ME.plan === "live" ? "Plus Live" : "een Plus-abonnement") + ". Een cadeaucode kan daar niet bovenop. Je kunt de kaart later gebruiken of doorgeven.", "This device already has " + (ME.plan === "live" ? "Plus Live" : "a Plus subscription") + ". A gift code can't be added on top. You can use the card later or pass it on.");
+      if (!n.parentNode) $("form").insertBefore(n, $("emailBox"));
+    }
+    if (DONE) {
+      $("start").hidden = true; $("done").hidden = false;
+      $("doneTitle").textContent = DONE.added ? T("Je cadeaujaar is toegevoegd", "Your gift year is added") : T("Je jaar is begonnen", "Your year has started");
+      $("doneText").textContent = (DONE.gift_from ? T("Een cadeau van " + DONE.gift_from + ". ", "A gift from " + DONE.gift_from + ". ") : "") +
+        T("Plus loopt tot " + day(DONE.period_end) + " en stopt dan vanzelf. ", "Plus runs until " + day(DONE.period_end) + " and then ends by itself. ") +
+        (DONE.added ? "" : DONE.emailed ? T("We hebben je link ook gestuurd naar " + DONE.mail + ". Klopt dat adres niet? Bewaar dan zelf de link hieronder.", "We also sent your link to " + DONE.mail + ". Is that address wrong? Then save the link below yourself.")
+          : T("De mail met je link kon niet worden verstuurd. Bewaar de link hieronder daarom nu zelf.", "The email with your link could not be sent. So save the link below yourself, now."));
+      $("myLink").value = ZTPlus.link();
+    }
+  }
+
+  function check(show){
+    var c = clean($("code").value);
+    INFO = null; draw();
+    if (c.length !== 12 || !OPEN) return;
+    $("code").value = pretty(c);
+    ZTPlus.call("/api/gift/check", "POST", { code: c }, "-").then(function(r){
+      if (clean($("code").value) !== c) return;                 // typed on in the meantime
+      if (r.ok && r.body.state === "open") { INFO = r.body; if (NOTE && /^(unknown|used|expired|void|short|empty)$/.test(NOTE.code)) say(""); draw(); }
+      else if (show) say(r.ok ? r.body.state : errorOf(r));
+    });
+  }
+  $("code").addEventListener("change", function(){ check(true); });
+  $("code").addEventListener("input", function(){ if (INFO) { INFO = null; draw(); } });
+
+  $("form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var c = clean($("code").value), mail = $("email").value.trim();
+    if (!OPEN) return say("closed", null, true);
+    if (c.length !== 12) { say(c ? "short" : "empty"); $("code").focus(); return; }
+    if (!ME && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { say("bad_email"); $("email").focus(); return; }
+    if (!$("agree").checked) { say("consent"); $("agree").focus(); return; }
+    say(""); $("go").disabled = true;
+    ZTPlus.call("/api/gift/redeem", "POST", { code: c, email: ME ? "" : mail, lang: ZT.lang(), consent: true }).then(function(r){
+      $("go").disabled = false;
+      if (!r.ok) {
+        // This device's link stopped working in the meantime: ask for the address after all.
+        if (r.body.error === "bad_email" && ME) { ME = null; if ($("addNote")) $("addNote").remove(); draw(); }
+        return say(errorOf(r), r.body, true);
+      }
+      DONE = r.body; DONE.mail = mail;
+      if (DONE.token) ZTPlus.setToken(DONE.token);
+      draw(); $("doneTitle").focus();
+      window.scrollTo(0, 0);
+    });
+  });
+  $("copy").addEventListener("click", function(){
+    var el = $("myLink"), b = this, was = b.innerHTML; el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy"))).then(function(){
+      b.textContent = T("Gekopieerd", "Copied"); setTimeout(function(){ b.innerHTML = was; }, 1500);
+    }).catch(function(){});
+  });
+
+  if (GIFT_HASH) $("code").value = pretty(clean(GIFT_HASH));
+  ZTPlus.config().then(function(cfg){
+    OPEN = !!(cfg.api && cfg.gift);
+    if (!OPEN) { say("closed"); return; }
+    if (ZTPlus.token()) ZTPlus.call("/api/me").then(function(r){ if (r.ok && r.body.status === "active") { ME = r.body; draw(); } });
+    check(true);
+  });
+  ZT.onLang(draw);
+})();
+</script>
+</body>
+</html>
