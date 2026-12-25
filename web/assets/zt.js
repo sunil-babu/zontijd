@@ -279,7 +279,11 @@
     var pre = o.prefix || "s", sec = [1, 2, 3].map(function (n) { return document.getElementById(pre + n); }), form = sec[1];
     var at = { s: 1, q: "" }, ex = false, depth = 0, warned = false, key = "zt" + pre;
     var qs = Array.prototype.slice.call(form.querySelectorAll(".q"));
-    var fields = function () { return Array.prototype.filter.call(form.querySelectorAll("input[id],select[id],textarea[id]"), function (x) { return x.type !== "file" && !x.hasAttribute("data-nodraft"); }); };
+    var fields = function () { 
+      var all = Array.prototype.slice.call(form.querySelectorAll("input[id],select[id],textarea[id]"));
+      if (o.also) all = all.concat(Array.prototype.slice.call(document.querySelectorAll(o.also)));   // boxes outside step 2 that must survive a refresh too
+      return all.filter(function (x) { return x.type !== "file" && x.dataset.auto !== "1" && !x.hasAttribute("data-nodraft"); });
+    };
     var open = function () { return qs.filter(function (x) { return !(o.skip && o.skip(x.dataset.q)); }); };
     var cur = function () { return qs.filter(function (x) { return x.dataset.q === at.q; })[0]; };
     var one = document.createElement("div");
@@ -300,7 +304,7 @@
     }
     function restore(d) {
       if (o.prepare) o.prepare(d.f);
-      fields().forEach(function (x) { if (!(x.id in d.f)) return; if (x.type === "checkbox") { x.checked = !!d.f[x.id]; x.dataset.picked = "1"; } else { x.value = d.f[x.id]; if (x._big) x.dataset.picked = "1"; } });
+      fields().forEach(function (x) { if (!(x.id in d.f)) return; if (x.type === "checkbox") { x.checked = !!d.f[x.id]; x.dataset.picked = "1"; } else { x.value = d.f[x.id]; delete x.dataset.auto; if (x._big) x.dataset.picked = "1"; } });
       if (o.changed) o.changed();
       syncChoices(form);
     }
@@ -353,6 +357,7 @@
       go(i < list.length - 1 ? list[i + 1].dataset.q : "done");
     });
     form.addEventListener("input", function () { say(""); keep(); });
+    if (o.also) document.addEventListener("input", function (e) { if (e.target.matches(o.also)) keep(); });
     form.addEventListener("change", function (e) { if (e.target.type === "checkbox" && e.isTrusted) e.target.dataset.picked = "1"; if (o.changed) o.changed(); syncChoices(form); keep(); });
     function begin() {
       if (!store && !warned) { warned = true; fail("storage", { go: function () { show(2); }, other: [["Hulp", "Help"], base + "start/"] }); return; }

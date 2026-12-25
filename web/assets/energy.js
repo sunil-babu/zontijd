@@ -50,7 +50,7 @@
       };
       say("load", 0, 0, files.length);
       ZBill.read(files, say, "../").then(function (res) { if (w.end()) then(res, bad); })
-        .catch(function (e) { if (w.end()) bad(e && e.code === "type" ? "notbill" : "photo"); });
+        .catch(function (e) { if (w.end()) bad(e && e.code === "type" ? "notbill" : e && e.code === "load" ? "server" : "photo"); });
     }
   };
 })();
