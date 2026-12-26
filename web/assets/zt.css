@@ -37,6 +37,7 @@ h1,h2,h3{text-wrap:balance;letter-spacing:-.015em}
 a{color:inherit}
 img,svg{display:block}
 [hidden]{display:none!important}
+html:not(.street-on) [data-street-on]{display:none!important}   /* links to /straatdeal/, only when it is on (plus.js) */
 html.nl [data-l=en],html.en [data-l=nl]{display:none!important}
 .wrap{max-width:var(--wrap);margin:0 auto;padding-left:max(var(--gutter),env(safe-area-inset-left));
   padding-right:max(var(--gutter),env(safe-area-inset-right))}
