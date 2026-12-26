@@ -9,6 +9,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/contract/">
 <link rel="stylesheet" href="../assets/zt.css?v=20261226c">
+<link rel="stylesheet" href="../assets/film.css?v=20261226a">
 <style>
 .leak{background:var(--peach);border-radius:18px;padding:18px 20px;margin:18px 0}
 .leak .k{font-weight:700}.leak b{display:block;font-size:34px;font-weight:800;line-height:1.15;margin:2px 0 6px;font-variant-numeric:tabular-nums}
@@ -18,21 +19,6 @@
 .flow{list-style:none;padding:0;margin:0}.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:10px 0}
 .flow li>b{width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}.flow h3{font-size:18px;margin:0 0 2px}
 .faq{grid-template-columns:minmax(0,1fr)}
-/* the 30-second demo (tools/demo_video.js); the box keeps its shape before the video loads */
-.demo-in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.demo-in h2{margin:0}
-.demo-in .muted{margin:6px 0 0;line-height:1.55}
-.vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#15324a;}
-.vid video{display:block;width:100%;height:100%;object-fit:contain}
-.vid .play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:end center;padding:0 0 clamp(24px,7%,72px)}
-.vid .play span{display:inline-flex;align-items:center;gap:12px;background:#f0b437;color:#13213a;font:800 17px/1 Manrope,sans-serif;padding:18px 26px;border-radius:99px;}
-.vid .play:hover span{background:#f6c65b}
-.vid .play:focus-visible{outline:4px solid #f0b437;outline-offset:-8px}
-.vid .play svg{width:18px;height:18px;fill:currentColor}
-.demo-in details{color:var(--ink2);font-size:16px}
-.demo-in summary{cursor:pointer;font-weight:600}
-.demo-in details ol{margin:10px 0 0;padding-left:22px;line-height:1.65}
-@media (max-width:640px){.vid{aspect-ratio:4/5}}
 </style>
 </head>
 <body>
@@ -57,13 +43,12 @@
       <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
     </div>
     <div class="worry"><h2 data-l="nl">Is mijn rekening veilig?</h2><h2 data-l="en">Is my bill safe?</h2><p data-l="nl">Ja. Je telefoon leest de rekening zelf. Hij wordt niet naar ons gestuurd.</p><p data-l="en">Yes. Your phone reads the bill itself. It isn’t sent to us.</p></div>
-    <details class="fold" id="demo"><summary><span data-l="nl">Bekijk de film van 30 seconden</span><span data-l="en">Watch the 30-second film</span></summary>
+    <details class="fold" id="demo"><summary><span data-l="nl">Bekijk de film van 70 seconden</span><span data-l="en">Watch the 70-second film</span></summary>
   <div class="demo-in">
-    <div><p class="muted" data-l="nl">Alles wat ZonTijd voor je huis doet, met een verzonnen voorbeeldhuis. Zonder geluid. De film laat het vorige uiterlijk van de site zien.</p><p class="muted" data-l="en">Everything ZonTijd does for your home, with a made-up example home. No sound. The film shows the previous look of the site.</p></div>
-    <div class="vid"><video id="demoVid" muted playsinline preload="none"></video>
-      <button type="button" class="play" id="demoPlay"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l15-8.5z"/></svg><b data-l="nl">Bekijk de demo</b><b data-l="en">Watch the demo</b></span></button></div>
-    <details><summary><span data-l="nl">Wat laat de video zien?</span><span data-l="en">What does the video show?</span></summary>
-      <ol data-l="nl"><li><b>Contract-check</b> (gratis): wat een beter passend contract scheelt.</li><li><b>Rekeningwacht</b> (eerste check gratis): of je genoeg per maand betaalt.</li><li><b>Tip van vandaag</b> (gratis): één kleine tip per dag, met een reeks.</li><li><b>Jouw energiejaar</b> (gratis): je huis naast huizen zoals dat van jou.</li><li><b>Loont het?</b> (gratis): warmtepomp en thuisbatterij, met terugverdientijd.</li><li><b>Apparaten</b> (gratis): garantie, papieren en onderhoud bij elkaar.</li><li><b>Live dashboard</b> (Plus Live, vanaf 1 maart 2027): stroom, auto en gas.</li></ol><ol data-l="en"><li><b>Contract check</b> (free): what a better-fitting contract saves.</li><li><b>Bill Guard</b> (first check free): whether you pay enough a month.</li><li><b>Today's tip</b> (free): one small tip a day, with a streak.</li><li><b>Your energy year</b> (free): your home next to homes like yours.</li><li><b>Home check</b> (free): heat pump and home battery, with payback time.</li><li><b>Devices</b> (free): warranty, papers and services in one place.</li><li><b>Live dashboard</b> (Plus Live, from 1 March 2027): power, car and gas.</li></ol></details>
+    <p class="muted" data-l="nl">Wat ZonTijd voor je huis doet, met een verzonnen voorbeeldhuis. Met geluid; alles wat je hoort, staat ook in beeld.</p><p class="muted" data-l="en">What ZonTijd does for your home, with a made-up example home. With sound; everything you hear is on screen too.</p>
+    <div class="vid" data-film="demo" data-nl="Film over ZonTijd, 70 seconden, met geluid" data-en="Film about ZonTijd, 70 seconds, with sound"></div>
+    <details><summary><span data-l="nl">Wat laat de film zien?</span><span data-l="en">What does the film show?</span></summary>
+      <ol data-l="nl"><li><b>Energiecontract</b>: gratis zie je hoeveel het kan schelen, met Plus welk contract.</li><li><b>Maandbedrag</b>: de eerste check is gratis.</li><li><b>Jaarafrekening</b>: gratis zie je of er iets niet klopt, met Plus welke regels.</li><li><b>Wat kost 2027?</b> De eerste uitkomst is gratis, het hele rapport kost €9,99.</li><li><b>Batterij of warmtepomp</b>: gratis.</li><li><b>Iets kapot</b>: garantiecheck en e-mail aan de winkel zijn gratis.</li><li><b>Apparaten</b>: je lijst is gratis, herinneringen per e-mail zitten in Plus.</li><li><b>Oppaskaart en huispaspoort</b>: gratis.</li><li><b>Tip van de dag</b>: gratis.</li><li><b>Gratis of Plus</b>: Plus kost €29 voor een heel jaar en stopt vanzelf.</li></ol><ol data-l="en"><li><b>Energy contract</b>: free shows how much it could save, Plus which contract.</li><li><b>Monthly payment</b>: the first check is free.</li><li><b>Yearly bill</b>: free shows whether something is wrong, Plus which lines.</li><li><b>What will 2027 cost?</b> The first result is free, the full report costs €9.99.</li><li><b>Battery or heat pump</b>: free.</li><li><b>Something broken</b>: warranty check and email to the shop are free.</li><li><b>Devices</b>: your list is free, reminders by email are in Plus.</li><li><b>House-sitter card and house passport</b>: free.</li><li><b>Tip of the day</b>: free.</li><li><b>Free or Plus</b>: Plus costs €29 for a whole year and stops by itself.</li></ol></details>
   </div>
     </details>
     <details class="fold" id="how"><summary><span data-l="nl">Hoe rekenen we dit?</span><span data-l="en">How do we work this out?</span></summary>
@@ -201,6 +186,6 @@
 <script src="../assets/energy.js?v=20261226a"></script>
 <script src="../assets/engage.js?v=20261226a"></script>
 <script src="contract.js?v=20261226c"></script>
-<script src="demo.js?v=20261223a"></script>
+<script src="../assets/film.js?v=20261226a"></script>
 </body>
 </html>

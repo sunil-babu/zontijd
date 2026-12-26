@@ -354,7 +354,7 @@
     }
   });
   fillHouse(); drawDevices(); render(); park(); if (any()) result();
-  tool.start();
+  if (/[?&](voorbeeld|example)\b/.test(location.search)) tool.sample(); else tool.start();   // ?voorbeeld: the link on /makelaars/
   if (tool.at().s === 3 && !EX) ZTEnergy.stop(tool, USE, function () { back = true; });   // saved before we checked this
   ZT.onLang(function () { if (EX) family(); drawOffer(); drawDevices(); render(); if ($("res").innerHTML) result(); });
   findCheck();

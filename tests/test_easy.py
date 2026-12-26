@@ -70,8 +70,8 @@ class Menu(unittest.TestCase):
         links |= set(re.findall(r'href="\.\./([\w/-]+)/(?:[#?][^"]*)?"', read("web", "plus", "index.html")))
         links |= {"plus/" + x for x in re.findall(r'href="(live|mijn|meter)/', read("web", "plus", "index.html"))}
         fixed = {"", "alles", "start", "plus", "privacy", "voorwaarden"}   # the start page, Hulp, the menu and the footer
-        # Only with a link of your own: the password page, the gift card and the pages for owners and friends.
-        own = {"live", "cadeau", "cadeau/kaart", "contact", "insights", "bouw"}
+        # Only with a link of your own: the password page, the gift card, the page for estate agents and the pages for owners and friends.
+        own = {"live", "makelaars", "cadeau", "cadeau/kaart", "contact", "insights", "bouw"}
         lost = [p for p in pages() if p not in lists | links | fixed | own]
         self.assertEqual(lost, [])
 
