@@ -89,7 +89,8 @@ const { chromium } = require('playwright');
   const look = p => p.evaluate(() => {
     const box = e => { const r = e.getBoundingClientRect(); return [r.left, r.top + scrollY, r.right, r.bottom + scrollY].map(x => Math.round(x * 10) / 10); };
     const bubs = [...document.querySelectorAll('.bub')].filter(x => x.checkVisibility());
-    return { shown: bubs.map(x => x.getAttribute('href')), pressed: [...document.querySelectorAll('.dot')].map(x => x.getAttribute('aria-pressed') === 'true'), bub: box(bubs[0]), text: bubs[0].innerText.replace(/\s+/g, ' '),
+    return { shown: bubs.map(x => x.getAttribute('href')), pressed: [...document.querySelectorAll('.dot')].map(x => x.getAttribute('aria-pressed') === 'true'), bub: box(bubs[0]), spill: Math.max(...[...bubs[0].querySelectorAll('strong,b,small')].filter(x => x.checkVisibility()).map(x => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect().right; })) - bubs[0].getBoundingClientRect().right,
+      art: [...document.querySelectorAll('.housepic path, .housepic rect, .housepic circle')].filter(x => x.checkVisibility()).map(x => [x.getAttribute('fill') === '#fff' && x.getAttribute('cy') === '120' ? 'sun' : 'house', box(x)]), text: bubs[0].innerText.replace(/\s+/g, ' '),
       dots: [...document.querySelectorAll('.dot')].map(box), card: box(document.querySelector('.y2027>a')), bar: (document.querySelector('nav.bar') || document.body).getBoundingClientRect().top,
       hero: box([...document.querySelectorAll('.hero p')].find(x => x.checkVisibility())), high: document.documentElement.scrollHeight, wide: document.documentElement.scrollWidth, view: innerWidth,
       tiles: [...document.querySelectorAll('.pick .tile')].map(x => x.offsetWidth),
@@ -185,6 +186,12 @@ class Browser(unittest.TestCase):
                 self.assertEqual(len(set(v["tiles"])), 1, ("the icons in the list are the same size", where))
                 self.assertGreaterEqual(v["bub"][1], v["hero"][3], where)
                 self.assertTrue(v["bub"][0] >= 0 and v["bub"][2] <= v["view"], where)
+                self.assertLessEqual(v["spill"], -5, ("the longest word stays inside the bubble", where))
+                b = v["bub"]
+                for part, a in v["art"]:
+                    if part == "sun" and v["view"] < 350:
+                        continue   # the narrowest phones: the bubble may cover part of the sun
+                    self.assertTrue(b[2] <= a[0] or a[2] <= b[0] or b[3] <= a[1] or a[3] <= b[1], ("the bubble covers the drawing", part, a, b, name, i))
                 if v["view"] < 900:
                     self.assertLessEqual(v["bub"][3], v["card"][1], where)
                 boxes = v["dots"] + [v["bub"]]
