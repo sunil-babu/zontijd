@@ -93,7 +93,7 @@
     oppaskaart: ["house", "oppaskaart/", "Kaart voor de oppas", "Card for the house-sitter"],
     huispaspoort: ["house", "huispaspoort/", "Papieren voor de verkoop", "Papers for the sale"],
     makelaars: ["house", "makelaars/"],   // no link text: this page is for estate agents, who get its link
-    insights: ["energy", "demo/"], home: ["start", ""], start: ["start", "start/"], alles: ["start", "alles/"], plus: ["start", "plus/"]
+    insights: ["energy", "demo/"], home: ["start", ""], start: ["start", "start/"], alles: ["start", "alles/"], over: ["start", "over/"], plus: ["start", "plus/"]
   };
   var TITLES = { energy: ["Meer over energie", "More about energy"], broken: ["Meer hulp bij kapot", "More help with broken things"], house: ["Meer over je huis", "More about your house"] };
   var HELP = ["contract", "rekening", "garantie", "apparaten", "check"];   // these have their own part on the help page
@@ -142,6 +142,7 @@
   function footer() {
     return '<div class="wrap"><p>' + L("Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk.", "All amounts are estimates, not financial advice. ZonTijd is independent.") + "</p>" +
       '<nav aria-label="' + T("Onderaan", "Footer") + '"><a class="ph" href="' + base + 'plus/">' + L("Gratis of Plus", "Free or Plus") + '</a>' +
+      '<a href="' + base + 'over/">' + L("Over ZonTijd", "About ZonTijd") + "</a>" +
       '<button type="button" data-feedback>' + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">Contact</a>' +
       '<a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a>" +
