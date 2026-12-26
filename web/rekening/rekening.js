@@ -119,9 +119,11 @@
     if (u.imp == null) return false;
     return u.imp < 0 || u.exp < 0 || u.gas < 0 ? "neg" : u;
   }
+  var APPUSE = [["uImp", "use"], ["uGas", "use"]];
   function run(again) {
     if (!D) { getData(function () { run(again); }); return; }
     var ask = function (q, text) { tool.show(2, q); tool.say(text); };
+    if (ZTEnergy.stop(tool, ZTEnergy.USE.concat([["how", APPUSE]]), function (q) { if ($("photo").value) editing = q; })) return;
     RES = null;
     var u = used(), sun = $("solar").checked;
     if (v("pay") == null) { ask("pay", needPay()); return; }
@@ -275,7 +277,10 @@
     }
   }
   function clearYear() { BILLF = DEALF = YB = null; ["yTou", "yKeys", "yImp", "yExp", "yGas", "yMonths", "yAdv", "yPaid"].forEach(function (id) { $(id).value = ""; }); $("yRows").innerHTML = $("yMeter").innerHTML = $("yRes").innerHTML = ""; $("yNote").hidden = true; yearForm(); }
+  var YPRICES = [["kwh", "kwh"], ["high", "kwh"], ["low", "kwh"], ["feeFee", "net"], ["feed", "net"], ["gasBase", "gas"]].reduce(function (a, r) { return a.concat([["b_" + r[0], r[1]], ["d_" + r[0], r[1]]]); }, []);
+  var YUSE = [["yprice", YPRICES], ["ymeter", [["u_imp", "use"], ["u_high", "use"], ["u_low", "use"], ["u_gas", "use"]]], ["yuse", [["yImp", "use"], ["yGas", "use"]]]];
   function runYear(again) {
+    if (ZTEnergy.stop(ytool, YUSE)) return;
     var val = function (id) { var e = $(id); return !e || e.value === "" ? null : +e.value; }, bill = {}, deal = {};
     ROWS.forEach(function (r) { bill[r[0]] = val("b_" + r[0]); deal[r[0]] = val("d_" + r[0]); });
     var q = (BILLF && BILLF.qty) || {}, imp = val("yImp"), tou = bill.high != null || bill.low != null;
@@ -383,7 +388,8 @@
       if (q === "from" && !$("from").value) return needFrom();
       if (q === "check") return $("solar").checked ? ZTEnergy.check("solar") : "";
       if (q === "how") {
-        var u = used();
+        var u = used(), w = ZTEnergy.wrong(APPUSE);
+        if (w) return w;
         if (u === false) return mode() === "app" ? T("Vul in hoeveel stroom je dit jaar gebruikte, bijvoorbeeld 1400.", "Fill in how much power you used this year, for example 1400.") : T("Vul de stand aan het begin en de stand van nu in, bijvoorbeeld 26140 en 27540.", "Fill in the reading at the start and the reading now, for example 26140 and 27540.");
         if (u === "neg") return T("Een stand van nu is lager dan die van het begin. Kijk ze nog een keer na.", "A reading now is lower than the one at the start. Check them again.");
         if (!u && !(v("imp") >= 300)) return T("Zonder je verbruik van vorig jaar hebben we cijfers van dit jaar nodig. Kies je verbruik of je meterstanden.", "Without last year’s usage we need figures from this year. Pick your usage or your meter readings.");
@@ -403,6 +409,7 @@
   var ytool = ZT.tool({
     name: "jaar", prefix: "y",
     prepare: function (f) { if (f.yKeys) { BILLF = DEALF = null; $("yTou").value = f.yTou; $("yKeys").value = f.yKeys; $("yRows").innerHTML = $("yMeter").innerHTML = ""; yearForm(); } },
+    check: function (q) { return YUSE.reduce(function (t, x) { return t || (x[0] === q ? ZTEnergy.wrong(x[1]) : ""); }, ""); },
     done: runYear, sample: sampleYear,
     clear: function () { clearYear(); }
   });

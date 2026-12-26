@@ -342,7 +342,7 @@ Yours is number 7 of 25.
 <script src="../assets/plus.js?v=20261226c"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261225g"></script>
+<script src="../assets/energy.js?v=20261226a"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script>
 (function(){
@@ -964,6 +964,13 @@ Yours is number 7 of 25.
   });
   $("testOpen").addEventListener("click", function(){ unlocked = true; result(); });
 
+  // Prices and use that can't be right. Only the boxes that count for this visitor: own prices only with "Ik vul mijn eigen prijzen in".
+  var CHECKS = [["imp", [["billImp", "use"]]], ["gas", [["gas", "use"]]],
+    ["own", [["ownKwh", "kwh"], ["ownHigh", "kwh"], ["ownLow", "kwh"], ["ownMarkup", "markup"], ["ownFeed", "net"], ["ownFee", "net"], ["ownGas", "gas"]]], ["gasPrice", [["gasPrice", "gas"]]]];
+  var counts = function(){ return CHECKS.filter(function(x){ return x[0] === "imp" ? mode() === "bill" : x[0] !== "own" || $("cur").value === "own"; }); };
+  // A photo or an earlier visit skips the question: go back to it before the sum.
+  function notRight(){ return ZTEnergy.stop(tool, counts(), function(q){ EDIT = { q: q, back: "done" }; }); }
+
   var tool = ZT.tool({
     name: "rapport",
     base: function(){ return !isSample && R ? 3 : 1; },   // numbers from an earlier visit: open on the answer
@@ -986,6 +993,7 @@ Yours is number 7 of 25.
     open: function(q){ if (q === "check") readList(); if (q === "file") fileNote(); },
     check: function(q){
       if (q === "file" && !hours) return T("Kies eerst je bestand. Heb je er geen? Ga dan terug en kies “Zelf invullen”.", "Choose your file first. Don’t have one? Go back and pick “Fill it in myself”.");
+      for (var i = 0; i < CHECKS.length; i++) if (CHECKS[i][0] === q) { var w = ZTEnergy.wrong(CHECKS[i][1]); if (w) return w; }
       if (q === "imp" && !(+$("billImp").value >= 300)) return ZTEnergy.imp();
       if (q === "solar" && !$("billSolar").dataset.picked) return T("Kies ja of nee.", "Pick yes or no.");
       if (q === "solar" && $("billSolar").checked && !(+$("billExp").value > 0)) return ZTEnergy.exp();
@@ -1001,6 +1009,7 @@ Yours is number 7 of 25.
     },
     done: function(again){
       isSample = false; EDIT = null;
+      if (notRight()) return;
       if (mode() === "bill") bill = readBill();
       try { run(); } catch (e) { showErr(e); return; }
       if (!R) { tool.show(1, "", "stay"); return; }
@@ -1037,9 +1046,12 @@ Yours is number 7 of 25.
     var hadFile = restore();
     if (hadFile) mode("file");
     loadOpts(); showOwn();
+    var odd = (hours || bill) && !counts().every(function(x){ return ZTEnergy.fine(x[1]); });   // saved before we checked this
     try { run(); } catch (e) { R = null; }
+    if (odd) R = null;
     setMode();
     tool.start();
+    if (odd && tool.at().s !== 2) notRight();
     if (location.hash === "#meterdata" && tool.at().s === 1) { mode("file"); tool.show(2, "file"); }   // from /jaar/: how to get the file
     else if (tool.at().s === 1) ZT.openHash();
     // Back from the payment page: ?paid=<word> opens the report, then the word leaves the address bar.

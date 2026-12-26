@@ -104,6 +104,7 @@
   }
   function run(again) {
     if (!D) { getData(function () { run(again); }); return; }
+    if (ZTEnergy.stop(tool, ZTEnergy.USE)) return;
     var b = { imp: v("imp") || 0, exp: $("solar").checked ? v("exp") || 0 : 0, solar: $("solar").checked, ev: $("ev").checked };
     try { Y = ZTReport.billYear(b, D); }
     catch (e) { tool.show(2, e.code === "billexp" ? "solar" : "imp"); return; }

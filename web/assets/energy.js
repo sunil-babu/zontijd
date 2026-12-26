@@ -1,25 +1,116 @@
-/* What the energy tools ask in the same way (/contract/, /rekening/): checks on the answers and the
-   "Klopt dit?" list after a bill was read. The fields have the same ids on each page. */
-(function () {
+/* What the energy tools ask in the same way: checks on the answers and the "Klopt dit?" list after a
+   bill was read (/contract/, /rekening/; the fields have the same ids there), and one rule for every
+   page that asks for a price or a yearly use (wrong, stop, near below; judge has no page code, so
+   node can run it in tests/test_price_check.py). */
+(function (root) {
   "use strict";
+  /* The most a price can be, in euros with VAT, and from where we ask "Bedoel je €0,33?" because cents
+     were typed. net = money for solar power sent back, which can be below 0. */
+  var LIMIT = { kwh: { max: 1, ask: 2 }, gas: { max: 10, ask: 10 }, markup: { max: 0.2, ask: 0.2 }, net: { max: 0.5, ask: 0.5 } };
+  // null = fine (or empty), "neg" = below 0, "high" = too high, a number = the price in euros they probably meant.
+  function judge(kind, x) {
+    if (x == null || isNaN(x)) return null;
+    if (kind === "use") return x < 0 ? "neg" : null;
+    var l = LIMIT[kind], a = Math.abs(x), cents = Math.round(x * 100) / 1e4;
+    if (x < 0 && kind !== "net") return "neg";
+    if (a <= l.max) return null;
+    return a > l.ask && a >= 1 && Math.abs(cents) <= l.max ? cents : "high";   // below 1 it can't have been cents
+  }
+  var CONTRACT = [["kwh", "kwh"], ["high", "kwh"], ["low", "kwh"], ["markup", "markup"], ["feeFee", "net"], ["feed", "net"], ["gasPrice", "gas"]];
+  // A saved contract (zt-contract) with only the prices that can be right; the others count as not filled in.
+  function clean(f) {
+    var o = {}; for (var k in f) o[k] = f[k];
+    CONTRACT.forEach(function (p) { if (o[p[0]] != null && o[p[0]] !== "" && judge(p[1], +o[p[0]]) != null) o[p[0]] = ""; });
+    return o;
+  }
+  if (typeof module === "object" && module.exports) { module.exports = { judge: judge, clean: clean }; return; }
+
   var $ = function (id) { return document.getElementById(id); };
   var T = function (nl, en) { return ZT.T(nl, en); };
   var loc = function () { return ZT.lang() === "en" ? "en-GB" : "nl-NL"; };
   var num = function (x, d) { return (+x).toLocaleString(loc(), { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); };
   var day = function (s) { return new Date(s + "T12:00:00Z").toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); };
   var v = function (id) { var x = $(id).value; return x === "" ? null : +x; };
-  var MAX = { feeFee: 0.5, kwh: 1, high: 1, low: 1, markup: 0.2, feed: 0.5 };   // euros per kWh; more means cents were typed
+  var parse = function (el) { var x = parseFloat(String(el.value).trim().replace(",", ".")); return isNaN(x) ? null : x; };
+  var euro = function (x) { return (x < 0 ? "−" : "") + "€" + Math.abs(x).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
+  // A box of another kind of contract is not on the screen, so it doesn't count.
+  var seen = function (el) { for (var x = el; x && !x.matches(".q,form,#extra"); x = x.parentElement) if (x.hidden) return false; return true; };
+  // The first box that can't be right: { el, text, fix (the price they probably meant, or null) }.
+  function find(list) {
+    for (var i = 0; i < list.length; i++) {
+      var el = $(list[i][0]) || document.querySelector(list[i][0]), kind = list[i][1];
+      if (!el || !seen(el)) continue;
+      var j = el.validity && el.validity.badInput ? "bad" : judge(kind, parse(el));
+      if (j == null) continue;
+      var text = kind === "use" ? T("Je verbruik kan niet onder 0 zijn. Vul het getal van je rekening in.", "Your use can’t be below 0. Fill in the number from your bill.")
+        : typeof j === "number" ? T("Bedoel je " + euro(j) + "?", "Do you mean " + euro(j) + "?")
+        : (j === "high" ? T("Deze prijs is te hoog. ", "This price is too high. ") : T("Deze prijs klopt niet. ", "This price is not right. ")) +
+          (kind === "gas" ? T("Vul euro’s in, bijvoorbeeld 1,45 voor 145 cent.", "Fill in euros, for example 1.45 for 145 cents.") : T("Vul euro’s in, bijvoorbeeld 0,12 voor 12 cent.", "Fill in euros, for example 0.12 for 12 cents."));
+      return { el: el, text: text, fix: typeof j === "number" ? j : null };
+    }
+    return null;
+  }
+  // "Ja" and "Nee, aanpassen" in the line p that asks the question.
+  function buttons(p, w, yes) {
+    var row = document.createElement("span"), add = function (nl, en, f) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm"; b.textContent = T(nl, en); b.addEventListener("click", f); row.appendChild(b); return b;
+    };
+    p.style.flexWrap = "wrap"; row.className = "askprice"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;flex-basis:100%";
+    add("Ja", "Yes", function () {
+      w.el.value = w.el.type === "number" || ZT.lang() === "en" ? String(w.fix) : String(w.fix).replace(".", ",");
+      ["input", "change"].forEach(function (n) { w.el.dispatchEvent(new Event(n, { bubbles: true })); });
+      if (yes) yes();
+    });
+    add("Nee, aanpassen", "No, change it", function () { p.hidden = true; w.el.focus(); if (w.el.select) w.el.select(); });
+    p.appendChild(row);
+  }
+  function openFolds(el) { for (var x = el.parentElement; x && !x.matches(".q,form"); x = x.parentElement) if (x.tagName === "DETAILS") x.open = true; }
 
-  window.ZTEnergy = {
+  root.ZTEnergy = {
+    judge: judge, clean: clean,
+    /* list: [id or selector, "kwh" | "gas" | "markup" | "net" | "use"]. "" = all fine; else the text for the
+       error line of the question on the screen. The buttons follow as soon as the page shows that text. */
+    wrong: function (list) {
+      var w = find(list); if (!w) return "";
+      openFolds(w.el);
+      if (w.fix != null) setTimeout(function () {
+        var step = w.el.closest(".step"), p = step && step.querySelector(".qnav .fielderr"), go = step && step.querySelector(".qnav [data-next]");
+        if (p && !p.hidden && p.textContent === w.text) buttons(p, w, function () { if (go) go.click(); });
+      }, 0);
+      return w.text;
+    },
+    /* Just before the sum: a price from a photo or an earlier visit skipped its question. qs: [question id, list].
+       True = we went back to that question and say what is wrong. */
+    stop: function (tool, qs, before) {
+      for (var i = 0; i < qs.length; i++) if (find(qs[i][1])) {
+        if (before) before(qs[i][0]);
+        tool.show(2, qs[i][0]); tool.say(this.wrong(qs[i][1]));
+        return true;
+      }
+      return false;
+    },
+    // A page without questions one by one: the same text right under the box. False = something is wrong.
+    near: function (list) {
+      list.forEach(function (x) { var el = $(x[0]), p = el && el.closest("label").nextElementSibling; if (p && p.classList.contains("near")) p.remove(); });
+      var w = find(list); if (!w) return true;
+      openFolds(w.el);
+      var p = document.createElement("p"); p.className = "fielderr near"; p.setAttribute("role", "alert"); p.textContent = w.text;
+      w.el.closest("label").insertAdjacentElement("afterend", p);
+      if (w.fix != null) buttons(p, w);
+      return false;
+    },
+    fine: function (list) { return !find(list); },
+    PRICES: CONTRACT, USE: [["imp", [["imp", "use"]]], ["gas", [["gas", "use"]]], ["price", CONTRACT]],
     imp: function () { return T("Vul in hoeveel stroom je per jaar gebruikt, bijvoorbeeld 3300. Het moet minstens 300 zijn.", "Fill in how much power you use a year, for example 3300. It must be at least 300."); },
     exp: function () { return T("Vul in hoeveel stroom je teruglevert, bijvoorbeeld 1900.", "Fill in how much power you send back, for example 1900."); },
     // What is wrong with the answer to this question ("" = nothing).
     check: function (q) {
+      var w = q === "price" ? this.wrong(CONTRACT) : q === "imp" || q === "gas" ? this.wrong([[q, "use"]]) : "";
+      if (w) return w;
       if (q === "imp" && !(v("imp") >= 300)) return this.imp();
       if (q === "gas" && v("gas") == null) return T("Vul in hoeveel gas je per jaar gebruikt, bijvoorbeeld 1100. Geen gas? Vul 0 in.", "Fill in how much gas you use a year, for example 1100. No gas? Fill in 0.");
       if (q === "solar" && !$("solar").dataset.picked) return T("Kies ja of nee.", "Pick yes or no.");
       if (q === "solar" && $("solar").checked && !(v("exp") > 0)) return this.exp();
-      if (q === "price") for (var k in MAX) if (!$(k).closest("[data-t]").hidden && v(k) > MAX[k]) return T("Deze prijs is te hoog. Vul euro’s in, bijvoorbeeld 0,12 voor 12 cent.", "This price is too high. Fill in euros, for example 0.12 for 12 cents.");
       return "";
     },
     // What we read on the bill: [question id, label, value], each with a button to change it.
@@ -53,4 +144,4 @@
         .catch(function (e) { if (w.end()) bad(e && e.code === "type" ? "notbill" : e && e.code === "load" ? "server" : "photo"); });
     }
   };
-})();
+})(this);

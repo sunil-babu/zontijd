@@ -285,6 +285,7 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
 <div id="tip"></div>
 
 <script src="../assets/zt.js?v=20261226b"></script>
+<script src="../assets/energy.js?v=20261226a"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/plus.js?v=20261226c"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
@@ -396,11 +397,15 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
         .map(function(l){ return "<li><span>" + l[0] + "</span><b>" + l[1] + "</b></li>"; }).join("") + "</ul>";
   }
 
+  // Prices and use that can't be right (assets/energy.js): no sum until they are changed.
+  var CHECKS = [["importKwh", "use"], ["fixedPrice", "kwh"], ["lowPrice", "kwh"], ["highPrice", "kwh"], ["exportPrice", "net"], ["markup", "markup"]];
   function render(){
     if (!D) return;
     var ct = $("ctype").value;
     document.querySelectorAll("[data-c]").forEach(function(el){ el.hidden = el.dataset.c.split(" ").indexOf(ct) < 0; });
     $("exportKwh").closest("label").hidden = !(num("solarKwp") > 0);
+    if (!ZTEnergy.fine(CHECKS)) { if (document.activeElement.tagName !== "INPUT") ZTEnergy.near(CHECKS); return; }   // not while someone is typing
+    ZTEnergy.near(CHECKS);
     $("from").textContent = T("Ingevuld met je antwoorden uit de \"Loont het?\"-check.", "Filled in with your answers from the \"Is it worth it?\" check.");
     var inp = inputs(), r = ZTCalc.monthly(inp, D), pv = ZTCalc.plusValue(inp, D);
     var best = pv.best ? pv.best.supplier : "";
@@ -428,6 +433,8 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
   /* Your own saving first: what the free check on this device found (/contract/ or /rekening/), next to the price. */
   function mine(){
     var f = null; try { f = JSON.parse(localStorage.getItem("zt-found") || "null"); } catch (e) {}
+    // Found with a price that can't be right (33 for 33 cents), before we checked that: not shown.
+    try { var c = JSON.parse(localStorage.getItem("zt-contract") || "null"); if (c && ["kwh", "high", "low", "markup", "feeFee", "feed", "gasPrice"].some(function(k){ return c[k] && ZTEnergy.clean(c)[k] === ""; })) f = null; } catch (e) {}
     var p = eur2(YP.price).replace(/[.,]00$/, ""), g = f ? Math.round(f.contract / 10) * 10 : 0, left = Math.round((g - YP.price) / 10) * 10, h;
     var btn = function(href, kind, nl, en){ return '<a class="btn ' + kind + ' sm" href="' + href + '">' + T(nl, en) + ZT.icon("arrow") + "</a>"; };
     $("mine").hidden = !f;   // nothing found yet: the page itself says how to see it for free
@@ -441,7 +448,7 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
   $("reken").addEventListener("toggle", render);   // the chart needs its real width
 
   load(); mine();   // before the prices, so the page doesn't move when they come
-  document.querySelectorAll("#form input, #form select").forEach(function(el){ var f = function(){ save(); render(); }; el.addEventListener("input", f); el.addEventListener("change", f); });
+  document.querySelectorAll("#form input, #form select").forEach(function(el){ var f = function(){ save(); render(); }; el.addEventListener("input", f); el.addEventListener("change", function(){ f(); ZTEnergy.near(CHECKS); }); });
   ZT.onLang(function(l){ LANG = l; mine(); render(); });
   ZTLaunch.year().then(function(y){ YP = y; mine(); render(); });
   var rz; addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(render, 150); });

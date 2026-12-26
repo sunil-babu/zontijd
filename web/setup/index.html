@@ -267,6 +267,7 @@
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261226b"></script>
+<script src="../assets/energy.js?v=20261226a"></script>
 <script>
 (function(){
   "use strict";
@@ -374,16 +375,18 @@
   var HOW = "<p>" + L2("We kijken naar de stroomprijs per uur, je eigen contract en, met zonnepanelen, de zon bij jou in de buurt. Je plaats ronden we af op ongeveer 10 km.", "We look at the power price per hour, your own contract and, with solar panels, the sun near you. We round your location to about 10 km.") + "</p>";
   document.querySelectorAll("#wiz input, #wiz select").forEach(function(el){ if (el.type !== "checkbox" && !el.dataset.std) el.dataset.std = el.value; });
   var FIRST = {}; document.querySelectorAll("#wiz input, #wiz select").forEach(function(el){ if (el.id) FIRST[el.id] = el.type === "checkbox" ? el.checked : el.value; });
+  var CHECKS = [["rates", [["markup", "markup"], ["low", "kwh"], ["high", "kwh"], ["fixed", "kwh"]]], ["use", [["yImp", "use"], ["yGas", "use"]]]];
   var tool = ZT.tool({
     name: "setup",
     skip: function(q){ return q === "rates" && $("contract").value === "unknown"; },
     check: function(q){
+      for (var i = 0; i < CHECKS.length; i++) if (CHECKS[i][0] === q) return ZTEnergy.wrong(CHECKS[i][1]);
       if (q === "sun" && !$("hasSun").dataset.picked) return T("Kies ja of nee.", "Pick yes or no.");
       if (q === "apps" && !document.querySelector("#apps input:checked")) return T("Kies minstens één apparaat, bijvoorbeeld de wasmachine.", "Pick at least one device, for example the washing machine.");
       return "";
     },
     changed: render,
-    done: function(again){ answer(); tool.answer(again); },
+    done: function(again){ if (ZTEnergy.stop(tool, $("contract").value === "unknown" ? CHECKS.slice(1) : CHECKS)) return; answer(); tool.answer(again); },
     sample: function(){ answer(); tool.answer(); },
     clear: function(){ Object.keys(FIRST).forEach(function(id){ var el = $(id); if (el.type === "checkbox") { el.checked = FIRST[id]; delete el.dataset.picked; } else { el.value = FIRST[id]; delete el.dataset.picked; } }); render(); }
   });
