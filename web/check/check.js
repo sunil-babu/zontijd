@@ -1,8 +1,10 @@
 /* "Loont een batterij, warmtepomp of isolatie?": one question per screen, then one clear answer.
-   The sums are in calc.js; this file asks, answers and keeps the answers in this browser (zt-check). */
+   The sums are in calc.js and rapport/report.js; this file asks, answers and keeps the answers in this browser (zt-check).
+   Free: the headline answer to the question you picked (Sunil, 26 Dec 2026). Plus, and the example: "Alles voor jouw huis",
+   with every contract, battery, heat pump, insulation and the brands. */
 (function () {
   "use strict";
-  var LANG = ZT.lang(), D = null, B = null, EDIT = null, R = null;
+  var LANG = ZT.lang(), D = null, B = null, EDIT = null, R = null, ME = null;
   var $ = function(id){ return document.getElementById(id); };
   var T = function(nl, en){ return LANG === "en" ? en : nl; };
   var L = function(nl, en){ return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
@@ -221,6 +223,8 @@
   var link = function(href, nl, en, out){ return '<a class="btn primary" href="' + href + '"' + (out ? ' target="_blank" rel="noopener"' : "") + ">" + T(nl, en) + "</a>"; };
   var TIPS = function(){ return link("../setup/", "Mail mij de goedkope uren", "Email me the cheap hours"); };
 
+  var plus = function(){ return tool.isSample() || !!(ME && ME.status === "active"); };
+
   // About one measure: does it pay, what does it cost, what do you do now.
   function measure(x){
     var v = ZTCalc.verdict(x), n = x.battery ? T("Een batterij", "A battery") : CATS[x.key] === "heating" ? T("Een ", x.key === "allelectric" ? "An " : "A ") + name(x).toLowerCase() : name(x), p = many[x.key], o = {};
@@ -231,12 +235,12 @@
     if (v !== "no") { o.pre = T("ongeveer", "about"); o.amount = eur(Math.max(0, x.saving)); o.unit = T("minder per jaar", "less a year"); }
     o.text = T("Je betaalt ongeveer ", "You pay about ") + eur(x.net) + after + ". " + (v !== "no" ? T("Dat heb je terug in ", "You earn that back in ") + yrs(x.payback) + "."
       : T("Dat verdien je niet terug in de " + yrs(x.life) + " dat het meegaat.", "You don’t earn that back in the " + yrs(x.life) + " it lasts."));
-    if (x.battery) o.text = T("Bijvoorbeeld de ", "For example the ") + esc(x.battery.name) + ". " + o.text;
+    if (x.battery) o.text = (plus() ? T("Bijvoorbeeld de ", "For example the ") + esc(x.battery.name) + ". " : "") + o.text;
     if (v === "no") {
       o.steps = x.battery ? [[T("Koop nu geen batterij", "Don’t buy a battery now"), T("Prijzen dalen. Kijk over een jaar nog eens.", "Prices are falling. Look again in a year.")],
           [T("Gebruik je zonnestroom zelf", "Use your own solar power"), T("Was en laad overdag. Dat is gratis.", "Wash and charge in the daytime. That is free.")]]
         : [[T("Wacht er nog mee", "Wait with this"), T("Het kost je nu meer dan het oplevert.", "It costs you more than it brings now.")],
-          [T("Kijk wat wel loont", "See what does pay off"), T("Open hieronder “Alles voor jouw huis”.", "Open “Everything for your home” below.")]];
+          [T("Kijk wat wel loont", "See what does pay off"), plus() ? T("Open hieronder “Alles voor jouw huis”.", "Open “Everything for your home” below.") : T("Kies onder “Wat je invulde” een andere vraag.", "Pick another question under “What you filled in”.")]];
       o.steps.push([T("Gebruik stroom op de goedkope uren", "Use power at the cheap hours"), T("We mailen je elke dag wanneer dat is.", "We email you every day when that is.")]);
       o.button = TIPS();
       return o;
@@ -292,13 +296,14 @@
 
   function render(){
     if (!D) return;
-    var inp = inputs(), r = ZTReport.home(inp, D, new Date()), o = result(r, inp), all = everything(r, inp), extra = $("extra");
+    var inp = inputs(), r = ZTReport.home(inp, D, new Date()), o = result(r, inp), all = plus() && everything(r, inp), extra = $("extra");
     R = r;
     document.body.appendChild(extra); extra.hidden = true;   // the price boxes stay the same boxes
+    if (!all) o.button += ZT.lock({ from: "check", ghost: true, line: ["Met Plus zie je alles voor jouw huis: elk contract, elke batterij, en je mail klaar.", "With Plus you see everything for your home: every contract, every battery, and your email ready."] });
     o.folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), $("how").innerHTML + '<div class="facts">' + facts() + "</div>", "sum"],
-      [T("Alles voor jouw huis", "Everything for your home"), '<ul class="rows" id="sumlist">' + all.kpis.map(function(t){ return "<li><span>" + t[0] + "</span><b>" + t[1] + yr + "</b></li>"; }).join("") + "</ul>" + all.html, "results"],
+      all && [T("Alles voor jouw huis", "Everything for your home"), '<p><span class="badge yes">Plus</span></p><ul class="rows" id="sumlist">' + all.kpis.map(function(t){ return "<li><span>" + t[0] + "</span><b>" + t[1] + yr + "</b></li>"; }).join("") + "</ul>" + all.html, "results"],
       [T("Prijzen en offertes", "Prices and quotes"), '<div id="slot"></div>', "prices"], [T("Wat je invulde", "What you filled in"), list(), "filled"],
-      [T("Reken met je eigen meterdata", "Use your own meter data"), "<p>" + T("Het 2027-rapport rekent met jouw eigen uren: wel of geen batterij, welke maat, en het goedkoopste contract.", "The 2027 report uses your own hours: battery or not, which size, and the cheapest contract.") + '</p><p><a class="btn ghost" href="../rapport/">' + T("Bekijk het rapport", "See the report") + "</a></p>"]];
+      all && [T("Reken met je eigen meterdata", "Use your own meter data"), "<p>" + T("Het 2027-rapport rekent met jouw eigen uren: wel of geen batterij, welke maat, en het goedkoopste contract.", "The 2027 report uses your own hours: battery or not, which size, and the cheapest contract.") + '</p><p><a class="btn ghost" href="../rapport/">' + T("Bekijk het rapport", "See the report") + "</a></p>"]];
     o.cond = T("Dit is een schatting met de regels van 2027, geen financieel advies.", "This is an estimate with the 2027 rules, not financial advice.");
     $("res").innerHTML = ZT.answer(o);
     $("slot").appendChild(extra); extra.hidden = false;
@@ -404,6 +409,7 @@
   if (!typing && load()) tool.keep();
   if (q0 && !$("cat").value) $("cat").value = q0;
   showType();
-  tool.start();
+  // Plus is asked only when this browser knows a Plus link.
+  (ZTPlus.token() ? ZTPlus.call("/api/me").then(function(r){ return r.ok ? r.body : null; }).catch(function(){ return null; }) : Promise.resolve(null)).then(function(me){ ME = me; tool.start(); });
   ZT.onLang(function(l){ if (l === LANG) return; LANG = l; yr = T("/jaar", "/year"); if (R) render(); if ($("photo").value) readList(); });
 })();

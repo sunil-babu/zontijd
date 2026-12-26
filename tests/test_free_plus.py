@@ -32,7 +32,7 @@ class PlusPage(unittest.TestCase):
                 "Kan ik mijn geld terugkrijgen?", "Ik heb een cadeaucode", "Ik betaal liever per maand", 'id="reken"', 'id="berichten"', 'id="live"']
         at = [self.html.index(w) for w in want]
         self.assertEqual(at, sorted(at))
-        self.assertEqual(self.html.count('<tr role="row"><th role="rowheader"'), 6)
+        self.assertEqual(self.html.count('<tr role="row"><th role="rowheader"'), 7)
         self.assertNotIn("Gratis kijk je zelf", self.html)
 
     def test_everything_the_terms_promise_is_listed(self):
@@ -54,6 +54,7 @@ LOCKS = {   # file: the one line of its lock, Dutch and English
     "rekening/rekening.js": ("Met Plus check je zo vaak je wilt, en herinneren we je.", "With Plus you check as often as you like, and we remind you.",
                              "Met Plus zie je welke regels niet kloppen, en ligt je klachtmail klaar.", "With Plus you see which lines are wrong, and your complaint email is ready."),
     "garantie/claim.js": ("Met Plus ligt je antwoord aan de winkel klaar.", "With Plus your reply to the shop is ready."),
+    "check/check.js": ("Met Plus zie je alles voor jouw huis: elk contract, elke batterij, en je mail klaar.", "With Plus you see everything for your home: every contract, every battery, and your email ready."),
     "apparaten/app.js": ("Met Plus zie je de komende 5 jaar voor al je apparaten.", "With Plus you see the next 5 years for all your devices."),
 }
 
@@ -274,6 +275,81 @@ class Sale(unittest.TestCase):
     def test_old_addresses_open_their_fold(self):
         for a, fold in (("plans", []), ("alles", ["apparaten"]), ("apparaten", ["apparaten"]), ("berichten", ["berichten"]), ("reken", ["reken"]), ("live", [])):   # Plus Live is one line now
             self.assertEqual(self.out["#" + a]["then"]["open"], fold, a)
+
+
+CHECK = r"""
+const { chromium } = require("playwright");
+(async () => {
+  const base = process.argv[1], b = await chromium.launch(), out = {}, names = JSON.parse(process.argv[2]);
+  await Promise.all([["free", null], ["plus", { status: "active", plan: "plus" }], ["ended", { status: "expired" }], ["example", null]].flatMap(([who, me]) => ["battery", "heating", "contract", "all"].map(async cat => {
+    const c = await b.newContext({ viewport: { width: 360, height: 800 }, locale: "nl-NL" }), p = await c.newPage(), err = [];
+    p.on("pageerror", e => err.push(e.message));
+    await c.addInitScript(me => {
+      if (me) localStorage.setItem("zt-plus-link", "a".repeat(32));
+    }, me);
+    await c.route(u => u.origin !== base, r => r.request().url().startsWith("https://plus.test/") ? r.fulfill({ json: me || {}, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : r.abort());
+    await p.route(base + "/plus/config.json", r => r.fulfill({ json: { api: "https://plus.test" } }));
+    await p.goto(base + "/check/?lang=nl");
+    if (who === "example") { await p.click("#s1 [data-sample]"); }
+    else {
+      await p.evaluate(cat => localStorage.setItem("zt-check", JSON.stringify({ houseM2: "120", houseType: "terraced", built: "1985", solarKwp: "3.6", heatPump: "none", boilerAge: "12", evKm: "0", ctype: "fixed", fixedPrice: "0.31", importKwh: "3300", exportKwh: "2100", gasM3: "1050", ins: [] })), cat);
+      await p.goto(base + "/check/?lang=nl&own#" + cat); await p.waitForTimeout(300); await p.click("#s1 [data-hand]");
+      if (cat === "all") await p.locator("[data-q=cat] .choice").last().click();
+      for (let i = 0; i < 20 && !(await p.isVisible("#res .top")); i++) { await p.click("#s2 [data-next]"); await p.waitForTimeout(40); }
+    }
+    await p.waitForSelector("#res .top", { timeout: 5000 });
+    await p.waitForTimeout(200);
+    out[who + " " + cat] = await p.evaluate(names => {
+      const res = document.querySelector("#res"), html = res.textContent;
+      return { title: res.querySelector("h2").innerText, amount: !!res.querySelector(".amount"), lock: !!res.querySelector(".lockcard"), everything: !!res.querySelector("#results"),
+        named: names.filter(n => html.includes(n)), folds: res.querySelectorAll("details.fold").length, dark: [...res.querySelectorAll(".btn.primary")].filter(x => x.checkVisibility()).length, wide: document.documentElement.scrollWidth };
+    }, names);
+    out[who + " " + cat].err = err;
+    await c.close();
+  })));
+  console.log(JSON.stringify(out));
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+@unittest.skipUnless(has_browser(), "Playwright with Chromium not installed")
+class HomeCheck(unittest.TestCase):
+    """/check/: free is the headline answer, the full list is Plus (Sunil, 26 December 2026)."""
+
+    def test_free_sees_the_answer_and_plus_the_list(self):
+        data = check_data.data()
+        names = sorted({o["supplier"] for o in data["offers"]} | {b["name"] for b in data["batteries"]})
+        with tempfile.TemporaryDirectory() as tmp:
+            site = os.path.join(tmp, "site")
+            shutil.copytree(WEB, site)
+            with open(os.path.join(site, "check", "data.json"), "w") as f:
+                json.dump(data, f)
+
+            class Quiet(http.server.SimpleHTTPRequestHandler):
+                def log_message(self, *a):
+                    pass
+            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                r = subprocess.run([NODE, "-e", CHECK, f"http://127.0.0.1:{server.server_port}", json.dumps(names)], capture_output=True, text=True, timeout=120)
+            finally:
+                server.shutdown()
+                server.server_close()
+        self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+        out = json.loads(r.stdout)
+        for k, o in out.items():
+            who = k.split()[0]
+            self.assertEqual((o["err"], o["dark"]), ([], 1), k)
+            self.assertLessEqual(o["wide"], 360, k)
+            self.assertTrue(o["title"], k)
+            if who in ("free", "ended"):
+                self.assertEqual((o["lock"], o["everything"], o["named"]), (True, False, []), k)
+                self.assertEqual(o["folds"], 3, k)
+                self.assertEqual((o["title"], o["amount"]), (out["plus " + k.split()[1]]["title"], out["plus " + k.split()[1]]["amount"]), "the answer itself is the same")
+            else:
+                self.assertEqual((o["lock"], o["everything"]), (False, True), k)
+                self.assertTrue(o["named"], k)
 
 
 if __name__ == "__main__":
