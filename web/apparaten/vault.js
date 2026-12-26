@@ -49,7 +49,8 @@
     "date_known", "about_year",
     "claim_check", "street_yearly", "replace_mail",   // email reminders switched on per device: "has the shop replied?" on this date; "1" = ask the street every year; "1" = 6 months before replacing is due on average
     "replace_cost"];   // what a new one would cost (euro)
-  var LATER_FIELDS = ["replace_cost", "replace_mail"];   // added after the cloud backup began: a script from before drops them
+  var SWITCHES = ["claim_check", "street_yearly", "replace_mail", "homecheck_mail"];   // email switches: never kept as "the other version"
+  var OTHER_MAX = 20;                        // other: [{k: field, v: value}] on a device or the house = what lost when two browsers changed one field
   // The house-sitter card (/oppaskaart/): key -> longest text. Same tables as vault.py.
   var SITTER_FIELDS = { me_name: 80, me_phone: 40, second_name: 80, second_phone: 40, neighbour_name: 80, neighbour_phone: 40,
     address: 200, show_address: 1, water: 200, fuse: 200, gas: 200, boiler: 200, router: 200,
@@ -539,6 +540,8 @@
       var dev = { id: id, key: String(d.key || ""), source: String(d.source || "you"), history: [], files: [] };
       FIELDS.forEach(function (f) { if (d[f] != null && d[f] !== "") dev[f] = String(d[f]).slice(0, 4000); });
       if (d.extra && typeof d.extra === "object") dev.extra = d.extra;
+      var o = cleanOther(d.other, FIELDS, dev);
+      if (o.length) dev.other = o;
       (Array.isArray(d.history) ? d.history : []).forEach(function (h) {
         if (h && parseDay(h.date)) dev.history.push({ date: iso(parseDay(h.date)), kind: String(h.kind || "service").slice(0, 30), what: String(h.what || "").slice(0, 300), cost: String(h.cost || "").slice(0, 20) });
       });
@@ -549,6 +552,8 @@
     });
     var h = raw.house || {};
     HOUSE_FIELDS.forEach(function (k) { if (h[k]) out.house[k] = String(h[k]).slice(0, 200); });
+    var ho = cleanOther(h.other, HOUSE_FIELDS, out.house);
+    if (ho.length) out.house.other = ho;
     var s = cleanSitter(raw.sitter), c = cleanChecks(raw.checks);
     if (s) out.sitter = s;
     if (c.length) out.checks = c;
@@ -584,39 +589,122 @@
     return Object.keys(by).sort().slice(-CHECKS_MAX).map(function (y) { return by[y]; });
   }
 
-  // Cloud sync: join this browser's vault with the cloud copy. Devices are matched by id; a device in both
-  // keeps this browser's version when it changed here since the last sync (preferLocal), else the cloud's.
-  // gone = ids removed on any device, so a removed device doesn't come back from the other copy.
-  // The house-sitter card and the yearly checks have their own rule, whichever side changed: the newest wins, and a copy
-  // without them (from a browser tab with an older script) never deletes them. unknown = device fields that the script
-  // which wrote the cloud copy didn't know yet, so this browser's are kept.
-  function mergeVault(local, remote, gone, preferLocal, unknown) {
-    var dead = {}, byId = {}, order = [], out = { devices: [], house: {} };
-    (gone || []).forEach(function (id) { dead[id] = 1; });
-    var r = cleanVault(remote), l = cleanVault(local), sitter = newest(l.sitter, r.sitter), checks = cleanChecks((l.checks || []).concat(r.checks || []));
-    if (unknown === true) unknown = LATER_FIELDS;
-    if (unknown && !preferLocal) l.devices.forEach(function (d) {
-      r.devices.forEach(function (x) { if (x.id === d.id) unknown.forEach(function (k) { if (d[k] && !x[k]) x[k] = d[k]; }); });
+  // "The other version" of a field: known fields only, and gone once the field has that value after all.
+  function cleanOther(raw, names, now) {
+    var seen = {};
+    return (Array.isArray(raw) ? raw : []).filter(function (x) {
+      if (!x || names.indexOf(x.k) < 0 || SWITCHES.indexOf(x.k) >= 0 || typeof x.v !== "string" || !x.v || x.v === now[x.k] || seen[x.k + "|" + x.v]) return false;
+      return (seen[x.k + "|" + x.v] = true);
+    }).slice(-OTHER_MAX).map(function (x) { return { k: x.k, v: x.v.slice(0, 4000) }; });
+  }
+
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  // The lists of a device, and what makes two items the same one.
+  var LISTS = {
+    history: function (h) { return JSON.stringify([h.date, h.kind, h.what || "", h.cost || ""]); },
+    files: function (f) { return f.name; },
+    other: function (x) { return x.k + "|" + x.v; }
+  };
+  // Every item with its own key; the same line twice in one list counts as two.
+  function keyed(list, key) {
+    var n = {}, by = {}, order = [];
+    (list || []).forEach(function (x) { var k = key(x); n[k] = (n[k] || 0) + 1; k += "#" + n[k]; by[k] = x; order.push(k); });
+    return { by: by, order: order };
+  }
+  /* Two versions of a list, item by item: a's order, then what only b has. base = the list both started from.
+     An item from base that a (or b) no longer has is left out when aGone (or bGone) says that this side really removed it. */
+  function joinList(name, base, a, b, aGone, bGone) {
+    var B = keyed(base, LISTS[name]), A = keyed(a, LISTS[name]), M = keyed(b, LISTS[name]), out = [], added = false;
+    A.order.forEach(function (k) { if (M.by[k] || !B.by[k] || !bGone) out.push(A.by[k]); });
+    M.order.forEach(function (k) { if (!A.by[k] && (!B.by[k] || !aGone)) { out.push(M.by[k]); added = true; } });
+    if (name === "history" && added) out = out.map(function (x, i) { return [x, i]; }).sort(function (x, y) { return x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : x[1] - y[1]; }).map(function (x) { return x[0]; });
+    return out;
+  }
+  // Did this side change or add something to a device since base? Only taking papers away doesn't count.
+  function touched(base, d) {
+    return FIELDS.concat("key", "source").some(function (k) { return (d[k] || "") !== (base[k] || ""); }) || !same(d.extra || {}, base.extra || {}) ||
+      ["history", "files"].some(function (n) { var b = keyed(base[n], LISTS[n]).by; return keyed(d[n], LISTS[n]).order.some(function (k) { return !b[k]; }); });
+  }
+
+  /* Cloud sync, three ways: base = the vault at the last sync of this browser (null = none), remote = the cloud, local = this browser.
+     Per device and per field, papers and history per item. -> {vault, twice: how many fields had two versions}
+     - Removed on one side stays removed, unless the other side changed that device.
+     - Changed on both sides: this browser's value, and the other one is kept in "other".
+     - No base: both sides are joined and nothing is dropped.
+     o.trust  false = the cloud copy may miss things without anyone having removed them (written by an older script)
+     o.dirty  only without a base: false = this browser has nothing new, so the cloud's value goes first
+     o.gone   ids that a person removed on some device
+     o.fields the device fields the writer of the cloud copy knows
+     The house-sitter card and the yearly checks have their own rule: the newest wins, and a copy without them never deletes them. */
+  function mergeSync(base, remote, local, o) {
+    var r = cleanVault(remote), l = cleanVault(local), b = base ? cleanVault(base) : null, twice = 0, out = { devices: [], house: {} };
+    o = o || {};
+    var trust = !!b && o.trust !== false, gone = o.gone || [];
+    function byId(v) { var x = {}; (v ? v.devices : []).forEach(function (d) { x[d.id] = d; }); return x; }
+    // One set of text fields; was = the base of this device, or null.
+    function fields(names, was, rem, loc, into, known) {
+      var lost = [];
+      names.forEach(function (k) {
+        var x = rem[k] || "", y = loc[k] || "", z = was ? was[k] || "" : null, v = y;
+        var sure = trust && (!known || known.indexOf(k) >= 0);    // an empty field in the cloud copy means "emptied"
+        if (x !== y) {
+          if (z !== null && x === z) v = y;                                    // changed (or emptied) here only
+          else if (z !== null && y === z && (x || sure)) { v = x; if (!sure && y) lost.push({ k: k, v: y }); }   // changed there only
+          else if (!x || !y) v = x || y;                                       // filled in beats empty
+          else { v = z === null && o.dirty === false ? x : y; lost.push({ k: k, v: v === x ? y : x }); }
+        }
+        if (v) into[k] = v;
+      });
+      lost = lost.filter(function (x) { return SWITCHES.indexOf(x.k) < 0; });
+      var other = joinList("other", was && was.other, rem.other, loc.other, trust, true).concat(lost);
+      twice += lost.length;
+      other = cleanOther(other, names, into);
+      if (other.length) into.other = other;
+    }
+    function device(was, rem, loc) {
+      var d = { id: rem.id, key: loc.key || rem.key, source: loc.source || rem.source, history: [], files: [] }, k, ex = {};
+      if (was && loc.source === was.source) d.source = rem.source;
+      fields(FIELDS, was, rem, loc, d, o.fields);
+      var here = was && touched(was, loc), there = was && touched(was, rem);
+      d.history = joinList("history", was && was.history, rem.history, loc.history, trust && !here, !!was && !there);
+      d.files = joinList("files", was && was.files, rem.files, loc.files, trust && !here, !!was && !there);
+      var we = (was && was.extra) || {}, re = rem.extra || {}, le = loc.extra || {};
+      for (k in re) {
+        if (k in le) ex[k] = was && same(le[k], we[k]) ? re[k] : le[k];
+        else if (!(k in we && same(re[k], we[k]))) ex[k] = re[k];              // not removed here
+      }
+      for (k in le) if (!(k in re) && !(trust && k in we && same(le[k], we[k]))) ex[k] = le[k];
+      if (Object.keys(ex).length) d.extra = ex;
+      return d;
+    }
+    var B = byId(b), R = byId(r), L = byId(l);
+    r.devices.forEach(function (d) {
+      if (L[d.id]) out.devices.push(device(B[d.id] || null, d, L[d.id]));
+      else if (!B[d.id] || touched(B[d.id], d)) out.devices.push(d);           // new there, or removed here but changed there
     });
-    if (!preferLocal) l = { devices: [], house: {} };
-    r.devices.forEach(function (d) { byId[d.id] = d; order.push(d.id); });
-    l.devices.forEach(function (d) { if (!byId[d.id]) order.push(d.id); byId[d.id] = d; });
-    order.forEach(function (id) { if (!dead[id]) out.devices.push(byId[id]); });
-    out.house = preferLocal && Object.keys(l.house).length ? l.house : r.house;
+    l.devices.forEach(function (d) {
+      if (R[d.id]) return;
+      var was = B[d.id], left = was ? !touched(was, d) && (trust || gone.indexOf(d.id) >= 0) : !b && o.dirty === false && gone.indexOf(d.id) >= 0;
+      if (!left) out.devices.push(d);                                          // new here, or removed there but changed here
+    });
+    fields(HOUSE_FIELDS, b ? b.house : null, r.house, l.house, out.house);
+    var sitter = newest(l.sitter, r.sitter), checks = cleanChecks((l.checks || []).concat(r.checks || []));
     if (sitter) out.sitter = sitter;
     if (checks.length) out.checks = checks;
-    return out;
+    return { vault: cleanVault(out), twice: twice };
   }
   function newest(a, b) { return !a ? b : !b ? a : a.at >= b.at ? a : b; }
 
   /* Two tabs on the same browser: put what this tab changed (mine against base, what it loaded) on top of what is stored
      now, field by field. Another tab's changes stay; when both changed the same field, the one saving now wins. */
   function mergeTab(base, stored, mine) {
-    function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     function fields(b, s, m) {
       var out = {}, k;
       b = b || {}; s = s || {}; m = m || {};
-      for (k in m) if (!same(m[k], b[k]) || !(k in b)) out[k] = m[k]; else if (k in s) out[k] = s[k];
+      for (k in m) {
+        if (LISTS[k] && Array.isArray(m[k]) && k in s && !same(m[k], b[k]) && !same(s[k], b[k])) out[k] = joinList(k, b[k], s[k], m[k], true, true);
+        else if (!same(m[k], b[k]) || !(k in b)) out[k] = m[k]; else if (k in s) out[k] = s[k];
+      }
       for (k in s) if (!(k in m) && !(k in b)) out[k] = s[k];
       return out;
     }
@@ -637,7 +725,7 @@
   }
 
   return {
-    mergeVault: mergeVault, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
+    mergeSync: mergeSync, OTHER_MAX: OTHER_MAX, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
     SITTER_FIELDS: SITTER_FIELDS, SITTER_STEPS: SITTER_STEPS, SITTER_LISTS: SITTER_LISTS, CHECK_ANSWERS: CHECK_ANSWERS, CHECKS_MAX: CHECKS_MAX,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, HOUSE_ID: HOUSE_ID, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,

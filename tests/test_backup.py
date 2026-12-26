@@ -92,26 +92,86 @@ class EndToEnd(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "needs node")
 class Merge(unittest.TestCase):
-    def merge(self, local, remote, gone, prefer):
+    """V.mergeSync(base, cloud, this browser): the rules on their own. Whole syncs are in TwoDevices below."""
+    A = {"id": "aaaaaaaa", "name": "Boiler", "category": "boiler", "brand": "Remeha"}
+    B = {"id": "bbbbbbbb", "name": "WTW", "category": "ventilation"}
+
+    def merge(self, base, remote, local, **o):
+        wrap = lambda v: v if v is None or "devices" in v else {"devices": list(v.values())}   # noqa: E731
         js = os.path.join(ROOT, "web", "apparaten", "vault.js")
-        script = (f"const V=require({json.dumps(js)});console.log(JSON.stringify(V.mergeVault("
-                  f"{json.dumps(local)},{json.dumps(remote)},{json.dumps(gone)},{json.dumps(prefer)})))")
+        script = (f"const V=require({json.dumps(js)});console.log(JSON.stringify(V.mergeSync("
+                  f"{json.dumps(wrap(base))},{json.dumps(wrap(remote))},{json.dumps(wrap(local))},{json.dumps(o)})))")
         return json.loads(subprocess.run([NODE, "-e", script], check=True, capture_output=True, text=True).stdout)
 
-    def test_union_and_removed(self):
-        a = {"id": "aaaaaaaa", "name": "Boiler", "category": "boiler", "brand": "Remeha"}
-        a2 = dict(a, brand="Nefit")
-        b = {"id": "bbbbbbbb", "name": "WTW", "category": "ventilation"}
-        c = {"id": "cccccccc", "name": "Charger", "category": "ev_charger"}
-        local = {"devices": [a2, c], "house": {"postcode": "2151"}}
-        remote = {"devices": [a, b], "house": {"postcode": "1000"}}
-        out = self.merge(local, remote, ["bbbbbbbb"], True)
-        self.assertEqual([d["id"] for d in out["devices"]], ["aaaaaaaa", "cccccccc"])
-        self.assertEqual(out["devices"][0]["brand"], "Nefit")           # changed here: this browser wins
-        self.assertEqual(out["house"]["postcode"], "2151")
-        out = self.merge(local, remote, [], False)                        # nothing changed here: cloud wins
-        self.assertEqual([d["id"] for d in out["devices"]], ["aaaaaaaa", "bbbbbbbb"])
-        self.assertEqual(out["devices"][0]["brand"], "Remeha")
+    def one(self, base, remote, local, **o):
+        m = self.merge(*({"devices": [dict(self.A, **x)] if x is not None else []} for x in (base, remote, local)), **o)
+        return (m["vault"]["devices"] or [None])[0], m["twice"]
+
+    def test_fields(self):
+        d, n = self.one({}, {"serial": "1"}, {"model": "X"})
+        self.assertEqual((d["serial"], d["model"], n), ("1", "X", 0))
+        d, n = self.one({}, {"brand": "Nefit"}, {"brand": "Bosch"})
+        self.assertEqual((d["brand"], d["other"], n), ("Bosch", [{"k": "brand", "v": "Nefit"}], 1))
+        self.assertEqual(self.one({"notes": "a"}, {"notes": ""}, {"notes": "a"})[0].get("notes"), None)        # emptied there
+        self.assertEqual(self.one({"notes": "a"}, {"notes": ""}, {"notes": "b"})[0]["notes"], "b")             # filled in beats empty
+        d, n = self.one({"claim_check": "2027-01-01"}, {"claim_check": "2027-01-02"}, {"claim_check": "2027-01-03"})
+        self.assertEqual((d["claim_check"], n, "other" in d), ("2027-01-03", 0, False))                         # an email switch
+
+    def test_other_version_goes_when_dealt_with(self):
+        two = [{"k": "brand", "v": "Nefit"}]
+        self.assertNotIn("other", self.one({"other": two}, {"other": two}, {"brand": "Nefit"})[0])              # "Use" here
+        self.assertNotIn("other", self.one({"other": two}, {}, {"other": two})[0])                               # dismissed there
+        self.assertEqual(self.one({}, {"other": two}, {})[0]["other"], two)
+
+    def test_lists_and_extra(self):
+        f = lambda *n: [{"name": x, "kind": "invoice", "added": "2026-12-01"} for x in n]       # noqa: E731
+        h = lambda *x: [{"date": day, "kind": "service", "what": w, "cost": ""} for day, w in x]   # noqa: E731
+        d, _ = self.one({"files": f("a.pdf")}, {"files": f("a.pdf", "b.pdf")}, {"files": f("a.pdf", "c.pdf")})
+        self.assertEqual([x["name"] for x in d["files"]], ["a.pdf", "b.pdf", "c.pdf"])
+        d, _ = self.one({}, {"history": h(("2026-03-01", "x"))}, {"history": h(("2025-03-01", "y"))})
+        self.assertEqual([x["what"] for x in d["history"]], ["y", "x"])
+        twice = h(("2026-03-01", "x"), ("2026-03-01", "x"))
+        self.assertEqual(len(self.one({"history": twice}, {"history": twice}, {"history": twice, "model": "Z"})[0]["history"]), 2)
+        self.assertEqual([x["name"] for x in self.one({"files": f("a.pdf", "b.pdf")}, {"files": f("a.pdf")}, {"files": f("b.pdf")})[0]["files"]], [])
+        d, _ = self.one({"files": f("a.pdf")}, {"files": []}, {"files": f("a.pdf"), "model": "Z"})
+        self.assertEqual(len(d["files"]), 1)                                                                     # changed here: kept
+        d, _ = self.one({"extra": {"p": 1, "q": 1}}, {"extra": {"p": 2, "q": 1}}, {"extra": {"p": 1, "q": 3, "z": 4}})
+        self.assertEqual(d["extra"], {"p": 2, "q": 3, "z": 4})
+
+    def test_removed_devices(self):
+        self.assertIsNone(self.one({}, None, {})[0])
+        self.assertIsNone(self.one({}, {}, None)[0])
+        self.assertEqual(self.one({}, None, {"model": "Z"})[0]["model"], "Z")
+        self.assertEqual(self.one({}, {"model": "Z"}, None)[0]["model"], "Z")
+
+    def test_without_a_base_nothing_goes(self):
+        local, remote = {"devices": [dict(self.A, brand="Nefit")], "house": {"postcode": "2151"}}, {"devices": [self.B, dict(self.A, serial="9")], "house": {"name": "Thuis"}}
+        for dirty, brand in ((True, "Nefit"), (False, "Remeha")):
+            v = self.merge(None, remote, local, dirty=dirty)["vault"]
+            self.assertEqual([d["id"] for d in v["devices"]], ["bbbbbbbb", "aaaaaaaa"])
+            d = v["devices"][1]
+            self.assertEqual((d["brand"], d["serial"]), (brand, "9"))
+            self.assertEqual({brand, d["other"][0]["v"]}, {"Nefit", "Remeha"})
+            self.assertEqual(v["house"], {"name": "Thuis", "postcode": "2151"})
+        self.assertEqual(len(self.merge(None, {"devices": []}, {"a": self.A}, dirty=True, gone=["aaaaaaaa"])["vault"]["devices"]), 1)
+        self.assertEqual(len(self.merge(None, {"devices": []}, {"a": self.A}, dirty=False, gone=["aaaaaaaa"])["vault"]["devices"]), 0)
+
+
+@unittest.skipUnless(node_has_sqlite(), "needs Node 22+ (node:sqlite)")
+class TwoDevices(unittest.TestCase):
+    """Whole syncs: several simulated browsers (sync.js, vault.js, backup.js) against the real Worker."""
+    @classmethod
+    def setUpClass(cls):
+        res = subprocess.run([NODE, "--no-warnings", os.path.join(ROOT, "tests", "sync_check.mjs")], capture_output=True, text=True, timeout=180)
+        if res.returncode:
+            raise AssertionError(res.stderr)
+        cls.out = json.loads(res.stdout.strip().splitlines()[-1])
+
+    def test_all(self):
+        self.assertGreaterEqual(len(self.out), 19)
+        for name, wrong in self.out.items():
+            with self.subTest(name):
+                self.assertEqual(wrong, [])
 
 
 class Setup(unittest.TestCase):

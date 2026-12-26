@@ -168,7 +168,9 @@ class VaultFields(unittest.TestCase):
         return node(f"V.cleanVault({json.dumps(v)})")
 
     def merge(self, local, remote, prefer, old=False):
-        return node(f"V.mergeVault({json.dumps(local)},{json.dumps(remote)},[],{json.dumps(prefer)},{json.dumps(old)})")
+        # prefer = this browser changed something, the cloud didn't; else the other way round
+        base = remote if prefer else local
+        return node(f"V.mergeSync({json.dumps(base)},{json.dumps(remote)},{json.dumps(local)},{json.dumps({'trust': not old})}).vault")
 
     def tab(self, base, stored, mine):
         return node(f"V.mergeTab({json.dumps(base)},{json.dumps(stored)},{json.dumps(mine)})")
@@ -220,9 +222,9 @@ class VaultFields(unittest.TestCase):
             out = self.merge(VAULT, old, prefer, True)
             self.assertEqual((out["sitter"], out["checks"], out["devices"][0]["replace_cost"]), (CLEAN_SITTER, CLEAN_CHECKS, "2500"))
         self.assertNotIn("replace_cost", self.merge(VAULT, old, False)["devices"][0])      # a new script: really emptied elsewhere
-        app = read("web", "apparaten", "app.js")
-        self.assertIn("{ v: 1, f: 2, vault: data,", app)
-        self.assertIn("r.f !== 2)", app)
+        app = read("web", "apparaten", "sync.js")
+        self.assertIn("{ v: 1, f: 3, vault: snap, fields: V.FIELDS,", app)
+        self.assertIn("r.f >= 3 ? r.old || 0 : rver", app)
 
     def test_two_tabs(self):
         base = {"devices": [BOILER], "house": HOUSE, "sitter": {"at": AT, "gas": "hal", "fuse": "hal"}}

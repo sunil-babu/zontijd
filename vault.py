@@ -94,6 +94,9 @@ SITTER_FIELDS = {"me_name": 80, "me_phone": 40, "second_name": 80, "second_phone
                  "plants": 600, "pets": 600, "bins": 600, "post": 600, "asked": 1}
 SITTER_STEPS = ("no_heating", "no_hot_water", "no_power", "leak")   # empty = left off, missing = the standard steps
 SITTER_LISTS = {"devices": (40, {"id": 8, "phone": 60}), "extra": (15, {"name": 80, "contact": 120})}
+# "The other version" of a field that two browsers changed (cleanOther in vault.js): [{"k": field, "v": value}]
+SWITCHES = ("claim_check", "street_yearly", "replace_mail", "homecheck_mail")
+OTHER_MAX = 20
 CHECK_ANSWERS = ("ok", "todo", "na", "skip")
 CHECKS_MAX = 10
 HC_TYPES = {"Dishwasher": "dishwasher", "Washer": "washer", "Dryer": "dryer", "WasherDryer": "washer",
@@ -134,6 +137,16 @@ def clean_sitter(raw) -> dict | None:
         if rows:
             out[k] = rows
     return out
+
+
+def clean_other(raw, names, now: dict) -> list[dict]:
+    """The other version of a field: known fields only, and gone once the field has that value after all."""
+    out = []
+    for x in raw if isinstance(raw, list) else []:
+        k, v = (x.get("k"), x.get("v")) if isinstance(x, dict) else (None, None)
+        if k in names and k not in SWITCHES and isinstance(v, str) and v and v != now.get(k) and {"k": k, "v": v} not in out:
+            out.append({"k": k, "v": v})
+    return [{"k": x["k"], "v": x["v"][:4000]} for x in out[-OTHER_MAX:]]
 
 
 def clean_checks(raw) -> list[dict]:
@@ -178,6 +191,9 @@ def export_zip(path: str = VAULT_FILE, root: str = FILES_DIR) -> bytes:
     data = load(path)
     sitter, checks = clean_sitter(data.pop("sitter", None)), clean_checks(data.pop("checks", None))
     data.update({k: v for k, v in (("sitter", sitter), ("checks", checks)) if v})
+    for thing, names in [(d, FIELDS) for d in data["devices"]] + [(data.get("house") or {}, HOUSE_FIELDS)]:
+        if "other" in thing:
+            thing["other"] = clean_other(thing["other"], names, thing)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("vault.json", json.dumps(data, indent=1, ensure_ascii=False))
         for dev in data["devices"]:

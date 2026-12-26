@@ -243,6 +243,19 @@ class ExtraReminders(unittest.TestCase):
                 back = json.loads(z.read("vault.json"))["devices"][0]
             self.assertEqual((back["claim_check"], back["street_yearly"]), ("2027-01-08", "1"))
 
+    def test_the_other_version_survives_and_is_cleaned(self):
+        other = [{"k": "brand", "v": "Nefit"}, {"k": "brand", "v": "Nefit"}, {"k": "brand", "v": "Remeha"}, {"k": "claim_check", "v": "2027-01-01"}, {"k": "x", "v": "y"}, {"k": "notes", "v": 5}, None]
+        raw = {"devices": [{**self.DEV, "brand": "Remeha", "other": other}], "house": {"built": "1999", "other": [{"k": "built", "v": "2001"}, {"k": "brand", "v": "x"}]}}
+        web = json.loads(node(f"console.log(JSON.stringify(V.cleanVault({json.dumps(raw)})))"))
+        self.assertEqual((web["devices"][0]["other"], web["house"]["other"]), ([{"k": "brand", "v": "Nefit"}], [{"k": "built", "v": "2001"}]))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "v.json")
+            vault.save(raw, path)
+            with zipfile.ZipFile(io.BytesIO(vault.export_zip(path, os.path.join(tmp, "f")))) as z:
+                back = json.loads(z.read("vault.json"))
+        self.assertEqual((back["devices"][0]["other"], back["house"]["other"]), (web["devices"][0]["other"], web["house"]["other"]))
+        self.assertEqual(json.loads(node("console.log(V.OTHER_MAX)")), vault.OTHER_MAX)
+
     def test_only_name_kind_and_date_leave_the_browser(self):
         with open(os.path.join(os.path.dirname(JS), "app.js"), encoding="utf-8") as f:
             app = f.read()

@@ -1,6 +1,6 @@
 /* The device vault's storage in this browser (IndexedDB "zontijd-vault"), shared by /apparaten/ and /oppaskaart/.
    Two stores: "kv" ("vault" = devices and house, "sitter" = the house-sitter card, "checks" = yearly checks, "meta" = this
-   browser's own notes) and "files" (photos and papers). The card and the checks have their own entries, so a tab that is
+   browser's own notes, "synced" = the vault at the last cloud sync, see sync.js) and "files" (photos and papers). The card and the checks have their own entries, so a tab that is
    still open with an older script can't overwrite them. Nothing here talks to a server. */
 (function () {
   "use strict";
