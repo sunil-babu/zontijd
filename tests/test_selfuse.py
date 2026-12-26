@@ -53,10 +53,10 @@ class TariffTest(unittest.TestCase):
         self.assertAlmostEqual(DYN.self_use_value(0.05), (0.05 + 0.11) * 1.21 - 0.05 * 1.21)
 
     def test_vandebron_rate_card(self):
-        """Vandebron dynamic: buy = (hourly + 0.0124 + 0.09161) + VAT, sell = (hourly - 0.01763) + VAT."""
+        """Vandebron dynamic: buy = (hourly + 0.0124 + 0.0880 energy tax 2027) + VAT, sell = (hourly - 0.01763) + VAT."""
         with mock.patch.dict(os.environ, {}, clear=True):
             t = z.tariff_from_env(date(2027, 3, 1))
-        self.assertAlmostEqual(t.import_price(0.10), 0.10 * 1.21 + 0.01500 + 0.11085, places=4)
+        self.assertAlmostEqual(t.import_price(0.10), 0.10 * 1.21 + 0.01500 + 0.10648, places=4)
         self.assertAlmostEqual(t.solar_value(0.10), 0.10 * 1.21 - 0.02133, places=4)
 
     def test_fixed_contract_uses_the_legal_minimum(self):

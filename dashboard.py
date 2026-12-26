@@ -136,7 +136,7 @@ def month_savings(today: date, prices: dict, tariff, ev_sessions: list[dict], st
     """
     by_day: dict[date, list[float]] = {}
     for h, p in prices.items():
-        by_day.setdefault(h.date(), []).append(tariff.import_price(p))
+        by_day.setdefault(h.date(), []).append(tariff.import_price(p, h))
     day_avg = {d: sum(v) / len(v) for d, v in by_day.items()}
     out = []
     first = month_start(today)
@@ -154,7 +154,7 @@ def month_savings(today: date, prices: dict, tariff, ev_sessions: list[dict], st
             if not (first <= t.date() <= last) or not r.get("kwh") or t.date() not in day_avg:
                 continue
             h = t.replace(minute=0, second=0, microsecond=0)
-            paid = r["cost"] / r["kwh"] if r.get("cost") else (tariff.import_price(prices[h]) if h in prices else None)
+            paid = r["cost"] / r["kwh"] if r.get("cost") else (tariff.import_price(prices[h], h) if h in prices else None)
             if paid is None:
                 continue
             dish += r["kwh"] * (day_avg[t.date()] - paid)
@@ -186,7 +186,7 @@ def contract_info(today: date, prices: dict, tariff) -> dict:
         "supplier": z.env_str("SUPPLIER", "Vandebron"),
         "dynamic": tariff.dynamic, "switch": switch, "days_left": (switch - today).days,
         "bands": sorted(by_price.items()),
-        "today": {h.hour: tariff.import_price(p) for h, p in prices.items() if h.date() == today},
+        "today": {h.hour: tariff.import_price(p, h) for h, p in prices.items() if h.date() == today},
         "purchase_fee": tariff.markup * vat, "energy_tax": tariff.energy_tax * vat,
         "feed_in_fee": tariff.feed_in_fee * vat, "net_metering": tariff.net_metering,
         "feed_in": tariff.feed_in, "feed_in_cost": tariff.feed_in_cost,

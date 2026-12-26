@@ -71,10 +71,10 @@ def build_report(year: int, month: int, usage: dict, prices: dict, tariff, ev_se
     if hours:
         imp = sum(u[0] for u in hours.values())
         exp = sum(u[1] for u in hours.values())
-        imp_cost = sum(u[0] * tariff.import_price(prices[h]) for h, u in hours.items())
-        exp_value = sum(u[1] * tariff.solar_value(prices[h]) for h, u in hours.items())
+        imp_cost = sum(u[0] * tariff.import_price(prices[h], h) for h, u in hours.items())
+        exp_value = sum(u[1] * tariff.solar_value(prices[h], h) for h, u in hours.items())
         avg_paid = imp_cost / imp if imp else 0
-        flat_avg = sum(tariff.import_price(prices[h]) for h in hours) / len(hours)
+        flat_avg = sum(tariff.import_price(prices[h], h) for h in hours) / len(hours)
         saved = (flat_avg - avg_paid) * imp
 
         days = len({h.date() for h in hours})

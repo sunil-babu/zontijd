@@ -557,7 +557,7 @@ def floor_stats(rows: list[dict], start: datetime, end: datetime, watts: float, 
         return None
     kwh = {h: on * watts / 1000 for h, on in hours.items()}
     total = sum(kwh.values())
-    cost = sum(k * tariff.import_price(prices[h]) for h, k in kwh.items() if h in prices)
+    cost = sum(k * tariff.import_price(prices[h], h) for h, k in kwh.items() if h in prices)
     dear = sum(k for h, k in kwh.items() if (bands or {}).get(h) == "expensive")
     return {"hours": sum(hours.values()), "kwh": total, "cost": cost,
             "expensive_share": dear / total if total else 0.0}

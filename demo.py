@@ -86,7 +86,8 @@ FONT = ("<style>@font-face{font-family:Manrope;font-weight:200 800;font-display:
 def make_demo(now: datetime | None = None) -> str:
     now = now or datetime.now(z.TZ)
     home = fake_home(now.date())
-    tariff = z.Tariff(markup=0.02, energy_tax=0.1108, vat=0.21, net_metering=True)
+    tariff = z.Tariff(markup=0.02, energy_tax=z.energy_tax_for(now.date()), vat=0.21,   # excl. VAT, like the real one
+                      net_metering=now.date() < z.SALDERING_END, tax_by_date=True, nm_by_date=True)
     with mock.patch.object(selfuse, "year_kwh", return_value=3900.0):
         data = dashboard.collect(now.date(), home["usage"], home["prices"], tariff, home["ev"], home["store"],
                                  home["solar"], "Enphase", home["heat"])

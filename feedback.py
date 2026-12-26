@@ -140,7 +140,7 @@ def ev_summary(sessions: list[dict], prices: dict, tariff, plans: dict) -> dict 
         return None
     by_day: dict[date, list[float]] = {}
     for h, p in prices.items():
-        by_day.setdefault(h.date(), []).append(tariff.import_price(p))
+        by_day.setdefault(h.date(), []).append(tariff.import_price(p, h))
     day_avg = {d: sum(v) / len(v) for d, v in by_day.items()}
 
     kwh = cost = saving = in_tip = 0.0
@@ -155,7 +155,7 @@ def ev_summary(sessions: list[dict], prices: dict, tariff, plans: dict) -> dict 
         for h, e in hourly.items():
             if h not in prices:
                 continue
-            price = tariff.import_price(prices[h])
+            price = tariff.import_price(prices[h], h)
             kwh += e
             cost += e * price
             saving += e * (day_avg.get(h.date(), price) - price)

@@ -69,15 +69,15 @@ def period_stats(usage: dict, prices: dict, tariff, start: datetime, end: dateti
     bands = price_bands({h: prices[h] for h in prices if start <= h <= end})
     imp = sum(u[0] for u in hours.values())
     exp = sum(u[1] for u in hours.values())
-    imp_cost = sum(u[0] * tariff.import_price(prices[h]) for h, u in hours.items())
-    exp_value = sum(u[1] * tariff.solar_value(prices[h]) for h, u in hours.items())
-    flat_avg = sum(tariff.import_price(prices[h]) for h in hours) / len(hours)
+    imp_cost = sum(u[0] * tariff.import_price(prices[h], h) for h, u in hours.items())
+    exp_value = sum(u[1] * tariff.solar_value(prices[h], h) for h, u in hours.items())
+    flat_avg = sum(tariff.import_price(prices[h], h) for h in hours) / len(hours)
     daily: dict[date, list[float]] = {}
     for h, u in hours.items():
         d = daily.setdefault(h.date(), [0.0, 0.0, 0.0])
         d[0] += u[0]
         d[1] += u[1]
-        d[2] += u[0] * tariff.import_price(prices[h])
+        d[2] += u[0] * tariff.import_price(prices[h], h)
     return {
         "import": imp, "export": exp, "cost": imp_cost, "export_value": exp_value,
         "net": imp_cost - exp_value, "avg_paid": imp_cost / imp if imp else 0.0, "flat_avg": flat_avg,

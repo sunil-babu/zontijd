@@ -171,11 +171,11 @@ def cheapest_block(prices: dict, now: datetime, hours: int, tariff, tz) -> tuple
     for i in range(len(future) - hours + 1):
         win = future[i:i + hours]
         if win[-1] - win[0] == timedelta(hours=hours - 1):
-            blocks.append((sum(tariff.import_price(prices[h]) for h in win) / hours, win[0]))
+            blocks.append((sum(tariff.import_price(prices[h], h) for h in win) / hours, win[0]))
     if not blocks:
         return None
     first = future[:hours]
-    now_avg = sum(tariff.import_price(prices[h]) for h in first) / len(first)
+    now_avg = sum(tariff.import_price(prices[h], h) for h in first) / len(first)
     best_avg, best_start = min(blocks)
     return now_avg, best_avg, best_start
 

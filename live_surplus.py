@@ -197,11 +197,11 @@ def charging_advice(prices: dict, now: datetime, hours: int, kwh: float, tariff,
     for i in range(len(future) - hours + 1):
         win = future[i:i + hours]
         if win[-1] - win[0] == timedelta(hours=hours - 1):
-            blocks.append((sum(tariff.import_price(prices[h]) for h in win) / hours, win[0]))
+            blocks.append((sum(tariff.import_price(prices[h], h) for h in win) / hours, win[0]))
     if not blocks:
         return None
     now_win = [h for h in future[:hours]]
-    now_avg = sum(tariff.import_price(prices[h]) for h in now_win) / len(now_win)
+    now_avg = sum(tariff.import_price(prices[h], h) for h in now_win) / len(now_win)
     best_avg, best_start = min(blocks)
     saving = (now_avg - best_avg) * kwh
     if saving < min_saving or best_start == now_hour:
@@ -348,8 +348,9 @@ def main() -> int:
         def dish_advice(app, now):
             kwh = homeconnect.typical_kwh(homeconnect.read_runs(), "Dishwasher", float(env("DISH_KWH", "0.9")))
             import feedback as fb
-            return homeconnect.advice_text(app.name, now, fresh_prices(now),
-                                           z.tariff_from_env(now.date()).import_price,
+            tariff = z.tariff_from_env(now.date())   # priced per hour: the run may cross New Year's Eve
+            return homeconnect.advice_text(app.name, now, {h: tariff.import_price(p, h) for h, p in fresh_prices(now).items()},
+                                           lambda all_in: all_in,
                                            int(float(env("DISH_HOURS", "3"))), kwh,
                                            int(float(env("DISH_WITHIN", "16"))),
                                            homeconnect.plan_starts(fb.load(), now))

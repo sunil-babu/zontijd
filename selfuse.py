@@ -34,7 +34,7 @@ from datetime import date, datetime, timedelta
 import zontijd as z
 
 SOLAR_LOG = os.path.expanduser("~/zontijd-solar.csv")
-SALDERING_END = date(2027, 1, 1)
+SALDERING_END = z.SALDERING_END
 
 # Share of a year's solar per month for a south-ish roof in the Netherlands (sums to 1).
 MONTH_SHARE = [0.030, 0.045, 0.080, 0.115, 0.135, 0.135, 0.135, 0.115, 0.090, 0.060, 0.035, 0.025]
@@ -167,7 +167,7 @@ def self_use_stats(usage: dict, solar: dict, prices: dict, tariff: z.Tariff, sta
         exported += exp
         self_used += used
         imported += imp
-        value += used * tariff.self_use_value(prices[h])
+        value += used * tariff.self_use_value(prices[h], h)
         future_value += used * fut.self_use_value(prices[h])
         lost += exp * fut.self_use_value(prices[h])
     if produced < 0.5:
