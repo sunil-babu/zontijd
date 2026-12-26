@@ -75,9 +75,9 @@
   function basisLabel(b) { return (V.BASIS[b] || ["", ""])[LANG() === "en" ? 1 : 0]; }
   function find(id) { return data.devices.filter(function (d) { return d.id === id; })[0]; }
   function day() { return V.today(); }
-  function flash(msg) {
+  function flash(msg, ms) {
     var el = $("#vmsg"); el.textContent = msg; el.hidden = false;
-    clearTimeout(flash.t); flash.t = setTimeout(function () { el.hidden = true; }, 5000);
+    clearTimeout(flash.t); flash.t = setTimeout(function () { el.hidden = true; }, ms || 5000);
   }
   function download(name, blob) {
     var a = document.createElement("a"), u = URL.createObjectURL(blob);
@@ -535,10 +535,10 @@
       '<a class="textlink" href="../installateur-weg/">' + T("Wat kun je nog meer doen?", "What else can you do?") + "</a></p></div>" : "";
     var note = catNote(cat), askStreet = V.streetTask(dev, today) && !street[dev.id];
     var today_ = V.iso(today);
-    var open = isOpen[dev.id] || openId === dev.id || booking[dev.id] || street[dev.id] || claimDay[dev.id] || reads[dev.id];
+    var open = isOpen[dev.id] || openId === dev.id || booking[dev.id] || street[dev.id] || claimDay[dev.id] || reads[dev.id] || (dev.other && isOpen[dev.id] !== false);
     return '<details class="fold dev" data-dev="' + esc(dev.id) + '" id="d-' + esc(dev.id) + '"' + (open ? " open" : "") + '><summary><span class="tile">' + ZT.icon(ICONS[cat] || "wrench") + "</span><span>" + esc(dev.name) + "<small>" + shortState(st) +
       '</small></span></summary><div class="vcard"><p class="hint">' + esc(catLabel(cat)) + (dev.brand ? " · " + esc(dev.brand) : "") + (dev.source && dev.source !== "you" ? T(" · uit ", " · from ") + esc(dev.source) : "") + "</p>" +
-      '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" +
+      '<div class="vchips">' + chips(dev, st) + (gone ? '<span class="badge no">' + T("Installateur gestopt", "Installer stopped") + "</span>" : "") + "</div>" + otherBox(dev.id, dev) +
       (due.length && !booking[dev.id] ? '<div class="vdue"><p><b>' + due.map(dueText).join(" · ") + ".</b> " +
         T("Plan het in met een kant-en-klare e-mail aan je installateur: alle gegevens staan er al in.", "Book it with a ready-made email to your installer: all the details are already in it.") + "</p>" +
         '<p class="vgacts"><button type="button" class="btn ghost sm" data-book="' + esc(dev.id) + '">' + ZT.icon("doc") +
@@ -633,6 +633,7 @@
   }
 
   function render() {
+    redraw = false;
     urls.forEach(URL.revokeObjectURL); urls = [];
     var today = day(), lang = LANG(), devs = data.devices.slice();
     devs.sort(function (a, b) {
@@ -661,7 +662,8 @@
       (last > meta.backup ? T(" (daarna nog gewijzigd)", " (changed since)") : "") : T("Nog geen reservekopie gemaakt.", "No backup made yet.");
     $("#backupnote").className = "hint" + (devs.length && (!meta.backup || last > meta.backup) ? " warn" : "");
     var h = data.house || {};
-    document.querySelectorAll("#house [name]").forEach(function (el) { el.value = h[el.name] || ""; });
+    document.querySelectorAll("#house [name]").forEach(function (el) { el.defaultValue = el.value = h[el.name] || ""; });
+    $("#houseother").innerHTML = otherBox(V.HOUSE_ID, h);
     drawScore(); drawCheck();
     drawFirst(); drawRems();
     $("#own").hidden = !devs.length;
@@ -705,11 +707,7 @@
   // ------------------------------------------------------------ actions
 
   // ------------------------------------------------------------ cloud backup (optional, end-to-end encrypted)
-  // The cloud holds one encrypted "m-vault" object ({vault, gone, files}) plus one encrypted object per
-  // photo or paper ("f-<random>"). meta.cloud remembers the version last synced, which file went where,
-  // and the meta.changed stamp of that moment: a different stamp means this browser changed since.
-  // f: 2 in "m-vault" = written by a script that knows replace_cost, the house-sitter card and the checks;
-  // fields = the device fields it knows, so a field that an older script dropped is not taken for "emptied".
+  // How it is stored and joined: sync.js. This part only connects it to the page.
 
   var cloud = null, syncing = null, syncTimer = null;
   function syncSoon() {
@@ -717,94 +715,76 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () { cloud.sync(true); }, 2500);
   }
-  function fileType(name) {
-    return /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : /\.(jpe?g)$/i.test(name) ? "image/jpeg" :
-      /\.webp$/i.test(name) ? "image/webp" : "application/octet-stream";
-  }
-  function fileKeys(v) {
-    var out = [];
-    v.devices.forEach(function (dev) { (dev.files || []).forEach(function (f) { out.push(dev.id + "/" + f.name); }); });
-    return out;
-  }
+  var fileKeys = ZVSync.fileKeys, redraw = false;
+  var syncer = window.ZB && ZVSync.create({ V: V, ZB: ZB, get: get, put: put, del: del,
+    swap: function (key, blob, newKey, newBlob) { return tx("files", "readwrite", function (s) { s.put(blob, key); s.put(newBlob, newKey); }); },
+    data: function () { return data; }, adopt: adopt, keep: keepVault, meta: function () { return meta; },
+    limit: function () { var p = cloud && cloud.info && cloud.info(); return p ? p.limit : null; },
+    changed: function (twice) {
+      renderCalm();
+      if (twice) flash(T("Je hebt iets op twee toestellen aangepast. Bij het apparaat staan beide versies.", "You changed something on two devices. Both versions are shown with the appliance."), 12000);
+    },
+    skipped: function (n) {
+      flash(T(n + (n === 1 ? " bestand is" : " bestanden zijn") + " te groot voor de cloud en staan alleen in deze browser.",
+        n + (n === 1 ? " file is" : " files are") + " too big for the cloud and stay in this browser only."));
+    } });
   function syncVault() {
     if (EX) return Promise.resolve();
-    if (!syncing) syncing = syncOnce(0).then(function (x) { syncing = null; return x; }, function (e) { syncing = null; throw e; });
+    if (!syncing) syncing = syncer.sync().then(function (x) {
+      return Promise.all([syncer.clean(V.iso(day())), pushReminders()]).then(function () { syncing = null; return x; });
+    }).catch(function (e) { syncing = null; throw e; });
     return syncing;
   }
-  function syncOnce(tries) {
-    var c = meta.cloud || {}, rver = 0, r = null, files, gone, before = JSON.stringify(data), skipped = 0;
-    var dirty = !c.ver || meta.changed !== c.synced;
-    return ZB.getJSON("m-vault").then(function (remote) {
-      if (remote && remote.data && remote.data.v === 1) { r = remote.data; rver = remote.ver; }
-      files = {};
-      [r && r.files, c.files].forEach(function (m) { for (var k in m || {}) files[k] = m[k]; });
-      gone = (c.gone || []).concat((r && r.gone) || []).filter(function (id, i, a) { return a.indexOf(id) === i; }).slice(-500);
-      if (r && rver !== c.ver) data = V.mergeVault(data, r.vault, gone, dirty,
-        V.FIELDS.filter(function (k) { return r.fields ? r.fields.indexOf(k) < 0 : k === "replace_mail" || (k === "replace_cost" && r.f !== 2); }));
-      // Photos and papers this browser doesn't have yet come down from the cloud.
-      return fileKeys(data).reduce(function (p, k) {
-        return p.then(function () { return get("files", k); }).then(function (have) {
-          if (have || !files[k]) return;
-          return ZB.getBlob(files[k].o, files[k].type || fileType(k)).then(function (b) { if (b) return put("files", k, b); });
-        });
-      }, Promise.resolve());
-    }).then(function () {
-      var changed = JSON.stringify(data) !== before;
-      if (changed) return keepVault();
-    }).then(function () {
-      var need = !r || dirty || JSON.stringify(data) !== JSON.stringify(V.cleanVault(r.vault));
-      if (!need) return rver;
-      // Free plan: more devices than the cloud keeps? Pause here, before any upload; nothing is lost.
-      var pl = cloud && cloud.info && cloud.info();
-      if (pl && pl.limit != null && data.devices.length > pl.limit) {
-        var e = new Error("device_limit"); e.code = "device_limit"; e.info = { limit: pl.limit, devices: data.devices.length }; throw e;
-      }
-      var full = false;
-      // New photos and papers go up first, each encrypted on its own; then the list that points to them.
-      return fileKeys(data).reduce(function (p, k) {
-        return p.then(function () {
-          if (files[k] || full) return;
-          return get("files", k).then(function (blob) {
-            if (!blob) return;
-            return ZB.fits(blob.size).then(function (ok) {
-              if (!ok) { skipped++; return; }
-              var o = ZB.fileName();
-              return ZB.putBlob(o, blob).then(function () { files[k] = { o: o, type: blob.type || fileType(k) }; },
-                function (e) { if (e.code === "quota" || e.code === "too_big") { skipped++; full = e.code === "quota"; } else throw e; });
-            });
-          });
-        });
-      }, Promise.resolve()).then(function () {
-        var keep = {};
-        fileKeys(data).forEach(function (k) { if (files[k]) keep[k] = files[k]; });
-        files = keep;
-        return ZB.putJSON("m-vault", { v: 1, f: 2, vault: data, fields: V.FIELDS, gone: gone, files: files, at: new Date().toISOString() }, rver, data.devices.length);
-      }).then(function (res) { return res.ver; });
-    }).then(function (ver) {
-      meta.cloud = { ver: ver, files: files, gone: gone, synced: meta.changed, gc: c.gc, skipped: skipped };
-      return put("kv", "meta", meta).then(function () { return ver; });
-    }).then(function () {
-      if (JSON.stringify(data) !== before) render();
-      if (skipped && skipped !== c.skipped) flash(T(skipped + (skipped === 1 ? " bestand is" : " bestanden zijn") + " te groot voor de cloud en staan alleen in deze browser.",
-        skipped + (skipped === 1 ? " file is" : " files are") + " too big for the cloud and stay in this browser only."));
-      return Promise.all([cleanCloud(), pushReminders()]);
-    }).catch(function (e) {
-      if (e && e.code === "changed" && tries < 2) { data = JSON.parse(before); return syncOnce(tries + 1); }   // another device saved just now
-      throw e;
-    });
+  // A sync never wipes what someone is typing: the list is drawn again as soon as they are done.
+  function changedInput(el) {
+    if (!el.name || el.type === "hidden") return false;
+    if (el.type === "file") return !!(el.files && el.files.length);
+    if (el.tagName !== "SELECT") return el.value !== el.defaultValue;
+    var was = Array.prototype.map.call(el.options, function (x) { return x.defaultSelected; }).lastIndexOf(true);
+    return el.selectedIndex !== Math.max(0, was);
   }
-  // Once a day: remove cloud files nothing points to any more (a day old, so another device's upload
-  // that is still on its way is left alone).
-  function cleanCloud() {
-    var today = V.iso(day()), c = meta.cloud;
-    if (!c || c.gc === today) return;
-    var used = {};
-    for (var k in c.files) used[c.files[k].o] = 1;
-    return ZB.list().then(function (l) {
-      var old = Date.now() / 1000 - 86400;
-      return Promise.all(l.objects.filter(function (o) { return /^f-/.test(o.name) && !used[o.name] && o.updated < old; })
-        .map(function (o) { return ZB.del(o.name); }));
-    }).then(function () { c.gc = today; return put("kv", "meta", meta); }).catch(function () {});
+  function typing() {
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest("#devices,#house")) return true;
+    return Array.prototype.some.call(document.querySelectorAll("#devices [data-form] [name],#house [name]"), changedInput);
+  }
+  function renderCalm() { if (EX) return; if (typing()) redraw = true; else render(); }
+  document.addEventListener("focusout", function () { setTimeout(function () { if (redraw && !EX && !typing()) render(); }, 300); });
+
+  // ------------------------------------------------------------ "the other version": one field changed on two devices
+  function fieldLabel(k) {
+    return { name: T("Naam", "Name"), category: T("Soort", "Kind"), brand: T("Merk", "Brand"), model: T("Model / type", "Model / type"), serial: T("Serienummer", "Serial number"),
+      installed: T("Geïnstalleerd op", "Installed"), bought: T("Gekocht op", "Bought"), price: T("Prijs (€)", "Price (€)"), seller: T("Verkoper / installateur", "Seller / installer"),
+      warranty_years: T("Garantie (jaren)", "Warranty years"), warranty_end: T("Garantie tot", "Warranty ends"), service_months: T("Onderhoud elke (maanden)", "Service every (months)"),
+      filter_months: T("Filters elke (maanden)", "Filters every (months)"), last_service: T("Laatste beurt", "Last service"), manual: T("Handleiding (link)", "Manual (link)"),
+      notes: T("Notities", "Notes"), installer_status: T("Installateur", "Installer"), date_known: T("Datum bekend", "Date known"), about_year: T("Gemaakt rond (jaar)", "Made around (year)"),
+      replace_cost: T("Een nieuwe kost ongeveer (€)", "A new one costs about (€)"), address: T("Adres", "Address"), postcode: T("Postcode", "Postcode"),
+      energy_label: T("Energielabel", "Energy label"), built: T("Bouwjaar", "Built") }[k] || k;
+  }
+  function fieldText(k, v) {
+    if (k === "category") return catLabel(v);
+    if (/^(installed|bought|warranty_end|last_service)$/.test(k) && V.parseDay(v)) return V.fmt(V.parseDay(v), LANG());
+    if (k === "installer_status") return v === "gone" ? T("gestopt of failliet", "stopped or bankrupt") : v;
+    if (k === "date_known") return v === "house" ? T("zat al in het huis", "came with the house") : v === "unknown" ? T("weet ik niet", "I don’t know") : v;
+    return v.length > 160 ? v.slice(0, 160) + "…" : v;
+  }
+  function otherBox(id, now) {
+    if (!(now.other || []).length) return "";
+    return '<div class="vread vother">' + now.other.map(function (x, i) {
+      var q = function (v) { return "“" + esc(fieldText(x.k, v)) + "”"; };
+      return "<p><b>" + esc(fieldLabel(x.k)) + ":</b> " + (now[x.k] ? T("we houden ", "we keep ") + q(now[x.k]) + ". " : "") + T("Op je andere toestel stond ", "Your other device had ") + q(x.v) + ".</p>" +
+        '<p class="vracts"><button type="button" class="btn ghost sm" data-other="use" data-id="' + esc(id) + '" data-i-n="' + i + '">' + T("Gebruik ", "Use ") + (x.v.length > 40 ? T("die versie", "that version") : q(x.v)) + "</button>" +
+        '<button type="button" class="textlink" data-other="drop" data-id="' + esc(id) + '" data-i-n="' + i + '">' + T("Weghalen", "Dismiss") + "</button></p>";
+    }).join("") + "</div>";
+  }
+  function pickOther(b) {
+    var on = b.dataset.id === V.HOUSE_ID ? data.house : find(b.dataset.id), x = on && (on.other || [])[+b.dataset.iN];
+    if (!x) return;
+    if (b.dataset.other === "use") on[x.k] = x.v;
+    on.other = on.other.filter(function (y) { return y !== x; });
+    if (!on.other.length) delete on.other;
+    if (on !== data.house) isOpen[on.id] = true;
+    save().then(render).then(function () { flash(b.dataset.other === "use" ? T("Opgeslagen.", "Saved.") : T("Weggehaald.", "Dismissed.")); });
   }
 
   // ------------------------------------------------------------ email reminders (Plus)
@@ -987,14 +967,18 @@
   }
   function example() { flash(T("Dit is een voorbeeld. Hier wordt niets bewaard.", "This is an example. Nothing is kept here.")); }
 
-  function applyFields(fd, dev) {
-    V.FIELDS.forEach(function (k) { if (fd.has(k)) { var v = String(fd.get(k)).trim().slice(0, 2000); if (v) dev[k] = v; else delete dev[k]; } });
+  // Only what was changed in the form: a sync may have brought newer values for the rest while it was open.
+  function applyFields(form, dev) {
+    V.FIELDS.forEach(function (k) {
+      var el = form.elements[k]; if (!el || !changedInput(el)) return;
+      var v = String(el.value).trim().slice(0, 2000); if (v) dev[k] = v; else delete dev[k];
+    });
   }
 
   function onSave(form) {
     var fd = new FormData(form), dev = find(fd.get("id"));
     if (!dev) return;
-    applyFields(fd, dev);
+    applyFields(form, dev);
     if (!dev.name) dev.name = [dev.brand, catLabel(V.category(dev)).toLowerCase()].filter(Boolean).join(" ");
     return save().then(render).then(function () {
       flash(T("Opgeslagen: ", "Saved: ") + dev.name + (dev.installer_status === "gone" ? T(". Bij het apparaat staat nu wat je kunt doen nu de installateur weg is.", ". The device now shows what to do now the installer is gone.") : ""));
@@ -1037,11 +1021,14 @@
     del("files", id + "/" + name).then(save).then(render);
   }
 
+  // Remember which devices a person took away: only then may the cloud copy lose them all.
+  function removed(ids) { if (meta.cloud) meta.cloud.gone = (meta.cloud.gone || []).concat(ids).slice(-500); }
+
   function remove(id) {
     var dev = find(id);
     if (!dev || !confirm(T(dev.name + " en de foto's en papieren ervan verwijderen?", "Remove " + dev.name + " and its photos and papers?"))) return;
     data.devices = data.devices.filter(function (d) { return d !== dev; });
-    if (meta.cloud) meta.cloud.gone = (meta.cloud.gone || []).concat(dev.id).slice(-500);
+    removed([dev.id]);
     Promise.all((dev.files || []).map(function (f) { return del("files", dev.id + "/" + f.name); })).then(save).then(render);
   }
 
@@ -1112,6 +1099,7 @@
         if (incoming.sitter) incoming.sitter.at = new Date().toISOString();
         else if (data.sitter) incoming.sitter = data.sitter;
         if (data.checks) incoming.checks = V.cleanChecks((incoming.checks || []).concat(data.checks));   // the newest per year
+        removed(data.devices.map(function (d) { return d.id; }).filter(function (id) { return !incoming.devices.some(function (d) { return d.id === id; }); }));
         data = incoming; meta.backup = V.iso(day());
         askPersist();
         return save();
@@ -1134,11 +1122,12 @@
   }
 
   function saveHouse(form) {
-    var fd = new FormData(form), h = {};
-    V.HOUSE_FIELDS.forEach(function (k) { var v = String(fd.get(k) || "").trim().slice(0, 200); if (v) h[k] = v; });
-    if ((data.house || {}).homecheck_mail) h.homecheck_mail = data.house.homecheck_mail;   // not in this form
-    data.house = h;
-    save().then(function () { flash(T("Huis opgeslagen.", "House saved.")); });
+    var h = data.house || (data.house = {});
+    V.HOUSE_FIELDS.forEach(function (k) {
+      var el = form.elements[k]; if (!el || !changedInput(el)) return;                      // only what was changed here
+      var v = String(el.value).trim().slice(0, 200); if (v) h[k] = v; else delete h[k];
+    });
+    save().then(render).then(function () { flash(T("Huis opgeslagen.", "House saved.")); });
   }
 
   // One printable page per device, the same as the phone's /vault/sheet.
@@ -1186,6 +1175,7 @@
       if (b.dataset.book) bookOpen(b.dataset.book); else if (b.dataset.claim) location.assign(claimLink(find(b.dataset.claim), false)); else if (EX) example(); else addCalendar();
     } else if ((b = e.target.closest('a[href="#addtitle"]'))) { e.preventDefault(); if (EX) example(); else tool.show(1); }
     else if ((b = e.target.closest("[data-edit]"))) tool.show(2, b.dataset.edit);
+    else if ((b = e.target.closest("[data-other]"))) pickOther(b);
     else if ((b = e.target.closest("[data-mailrem]"))) mailRem(b.dataset.mailrem === "on");
     else if ((b = e.target.closest("[data-remove]"))) remove(b.dataset.remove);
     else if ((b = e.target.closest("[data-open][data-name]"))) openFile(b.dataset.open, b.dataset.name);
@@ -1230,7 +1220,7 @@
     // A new kind changes the defaults shown (warranty years, service months): redraw the form part.
     if ((e.target.name === "category" || e.target.name === "date_known") && e.target.form && e.target.form.dataset.form === "save") {
       var dev = find(e.target.form.elements.id.value);
-      if (dev) { applyFields(new FormData(e.target.form), dev); openId = dev.id; save().then(render); }
+      if (dev) { applyFields(e.target.form, dev); openId = dev.id; save().then(render); }
     }
   });
 
@@ -1247,7 +1237,7 @@
     makeTool(); render(); tool.start();
     ZT.onLang(function () { bookEdited = {}; Object.keys(street).forEach(function (k) { street[k].msg = null; }); fillCats(); if (EX) data = ZTExample.vault(null, LANG() === "en"); render(); });
     bookFromHash();
-    if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; delete meta.remSent; return put("kv", "meta", meta); },
+    if (window.ZB) cloud = ZB.mount($("#cloud"), { sync: syncVault, forget: function () { delete meta.cloud; delete meta.remSent; return del("kv", "synced").then(function () { return put("kv", "meta", meta); }); },
       count: function () { return data.devices.length; }, onPlan: drawMailRem });
     drawMailRem();
   }).catch(function () { $("#nodb").hidden = false; });

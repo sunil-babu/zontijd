@@ -261,10 +261,10 @@ class PlusPlan(unittest.TestCase):
     def test_replace_mail_survives(self):
         dev = {**HOME[0], "replace_mail": "1", "replace_cost": "800"}
         old = {k: v for k, v in dev.items() if k not in ("replace_mail", "replace_cost")}
-        m = lambda unknown: node(f"console.log(JSON.stringify(V.mergeVault({{devices:[{json.dumps(dev)}]}},{{devices:[{json.dumps(old)}]}},[],false,{json.dumps(unknown)}).devices[0]))")   # noqa: E731
-        self.assertEqual([m(["replace_mail"]).get(k) for k in ("replace_mail", "replace_cost")], ["1", None])
-        self.assertEqual([m(True).get(k) for k in ("replace_mail", "replace_cost")], ["1", "800"])
-        self.assertNotIn("replace_mail", m([]))                                             # really switched off elsewhere
+        m = lambda unknown: node(f"console.log(JSON.stringify(V.mergeSync({{devices:[{json.dumps(dev)}]}},{{devices:[{json.dumps(old)}]}},{{devices:[{json.dumps(dev)}]}},{json.dumps(unknown)}).vault.devices[0]))")   # noqa: E731
+        self.assertEqual([m({"fields": ["name", "replace_cost"]}).get(k) for k in ("replace_mail", "replace_cost")], ["1", None])
+        self.assertEqual([m({"trust": False}).get(k) for k in ("replace_mail", "replace_cost")], ["1", "800"])
+        self.assertNotIn("replace_mail", m({}))                                             # really switched off elsewhere
 
     def test_paper(self):
         for lang in ("nl", "en"):

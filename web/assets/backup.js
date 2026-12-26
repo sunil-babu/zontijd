@@ -269,7 +269,7 @@
   // opts: { sync: function () -> Promise (runs the page's own sync), what: [nl, en] (what is backed up) }
   function mount(el, opts) {
     if (!el || !window.crypto || !crypto.subtle) return;
-    var view = on() ? "on" : "off", email = state().email || "", busy = false, msg = "", err = "", info = null, pendingCode = "";
+    var view = on() ? "on" : "off", email = state().email || "", busy = false, msg = "", err = "", info = null, pendingCode = "", again = false;
     var upWhat = "";
     // "Free · 2 of 3 devices in the cloud" or "Plus · all devices", under the backup's status line.
     function planLine() {
@@ -334,14 +334,16 @@
     function go(v, m) { view = v; err = ""; msg = m || ""; draw(); }
     function fault(e) { busy = false; err = errText(e); if (e && e.code === "logged_out") view = "email"; draw(); }
     function doSync(quiet) {
-      if (!on() || busy) return Promise.resolve();
-      busy = true; if (!quiet) { err = ""; msg = ""; draw(); }
+      if (!on()) return Promise.resolve();
+      if (busy) { again = true; return Promise.resolve(); }                // changed while a sync is running: once more afterwards
+      busy = true; again = false; if (!quiet) { err = ""; msg = ""; draw(); }
       // The plan first (a Plus link in this browser lifts the limit before the vault goes up).
       var first = info ? Promise.resolve() : list().then(function (l) { info = l; }, function () {});
       return first.then(function () { return linkPlus().then(function (b) { if (b) info = b; }, function () {}); })
       .then(function () { return opts.sync && opts.sync(); }).then(function () { return list(); }).then(function (l) {
         info = l; upWhat = ""; patch({ last: Date.now() }); busy = false; err = ""; draw();
         if (opts.onPlan) opts.onPlan(info);
+        if (again) return doSync(true);
       }).catch(function (e) {
         busy = false;
         upWhat = e && e.code === "device_limit" ? "devices" : e && e.code === "quota" && info && info.plan === "free" ? "space" : "";
@@ -369,7 +371,7 @@
       else if (a === "show") { msg = T("Je herstelcode: ", "Your recovery code: ") + s.code; err = ""; draw(); }
       else if (a === "logout") {
         if (!confirm(T("Uitloggen op dit apparaat? Je kluis blijft hier en in de cloud staan.", "Log out on this device? Your vault stays here and in the cloud."))) return;
-        logout().then(function () { go("off", T("Uitgelogd op dit apparaat.", "Logged out on this device.")); });
+        logout().then(function () { if (opts.forget) return opts.forget(); }).then(function () { go("off", T("Uitgelogd op dit apparaat.", "Logged out on this device.")); });
       } else if (a === "wipe" || a === "restart") {
         var v = prompt(T("Typ WISSEN om je hele cloud-backup te verwijderen (ook voor je andere apparaten). Wat in deze browser staat blijft.",
           "Type DELETE to remove your whole cloud backup (for your other devices too). What's in this browser stays."));
@@ -401,7 +403,7 @@
         var code = tidy(f.elements.rcode.value);
         if (!code) { err = T("Een herstelcode heeft 24 tekens (letters en cijfers).", "A recovery code has 24 characters (letters and digits)."); draw(); return; }
         busy = true; err = ""; draw();
-        checkCode(code).then(function () { busy = false; go("on"); return doSync(); }).catch(function (e) { patch({ code: "" }); fault(e); });
+        checkCode(code).then(function () { if (opts.forget) return opts.forget(); }).then(function () { busy = false; go("on"); return doSync(); }).catch(function (e) { patch({ code: "" }); fault(e); });
       }
     });
 
