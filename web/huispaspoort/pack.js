@@ -4,7 +4,7 @@
    uses the phone vault's format ({house, devices}), so it can move to a phone later. */
 (function () {
   "use strict";
-  var KEY = "zt-pack";
+  var KEY = "zt-pack", P = window.ZTPassport;
   // kind -> [nl, en, typical warranty years, service every N months] (same values as vault.py CATEGORIES)
   var KINDS = {
     boiler: ["Cv-ketel", "Boiler", 2, 12], heat_pump: ["Warmtepomp", "Heat pump", 5, 12],
@@ -22,43 +22,45 @@
   var T = function (nl, en) { return ZT.lang() === "en" ? en : nl; };
 
   function load() {
-    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.devices) return d; } catch (e) {}
-    return { house: {}, devices: [] };
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.devices) return P.withIds(d); } catch (e) {}
+    return { house: {}, devices: [], taken: [] };
   }
+  function store(at) { try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(at)); } catch (e) {} }
   function keep() {
     if (EX) return;
-    try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(Date.now())); } catch (e) {}
+    store(Date.now());
     syncSoon();
   }
 
   // ---------------------------------------------------------------- cloud backup (optional, encrypted)
-  // The newest copy wins: this browser's save time ("zt-pack-at") against the one stored with the cloud copy.
+  // Two browsers: passport.js joins what both changed. This browser keeps the passport as it was at the last sync ("zt-pack-cloud").
   var cloud = null, syncTimer = null;
   function syncSoon() {
     if (EX || !cloud || !window.ZB || !ZB.on()) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () { cloud.sync(true); }, 3000);
   }
-  function cmeta(m) {
-    try { if (m) localStorage.setItem(KEY + "-cloud", JSON.stringify(m)); else return JSON.parse(localStorage.getItem(KEY + "-cloud")) || {}; } catch (e) { return {}; }
-  }
-  function syncPack(tries) {
+  var forget = function () { try { localStorage.removeItem(KEY + "-cloud"); } catch (e) {} };
+  function syncPack() {
     if (EX) return Promise.resolve();
-    var m = cmeta(), at = Number(localStorage.getItem(KEY + "-at") || 0);
-    return ZB.getJSON("m-pack").then(function (r) {
-      var rd = r && r.data && r.data.v === 1 && r.data.pack ? r.data : null;
-      if (rd && rd.at > at) {                                   // the cloud copy is newer: take it
-        st = { house: rd.pack.house || {}, devices: Array.isArray(rd.pack.devices) ? rd.pack.devices : [] };
-        try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.setItem(KEY + "-at", String(rd.at)); } catch (e) {}
-        fillHouse(); drawDevices(); render(); if (any()) result();
-        return cmeta({ ver: r.ver, at: rd.at });
-      }
-      if (!at || (rd && rd.at === at)) return rd && cmeta({ ver: r.ver, at: rd.at });   // nothing new here
-      return ZB.putJSON("m-pack", { v: 1, pack: st, at: at }, r ? r.ver : 0).then(function (res) { cmeta({ ver: res.ver, at: at }); });
-    }).catch(function (e) {
-      if (e && e.code === "changed" && !tries) return syncPack(1);
-      throw e;
-    });
+    return P.sync({ ZB: ZB, data: function () { return EX ? mine : st; },
+      who: function () { var s = ZB.state(); return ZV.crc32(unescape(encodeURIComponent(s.email + "|" + s.code)).split("").map(function (x) { return x.charCodeAt(0); })); },
+      at: function () { return Number(localStorage.getItem(KEY + "-at") || 0); },
+      notes: function () { try { return JSON.parse(localStorage.getItem(KEY + "-cloud")) || {}; } catch (e) { return {}; } },
+      note: function (n) { try { localStorage.setItem(KEY + "-cloud", JSON.stringify(n)); } catch (e) {} },
+      adopt: function (pack, twice, at) {
+        if (EX) { mine = pack; try { localStorage.setItem(KEY, JSON.stringify(mine)); localStorage.setItem(KEY + "-at", String(at)); } catch (e) {} return; }   // the example is on the screen
+        var el = document.activeElement, i = el && el.dataset && el.dataset.d, id = i != null && st.devices[+i] ? st.devices[+i].id : "", k = id && el.dataset.k, from = null, to = null;
+        var openId = st.devices[opened] && st.devices[opened].id;
+        if (k) try { from = el.selectionStart; to = el.selectionEnd; } catch (e) {}
+        st = pack; store(Math.max(at, Number(localStorage.getItem(KEY + "-at") || 0)));
+        opened = st.devices.map(function (d) { return d.id; }).indexOf(openId);
+        fillHouse(); drawDevices(); render(); drawOffer(); if (any() && tool.at().s !== 2) result();
+        if (k) {                                                   // someone was typing here: put the cursor back
+          var n = st.devices.map(function (d) { return d.id; }).indexOf(id), x = n >= 0 && document.querySelector('[data-d="' + n + '"][data-k="' + k + '"]');
+          if (x) { for (var f = x.parentElement; f; f = f.parentElement) if (f.tagName === "DETAILS") f.open = true; x.focus(); try { if (from != null) x.setSelectionRange(from, to); } catch (e) {} }
+        }
+      } });
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function num(v) { var n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : null; }
@@ -117,6 +119,35 @@
         field(i, "notes", "Notitie", "Note") + '</div></details><button type="button" class="linkbtn" data-rm="' + i + '">' + T("Verwijder dit apparaat", "Remove this device") + "</button></div></details>";
     }).join("");
   }
+  // Changed on two devices: this browser's value counts, and the other one can still be picked (like on /apparaten/).
+  var LABEL = { address: ["Adres", "Address"], postcode: ["Postcode", "Postcode"], energy_label: ["Energielabel", "Energy label"], built: ["Bouwjaar", "Year built"],
+    "import": ["Stroom van het net", "Power from the grid"], gas: ["Gas", "Gas"], "export": ["Teruggeleverd", "Sent back"], solar: ["Zelf opgewekt", "Produced"], panels: ["Aantal zonnepanelen", "Number of solar panels"],
+    elec_price: ["Stroomprijs", "Power price"], gas_price: ["Gasprijs", "Gas price"], name: ["Naam", "Name"], category: ["Soort", "Kind"], brand: ["Merk", "Brand"], model: ["Type", "Model"], serial: ["Serienummer", "Serial number"],
+    installed: ["Geplaatst op", "Installed on"], bought: ["Gekocht op", "Bought on"], warranty_years: ["Garantie in jaren", "Warranty in years"], warranty_end: ["Garantie tot", "Warranty until"], last_service: ["Laatste onderhoud", "Last service"],
+    last_filters: ["Laatste filters", "Last filters"], service_months: ["Onderhoud elke (maanden)", "Service every (months)"], seller: ["Installateur", "Installer"], price: ["Prijs", "Price"], notes: ["Notitie", "Note"] };
+  function drawTwice() {
+    var show = function (k, v) { return "“" + esc(k === "category" && KINDS[v] ? KINDS[v][ZT.lang() === "en" ? 1 : 0] : /^\d{4}-\d\d-\d\d$/.test(v) ? ZV.fmt(ZV.parseDay(v), ZT.lang()) : v) + "”"; }, h = "";
+    [{ o: st.house, i: -1, n: "" }].concat(st.devices.map(function (d, i) { return { o: d, i: i, n: d.name || kname(d) }; })).forEach(function (r) {
+      (r.o.other || []).forEach(function (x, j) {
+        var l = LABEL[x.k] ? T(LABEL[x.k][0], LABEL[x.k][1]) : x.k, now = r.o[x.k];
+        h += "<p>" + (r.n ? "<b>" + esc(r.n) + "</b><br>" : "") + esc(l) + ": " + (now ? T("we houden ", "we keep ") + show(x.k, now) + ". " : "") + T("Op je andere toestel stond ", "Your other device had ") + show(x.k, x.v) + ".</p>" +
+          '<p class="twb"><button type="button" class="btn ghost sm" data-tw="use" data-ti="' + r.i + '" data-tj="' + j + '">' + T("Gebruik ", "Use ") + (x.v.length > 40 ? T("die versie", "that version") : show(x.k, x.v)) +
+          '</button><button type="button" class="linkbtn" data-tw="drop" data-ti="' + r.i + '" data-tj="' + j + '">' + T("Weghalen", "Dismiss") + "</button></p>";
+      });
+    });
+    $("twice").hidden = !h;
+    $("twice").innerHTML = h && "<p>" + T("Je hebt iets op twee toestellen aangepast.", "You changed something on two devices.") + "</p>" + h;
+  }
+  // The device list of /apparaten/ in this browser: take over what is not in the passport yet.
+  var list = [], took = 0;
+  function drawOffer() {
+    var n = EX ? 0 : P.offer(st, list).length, more = st.taken.length > 0, one = n === 1;
+    $("offer").hidden = !n && !took;
+    $("offer").innerHTML = n ? "<p>" + T("Je hebt " + (more ? "nog " : "") + n + (one ? " apparaat" : " apparaten") + " in je lijst. Wil je " + (one ? "het" : "ze") + " overnemen?",
+        "You have " + n + (more ? " more" : "") + (one ? " device" : " devices") + " in your list. Do you want to copy " + (one ? "it" : "them") + "?") + '</p><button type="button" class="btn ghost sm" id="takeAll">' +
+        (one ? T("Neem het over", "Copy it") : T("Neem ze over", "Copy them")) + "</button>"
+      : took ? '<p role="status">' + T(took + (took === 1 ? " apparaat" : " apparaten") + " overgenomen. Haal weg wat je meeneemt bij de verhuizing.", took + (took === 1 ? " device" : " devices") + " copied. Remove what you take with you when you move.") + "</p>" : "";
+  }
   function fillHouse() {
     document.querySelectorAll("[data-h]").forEach(function (el) { el.value = st.house[el.dataset.h] || ""; });
   }
@@ -125,16 +156,33 @@
   var check = null;
   function findCheck() {
     if (!window.indexedDB || !window.ZVStore) return;
-    ZVStore.load().then(function (v) { check = ZTHouse.lastFinished(v.checks); render(); }).catch(function () {});
+    ZVStore.load().then(function (v) { list = v.devices; drawOffer(); check = ZTHouse.lastFinished(v.checks); render(); }).catch(function () {});
+  }
+
+  // Without a price of your own: the middle price of the fixed one-year contracts on our site. Not loaded = no amount.
+  var usual = null;
+  fetch("../check/data.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { usual = P.normal(d); render(); }).catch(function () {});
+  function priceNote(ep, gp, ownE, ownG) {
+    var en = ZT.lang() === "en", eur = function (x) { return "€" + x.toLocaleString(en ? "en-GB" : "nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var m = usual && /^(\d+) (\w{3})\w* (\d{4})$/.exec(usual.on), i = m ? "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ").indexOf(m[2]) : -1;
+    var on = !usual ? "" : i < 0 ? usual.on : m[1] + " " + T("januari februari maart april mei juni juli augustus september oktober november december", "January February March April May June July August September October November December").split(" ")[i] + " " + m[3];
+    var a = ep && eur(ep) + T(" per kWh", " per kWh"), b = gp && eur(gp) + T(" per m³", " per m³"), and = T(" en ", " and ");
+    if (!a && !b) return "";
+    var own = T("de prijs van de eigenaar", "the owner’s price"), std = T("een gewoon vast contract, prijzen van " + on, "a normal fixed contract, prices from " + on);
+    var both = [a, b].filter(Boolean).join(and), eOwn = !a || ownE, gOwn = !b || ownG;
+    if (eOwn && gOwn) return T("Gerekend met ", "Based on ") + both + ". " + T("Dat is de prijs van de eigenaar.", "That is the owner’s price.");
+    if (!(a && ownE) && !(b && ownG)) return T("Gerekend met ", "Based on ") + both + ". " + T("Dat is een gewoon vast contract, prijzen van " + on + ".", "That is a normal fixed contract, prices from " + on + ".");
+    return T("Gerekend met ", "Based on ") + a + " (" + (ownE ? own : std) + ")" + and + b + " (" + (ownG ? own : std) + ").";
   }
 
   // ---------------------------------------------------------------- the pack
   function render() {
+    drawTwice();
     var h = st.house, devs = st.devices.slice().sort(function (a, b) { return kind(a) < kind(b) ? -1 : kind(a) > kind(b) ? 1 : 0; });
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var prices = document.getElementById("prices").checked;
     var sure = function (k, x) { return ZTEnergy.judge(k, x) == null ? x : null; };   // a number that can't be right is not used
-    var ep = sure("kwh", num(h.elec_price)) || 0.27, gp = sure("gas", num(h.gas_price)) || 1.30;
+    var ownE = sure("kwh", num(h.elec_price)), ownG = sure("gas", num(h.gas_price)), ep = ownE || (usual && usual.kwh), gp = ownG || (usual && usual.gas);
     var imp = sure("use", num(h["import"])), exp = num(h["export"]), gas = sure("use", num(h.gas)), solar = num(h.solar);
     var where = [h.address, h.postcode].filter(Boolean).join(", ");
     var facts = [];
@@ -146,7 +194,7 @@
       " · " + facts.join(" · ") + "</p>"];
     var ws = devs.map(warranty);
     var ok = ws.filter(function (w) { return w[0] && w[0] >= today; }).length;
-    var cost = (imp ? imp * ep : 0) + (gas ? gas * gp : 0);
+    var cost = imp && !ep || gas && !gp ? 0 : (imp ? imp * ep : 0) + (gas ? gas * gp : 0);   // half a sum would look too low
     var tiles = [[devs.length, T("apparaten", "devices")], [ok, T("met garantie", "under warranty")]];
     if (solar) tiles.push([n0(solar), T("kWh zon per jaar", "kWh solar a year")]);
     if (cost) tiles.push(["€" + n0(cost), T("energiekosten per jaar", "energy cost a year")]);
@@ -159,11 +207,13 @@
     if (exp != null) rows.push([T("Teruggeleverd", "Sent back"), n0(exp) + " kWh", src]);
     if (imp != null && exp != null && solar) rows.push([T("Totaal stroomverbruik", "Total electricity use"), n0(imp - exp + solar) + " kWh", T("berekend", "worked out")]);
     if (gas != null) rows.push([T("Gas", "Gas"), n0(gas) + " m³", src]);
-    if (imp) rows.push([T("Stroom (van het net)", "Electricity (from the grid)"), "€" + n0(imp * ep), ""]);
-    if (gas) rows.push([T("Gas", "Gas"), "€" + n0(gas * gp), ""]);
+    if (imp && ep) rows.push([T("Stroom (van het net)", "Electricity (from the grid)"), "€" + n0(imp * ep), ""]);
+    if (gas && gp) rows.push([T("Gas", "Gas"), "€" + n0(gas * gp), ""]);
     if (!rows.length) rows.push([T("Energie", "Energy"), T("nog niet ingevuld", "not filled in yet"), ""]);
     p.push("<h2>" + T("Energie", "Energy") + '</h2><table class="facts">' + rows.map(function (r) {
       return "<tr><th>" + r[0] + "</th><td>" + r[1] + '</td><td class="src">' + r[2] + "</td></tr>"; }).join("") + "</table>");
+    var note = priceNote(imp ? ep : 0, gas ? gp : 0, ownE, ownG);
+    if (note) p.push('<p class="src">' + note + "</p>");
 
     var head = [T("Apparaat", "Device"), T("Merk en type", "Brand and model"), T("Serienummer", "Serial number"),
       T("Geplaatst", "Installed"), T("Garantie tot", "Warranty until")].concat(prices ? [T("Prijs", "Price")] : []);
@@ -203,11 +253,9 @@
       T("Laat de installateur het onderhoud op naam van de nieuwe eigenaar zetten (cv-ketel, ventilatie).", "Ask the installer to put the service contract in the new owner's name (boiler, ventilation)."),
       T("Zet logins van slimme apparaten (zonnepanelen-app, laadpaal, cv-app) over of laat ze resetten.", "Transfer or reset the logins of smart devices (solar app, charger, boiler app).")
     ].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>");
-    p.push("<footer>" + T("Gemaakt met ZonTijd (zontijd.nl) door de eigenaar. Energiekosten zijn schattingen tegen €" + ep.toFixed(2) +
-      "/kWh en €" + gp.toFixed(2) + "/m³, zonder vaste kosten en zonder vergoeding voor teruglevering. Garantiedata zijn een schatting " +
+    p.push("<footer>" + T("Gemaakt met ZonTijd (zontijd.nl) door de eigenaar. " + (note ? "Energiekosten zijn schattingen zonder vaste kosten en zonder vergoeding voor teruglevering. " : "") + "Garantiedata zijn een schatting " +
       "tenzij er 'uw papieren' of 'standaard van de fabrikant' staat. Geen taxatie of bouwkundig rapport.",
-      "Made with ZonTijd (zontijd.nl) by the owner. Energy costs are estimates at €" + ep.toFixed(2) + "/kWh and €" + gp.toFixed(2) +
-      "/m³, without fixed charges and without feed-in credit. Warranty dates are estimates unless marked 'your papers' or " +
+      "Made with ZonTijd (zontijd.nl) by the owner. " + (note ? "Energy costs are estimates without fixed charges and without feed-in credit. " : "") + "Warranty dates are estimates unless marked 'your papers' or " +
       "'maker's standard'. Not a valuation or survey.") + "</footer>");
     var box = document.getElementById("withcheck");
     document.getElementById("checkbox").hidden = !check; document.getElementById("nocheck").hidden = !!check;
@@ -240,7 +288,8 @@
     EX = true;
     var u = ZTExample.use, v = ZTExample.vault(null, ZT.lang() === "en").devices;
     v[0].brand = "Voorbeeld"; v[0].last_service = v[0].history[0].date; v[1].installed = v[1].bought;
-    st = { house: { energy_label: "B", built: String(u.built), "import": String(u.imp), "export": String(u.exp), gas: String(u.gas), solar: "3400", panels: "9" }, devices: v };
+    st = { house: { energy_label: "B", built: String(u.built), "import": String(u.imp), "export": String(u.exp), gas: String(u.gas), solar: "3400", panels: "9" }, devices: v, taken: [] };
+    drawOffer();
   }
   var USE = [["use", [['[data-h="import"]', "use"], ['[data-h="gas"]', "use"], ['[data-h="elec_price"]', "kwh"], ['[data-h="gas_price"]', "gas"]]]];
   var tool = ZT.tool({
@@ -250,7 +299,7 @@
     check: function (q) { return q === "use" ? ZTEnergy.wrong(USE[0][1]) : ""; },
     done: function (again) { if (!EX && ZTEnergy.stop(tool, USE, function () { back = true; })) return; render(); result(); tool.answer(again); },
     sample: function () { family(); render(); result(); tool.answer(); },
-    clear: function () { if (EX) { EX = false; st = mine; } fillHouse(); drawDevices(); render(); if (any()) result(); else { park(); $("res").innerHTML = ""; } }
+    clear: function () { if (EX) { EX = false; st = mine; } fillHouse(); drawDevices(); render(); drawOffer(); if (any()) result(); else { park(); $("res").innerHTML = ""; } }
   });
 
   // ---------------------------------------------------------------- events
@@ -268,13 +317,21 @@
       e.target.files[0].text().then(function (txt) {
         var d = JSON.parse(txt);
         if (!d || !Array.isArray(d.devices)) throw new Error("bad file");
-        st = { house: d.house || {}, devices: d.devices }; keep(); fillHouse(); drawDevices(); tool.own(); render(); result(); tool.answer();
+        st = P.withIds(d); keep(); took = 0; drawOffer(); fillHouse(); drawDevices(); tool.own(); render(); result(); tool.answer();
       }).catch(function () { ZT.fail("photo", { file: "load", other: [["Zelf invullen", "Fill it in myself"], tool.begin], safe: true }); });
     }
   });
   document.addEventListener("click", function (e) {
     var add = e.target.closest("[data-add]"), rm = e.target.closest("[data-rm]");
-    if (add) { var k = add.dataset.add; st.devices.push({ category: k, name: KINDS[k][ZT.lang() === "en" ? 1 : 0] }); keep(); opened = st.devices.length - 1; drawDevices(); render(); document.querySelector('[data-d="' + opened + '"][data-k="brand"]').focus(); }
+    if (add) { var k = add.dataset.add; st.devices.push({ id: ZV.newId(), category: k, name: KINDS[k][ZT.lang() === "en" ? 1 : 0] }); keep(); opened = st.devices.length - 1; drawDevices(); render(); document.querySelector('[data-d="' + opened + '"][data-k="brand"]').focus(); }
+    if (e.target.closest("#takeAll")) { took = P.take(st, list); keep(); opened = -1; drawDevices(); render(); drawOffer(); $("offer").querySelector("p").scrollIntoView({ block: "center" }); }
+    var tw = e.target.closest("[data-tw]");
+    if (tw) {
+      var o = +tw.dataset.ti < 0 ? st.house : st.devices[+tw.dataset.ti], x = o.other[+tw.dataset.tj];
+      if (tw.dataset.tw === "use") { var was = o[x.k]; o[x.k] = x.v; o.other = o.other.filter(function (y) { return y !== x; }); if (was) o.other.push({ k: x.k, v: was }); }
+      else o.other.splice(+tw.dataset.tj, 1);
+      keep(); fillHouse(); drawDevices(); render();
+    }
     if (rm) { st.devices.splice(+rm.dataset.rm, 1); keep(); opened = -1; drawDevices(); render(); }
     var part = e.target.closest("[data-part]"); if (part) { back = true; tool.show(2, part.dataset.part); }
     if (e.target.closest("#print")) { if (!EX) ZT.rep.count("huispaspoort"); window.print(); }
@@ -290,17 +347,17 @@
       if (confirm(T("Alles wissen uit deze browser?", "Clear everything from this browser?") +
         (withCloud ? T(" Je wordt ook uitgelogd van de cloud-backup; die blijft bestaan.", " You are also logged out of the cloud backup; that stays.") : ""))) {
         // Logged out first, so the empty pack doesn't replace the cloud copy.
-        if (withCloud) { ZB.logout().then(function () { if (cloud) cloud.redraw(); }); try { localStorage.removeItem(KEY + "-cloud"); } catch (x) {} }
-        st = { house: {}, devices: [] }; try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.removeItem(KEY + "-at"); } catch (x) {}
-        fillHouse(); drawDevices(); render(); park(); $("res").innerHTML = ""; tool.show(1); }
+        if (withCloud) ZB.logout().then(function () { if (cloud) cloud.redraw(); });
+        forget(); took = 0;
+        st = { house: {}, devices: [], taken: [] }; try { localStorage.setItem(KEY, JSON.stringify(st)); localStorage.removeItem(KEY + "-at"); } catch (x) {}
+        fillHouse(); drawDevices(); render(); drawOffer(); park(); $("res").innerHTML = ""; tool.show(1); }
     }
   });
   fillHouse(); drawDevices(); render(); park(); if (any()) result();
   tool.start();
   if (tool.at().s === 3 && !EX) ZTEnergy.stop(tool, USE, function () { back = true; });   // saved before we checked this
-  ZT.onLang(function () { if (EX) family(); drawDevices(); render(); if ($("res").innerHTML) result(); });
+  ZT.onLang(function () { if (EX) family(); drawOffer(); drawDevices(); render(); if ($("res").innerHTML) result(); });
   findCheck();
   addEventListener("pageshow", function (e) { if (e.persisted) findCheck(); });
-  if (window.ZB) cloud = ZB.mount(document.getElementById("cloud"), { sync: function () { return syncPack(0); },
-    forget: function () { try { localStorage.removeItem(KEY + "-cloud"); } catch (e) {} } });
+  if (window.ZB) cloud = ZB.mount(document.getElementById("cloud"), { sync: syncPack, forget: forget });
 })();

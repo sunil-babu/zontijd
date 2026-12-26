@@ -529,7 +529,9 @@
   function validFile(devId, name) { return /^[0-9a-f]{8}$/.test(devId || "") && safeName(name) === name; }
 
   // Clean up a vault.json from a zip: only known fields, ids the right shape.
-  function cleanVault(raw) {
+  /* more: {device: [names], house: [names]} = fields that only the house passport has (/huispaspoort/). */
+  function cleanVault(raw, more) {
+    var DF = FIELDS.concat((more && more.device) || []), HF = HOUSE_FIELDS.concat((more && more.house) || []);
     var out = { devices: [], house: {} };
     if (!raw || !Array.isArray(raw.devices)) throw new Error("no devices list");
     var seen = {};
@@ -538,9 +540,9 @@
       var id = /^[0-9a-f]{8}$/.test(d.id || "") && d.id !== HOUSE_ID && !seen[d.id] ? d.id : newId();
       seen[id] = 1;
       var dev = { id: id, key: String(d.key || ""), source: String(d.source || "you"), history: [], files: [] };
-      FIELDS.forEach(function (f) { if (d[f] != null && d[f] !== "") dev[f] = String(d[f]).slice(0, 4000); });
+      DF.forEach(function (f) { if (d[f] != null && d[f] !== "") dev[f] = String(d[f]).slice(0, 4000); });
       if (d.extra && typeof d.extra === "object") dev.extra = d.extra;
-      var o = cleanOther(d.other, FIELDS, dev);
+      var o = cleanOther(d.other, DF, dev);
       if (o.length) dev.other = o;
       (Array.isArray(d.history) ? d.history : []).forEach(function (h) {
         if (h && parseDay(h.date)) dev.history.push({ date: iso(parseDay(h.date)), kind: String(h.kind || "service").slice(0, 30), what: String(h.what || "").slice(0, 300), cost: String(h.cost || "").slice(0, 20) });
@@ -551,8 +553,8 @@
       out.devices.push(dev);
     });
     var h = raw.house || {};
-    HOUSE_FIELDS.forEach(function (k) { if (h[k]) out.house[k] = String(h[k]).slice(0, 200); });
-    var ho = cleanOther(h.other, HOUSE_FIELDS, out.house);
+    HF.forEach(function (k) { if (h[k]) out.house[k] = String(h[k]).slice(0, 200); });
+    var ho = cleanOther(h.other, HF, out.house);
     if (ho.length) out.house.other = ho;
     var s = cleanSitter(raw.sitter), c = cleanChecks(raw.checks);
     if (s) out.sitter = s;
@@ -621,8 +623,8 @@
     return out;
   }
   // Did this side change or add something to a device since base? Only taking papers away doesn't count.
-  function touched(base, d) {
-    return FIELDS.concat("key", "source").some(function (k) { return (d[k] || "") !== (base[k] || ""); }) || !same(d.extra || {}, base.extra || {}) ||
+  function touched(base, d, names) {
+    return names.concat("key", "source").some(function (k) { return (d[k] || "") !== (base[k] || ""); }) || !same(d.extra || {}, base.extra || {}) ||
       ["history", "files"].some(function (n) { var b = keyed(base[n], LISTS[n]).by; return keyed(d[n], LISTS[n]).order.some(function (k) { return !b[k]; }); });
   }
 
@@ -635,10 +637,12 @@
      o.dirty  only without a base: false = this browser has nothing new, so the cloud's value goes first
      o.gone   ids that a person removed on some device
      o.fields the device fields the writer of the cloud copy knows
+     o.more   extra field names, see cleanVault
      The house-sitter card and the yearly checks have their own rule: the newest wins, and a copy without them never deletes them. */
   function mergeSync(base, remote, local, o) {
-    var r = cleanVault(remote), l = cleanVault(local), b = base ? cleanVault(base) : null, twice = 0, out = { devices: [], house: {} };
     o = o || {};
+    var r = cleanVault(remote, o.more), l = cleanVault(local, o.more), b = base ? cleanVault(base, o.more) : null, twice = 0, out = { devices: [], house: {} };
+    var DF = FIELDS.concat((o.more && o.more.device) || []), HF = HOUSE_FIELDS.concat((o.more && o.more.house) || []);
     var trust = !!b && o.trust !== false, gone = o.gone || [];
     function byId(v) { var x = {}; (v ? v.devices : []).forEach(function (d) { x[d.id] = d; }); return x; }
     // One set of text fields; was = the base of this device, or null.
@@ -664,8 +668,8 @@
     function device(was, rem, loc) {
       var d = { id: rem.id, key: loc.key || rem.key, source: loc.source || rem.source, history: [], files: [] }, k, ex = {};
       if (was && loc.source === was.source) d.source = rem.source;
-      fields(FIELDS, was, rem, loc, d, o.fields);
-      var here = was && touched(was, loc), there = was && touched(was, rem);
+      fields(DF, was, rem, loc, d, o.fields);
+      var here = was && touched(was, loc, DF), there = was && touched(was, rem, DF);
       d.history = joinList("history", was && was.history, rem.history, loc.history, trust && !here, !!was && !there);
       d.files = joinList("files", was && was.files, rem.files, loc.files, trust && !here, !!was && !there);
       var we = (was && was.extra) || {}, re = rem.extra || {}, le = loc.extra || {};
@@ -680,18 +684,18 @@
     var B = byId(b), R = byId(r), L = byId(l);
     r.devices.forEach(function (d) {
       if (L[d.id]) out.devices.push(device(B[d.id] || null, d, L[d.id]));
-      else if (!B[d.id] || touched(B[d.id], d)) out.devices.push(d);           // new there, or removed here but changed there
+      else if (!B[d.id] || touched(B[d.id], d, DF)) out.devices.push(d);           // new there, or removed here but changed there
     });
     l.devices.forEach(function (d) {
       if (R[d.id]) return;
-      var was = B[d.id], left = was ? !touched(was, d) && (trust || gone.indexOf(d.id) >= 0) : !b && o.dirty === false && gone.indexOf(d.id) >= 0;
+      var was = B[d.id], left = was ? !touched(was, d, DF) && (trust || gone.indexOf(d.id) >= 0) : !b && o.dirty === false && gone.indexOf(d.id) >= 0;
       if (!left) out.devices.push(d);                                          // new here, or removed there but changed here
     });
-    fields(HOUSE_FIELDS, b ? b.house : null, r.house, l.house, out.house);
+    fields(HF, b ? b.house : null, r.house, l.house, out.house);
     var sitter = newest(l.sitter, r.sitter), checks = cleanChecks((l.checks || []).concat(r.checks || []));
     if (sitter) out.sitter = sitter;
     if (checks.length) out.checks = checks;
-    return { vault: cleanVault(out), twice: twice };
+    return { vault: cleanVault(out, o.more), twice: twice };
   }
   function newest(a, b) { return !a ? b : !b ? a : a.at >= b.at ? a : b; }
 
@@ -725,7 +729,7 @@
   }
 
   return {
-    mergeSync: mergeSync, OTHER_MAX: OTHER_MAX, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
+    mergeSync: mergeSync, lastDone: lastDone, OTHER_MAX: OTHER_MAX, mergeTab: mergeTab, cleanSitter: cleanSitter, cleanChecks: cleanChecks,
     SITTER_FIELDS: SITTER_FIELDS, SITTER_STEPS: SITTER_STEPS, SITTER_LISTS: SITTER_LISTS, CHECK_ANSWERS: CHECK_ANSWERS, CHECKS_MAX: CHECKS_MAX,
     CATEGORIES: CATEGORIES, EXTRA_TASKS: EXTRA_TASKS, FIELDS: FIELDS, HOUSE_FIELDS: HOUSE_FIELDS, HOUSE_ID: HOUSE_ID, BASIS: BASIS,
     WARN_DAYS: WARN_DAYS, SERVICE_WARN_DAYS: SERVICE_WARN_DAYS,
