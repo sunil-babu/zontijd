@@ -32,7 +32,7 @@ import zontijd as z
 
 SITE = "https://zontijd.nl/"
 PAGES = ["", "contract/", "rekening/", "rapport/", "check/", "jaar/", "vandaag/", "setup/", "start/", "garantie/", "apparaten/",
-         "huispaspoort/", "makelaars/", "huischeck/", "oppaskaart/", "plus/", "plus/mijn/", "plus/meter/", "cadeau/", "privacy/", "voorwaarden/"]
+         "huispaspoort/", "makelaars/", "huischeck/", "oppaskaart/", "plus/", "plus/mijn/", "plus/meter/", "cadeau/", "over/", "privacy/", "voorwaarden/"]
 FILES = ["check/data.json", "rapport/pay.json", "launch.json"]   # what a page fetches itself; the other files are read below
 BUY = ["plus_once", "plus_month"]                                # the two buttons on /plus/
 TIMEOUT = 20           # seconds; a server that needs longer is no use to a visitor either

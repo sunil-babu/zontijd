@@ -69,7 +69,7 @@ class Menu(unittest.TestCase):
         links = set(re.findall(r'href="\.\./([\w/-]+)/(?:[#?][^"]*)?"', read("web", "alles", "index.html")))
         links |= set(re.findall(r'href="\.\./([\w/-]+)/(?:[#?][^"]*)?"', read("web", "plus", "index.html")))
         links |= {"plus/" + x for x in re.findall(r'href="(live|mijn|meter)/', read("web", "plus", "index.html"))}
-        fixed = {"", "alles", "start", "plus", "privacy", "voorwaarden"}   # the start page, Hulp, the menu and the footer
+        fixed = {"", "alles", "start", "plus", "over", "privacy", "voorwaarden"}   # the start page, Hulp, the menu and the footer
         # Only with a link of your own: the password page, the gift card, the page for estate agents and the pages for owners and friends.
         own = {"live", "makelaars", "cadeau", "cadeau/kaart", "contact", "insights", "bouw"}
         lost = [p for p in pages() if p not in lists | links | fixed | own]
@@ -78,6 +78,14 @@ class Menu(unittest.TestCase):
     def test_never_a_version_for_older_people(self):
         for p in pages():
             self.assertNotRegex(read("web", *filter(None, p.split("/")), "index.html"), r"(?i)\b(ouderen|senioren|65-?plus|seniors|elderly)\b", p)
+
+
+class About(unittest.TestCase):
+    def test_linked_in_the_footer_and_not_in_the_menu(self):
+        js = read("web", "assets", "zt.js")
+        foot = js[js.index("function footer("):js.index("function closeScreen(")]
+        self.assertIn("'over/\">' + L(\"Over ZonTijd\", \"About ZonTijd\")", foot)
+        self.assertNotIn("over/", js[js.index("function menu()"):js.index("function langSwitch(")])
 
 
 class Language(unittest.TestCase):
