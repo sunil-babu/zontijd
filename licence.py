@@ -92,10 +92,10 @@ def check(now: float | None = None, asker=ask, path: str = CACHE, force: bool = 
     if state == "ended" and c.get("state") != "ended":
         if me.get("status") == "active":
             say = ("Je abonnement is Plus, niet Plus Live. Live-seintjes en dashboard staan uit; kies Plus Live op "
-                   "zontijd.nl/plus/ om ze aan te zetten. / Your subscription is Plus, not Plus Live: live alerts are off.")
+                   "zontijd.nl/plus/meter/ om ze aan te zetten. / Your subscription is Plus, not Plus Live: live alerts are off.")
         else:
             say = ("ZonTijd Plus Live is gestopt (abonnement beëindigd of link onbekend). Live-seintjes en dashboard "
-                   "staan uit tot je weer abonneert op zontijd.nl/plus/. / Plus Live has ended; live alerts are off.")
+                   "staan uit tot je weer abonneert op zontijd.nl/plus/meter/. / Plus Live has ended; live alerts are off.")
     elif state == "active" and c.get("state") == "ended":
         say = "ZonTijd Plus Live staat weer aan. / Plus Live is on again."
     c.update({"checked": now, "state": state, "plan": me.get("plan"), "status": me.get("status"),

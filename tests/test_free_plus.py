@@ -16,6 +16,7 @@ from test_easy import NODE, WEB, check_data, has_browser, read  # noqa: E402
 
 RULE = (("Gratis:</b> zie wat er aan de hand is.", "Plus:</b> weet precies wat je moet doen, en wij onthouden het voor je."),
         ("Free:</b> see what is going on.", "Plus:</b> know exactly what to do, and we remember it for you."))
+OLD = ("Gratis kijk je zelf", "With free you look yourself", "Nu kost alles niets", "Right now everything is free", "Later komt er misschien een Plus-versie", "may come later")
 DOWN = "Kopen lukt nu even niet. Probeer het later opnieuw."
 OFF = "Plus is nog niet te koop."
 
@@ -55,6 +56,20 @@ LOCKS = {   # file: the one line of its lock, Dutch and English
     "garantie/claim.js": ("Met Plus ligt je antwoord aan de winkel klaar.", "With Plus your reply to the shop is ready."),
     "apparaten/app.js": ("Met Plus zie je de komende 5 jaar voor al je apparaten.", "With Plus you see the next 5 years for all your devices."),
 }
+
+
+class Words(unittest.TestCase):
+    def test_the_rule_on_help_and_no_old_words(self):
+        start = read("web", "start", "index.html")
+        for line in ("Gratis: zie wat er aan de hand is. Plus: weet precies wat je moet doen, en wij onthouden het voor je.",
+                     "Free: see what is going on. Plus: know exactly what to do, and we remember it for you."):
+            self.assertIn(line, start)
+        for folder, _, files in os.walk(WEB):
+            for name in files:
+                if name.endswith((".js", ".html")):
+                    src = read(os.path.relpath(os.path.join(folder, name), os.path.dirname(WEB)))
+                    for old in OLD:
+                        self.assertNotIn(old, src, os.path.join(folder, name))
 
 
 class Locks(unittest.TestCase):
@@ -125,6 +140,27 @@ const base = process.argv[1], LINKS = {};
     }
     await c.close();
   };
+  // Plus Live on its own page: not for sale before 1 March 2027, whatever the server says.
+  for (const [name, mode, date] of [["before", "open", "2027-02-28"], ["on", "open", "2027-03-01"], ["off", "off", "2027-03-01"], ["down", "down", "2027-03-01"]]) {
+    const c = await b.newContext({ viewport: { width: 360, height: 800 }, locale: "nl-NL" }), p = await c.newPage(), err = [], sent = [];
+    p.on("pageerror", e => err.push(e.message));
+    await p.clock.install({ time: new Date(date + "T11:00:00Z") });
+    await c.route(u => u.origin !== base, r => {
+      const u = r.request().url(), head = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (u.startsWith("https://shop.test/")) return r.fulfill({ body: "shop" });
+      if (u.endsWith("/api/checkout")) { if (r.request().method() === "POST") sent.push(r.request().postDataJSON()); return r.fulfill({ json: { url: "https://shop.test/made" }, headers: head }); }
+      return u.endsWith("/config") && mode !== "down" ? r.fulfill({ json: { open: mode === "open", mode: "live", provider: "creem", links: LINKS }, headers: head }) : r.abort();
+    });
+    await p.route(base + "/plus/config.json", r => r.fulfill({ json: { api: "https://plus.test" } }));
+    const text = sel => p.evaluate(s => document.querySelector(s).innerText.replace(/\s+/g, " ").trim(), sel);
+    await p.goto(base + "/plus/?lang=nl"); await p.waitForTimeout(250);
+    const o = out["meter " + name] = { line: await text("#live") };
+    await p.click("#live a"); await p.waitForURL("**/plus/meter/**"); await p.waitForTimeout(250);
+    o.page = await text("[data-live]"); o.buy = await p.isVisible("[data-link=live_year]"); o.once = await p.isVisible("[data-link=live_once]"); o.mail = await p.isVisible("[data-interest-mail]");
+    o.wide = await p.evaluate(() => document.documentElement.scrollWidth); o.err = err;
+    if (name === "on") { await p.click("[data-link=live_year]", { force: true }); o.unticked = await p.isVisible(".fielderr"); await p.check("[data-consent]"); await p.click("[data-link=live_year]"); await p.waitForURL("https://shop.test/**"); o.sent = sent; }
+    await c.close();
+  }
   // Who sees what on the monthly check: the free check was on 3 December, so its week is over.
   for (const [who, me] of [["free", null], ["plus", { status: "active", plan: "plus" }], ["gift", { status: "active", plan: "plus", gift: true }], ["ended", { status: "expired" }]]) {
     const c = await b.newContext({ viewport: { width: 360, height: 800 }, locale: "nl-NL" }), p = await c.newPage();
@@ -208,6 +244,22 @@ class Sale(unittest.TestCase):
         self.assertNotIn("Vanaf", self.out["after"]["then"]["price"])
         self.assertEqual((self.out["before"]["then"]["live"], self.out["live"]["then"]["live"]), ("soon", "open"))
 
+    def test_plus_live_has_its_own_page(self):
+        m = {k[6:]: v for k, v in self.out.items() if k.startswith("meter ")}
+        for k, o in m.items():
+            self.assertEqual((o["err"], o["wide"]), ([], 360), k)
+            self.assertIn("€4,99", o["page"], k)
+        self.assertEqual(m["before"]["line"], "Heb je een slimme meter en wil je live meekijken? Plus Live start op 1 maart 2027. Bekijk Plus Live")
+        self.assertEqual(m["on"]["line"], "Heb je een slimme meter en wil je live meekijken? Plus Live is nu te koop. Bekijk Plus Live")
+        for k in ("off", "down"):      # after the date, but the server doesn't sell it: no promise and no old date
+            self.assertEqual(m[k]["line"], "Heb je een slimme meter en wil je live meekijken? Bekijk Plus Live")
+        self.assertIn("Te koop vanaf 1 maart 2027", m["before"]["page"])
+        self.assertIn(DOWN, m["down"]["page"])
+        self.assertEqual([m[k]["buy"] for k in ("before", "on", "off")], [False, True, False])
+        self.assertEqual((m["on"]["once"], m["off"]["mail"], m["on"]["mail"]), (True, True, False))
+        self.assertTrue(m["on"]["unticked"])
+        self.assertEqual((m["on"]["sent"][0]["plan"], m["on"]["sent"][0]["consent"]), ("live_year", True))
+
     def test_a_lock_shows_the_price_of_today(self):
         o = self.out["used free"]
         self.assertEqual(o["lock"], "Regel €20,30 voor een heel jaar. Stopt vanzelf. Vanaf 1 februari 2027 €29. Bekijk Plus Heb je al Plus? Open Mijn Plus")
@@ -220,7 +272,7 @@ class Sale(unittest.TestCase):
             self.assertIn("Met Plus: zo vaak je wilt", self.out["used " + who]["first"])
 
     def test_old_addresses_open_their_fold(self):
-        for a, fold in (("plans", []), ("alles", ["apparaten"]), ("apparaten", ["apparaten"]), ("berichten", ["berichten"]), ("reken", ["reken"]), ("live", ["live"])):
+        for a, fold in (("plans", []), ("alles", ["apparaten"]), ("apparaten", ["apparaten"]), ("berichten", ["berichten"]), ("reken", ["reken"]), ("live", [])):   # Plus Live is one line now
             self.assertEqual(self.out["#" + a]["then"]["open"], fold, a)
 
 

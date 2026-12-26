@@ -111,8 +111,8 @@ def step_link(cur: dict) -> dict:
     if me.get("status") != "active":
         stop(T("Je abonnement is niet actief. Kijk op zontijd.nl/plus/mijn/.", "Your subscription isn't active. See zontijd.nl/plus/mijn/."))
     if me.get("plan") != "live":
-        stop(T("Je hebt Plus, niet Plus Live. Plus werkt zonder dit apparaat; Plus Live kies je op zontijd.nl/plus/.",
-               "You have Plus, not Plus Live. Plus works without this device; choose Plus Live on zontijd.nl/plus/."))
+        stop(T("Je hebt Plus, niet Plus Live. Plus werkt zonder dit apparaat; Plus Live kies je op zontijd.nl/plus/meter/.",
+               "You have Plus, not Plus Live. Plus works without this device; choose Plus Live on zontijd.nl/plus/meter/."))
     print("   ✅ " + T("Plus Live is actief.", "Plus Live is active."))
     return {"PLUS_LINK": token, "PLUS_API": base, "NTFY_TOPIC": me.get("topic") or cur.get("NTFY_TOPIC")}
 

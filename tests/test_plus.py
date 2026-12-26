@@ -68,8 +68,10 @@ class PlusPage(unittest.TestCase):
             html = f.read()
         self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
         self.assertIn("../check/calc.js", html)
-        self.assertIn("/api/checkout", html)           # buy buttons ask the Worker for a Creem checkout
-        self.assertIn("consent: true", html)            # only after the "I agree" tick
+        with open(os.path.join(ROOT, "web", "assets", "plus.js"), encoding="utf-8") as f:
+            buy = f.read()
+        self.assertIn("/api/checkout", buy)            # buy buttons ask the Worker for a Creem checkout
+        self.assertIn("consent: true", buy)             # only after the "I agree" tick
         self.assertIn("€2,99", html)
         self.assertIn('<b data-yp="price">€29</b> <span data-l="nl">voor een heel jaar. Stopt vanzelf.</span><span data-l="en">for a whole year. Stops by itself.</span>', html)
         self.assertIn("Plus Live", html)
