@@ -25,6 +25,7 @@ Off by default: no PLUS_API / PLUS_JOB_TOKEN = nothing happens.
                                     (run sh setup_plus.sh, which asks for the keys)
   python plus_cloud.py free-setup on|off   free daily tips: self sign-up on zontijd.nl (sh setup_free.sh)
   python plus_cloud.py gift-setup on|off   gift years: codes for zontijd.nl/cadeau/ (sh setup_gift.sh; codes: gift.py)
+  python plus_cloud.py street-setup test|on|off   Straatdeal: zontijd.nl/straatdeal/ (sh setup_straatdeal.sh; offers: straatdeal.py)
 """
 
 from __future__ import annotations
@@ -747,6 +748,10 @@ def gift_schema() -> list[str]:
     return worker_schema("GIFT_SCHEMA")
 
 
+def street_schema() -> list[str]:
+    return worker_schema("STREET_SCHEMA")
+
+
 def worker_schema(name: str) -> list[str]:
     """The CREATE statements, read from plus_worker.js so the two can't drift apart."""
     import re
@@ -880,6 +885,58 @@ def gift_setup(switch: str) -> int:
     return 0
 
 
+def street_setup(switch: str) -> int:
+    """Straatdeal: puts the newest Worker code live and sets the switch (Worker secret STREET, so every other setup
+    script keeps it). Uses the sign-ups database for three tables of its own; leaves free tips and gifts as they are."""
+    import getpass
+    import cloud
+    if switch not in ("test", "on", "off"):
+        print("Usage: sh setup_straatdeal.sh test   (or: on, off)")
+        return 1
+    cfg = {}
+    if os.path.exists(CONFIG):
+        with open(CONFIG, encoding="utf-8") as fh:
+            cfg = dict(line.rstrip("\n").split("=", 1) for line in fh if "=" in line)
+    account, kv, cf = cfg.get("account", ""), cfg.get("kv", ""), cfg.get("cf", "")
+    if not (cf and account and kv and cfg.get("job")):
+        print("Run sh setup_plus.sh first (it saves the Cloudflare key and the job token this needs).")
+        return 1
+    if switch != "off":
+        if switch == "on":
+            print("On means: everybody can join. The terms and the privacy page must tell about Straatdeal first.")
+            if input("Are those texts live? Type yes: ").strip().lower() not in ("yes", "ja"):
+                print("Nothing changed. Use test to try it yourself.")
+                return 1
+        cf = getpass.getpass("Cloudflare API token with D1 Edit (as for setup_free.sh), Enter = the saved one: ").strip() or cf
+    print("Cloudflare ...")
+    db, where = free_db(cf, account)
+    for sql in street_schema():
+        cloud.call(cf, "POST", f"/accounts/{account}/d1/database/{db}/query", {"sql": sql})
+    print(f"   Straatdeal in database {FREE_DB}: {where}")
+    if where != "eu":
+        print("   Stopped: this database is not in the EU jurisdiction, and Straatdeal keeps addresses.")
+        if switch != "off":
+            return 1
+    with open(os.path.join(HERE, "plus_worker.js"), "rb") as fh:
+        script = fh.read()
+    meta = {"main_module": "worker.js", "compatibility_date": "2024-09-23",
+            "bindings": [{"type": "kv_namespace", "name": "PLUS", "namespace_id": kv},
+                         {"type": "d1", "name": "FREEDB", "id": db}],
+            "keep_bindings": ["secret_text", "plain_text"]}
+    body, ctype = cloud.multipart([("metadata", "metadata.json", "application/json", json.dumps(meta).encode()),
+                                   ("worker.js", "worker.js", "application/javascript+module", script)])
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}", body, ctype)
+    cloud.call(cf, "PUT", f"/accounts/{account}/workers/scripts/{WORKER}/secrets",
+               {"name": "STREET", "text": switch, "type": "secret_text"})
+    print()
+    if switch == "off":
+        print("Straatdeal is OFF: nobody can join, and links in mails don't work. Names and addresses are still deleted on time.")
+    else:
+        print("Straatdeal is ON for everybody." if switch == "on" else "Straatdeal is in TEST: only a browser that opened zontijd.nl/straatdeal/?test sees it.")
+        print("Make an offer:  python straatdeal.py add")
+    return 0
+
+
 # ---------------------------------------------------------------- command line
 
 def main(argv: list[str]) -> int:
@@ -891,6 +948,8 @@ def main(argv: list[str]) -> int:
         return free_setup((argv[1:2] or ["on"])[0])
     if argv[:1] == ["gift-setup"]:
         return gift_setup((argv[1:2] or [""])[0])
+    if argv[:1] == ["street-setup"]:
+        return street_setup((argv[1:2] or [""])[0])
     if argv[:1] == ["demo"]:
         sub = {"summary": demo_summary(), "lang": (argv[1] if len(argv) > 1 else "nl"), "plan": "plus", "state": {}}
         today = date.today()

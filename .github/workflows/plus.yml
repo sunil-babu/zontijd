@@ -31,3 +31,11 @@ jobs:
           PLUS_API: ${{ vars.PLUS_API }}
           PLUS_JOB_TOKEN: ${{ secrets.PLUS_JOB_TOKEN }}
           NTFY_TOKEN: ${{ secrets.PLUS_NTFY_TOKEN }}
+      # Straatdeal (straatdeal.py): closes the answering time, sends waiting mails, deletes old names and addresses.
+      # Says "off" until sh setup_straatdeal.sh. Counts only: this log is public.
+      - name: Straatdeal
+        if: ${{ !cancelled() }}
+        run: python straatdeal.py daily
+        env:
+          PLUS_API: ${{ vars.PLUS_API }}
+          PLUS_JOB_TOKEN: ${{ secrets.PLUS_JOB_TOKEN }}

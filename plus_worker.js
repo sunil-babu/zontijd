@@ -38,6 +38,8 @@
 // Free daily tips (FREE = "on"): self sign-up for the daily plan by email, see "free daily tips" below.
 //
 // Gift years (GIFT = "on"): one year of Plus that somebody else gives, with a code on a card, see "gift years" below.
+//
+// Straatdeal (STREET = "on" or "test"): neighbours who share one contractor, see "Straatdeal" below.
 
 const STRIPE = "https://api.stripe.com/v1";
 const STRIPE_VERSION = "2024-06-20";          // pinned, so invoice.payment_intent keeps its shape
@@ -220,10 +222,10 @@ async function creemRefund(env, transaction) {
 
 // Part-refunds (stopping a yearly plan that renewed itself) can't go through Creem's API, so the owner
 // gets a message to do it by hand in the Creem dashboard.
-async function tellOwner(env, text) {
+async function tellOwner(env, text, title = "ZonTijd Plus: refund to do", tags = ["moneybag"]) {
   if (!env.OWNER_TOPIC) return false;
   const r = await fetch("https://ntfy.sh/", { method: "POST",
-    body: JSON.stringify({ topic: env.OWNER_TOPIC, title: "ZonTijd Plus: refund to do", message: text, tags: ["moneybag"] }) });
+    body: JSON.stringify({ topic: env.OWNER_TOPIC, title, message: text, tags }) });
   return r.ok;
 }
 
@@ -938,6 +940,393 @@ async function giftCleanup(env) {
   ]);
 }
 
+// ------------------------------------------------------------------ Straatdeal (neighbours share one contractor)
+//
+// Neighbours who want the same job join a group and pay the group price. ZonTijd only brings them and the
+// contractor together: the agreement and the payment are between those two.
+//   GET    /api/street/deals     the offers that are open (a real contractor, his prices, his area)
+//   POST   /api/street/find      {deal, postcode, group?} → how many homes in this street joined
+//   POST   /api/street/join      {deal, group?, name, email, phone?, message?, postcode, nr, lang, consent}; mails a link
+//   POST   /api/street/confirm   opening that link: only now the home counts
+//   GET/PUT/DELETE /api/street/me   see, answer the date (yes/no), change, or stop and be deleted
+//   /api/job/street...           JOB_TOKEN: the owner (straatdeal.py) and the daily run
+// A deal is what a contractor offers; a group is one street that wants it; a home is one sign-up. The first neighbour
+// starts a group, the others join with its code. Groups are not made per postcode: two sides of one street often have
+// different postcodes. A group: open → dated (a day was proposed) → set (enough people said yes) → done, or closed.
+// Counts are the number of different addresses with a confirmed email address, never sign-ups.
+// Stored in FREEDB (D1, EU), in tables of their own. The personal link follows from the home's id and the signing key, so
+// nothing that opens it is stored. Nothing personal is logged, and the contractor's list holds only people who said yes.
+// STREET = "on", "test" (works, but the page only shows it after opening it with ?test) or anything else: 503.
+const streetMode = (env) => (["on", "test"].includes(env.STREET) && env.PLUS && env.FREEDB && env.RESEND_KEY && env.MAIL_FROM && signKey(env) ? env.STREET : "off");
+const STREET_PENDING_DAYS = 7;        // unconfirmed sign-ups are removed after this
+const STREET_WAIT_DAYS = 60;          // a group without enough homes is closed after this
+const STREET_KEEP_DAYS = 60;          // names and addresses go this long after the job, or after a group closed
+const STREET_RESEND_SECONDS = 600;
+const STREET_IP_PER_HOUR = 10;        // sign-ups per IP address per hour (a family, or a street party on one wifi)
+const STREET_WRONG_PER_HOUR = 20;     // unknown group codes per IP address per hour
+const STREET_MAILS_PER_RUN = 10;      // Cloudflare's free plan allows 50 requests and queries per call; the job calls again
+export const STREET_SERVICES = { panel: ["Zonnepanelen schoonmaken", "Solar panel cleaning"], goot: ["Dakgoten schoonmaken", "Gutter cleaning"],
+  raam: ["Ramen wassen", "Window cleaning"], combi: ["Zonnepanelen en dakgoten schoonmaken", "Solar panel and gutter cleaning"] };
+export const STREET_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS street_deals (id TEXT PRIMARY KEY, created INTEGER NOT NULL, status TEXT NOT NULL, service TEXT NOT NULL, contractor TEXT NOT NULL, contact TEXT NOT NULL, kvk TEXT NOT NULL, checked TEXT, area TEXT NOT NULL, p1 INTEGER NOT NULL, p3 INTEGER NOT NULL, p6 INTEGER NOT NULL, what_nl TEXT NOT NULL, what_en TEXT NOT NULL, not_nl TEXT NOT NULL, not_en TEXT NOT NULL, min_homes INTEGER NOT NULL, valid_until TEXT NOT NULL, fee INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS street_groups (id TEXT PRIMARY KEY, deal TEXT NOT NULL, pc4 TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, day TEXT, slot TEXT, price INTEGER, answer_by TEXT, ended INTEGER, homes_done INTEGER, told INTEGER)",
+  "CREATE TABLE IF NOT EXISTS street_homes (id TEXT PRIMARY KEY, deal TEXT NOT NULL, grp TEXT, created INTEGER NOT NULL, status TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, message TEXT NOT NULL, postcode TEXT NOT NULL, nr TEXT NOT NULL, lang TEXT NOT NULL, confirmed INTEGER, mailed INTEGER, due TEXT)",
+  "CREATE INDEX IF NOT EXISTS street_homes_grp ON street_homes (grp)",
+  "CREATE INDEX IF NOT EXISTS street_homes_email ON street_homes (email)",
+];
+const STREET_IN = "('joined', 'asked', 'yes')";              // homes that take part
+const STREET_ADDR = "COUNT(DISTINCT h.postcode || ' ' || h.nr)";
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const addDays = (day, n) => new Date(Date.parse(day + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const realDay = (d) => DAY_RE.test(d || "") && !isNaN(Date.parse(d + "T12:00:00Z")) && addDays(d, 0) === d;
+
+export function streetPostcode(t) {
+  const p = String(t || "").slice(0, 20).toUpperCase().replace(/\s+/g, "");
+  return /^[1-9]\d{3}[A-Z]{2}$/.test(p) ? p : null;
+}
+export function streetNumber(t) {
+  const n = String(t || "").slice(0, 20).toUpperCase().replace(/[\s-]+/g, "");
+  return /^[1-9]\d{0,4}[A-Z0-9]{0,4}$/.test(n) ? n : null;
+}
+export const streetTier = (n) => (n >= 6 ? "p6" : n >= 3 ? "p3" : "p1");
+export const streetEuro = (cents, lang) => "€" + (lang === "en" ? "" : " ") + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)).replace(".", lang === "en" ? "." : ",");
+const streetGroupId = (t) => { const c = String(t || "").slice(0, 20).trim().toLowerCase(); return /^[2-9a-hjkmnp-z]{6}$/.test(c) ? c : null; };
+const line = (t, max) => [...String(t || "").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").trim()].slice(0, max).join("").trim();
+function streetNewId() {
+  let out = "";
+  while (out.length < 6) for (const b of crypto.getRandomValues(new Uint8Array(12))) if (b < 240 && out.length < 6) out += GIFT_ALPHABET[b % 30].toLowerCase();
+  return out;
+}
+const streetDealShow = (d) => ({ id: d.id, service: d.service, contractor: d.contractor, contact: d.contact, kvk: d.kvk, checked: d.checked || null,
+  area: d.area.split(","), p1: d.p1, p3: d.p3, p6: d.p6, what_nl: d.what_nl, what_en: d.what_en, not_nl: d.not_nl, not_en: d.not_en,
+  min_homes: d.min_homes, valid_until: d.valid_until, paid: d.fee > 0 });      // paid: the contractor pays ZonTijd, which the page must say
+const streetDeal = (env, id) => fq(env, "SELECT * FROM street_deals WHERE id = ?", String(id || "")).first();
+const streetOpen = (d) => !!d && d.status === "open" && d.valid_until >= dutchDay();
+const streetGroup = (env, id) => fq(env, "SELECT * FROM street_groups WHERE id = ?", id).first();
+const streetCount = async (env, grp, states = STREET_IN) =>
+  (await fq(env, `SELECT ${STREET_ADDR} AS n FROM street_homes h WHERE h.grp = ? AND h.status IN ${states}`, grp).first()).n;
+// The open group for this offer with a home at the same postcode; the biggest one when there are more.
+const streetNear = (env, deal, postcode) => fq(env, `SELECT g.id, ${STREET_ADDR} AS n FROM street_groups g JOIN street_homes h ON h.grp = g.id AND h.status IN ${STREET_IN} ` +
+  "WHERE g.deal = ? AND g.status = 'open' AND EXISTS (SELECT 1 FROM street_homes x WHERE x.grp = g.id AND x.postcode = ? AND x.status IN " + STREET_IN + ") " +
+  "GROUP BY g.id ORDER BY n DESC, g.created LIMIT 1", deal, postcode).first();
+
+async function streetSign(env, id) { return (await hmacHex(signKey(env), "street:" + id)).slice(0, 40); }
+async function streetLink(env, id) { return `${site(env)}/straatdeal/#${id}.${await streetSign(env, id)}`; }
+async function streetByToken(env, token) {
+  const m = /^([0-9a-f]{32})\.([0-9a-f]{40})$/.exec(token || "");
+  return m && same(m[2], await streetSign(env, m[1])) ? fq(env, "SELECT * FROM street_homes WHERE id = ?", m[1]).first() : null;
+}
+
+const streetDate = (d, lang) => new Date(d + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+// Every email. The first one goes to an address nobody has confirmed yet, so it holds nothing the visitor typed.
+export function streetMailText(kind, d, g, link, lang) {
+  const nl = lang !== "en", job = STREET_SERVICES[d.service][nl ? 0 : 1], small = job.charAt(0).toLowerCase() + job.slice(1);
+  const price = g && g.price != null ? streetEuro(g.price, lang) : "", when = g && g.day ? streetDate(g.day, lang) + (g.slot ? ", " + g.slot : "") : "";
+  const by = g && g.answer_by ? streetDate(g.answer_by, lang) : "", who = `${d.contractor} (${d.contact})`;
+  const T = {
+    confirm: nl ? ["Bevestig je aanmelding voor de Straatdeal", `Klik op deze link. Pas daarna telt je huis mee.\n${link}\n\nJe zit nergens aan vast. Heb je dit niet aangevraagd? Dan hoef je niets te doen. We wissen de aanmelding na 7 dagen.`]
+      : ["Confirm that you want to join the street deal", `Click this link. Only then your home counts.\n${link}\n\nThere is no obligation. Didn't ask for this? Then do nothing. We delete the sign-up after 7 days.`],
+    link: nl ? ["Je link voor de Straatdeal", `Met deze link zie je hoeveel huizen meedoen. Je kunt er ook je gegevens wijzigen of stoppen.\n${link}`]
+      : ["Your link for the street deal", `This link shows how many homes have joined. You can also change your details or stop.\n${link}`],
+    date: nl ? [`Er is een datum: ${small}`, `Er doen genoeg huizen mee.\n\nWat: ${job}\nWanneer: ${when}\nPrijs: ${price} per huis, met btw\nWie: ${who}\n\nKun je dan? Zeg uiterlijk ${by} ja of nee:\n${link}\n\nZonder jouw ja doe je niet mee. Pas na jouw ja krijgt de vakman je naam en adres.`]
+      : [`There is a date: ${small}`, `Enough homes have joined.\n\nWhat: ${job}\nWhen: ${when}\nPrice: ${price} per home, incl. VAT\nWho: ${who}\n\nCan you make it? Say yes or no by ${by}:\n${link}\n\nWithout your yes you don't take part. Only after your yes the contractor gets your name and address.`],
+    again: nl ? ["De prijs verandert. Doe je nog mee?", `Er zeiden minder huizen ja. Daarom verandert de prijs.\n\nWat: ${job}\nWanneer: ${when}\nNieuwe prijs: ${price} per huis, met btw\n\nJe eerdere ja telt niet meer. Wil je nog meedoen? Zeg het uiterlijk ${by}:\n${link}\n\nDoe je niets? Dan doe je niet mee en betaal je niets.`]
+      : ["The price changes. Are you still in?", `Fewer homes said yes. That changes the price.\n\nWhat: ${job}\nWhen: ${when}\nNew price: ${price} per home, incl. VAT\n\nYour earlier yes no longer counts. Still want to join? Tell us by ${by}:\n${link}\n\nDo nothing? Then you don't take part and pay nothing.`],
+    set: nl ? [`Het gaat door: ${small}`, `De afspraak staat.\n\nWat: ${job}\nWanneer: ${when}\nPrijs: ${price} per huis, met btw\nWie: ${who}\n\nJe afspraak is met de vakman. Je betaalt hem, niet ZonTijd. Hij krijgt nu je naam, adres en contactgegevens.\nKun je toch niet, of heb je een vraag? Neem dan contact op met de vakman.\n\nJe gegevens bij ons: ${link}`]
+      : [`It is going ahead: ${small}`, `The appointment is set.\n\nWhat: ${job}\nWhen: ${when}\nPrice: ${price} per home, incl. VAT\nWho: ${who}\n\nYour agreement is with the contractor. You pay him, not ZonTijd. He now gets your name, address and contact details.\nCan't make it after all, or have a question? Contact the contractor.\n\nYour details with us: ${link}`],
+    late: nl ? ["Je doet deze keer niet mee", `We kregen op tijd geen ja van je. Daarom doe je nu niet mee met ${small}. Je betaalt niets.`]
+      : ["You are not taking part this time", `We didn't get a yes from you in time. So you are not taking part in ${small} now. You pay nothing.`],
+    nodate: nl ? ["De datum gaat niet door", `Te weinig huizen zeiden ja tegen de datum. ${job} gaat dan niet door. Je betaalt niets.\n\nJe aanmelding blijft staan. Je krijgt een mail als er een nieuwe datum is.\nVraag je buren of ze ook meedoen, of stop hier:\n${link}`]
+      : ["The date is off", `Too few homes said yes to the date. So ${small} doesn't go ahead then. You pay nothing.\n\nYour sign-up stays. You get an email when there is a new date.\nAsk your neighbours to join, or stop here:\n${link}`],
+    few: nl ? ["De Straatdeal is gestopt", `Er deden te weinig huizen mee met ${small}. Daarom stoppen we ermee. Je betaalt niets.\n\nWe wissen je gegevens binnen 60 dagen. Eerder kan ook:\n${link}`]
+      : ["The street deal has stopped", `Too few homes joined for ${small}. So we stop. You pay nothing.\n\nWe delete your details within 60 days. Sooner is possible too:\n${link}`],
+    cancel: nl ? ["De afspraak gaat niet door", `${job} op ${when} gaat niet door. Je betaalt niets.\n\nWe wissen je gegevens binnen 60 dagen. Eerder kan ook:\n${link}`]
+      : ["The appointment is off", `${job} on ${when} is not going ahead. You pay nothing.\n\nWe delete your details within 60 days. Sooner is possible too:\n${link}`],
+    gone: nl ? ["De Straatdeal is gestopt", `Het aanbod voor ${small} is gestopt. Je betaalt niets.\n\nWe wissen je gegevens binnen 60 dagen. Eerder kan ook:\n${link}`]
+      : ["The street deal has stopped", `The offer for ${small} has stopped. You pay nothing.\n\nWe delete your details within 60 days. Sooner is possible too:\n${link}`],
+  }[kind];
+  const stop = nl ? "Stoppen of je gegevens wissen" : "Stop or delete your details", foot = nl ? "ZonTijd brengt buren en vakman bij elkaar. Wij doen het werk niet. Vragen? Antwoord op deze mail."
+    : "ZonTijd brings neighbours and contractor together. We don't do the work. Questions? Reply to this email.";
+  return { subject: T[0], text: `${T[1]}\n\n—\n${foot}\n${stop}: ${link}` };
+}
+async function streetSend(env, h, kind, d, g) {
+  const m = streetMailText(kind, d, g, await streetLink(env, h.id), h.lang);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [h.email], subject: m.subject, text: m.text, reply_to: contact(env) }),
+  }).catch(() => null);
+  return !!(r && r.ok);
+}
+// home.due = the email a home still has to get. It is written together with the change it tells about and cleared after
+// sending, so a mail that fails goes out with the next run. Returns how many are left.
+async function streetFlush(env, most = STREET_MAILS_PER_RUN) {
+  const rows = (await fq(env, "SELECT * FROM street_homes WHERE due IS NOT NULL ORDER BY mailed, grp, id LIMIT ?", most).all()).results || [];
+  const deals = {}, groups = {}, sent = [], failed = [];
+  for (const h of rows) {
+    const d = deals[h.deal] = deals[h.deal] || await streetDeal(env, h.deal);
+    const g = h.grp ? groups[h.grp] = groups[h.grp] || await streetGroup(env, h.grp) : null;
+    (await streetSend(env, h, h.due, d, g) ? sent : failed).push(h);
+  }
+  // One that failed keeps its due and moves to the back of the line, so a bad address can't hold up the others.
+  if (rows.length) await env.FREEDB.batch([...sent.map((h) => fq(env, "UPDATE street_homes SET due = NULL, mailed = ? WHERE id = ? AND due = ?", now(), h.id, h.due)),
+    ...failed.map((h) => fq(env, "UPDATE street_homes SET mailed = ? WHERE id = ?", now(), h.id))]);
+  const left = (await fq(env, "SELECT COUNT(*) AS n FROM street_homes WHERE due IS NOT NULL").first()).n;
+  return { sent: sent.length, failed: failed.length, left };
+}
+
+async function streetView(env, h) {
+  const d = await streetDeal(env, h.deal), g = h.grp ? await streetGroup(env, h.grp) : null;
+  return { status: h.status, deal: streetDealShow(d), open: streetOpen(d), name: h.name, email: h.email, phone: h.phone, message: h.message, postcode: h.postcode, nr: h.nr,
+    group: g && { id: g.id, status: g.status, homes: await streetCount(env, g.id), day: g.day, slot: g.slot, price: g.price, answer_by: g.answer_by } };
+}
+async function streetTooMany(env, req, kind, most, add) {
+  const key = kind + ":" + (await sha256("ip:" + (req.headers.get("CF-Connecting-IP") || "none"))).slice(0, 24) + ":" + Math.floor(now() / 3600);
+  const n = Number(await env.PLUS.get(key)) || 0;
+  if (n >= most) return true;
+  if (add) await env.PLUS.put(key, String(n + 1), { expirationTtl: 7200 });
+  return false;
+}
+
+async function streetRoute(req, env, url) {
+  if (streetMode(env) === "off") return fail(req, env, "street_off", 503);
+  const path = url.pathname.slice("/api/street/".length), method = req.method;
+  if (path === "deals" && method === "GET") {
+    const rows = (await fq(env, "SELECT * FROM street_deals WHERE status = 'open' AND valid_until >= ? ORDER BY created, id", dutchDay()).all()).results || [];
+    return json(req, env, { deals: rows.map(streetDealShow) });
+  }
+  let body = {};
+  if (method === "POST" || method === "PUT") {
+    const raw = await req.text();
+    if (raw.length > 4000) return fail(req, env, "too_big", 413);
+    try { body = raw ? JSON.parse(raw) : {}; } catch (e) { return fail(req, env, "bad_json", 400); }
+    if (!body || typeof body !== "object") return fail(req, env, "bad_json", 400);
+  }
+  if ((path === "find" || path === "join") && method === "POST") {
+    // The group code: does it exist, for which offer, and can this home join it?
+    let group = null, deal = null;
+    if (body.group) {
+      if (await streetTooMany(env, req, "sw", STREET_WRONG_PER_HOUR)) return fail(req, env, "slow_down", 429);
+      const id = streetGroupId(body.group);
+      group = id && await streetGroup(env, id);
+      if (!group) { await streetTooMany(env, req, "sw", STREET_WRONG_PER_HOUR, true); return fail(req, env, "unknown_group", 404); }
+      deal = await streetDeal(env, group.deal);
+    } else deal = await streetDeal(env, body.deal);
+    if (!streetOpen(deal)) return fail(req, env, "deal_closed", 410);
+    const postcode = streetPostcode(body.postcode);
+    if (path === "find" && group && !body.postcode) {       // a shared link, before the visitor typed anything
+      return json(req, env, { deal: streetDealShow(deal), group: group.status === "open" ? group.id : null, homes: group.status === "open" ? await streetCount(env, group.id) : 0, state: group.status });
+    }
+    if (!postcode) return fail(req, env, "bad_postcode", 400);
+    if (!deal.area.split(",").includes(postcode.slice(0, 4))) return fail(req, env, "not_here", 409);
+    // One round trip for the contractor: a group stays inside one 4-digit postcode. Its state goes back so the page can explain.
+    let state = group ? (group.pc4 !== postcode.slice(0, 4) ? "far" : group.status) : "none";
+    if (state !== "open") {
+      const near = await streetNear(env, deal.id, postcode);
+      group = near ? await streetGroup(env, near.id) : null;
+      if (state === "none" && group) state = "open";
+    }
+    if (path === "find") return json(req, env, { deal: streetDealShow(deal), group: group ? group.id : null, homes: group ? await streetCount(env, group.id) : 0, state });
+
+    const nr = streetNumber(body.nr), email = cleanEmail(body.email), name = line(body.name, 80), lang = body.lang === "en" ? "en" : "nl";
+    if (!nr) return fail(req, env, "bad_number", 400);
+    if (!name) return fail(req, env, "bad_name", 400);
+    if (!EMAIL_RE.test(email) || email.length > 200) return fail(req, env, "bad_email", 400);
+    const phone = line(body.phone, 30);
+    if (phone && !/^[+()\d\s.-]{6,30}$/.test(phone)) return fail(req, env, "bad_phone", 400);
+    if (body.consent !== true) return fail(req, env, "consent", 400);
+    if (await streetTooMany(env, req, "sj", STREET_IP_PER_HOUR, true)) return fail(req, env, "slow_down", 429);
+    const message = line(body.message, 300), grp = group ? group.id : null;
+    // The answer is the same whether or not this address already joined; only the owner of the mailbox sees the difference.
+    let h = await fq(env, `SELECT * FROM street_homes WHERE email = ? AND deal = ? AND status IN ('pending', 'joined', 'asked', 'yes') ORDER BY status = 'pending', created LIMIT 1`, email, deal.id).first();
+    if (h && h.status === "pending") {
+      await fq(env, "UPDATE street_homes SET grp = ?, name = ?, phone = ?, message = ?, postcode = ?, nr = ?, lang = ? WHERE id = ? AND status = 'pending'", grp, name, phone, message, postcode, nr, lang, h.id).run();
+    } else if (!h) {
+      h = { id: randomHex(16), email, lang, status: "pending", mailed: null };
+      await fq(env, "INSERT INTO street_homes (id, deal, grp, created, status, email, name, phone, message, postcode, nr, lang) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
+        h.id, deal.id, grp, now(), email, name, phone, message, postcode, nr, lang).run();
+    }
+    if (h.mailed && now() - h.mailed < STREET_RESEND_SECONDS) return json(req, env, { ok: true });
+    const ok = await streetSend(env, { ...h, lang }, h.status === "pending" ? "confirm" : "link", deal, null);
+    if (!ok) return fail(req, env, "mail_failed", 502);
+    await fq(env, "UPDATE street_homes SET mailed = ? WHERE id = ?", now(), h.id).run();
+    return json(req, env, { ok: true });
+  }
+
+  const h = await streetByToken(env, bearer(req));
+  if (!h) return fail(req, env, "unknown_link", 404);
+  if (path === "confirm" && method === "POST") {
+    if (h.status !== "pending") return json(req, env, await streetView(env, h));
+    const deal = await streetDeal(env, h.deal);
+    if (!streetOpen(deal)) return fail(req, env, "deal_closed", 410);
+    // The group may have got a date, or closed, since the sign-up. The update checks it once more, because the owner can
+    // propose a date at this very moment; then the home goes to another group, or starts one.
+    let id = null;
+    for (let go = 0; go < 3 && !id; go++) {
+      const own = go === 0 && h.grp ? await streetGroup(env, h.grp) : null;
+      const g = own && own.status === "open" ? own : await streetNear(env, h.deal, h.postcode), to = g ? g.id : streetNewId();
+      if (!g) await fq(env, "INSERT INTO street_groups (id, deal, pc4, created, status) VALUES (?, ?, ?, ?, 'open')", to, h.deal, h.postcode.slice(0, 4), now()).run();
+      const done = await fq(env, "UPDATE street_homes SET status = 'joined', grp = ?, confirmed = ? WHERE id = ? AND status = 'pending' " +
+        "AND EXISTS (SELECT 1 FROM street_groups WHERE id = ? AND status = 'open') RETURNING id", to, now(), h.id, to).all();
+      if ((done.results || []).length) id = to;
+      else if ((await fq(env, "SELECT status FROM street_homes WHERE id = ?", h.id).first() || {}).status !== "pending") break;
+    }
+    if (!id) {                                        // the button was pressed twice, or the sign-up was stopped meanwhile
+      const again = await fq(env, "SELECT * FROM street_homes WHERE id = ?", h.id).first();
+      return again && again.status !== "pending" ? json(req, env, await streetView(env, again)) : fail(req, env, "unknown_link", 404);
+    }
+    // The owner hears once that a group can get a date. No names: ntfy topics are not private.
+    const n = await streetCount(env, id);
+    if (n >= deal.min_homes) {
+      const first = (await fq(env, "UPDATE street_groups SET told = 1 WHERE id = ? AND told IS NULL RETURNING id", id).all()).results || [];
+      if (first.length) await tellOwner(env, `Straatdeal: group ${id} has ${n} homes (${deal.service}). Propose a date: python straatdeal.py date ${id} YYYY-MM-DD`, "ZonTijd Straatdeal", ["house"]).catch(() => {});
+    }
+    return json(req, env, await streetView(env, { ...h, status: "joined", grp: id }));
+  }
+  if (path !== "me") return fail(req, env, "not_found", 404);
+  if (method === "GET") return json(req, env, await streetView(env, h));
+  if (method === "DELETE") { await fq(env, "DELETE FROM street_homes WHERE id = ?", h.id).run(); return json(req, env, { deleted: true }); }
+  if (method !== "PUT") return fail(req, env, "not_found", 404);
+  if (body.answer !== undefined) {
+    if (body.answer !== "yes" && body.answer !== "no") return fail(req, env, "bad_answer", 400);
+    // Only while the question is open. price = what the visitor saw, so nobody says yes to a price that just changed.
+    const done = (await fq(env, "UPDATE street_homes SET status = ? WHERE id = ? AND status IN ('asked', 'yes', 'no') AND EXISTS " +
+      "(SELECT 1 FROM street_groups g WHERE g.id = street_homes.grp AND g.status = 'dated' AND g.answer_by >= ? AND g.price = ? AND g.day = ?) RETURNING id",
+      body.answer, h.id, dutchDay(), Number(body.price) || 0, String(body.day || "")).all()).results || [];
+    if (!done.length) return fail(req, env, "too_late", 409);
+    return json(req, env, await streetView(env, { ...h, status: body.answer }));
+  }
+  const name = body.name === undefined ? h.name : line(body.name, 80), phone = body.phone === undefined ? h.phone : line(body.phone, 30);
+  if (!name) return fail(req, env, "bad_name", 400);
+  if (phone && !/^[+()\d\s.-]{6,30}$/.test(phone)) return fail(req, env, "bad_phone", 400);
+  const message = body.message === undefined ? h.message : line(body.message, 300);
+  await fq(env, "UPDATE street_homes SET name = ?, phone = ?, message = ? WHERE id = ?", name, phone, message, h.id).run();
+  return json(req, env, await streetView(env, { ...h, name, phone, message }));
+}
+
+// Personal data that has no use any more. Also runs with the daily Plus job, so it goes on when Straatdeal is off.
+async function streetCleanup(env) {
+  if (!env.FREEDB) return;
+  await env.FREEDB.batch([
+    fq(env, "DELETE FROM street_homes WHERE status = 'pending' AND created < ?", now() - STREET_PENDING_DAYS * 86400),
+    fq(env, "DELETE FROM street_homes WHERE grp IN (SELECT id FROM street_groups WHERE (status IN ('closed', 'done') AND ended < ?) OR (status = 'set' AND day < ?))",
+      now() - STREET_KEEP_DAYS * 86400, addDays(dutchDay(), -STREET_KEEP_DAYS)),
+  ]);
+}
+
+// The owner's side (straatdeal.py) and the daily run. job() has checked JOB_TOKEN already.
+async function streetJob(req, env, url) {
+  if (streetMode(env) === "off") return fail(req, env, "street_off", 503);
+  const path = url.pathname.slice("/api/job/street".length).replace(/^\//, "");
+  const body = req.method === "POST" ? (await req.json().catch(() => null)) || {} : {};
+  const close = (where, args, kind) => [       // ends the groups that match, and tells everyone who takes part
+    fq(env, `UPDATE street_homes SET status = 'closed', due = ? WHERE status IN ${STREET_IN} AND grp IN (SELECT id FROM street_groups g WHERE g.status IN ('open', 'dated') AND ${where})`, kind, ...args),
+    fq(env, `UPDATE street_groups AS g SET status = 'closed', ended = ? WHERE g.status IN ('open', 'dated') AND ${where}`, now(), ...args)];
+
+  if (req.method === "GET" && path === "") {
+    const deals = (await fq(env, "SELECT * FROM street_deals ORDER BY created, id").all()).results || [];
+    const groups = (await fq(env, `SELECT g.*, (SELECT ${STREET_ADDR} FROM street_homes h WHERE h.grp = g.id AND h.status IN ${STREET_IN}) AS homes, ` +
+      `(SELECT ${STREET_ADDR} FROM street_homes h WHERE h.grp = g.id AND h.status = 'yes') AS yes FROM street_groups g ORDER BY g.created, g.id LIMIT 500`).all()).results || [];
+    return json(req, env, { mode: streetMode(env), deals, groups });
+  }
+  if (req.method === "GET" && path === "export") {        // what the contractor may see: only homes that said yes, once the day is set
+    const g = await streetGroup(env, String(url.searchParams.get("group") || ""));
+    if (!g) return fail(req, env, "unknown_group", 404);
+    if (g.status !== "set" && g.status !== "done") return fail(req, env, "not_set", 409);
+    const homes = (await fq(env, "SELECT name, postcode, nr, email, phone, message FROM street_homes WHERE grp = ? AND status = 'yes' ORDER BY postcode, CAST(nr AS INTEGER), nr, created", g.id).all()).results || [];
+    return json(req, env, { group: g, deal: await streetDeal(env, g.deal), homes });
+  }
+  if (req.method !== "POST") return fail(req, env, "not_found", 404);
+
+  if (path === "deal") {
+    const cents = (x) => Number.isInteger(x) && x > 0 && x <= 1000000, area = Array.isArray(body.area) ? [...new Set(body.area.map(String))] : [];
+    const d = { service: String(body.service), contractor: line(body.contractor, 80), contact: line(body.contact, 120), kvk: line(body.kvk, 20), checked: body.checked || null,
+      what_nl: line(body.what_nl, 300), what_en: line(body.what_en, 300), not_nl: line(body.not_nl, 300), not_en: line(body.not_en, 300), valid_until: String(body.valid_until || "") };
+    const bad = !Object.hasOwn(STREET_SERVICES, d.service) ? "service" : !d.contractor ? "contractor" : !d.contact ? "contact" : !/^\d{8}$/.test(d.kvk) ? "kvk"
+      : !area.length || area.length > 60 || !area.every((x) => /^[1-9]\d{3}$/.test(x)) ? "area"
+      : ![body.p1, body.p3, body.p6].every(cents) || body.p3 > body.p1 || body.p6 > body.p3 ? "prices"
+      : !d.what_nl || !d.what_en ? "what" : !d.not_nl || !d.not_en ? "not" : !Number.isInteger(body.min_homes) || body.min_homes < 1 || body.min_homes > 50 ? "min_homes"
+      : !realDay(d.valid_until) || d.valid_until < dutchDay() ? "valid_until" : d.checked && (!realDay(d.checked) || d.checked > dutchDay()) ? "checked"
+      : !Number.isInteger(body.fee) || body.fee < 0 || body.fee > 100000 ? "fee" : "";
+    if (bad) return json(req, env, { error: "bad_deal", field: bad }, 400);
+    const id = streetNewId();
+    await fq(env, "INSERT INTO street_deals (id, created, status, service, contractor, contact, kvk, checked, area, p1, p3, p6, what_nl, what_en, not_nl, not_en, min_homes, valid_until, fee) VALUES (?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, now(), d.service, d.contractor, d.contact, d.kvk, d.checked, area.join(","), body.p1, body.p3, body.p6, d.what_nl, d.what_en, d.not_nl, d.not_en, body.min_homes, d.valid_until, body.fee).run();
+    return json(req, env, { deal: await streetDeal(env, id) });
+  }
+  if (path === "date") {
+    const g = await streetGroup(env, String(body.group || ""));
+    if (!g) return fail(req, env, "unknown_group", 404);
+    const d = await streetDeal(env, g.deal), today = dutchDay(), n = await streetCount(env, g.id);
+    const days = Number.isInteger(body.days) && body.days >= 1 && body.days <= 21 ? body.days : 5, by = addDays(today, days), day = String(body.day || "");
+    if (g.status !== "open") return fail(req, env, "not_open", 409);
+    if (n < d.min_homes) return json(req, env, { error: "too_few", homes: n, min_homes: d.min_homes }, 409);
+    if (!realDay(day) || day <= by || day > d.valid_until) return json(req, env, { error: "bad_day", answer_by: by, valid_until: d.valid_until }, 400);
+    const price = d[streetTier(n)];
+    const done = await fq(env, "UPDATE street_groups SET status = 'dated', day = ?, slot = ?, price = ?, answer_by = ? WHERE id = ? AND status = 'open' RETURNING id", day, line(body.slot, 40), price, by, g.id).all();
+    if (!(done.results || []).length) return fail(req, env, "not_open", 409);
+    await fq(env, "UPDATE street_homes SET status = 'asked', due = 'date' WHERE grp = ? AND status = 'joined'", g.id).run();
+    return json(req, env, { homes: n, price, answer_by: by, mail: await streetFlush(env) });
+  }
+  if (path === "close") {
+    const id = String(body.id || ""), d = await streetDeal(env, id), g = d ? null : await streetGroup(env, id);
+    if (!d && !g) return fail(req, env, "unknown_group", 404);
+    if (g && g.status === "set") {                  // the contractor can't come after all
+      await env.FREEDB.batch([fq(env, "UPDATE street_homes SET status = 'closed', due = 'cancel' WHERE grp = ? AND status = 'yes'", id),
+        fq(env, "UPDATE street_groups SET status = 'closed', ended = ? WHERE id = ? AND status = 'set'", now(), id)]);
+      return json(req, env, { closed: id, mail: await streetFlush(env) });
+    }
+    if (g && !["open", "dated"].includes(g.status)) return fail(req, env, "not_open", 409);
+    await env.FREEDB.batch(d ? [fq(env, "UPDATE street_deals SET status = 'closed' WHERE id = ?", id), ...close("g.deal = ?", [id], "gone")] : close("g.id = ?", [id], "gone"));
+    return json(req, env, { closed: id, mail: await streetFlush(env) });
+  }
+  if (path === "done") {
+    const g = await streetGroup(env, String(body.group || ""));
+    if (!g) return fail(req, env, "unknown_group", 404);
+    if (g.status !== "set" || g.day > dutchDay()) return fail(req, env, "not_set", 409);
+    const yes = await streetCount(env, g.id, "('yes')"), n = body.homes === undefined ? yes : body.homes, d = await streetDeal(env, g.deal);
+    if (!Number.isInteger(n) || n < 0 || n > yes) return json(req, env, { error: "bad_count", yes }, 400);
+    await fq(env, "UPDATE street_groups SET status = 'done', ended = ?, homes_done = ? WHERE id = ? AND status = 'set'", now(), n, g.id).run();
+    return json(req, env, { homes: n, fee: d.fee, total: n * d.fee });
+  }
+  if (path === "run") {
+    const today = dutchDay(), out = { set: 0, changed: 0, off: 0 };
+    // 1. Dates whose answering time is over. A few per call; the job calls again while more is true.
+    const over = (await fq(env, "SELECT * FROM street_groups WHERE status = 'dated' AND answer_by < ? ORDER BY answer_by, id LIMIT 2", today).all()).results || [];
+    for (const g of over) {
+      const d = await streetDeal(env, g.deal), n = await streetCount(env, g.id, "('yes')"), price = n ? d[streetTier(n)] : 0;
+      const by = [addDays(today, 3), addDays(g.day, -1)].sort()[0], still = "AND EXISTS (SELECT 1 FROM street_groups g WHERE g.id = street_homes.grp AND g.status = 'dated' AND g.answer_by < ?)";
+      if (n >= d.min_homes && price <= g.price) {
+        await env.FREEDB.batch([
+          fq(env, `UPDATE street_homes SET due = 'set' WHERE grp = ? AND status = 'yes' ${still}`, g.id, today),
+          fq(env, `UPDATE street_homes SET status = 'late', due = 'late' WHERE grp = ? AND status = 'asked' ${still}`, g.id, today),
+          fq(env, "UPDATE street_groups SET status = 'set' WHERE id = ? AND status = 'dated' AND answer_by < ?", g.id, today)]);
+        out.set += 1;
+      } else if (n >= d.min_homes && by > today) {      // fewer homes, so a higher price: everyone who said yes is asked again
+        await env.FREEDB.batch([
+          fq(env, `UPDATE street_homes SET status = 'late', due = 'late' WHERE grp = ? AND status = 'asked' ${still}`, g.id, today),
+          fq(env, `UPDATE street_homes SET status = 'asked', due = 'again' WHERE grp = ? AND status = 'yes' ${still}`, g.id, today),
+          fq(env, "UPDATE street_groups SET price = ?, answer_by = ? WHERE id = ? AND status = 'dated' AND answer_by < ?", price, by, g.id, today)]);
+        out.changed += 1;
+      } else {                                          // too few, or no time left to ask: the group waits for a new date
+        await env.FREEDB.batch([
+          fq(env, `UPDATE street_homes SET status = 'joined', due = 'nodate' WHERE grp = ? AND status IN ('yes', 'asked') ${still}`, g.id, today),
+          fq(env, "UPDATE street_groups SET status = 'open', day = NULL, slot = NULL, price = NULL, answer_by = NULL, told = NULL WHERE id = ? AND status = 'dated' AND answer_by < ?", g.id, today)]);
+        out.off += 1;
+      }
+    }
+    // 2. Offers that ended, and groups that waited too long.
+    const ended = "g.deal IN (SELECT id FROM street_deals WHERE status = 'closed' OR valid_until < ?)";
+    await env.FREEDB.batch([...close(ended, [today], "gone"), ...close("g.status = 'open' AND g.created < ?", [now() - STREET_WAIT_DAYS * 86400], "few")]);
+    // 3. Mails that are waiting, then personal data that has no use any more (never before its last mail went out).
+    out.mail = await streetFlush(env);
+    await streetCleanup(env);
+    out.more = over.length === 2 || (out.mail.sent > 0 && out.mail.left > 0);
+    return json(req, env, out);
+  }
+  return fail(req, env, "not_found", 404);
+}
+
 // ------------------------------------------------------------------ routes
 
 async function webhook(req, env) {
@@ -1309,8 +1698,10 @@ async function creemAccount(req, env, path, sid, rec) {
 async function job(req, env, url) {
   if (!env.JOB_TOKEN || !same(bearer(req), env.JOB_TOKEN)) return fail(req, env, "forbidden", 403);
   if (url.pathname === "/api/job/gift" || url.pathname === "/api/job/gift/void") return giftJob(req, env, url);
+  if (url.pathname === "/api/job/street" || url.pathname.startsWith("/api/job/street/")) return streetJob(req, env, url);
   if (url.pathname === "/api/job/subscribers" && req.method === "GET") {
     if (!url.searchParams.get("cursor")) await giftCleanup(env).catch((e) => console.log("gift cleanup", e && e.message));
+    if (!url.searchParams.get("cursor")) await streetCleanup(env).catch(() => {});     // no such tables: Straatdeal was never set up
     const list = await env.PLUS.list({ prefix: "s:", cursor: url.searchParams.get("cursor") || undefined, limit: 200 });
     const subs = [];
     for (const k of list.keys) {
@@ -1349,13 +1740,14 @@ export default {
       try { links = JSON.parse(env.LINKS || "{}"); } catch (e) {}
       const open = ready(env) && Object.keys(links).length > 0;
       return json(req, env, { open, mode: env.MODE || payMode(env), provider: provider(env),
-        links: open ? links : {}, mail: !!env.RESEND_KEY, free: freeReady(env), gift: giftReady(env) });
+        links: open ? links : {}, mail: !!env.RESEND_KEY, free: freeReady(env), gift: giftReady(env), street: streetMode(env) });
     }
     try {
       if (url.pathname === "/api/mail" && req.method === "POST") return await mailRoute(req, env, url);
       if (url.pathname === "/api/report/withdraw" && req.method === "POST") return await reportWithdraw(req, env);
       if (url.pathname === "/u" && (req.method === "GET" || req.method === "POST")) return await unsubRoute(req, env, url);
       if (url.pathname.startsWith("/api/free/")) return await freeRoute(req, env, url);
+      if (url.pathname.startsWith("/api/street/")) return await streetRoute(req, env, url);
     } catch (e) {
       console.log("mail error", e && e.message);
       return fail(req, env, "server", 502);
