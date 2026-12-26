@@ -174,7 +174,7 @@ if (/(^|&)codes=/.test(CARD_HASH)) history.replaceState(null, "", location.pathn
     if (CARDS.length) lines.push(CARDS.length === 1 ? T("1 kaart klaar om te printen.", "1 card ready to print.") : T(CARDS.length + " kaarten klaar om te printen.", CARDS.length + " cards ready to print."));
     if (BAD.length) lines.push(T("Niet op een kaart gezet:", "Not put on a card:") + "\n" + BAD.map(function(b){ return b.code + ": " + (why[b.state] || b.state); }).join("\n"));
     if (STOP) lines.push(({ slow_down: T("Te veel verkeerde codes. Wacht een uur en probeer het opnieuw.", "Too many wrong codes. Wait an hour and try again."),
-      closed: T("Cadeaucodes staan uit, dus we kunnen niet controleren of ze geldig zijn. Zet ze aan met setup_gift.sh on.", "Gift codes are switched off, so we can't check whether they are valid. Switch them on with setup_gift.sh on.") })[STOP]
+      closed: T("Cadeaucodes werken nu even niet. Probeer het later opnieuw.", "Gift codes don’t work right now. Please try again later.") })[STOP]
       || T("Geen verbinding: niet alle codes zijn gecontroleerd. Probeer het opnieuw.", "No connection: not every code was checked. Try again."));
     if (!CARDS.length) lines.push(T("Hieronder staat een voorbeeldkaart. Die is niet geldig als cadeau.", "Below is an example card. It is not valid as a gift."));
     $("msg").hidden = false; $("msg").textContent = lines.join("\n\n");

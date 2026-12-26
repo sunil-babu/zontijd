@@ -32,6 +32,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:
 @media print{#pack .hc-paper{break-before:page;margin:0;padding:0;border:0}body>*:not(main){display:none!important}
   main *:not(#pack):not(#pack *):not(:has(#pack)){display:none!important}main *:has(#pack){display:block!important;margin:0!important;padding:0!important}
   #pack{border:0;padding:0;border-radius:0}main.wrap{padding:0;max-width:none}#pack tr,#pack .tiles div{break-inside:avoid}}
+#twice{padding-top:20px}#twice p+p,#offer p+.btn{margin-top:12px}.twb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 </style>
 </head>
 <body>
@@ -39,6 +40,7 @@ label.btn:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:
 <header class="nav" data-page="huispaspoort"></header>
 <main class="wrap tool">
 
+<div id="twice" class="worry" hidden></div>
 <section class="step" id="s1">
   <div class="top"><h1 data-l="nl">Papieren voor de verkoop van je huis</h1><h1 data-l="en">Papers for selling your home</h1><p class="lead" data-l="nl">Alle techniek van je huis in één pdf, voor de makelaar en de koper. Wij noemen dat het huispaspoort.</p><p class="lead" data-l="en">All the technology of your home in one PDF, for the estate agent and the buyer. We call it the house passport.</p></div>
   <div class="body">
@@ -75,13 +77,14 @@ label.btn:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:
     <div class="top"><h2 data-l="nl">Hoeveel energie gebruikt je huis per jaar?</h2><h2 data-l="en">How much energy does your home use a year?</h2><p class="lead" data-l="nl">Deze getallen staan op je jaarafrekening. Weet je ze niet? Laat ze leeg.</p><p class="lead" data-l="en">These numbers are on your yearly bill. Don’t know them? Leave them empty.</p></div>
     <div class="body">
       <label class="f ask"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" data-h="import" inputmode="decimal" placeholder="3300"></label><label class="f ask"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" data-h="gas" inputmode="decimal" placeholder="1100"></label><details class="fold"><summary><span data-l="nl">Zonnepanelen en prijzen</span><span data-l="en">Solar panels and prices</span></summary><div>
-<label class="f ask"><span data-l="nl">Teruggeleverd (kWh per jaar)</span><span data-l="en">Sent back (kWh a year)</span><input class="in" data-h="export" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Zelf opgewekt (kWh per jaar, uit de app)</span><span data-l="en">Produced (kWh a year, from the app)</span><input class="in" data-h="solar" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Aantal zonnepanelen</span><span data-l="en">Number of solar panels</span><input class="in" data-h="panels" inputmode="numeric"></label><label class="f ask"><span data-l="nl">Stroomprijs (€ per kWh)</span><span data-l="en">Power price (€ per kWh)</span><input class="in" data-h="elec_price" inputmode="decimal" placeholder="0.27"></label><label class="f ask"><span data-l="nl">Gasprijs (€ per m³)</span><span data-l="en">Gas price (€ per m³)</span><input class="in" data-h="gas_price" inputmode="decimal" placeholder="1.30"></label>
+<label class="f ask"><span data-l="nl">Teruggeleverd (kWh per jaar)</span><span data-l="en">Sent back (kWh a year)</span><input class="in" data-h="export" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Zelf opgewekt (kWh per jaar, uit de app)</span><span data-l="en">Produced (kWh a year, from the app)</span><input class="in" data-h="solar" inputmode="decimal"></label><label class="f ask"><span data-l="nl">Aantal zonnepanelen</span><span data-l="en">Number of solar panels</span><input class="in" data-h="panels" inputmode="numeric"></label><label class="f ask"><span data-l="nl">Stroomprijs (€ per kWh)</span><span data-l="en">Power price (€ per kWh)</span><input class="in" data-h="elec_price" inputmode="decimal" placeholder="0.32"></label><label class="f ask"><span data-l="nl">Gasprijs (€ per m³)</span><span data-l="en">Gas price (€ per m³)</span><input class="in" data-h="gas_price" inputmode="decimal" placeholder="1.73"></label>
     </div></details>
     </div>
   </div>
   <div class="q" data-q="devices" data-nodunno hidden>
     <div class="top"><h2 data-l="nl">Welke apparaten blijven in het huis?</h2><h2 data-l="en">Which devices stay in the house?</h2><p class="lead" data-l="nl">Merk, type en serienummer staan op het typeplaatje.</p><p class="lead" data-l="en">Brand, model and serial number are on the type plate.</p></div>
     <div class="body">
+      <div id="offer" class="worry" hidden></div>
       <div id="devs"></div><h3 data-l="nl">Voeg toe</h3><h3 data-l="en">Add</h3><div class="quick" id="quick"></div>
     </div>
   </div>
@@ -115,10 +118,11 @@ label.btn:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:
 <script src="../assets/backup.js?v=20261226c"></script>
 <script src="../assets/energy.js?v=20261226a"></script>
 <script src="../assets/example.js?v=20261225g"></script>
-<script src="../apparaten/vault.js?v=20261226a"></script>
+<script src="../apparaten/vault.js?v=20261226b"></script>
 <script src="../apparaten/store.js?v=20261225b"></script>
 <script src="../huischeck/checks.js?v=20261225a"></script>
 <script src="../huischeck/certificate.js?v=20261225a"></script>
-<script src="pack.js?v=20261226a"></script>
+<script src="passport.js?v=20261226a"></script>
+<script src="pack.js?v=20261226b"></script>
 </body>
 </html>
