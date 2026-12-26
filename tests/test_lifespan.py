@@ -163,7 +163,7 @@ HOME = [{"id": "00000001", "name": "Wasmachine Bosch", "category": "washer", "in
 
 
 def section(devices, lang="nl", day="2026-12-25", **opts):
-    return node(f"console.log(JSON.stringify(F.html({json.dumps(devices)},D('{day}'),{json.dumps({'lang': lang, **opts})})))")
+    return node(f"console.log(JSON.stringify(F.html({json.dumps(devices)},D('{day}'),{{...{json.dumps({'lang': lang, **opts})},lock:()=>'<div class=lockcard></div>'}})))")
 
 
 @unittest.skipUnless(NODE, "node not installed")
@@ -222,11 +222,9 @@ class PlusPlan(unittest.TestCase):
         self.assertEqual(app.count("/api/me"), 1)
 
     def test_lock_or_plan(self):
-        for lang, line in (("nl", "Wat komt er de komende 5 jaar op je af? Dat zit in Plus."), ("en", "That's in Plus.")):
+        for lang in ("nl", "en"):   # the lock itself is ZT.lock(), see test_free_plus.py
             free, plus, wait = section(HOME, lang), section(HOME, lang, plus=True), section(HOME, lang, wait=True)
             self.assertEqual((free.count("lockcard"), plus.count("lockcard"), wait.count("lockcard")), (1, 0, 0))
-            self.assertIn(line, free)
-            self.assertIn('href="../plus/?van=eerst#plans"', free)
             self.assertNotIn("eplan", free + wait)
             self.assertNotIn("Droger geheim", wait)
             for d in ("Wasmachine Bosch", "Ketel &lt;zolder&gt;", "Droger geheim", "Panelen op dak", "Oventje", "Vaatwasser zonder datum"):

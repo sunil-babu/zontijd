@@ -155,7 +155,12 @@
       if (l && l.started && el) el.textContent = cents(l.sofar);
     }, 5000);
   }
-  var LOCK = $("lock");
+  // Without Plus: the saving is free, which contract is Plus. Someone who bought the 2027 report sees the table; for them it is a closed fold.
+  function lock(g, yes) {
+    if (reportOpen) return ZT.lock({ from: "contract", ghost: true, line: ["Met Plus ligt ook je mail klaar, en krijg je een seintje voor je contract afloopt.", "With Plus your email is ready too, and you get an alert before your contract ends."] });
+    return ZT.lock({ from: "contract", ghost: !yes, line: ["Met Plus zie je welk contract, en ligt je mail klaar.", "With Plus you see which contract, and your email is ready."],
+      note: g >= 60 ? null : ["Voor de besparing alleen heb je Plus nu niet nodig: je contract zit al goed.", "For the saving alone you don’t need Plus now: your contract is already fine."] });
+  }
   function render() {
     if (!R) return;
     var r = R, g = gain(), g10 = Math.round(g / 10) * 10, inf = r.info, unknown = !r.currentOffer.own, yes = g >= 25;
@@ -182,16 +187,14 @@
           [T("Stap over", "Switch"), T("Je nieuwe leverancier regelt het opzeggen.", "Your new supplier cancels the old contract for you.")]]
         : [[T("Blijf bij je contract", "Stay with your contract"), T("Je hoeft nu niets te doen.", "You don’t need to do anything now.")], stop, [T("Kijk dan opnieuw", "Look again then"), T("Doe deze check nog een keer als je contract stopt.", "Do this check again when your contract ends.")]],
       button: table ? '<button type="button" class="btn primary" data-open="contracts">' + T("Bekijk de contracten", "See the contracts") + "</button>"
-        : yes ? '<a class="btn primary" id="plusBtn2" href="../plus/?van=contract">' + T("Bekijk wat Plus erbij geeft", "See what Plus adds") + "</a>"
-        : '<a class="btn primary" href="../rekening/">' + T("Klopt mijn maandbedrag?", "Is my monthly amount right?") + "</a>",
+        : yes ? lock(g, yes)
+        : '<a class="btn primary" href="../rekening/">' + T("Klopt mijn maandbedrag?", "Is my monthly amount right?") + "</a>" + (plus ? "" : lock(g, yes)),
       folds: [[T("Hoe rekenen we dit?", "How do we work this out?"), how, "howres"], table && [T("De contracten", "The contracts"), tablePart(r), "contracts"],
         plus && [T("Je e-mail aan je leverancier", "Your email to your supplier"), mailPart(r), "mailPart"], plus && [T("Zo stap je over", "How to switch"), stepsPart()],
-        plus && [T("Seintjes op tijd", "Heads-ups in time"), remindPart(), "remindPart"], !plus && [T("Welk contract precies? Dat zit in Plus.", "Exactly which contract? That’s in Plus."), '<div id="lockSlot"></div>']],
+        plus && [T("Seintjes op tijd", "Heads-ups in time"), remindPart(), "remindPart"], !plus && reportOpen && [T("Wat krijg je met Plus?", "What do you get with Plus?"), lock(g, yes)]],
       cond: T("Dit is een schatting. Je echte kosten hangen af van je verbruik en de prijzen.", "This is an estimate. Your real costs depend on your use and the prices.") + (isSample ? " " + T("Leveranciers heten in dit voorbeeld A, B en C.", "In this example suppliers are called A, B and C.") : "")
     });
     tickLeak(g);
-    if (!plus) { LOCK.hidden = false; $("lockSlot").appendChild(LOCK); }
-    LOCK.querySelector("#lockMath").textContent = g >= 60 ? T("Jouw besparing: ongeveer " + eur(g10) + " per jaar.", "Your saving: about " + eur(g10) + " a year.") : T("Voor de besparing alleen heb je Plus nu niet nodig: je contract zit al goed.", "For the saving alone you don't need Plus now: your contract is already fine.");
     document.querySelectorAll("#res [data-ex]").forEach(function (x) { x.hidden = !isSample; });
     ZT.paintIcons($("res"));
     if (plus && !isSample) wireRemind();

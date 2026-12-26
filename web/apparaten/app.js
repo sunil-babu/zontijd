@@ -402,7 +402,7 @@
       var date = claim ? dev.claim_check || claimDay[dev.id] || V.iso(V.addDays(day(), 14)) : "";
       var svc = V.status(dev, day(), LANG()), next = !claim && !svc.unknown && svc.next_service;
       if (claim) h += '<label class="f"><span>' + T("Datum waarop je antwoord verwacht", "Date by which you expect a reply") + '</span><input class="in" type="date" data-claimdate="' + id + '" min="' + V.iso(day()) + '" value="' + esc(date) + '"></label>';
-      if (st === "free") h += ZB.upsell(claim ? "claim" : "street", mailCanBuy);
+      if (st === "free") h += ZB.upsell(claim ? "claim" : "street");
       else if (st === "cloud" || !st) h += '<p class="hint">' + (claim ? T("Met Plus mailen we je op deze dag als je nog niets hebt gehoord.", "With Plus we email you on this day if you have heard nothing yet.")
         : T("Met Plus mailen we je elk jaar 60 dagen vooraf om je straat weer te vragen.", "With Plus we email you every year, 60 days ahead, to ask your street again.")) + " " +
         T('Dat werkt via de <a href="#cloud">cloud-backup</a>.', 'It works through the <a href="#cloud">cloud backup</a>.') + "</p>";
@@ -612,6 +612,7 @@
   var ME = null, meWait = !!(window.ZTPlus && ZTPlus.token());
   if (meWait) ZTPlus.call("/api/me").then(function (r) { ME = r.ok ? r.body : null; meWait = false; drawFirst(); });
   function firstOpts() { return { lang: LANG(), icon: ZT.icon, plus: ZVFirst.active(ME), wait: meWait,
+    lock: function () { return ZT.lock({ from: "eerst", line: ["Met Plus zie je de komende 5 jaar voor al je apparaten.", "With Plus you see the next 5 years for all your devices."] }); },
     mail: canReplace ? { state: mailState(), busy: remBusy, err: remErr } : null }; }
   function drawFirst() {
     var typing = document.activeElement, id = typing && typing.name === "replace_cost" && typing.closest("#first") && typing.id, text = id && typing.value, how = $("#first .ehow");
@@ -853,7 +854,7 @@
         "Rather have an email than a calendar event? With Plus we email you 90 and 30 days before a warranty ends, and before every service. It works through the cloud backup (at the bottom).") + "</p>" +
         '<a class="btn ghost sm" href="#cloud">' + T("Naar de cloud-backup", "Go to the cloud backup") + "</a>";
     } else if (pl.plan === "free") {
-      h += ZB.upsell("email", mailCanBuy);
+      h += ZB.upsell("email");
     } else if (pl.reminders) {
       h += "<p>" + T("Staat aan. We mailen naar ", "On. We email ") + "<b>" + esc(ZB.state().email || "") + "</b>" +
         T(": 90 en 30 dagen voor het einde van een garantie, 30 dagen voor onderhoud en op de dag zelf.", ": 90 and 30 days before a warranty ends, 30 days before upkeep and on the day.") + "</p>" +
@@ -882,8 +883,6 @@
       flash(on ? T("De mail voor de huischeck staat aan.", "The house check email is on.") : T("De mail voor de huischeck staat uit.", "The house check email is off."));
     });
   }
-  var mailCanBuy = false;
-  if (window.ZB) ZB.sellable().then(function (b) { mailCanBuy = b; drawMailRem(); });
   kindsAsked.then(drawFirst);
   function mailRem(onOff) {
     remBusy = true; remErr = ""; drawMailRem();

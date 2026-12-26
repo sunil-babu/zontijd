@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/garantie/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261225g">
+<link rel="stylesheet" href="../assets/zt.css?v=20261226b">
 <style>
 .gf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .gf .wide{grid-column:1/-1}
@@ -138,12 +138,8 @@
       </div>
       <p class="hint" style="margin-top:12px" data-l="nl">Een voorbeeldtekst, geen juridisch advies. De 14 dagen erin zijn een redelijk verzoek, geen wettelijke termijn.</p><p class="hint" style="margin-top:12px" data-l="en">A template, not legal advice. The 14 days in it are a reasonable request, not a legal deadline.</p>
     </div>
-    <div class="lockcard" id="lock">
-      <h3><i data-i="lock"></i><span data-l="nl">Het hele antwoord, klaar om te versturen? Dat zit in Plus.</span><span data-l="en">The full reply, ready to send? That's in Plus.</span></h3>
-      <p data-l="nl">Met jouw gegevens erin, voor elk van deze vijf antwoorden. Met de regel hierboven kun je ook zelf reageren.</p><p data-l="en">With your details in it, for each of these five answers. You can also reply yourself with the rule above.</p>
-      <p class="hint" id="lockErr" role="status" hidden><span data-l="nl">We konden nu niet nagaan of je Plus hebt. Probeer het later opnieuw; de rest van de pagina werkt gewoon.</span><span data-l="en">We couldn't check your Plus right now. Try again later; the rest of the page works as usual.</span></p>
-      <div class="acts"><a class="btn ghost sm" id="lockGo" href="../plus/?van=garantie#plans"></a></div>
-    </div>
+    <p class="note amber" id="lockErr" role="status" hidden><span data-l="nl">We konden nu niet nagaan of je Plus hebt. Probeer het later opnieuw; de rest van de pagina werkt gewoon.</span><span data-l="en">We couldn't check your Plus right now. Try again later; the rest of the page works as usual.</span></p>
+    <div id="lock"></div>
     <div class="nudge" data-nudge></div>
   </div>
   </div>
@@ -255,7 +251,8 @@
 <section class="step" id="s3" hidden><div id="res"></div></section>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261225g"></script>
+<script src="../assets/zt.js?v=20261226b"></script>
+<script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
@@ -263,6 +260,6 @@
 <script src="../apparaten/vault.js?v=20261225d"></script>
 <script src="../apparaten/reader.js?v=20261225g"></script>
 <script src="advice.js?v=20261225g"></script>
-<script src="claim.js?v=20261225g"></script>
+<script src="claim.js?v=20261226b"></script>
 </body>
 </html>

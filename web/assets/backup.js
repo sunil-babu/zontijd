@@ -151,27 +151,20 @@
 
   // The friendly "this is a Plus thing" box: buy link when Plus is for sale, otherwise "coming soon".
   // what: "devices" | "space" | "email" | "claim" | "street". Returns HTML; the buttons are plain links.
-  function upsell(what, sellable) {
-    var lead = {
-      devices: T("Gratis bewaart de cloud-backup " + freeN() + " apparaten. In deze browser kun je er zoveel kwijt als je wilt. Met Plus gaan ze allemaal de cloud in, met meer ruimte en herinneringen per mail.",
-        "For free, the cloud backup keeps " + freeN() + " devices. In this browser you can keep as many as you like. With Plus they all go to the cloud, with more space and reminders by email."),
-      space: T("Je gratis cloud-ruimte is vol. Plus geeft je 10 keer zoveel ruimte.", "Your free cloud space is full. Plus gives you 10 times the space."),
-      email: T("Met Plus mailen we je 90 en 30 dagen voordat een garantie afloopt, en voor elke onderhoudsbeurt en filterwissel. De agenda-herinneringen blijven gratis.",
-        "With Plus we email you 90 and 30 days before a warranty ends, and before every service and filter change. Calendar reminders stay free."),
-      claim: T("Met Plus mailen we je op deze dag als je nog niets van de winkel hebt gehoord. Een agenda-herinnering blijft gratis.", "With Plus we email you on this day if you have heard nothing from the shop. A calendar reminder stays free."),
-      street: T("Met Plus mailen we je elk jaar 60 dagen vooraf om je straat weer te vragen. Het bericht en de aanvraag blijven gratis.", "With Plus we email you every year, 60 days ahead, to ask your street again. The message and the request stay free.")
-    }[what] || "";
-    var plus = base + "plus/#apparaten";
-    return '<div class="zbup"><p>' + esc(lead) + "</p>" + (sellable
-      ? '<a class="btn primary sm" href="' + plus + '"><span>' + T("Bekijk Plus · één jaar, geen abonnement", "See Plus · one year, no subscription") + "</span></a>"
-      : '<a class="btn ghost sm" href="' + plus + '"><span>' + T("Plus komt eraan · mail me als het start", "Plus is coming · email me when it opens") + "</span></a>") +
-      '<p class="hint">' + T("Al Plus? Open je persoonlijke Plus-link (uit je mail) in deze browser, dan telt het hier ook.", "Already on Plus? Open your personal Plus link (from your email) in this browser and it counts here too.") + "</p></div>";
+  function upsell(what) {
+    var n = freeN(), line = {
+      devices: ["Met Plus gaan al je apparaten de cloud in, met meer ruimte en herinneringen per mail.", "With Plus all your devices go to the cloud, with more space and reminders by email.",
+        "Gratis bewaart de cloud-backup " + n + " apparaten. In deze browser kun je er zoveel kwijt als je wilt.", "For free, the cloud backup keeps " + n + " devices. In this browser you can keep as many as you like."],
+      space: ["Je gratis cloud-ruimte is vol. Plus geeft je 10 keer zoveel ruimte.", "Your free cloud space is full. Plus gives you 10 times the space."],
+      email: ["Met Plus mailen we je 90 en 30 dagen voordat een garantie afloopt, en voor elke onderhoudsbeurt en filterwissel.",
+        "With Plus we email you 90 and 30 days before a warranty ends, and before every service and filter change.", "De agenda-herinneringen blijven gratis.", "Calendar reminders stay free."],
+      claim: ["Met Plus mailen we je op deze dag als je nog niets van de winkel hebt gehoord.", "With Plus we email you on this day if you have heard nothing from the shop.", "Een agenda-herinnering blijft gratis.", "A calendar reminder stays free."],
+      street: ["Met Plus mailen we je elk jaar 60 dagen vooraf om je straat weer te vragen.", "With Plus we email you every year, 60 days ahead, to ask your street again.", "Het bericht en de aanvraag blijven gratis.", "The message and the request stay free."]
+    }[what];
+    return line ? ZT.lock({ line: line, note: line[2] && line.slice(2), to: "#apparaten", ghost: true }) : "";
   }
   var cfgFree = 3;
   function freeN() { return (lastInfo && lastInfo.limit) || cfgFree; }
-  function sellable() {
-    return window.ZTPlus ? ZTPlus.config().then(function (c) { return !!c.show; }, function () { return false; }) : Promise.resolve(false);
-  }
 
   // Objects: "m-<name>" (JSON) and "f-<hex>" (files). ifVer: the version this change was based on
   // (0 = new); the server answers 409 "changed" when another device saved in between.
@@ -277,8 +270,7 @@
   function mount(el, opts) {
     if (!el || !window.crypto || !crypto.subtle) return;
     var view = on() ? "on" : "off", email = state().email || "", busy = false, msg = "", err = "", info = null, pendingCode = "";
-    var upWhat = "", canBuy = false;
-    sellable().then(function (b) { canBuy = b; if (upWhat) draw(); });
+    var upWhat = "";
     // "Free · 2 of 3 devices in the cloud" or "Plus · all devices", under the backup's status line.
     function planLine() {
       if (!info || !info.plan) return "";
@@ -326,7 +318,7 @@
       } else {
         h += "<p>" + T("Staat aan voor ", "On for ") + "<b>" + esc(s.email || "") + "</b>. " + T("Wijzigingen gaan vanzelf versleuteld naar de cloud. ", "Changes go to the cloud by themselves, encrypted. ") +
           T("Laatst bijgewerkt: ", "Last updated: ") + when(s.last) + (info ? " · " + size(info.used) + T(" van ", " of ") + size(info.quota) : "") + "</p>" +
-          planLine() + (upWhat ? upsell(upWhat, canBuy) : "") +
+          planLine() + (upWhat ? upsell(upWhat) : "") +
           '<div class="zbrow"><button class="btn ghost sm" type="button" data-zb="sync"' + (busy ? " disabled" : "") + '>' + (busy ? T("Bezig…", "Working…") : T("Nu bijwerken", "Update now")) + "</button>" +
           '<button class="btn ghost sm" type="button" data-zb="show"><i data-i="lock"></i>' + T("Herstelcode tonen", "Show recovery code") + "</button></div>" +
           '<p class="hint">' + T("Op een ander apparaat: open deze pagina, zet cloud-backup aan met hetzelfde e-mailadres en vul je herstelcode in.",
@@ -429,5 +421,5 @@
   window.ZB = { config: config, on: on, state: state, newCode: newCode, tidy: tidy, codeBytes: codeBytes, seal: seal, open: open,
     sendCode: sendCode, login: login, list: list, getJSON: getJSON, putJSON: putJSON, getBlob: getBlob, putBlob: putBlob,
     del: del, checkCode: checkCode, fits: fits, fileName: fileName, logout: logout, deleteAll: deleteAll, mount: mount, toB64: toB64, fromB64: fromB64,
-    info: info, linkPlus: linkPlus, reminders: reminders, upsell: upsell, sellable: sellable, freeN: freeN, errText: errText };
+    info: info, linkPlus: linkPlus, reminders: reminders, upsell: upsell, freeN: freeN, errText: errText };
 })();

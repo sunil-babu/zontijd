@@ -336,15 +336,11 @@ body[data-step="2"] .more,body[data-step="2"] .foot,body.scr .more,body.scr .foo
 .tab tr.cur td{color:var(--ink2);font-style:italic}
 .tab tr.bad td{font-weight:700;background:var(--peach)}
 textarea.in.mail{min-height:300px;font-size:16px;line-height:1.5;font-family:inherit}
-.lockcard{border:0;border-radius:18px;background:var(--cream);padding:20px;margin:8px 0 22px;display:flex;flex-direction:column;gap:16px}
-.lockcard h3{font-size:20px;display:flex;gap:10px;align-items:center;margin-bottom:8px}
-.lockcard ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.lockcard li{display:grid;grid-template-columns:24px 1fr;gap:10px}
-.lockcard li .ico{color:var(--ink);width:22px;height:22px;margin-top:2px}
-.lockcard .pay{display:flex;flex-direction:column;gap:12px}
-.lockcard .pr{font-size:32px;font-weight:800;line-height:1.1}
-.lockcard .pr small{display:block;font-size:16px;font-weight:500;margin-top:6px}
-.lockcard .hint{color:var(--ink)}
+.lockcard{border:0;border-radius:18px;background:var(--cream);padding:20px;margin:8px 0 22px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.lockcard p,.fold .lockcard p{margin:0;color:var(--ink)}
+.lockcard .ll{display:flex;gap:12px;font-size:19px;line-height:1.35}.lockcard .ll .ico{width:24px;height:24px;flex:none;margin-top:1px}
+.lockcard .lp{font-size:17px}.lockcard .lp b{font-size:24px;font-weight:800}.lockcard .lp small{display:block;font-size:16px;color:var(--ink2)}.lockcard .lp small[hidden]{display:none}
+.lockcard .btn{width:100%}.lockcard .textlink{align-self:center}
 @media (max-width:520px){.tab .sm-hide{display:none}}
 .read{list-style:none;padding:0;margin:0}.read li{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);min-height:64px;padding:8px 0}
 .read b{display:block;font-size:18px}.read span span{color:var(--ink2)}

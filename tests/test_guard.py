@@ -157,9 +157,7 @@ class Pages(unittest.TestCase):
         self.assertIn('id="guarantee"', terms)
         self.assertIn("180 dagen", terms)
         self.assertIn("180 days", terms)
-        for page in ("plus", "rekening", "contract"):
-            src = read("web", page, "index.html") + (read("web", page, page + ".js") if page != "plus" else "")
-            self.assertIn("voorwaarden/#garantie", src, page)
+        self.assertIn("voorwaarden/#garantie", read("web", "plus", "index.html"))   # every lock links to this page
         self.assertIn("180 * 86400", read("web", "plus", "mijn", "index.html"))
 
     def test_one_off_year_leads_and_there_is_no_was_price(self):

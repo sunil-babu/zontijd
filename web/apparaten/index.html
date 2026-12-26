@@ -7,7 +7,7 @@
 <meta name="description" content="Zet je apparaten op een lijst, met een foto van de bon. Je ziet wat er te doen is: garantie die afloopt en onderhoud dat nodig is. Gratis en zonder account.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261225g">
+<link rel="stylesheet" href="../assets/zt.css?v=20261226b">
 <style>
 .hs{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:20px clamp(22px,3vw,40px);align-items:center}
 .hs .ring{position:relative;width:132px;height:132px}.hs .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -95,8 +95,6 @@ details.more>summary{font-size:16px;color:var(--teal-ink)}
 .elist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:1.5}.elist li>b,.elist li>span{display:block;overflow-wrap:anywhere}.elist li>span{color:var(--ink2)}.elist .ecost{margin-top:8px}
 .emails{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.emails li{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
 .emails small{display:block;color:var(--ink2);font-size:16px}.emails span{min-width:0;overflow-wrap:anywhere}.emails .btn{flex:none}
-.lockcard h3{font-size:20px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.lockcard p{color:var(--ink2)}
-@media (max-width:640px){.lockcard{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:480px){.efirst dl{grid-template-columns:minmax(0,1fr);gap:0}.efirst dd{margin-bottom:8px}}
 #sheet{display:none}
 /* The installer's service sheet: printed on its own, without the rest of the page. */
@@ -115,7 +113,7 @@ details.dev{scroll-margin-top:12px}.fold .card,.fold.card{border:0;padding:0;bor
 details:has(>div>#mailrem[hidden]){display:none}#mailrem h3{display:none}#mailrem .btn{margin-top:12px}
 body[data-step="2"] #shared,body[data-step="2"] main>.cond,body[data-step="1"] main>.cond{display:none}
 .hs{grid-template-columns:auto minmax(0,1fr)}.hs ul{grid-column:1/-1}.hcline{color:var(--ink2);font-size:16px}.hcline .ico{display:inline-block;vertical-align:-3px;margin-right:6px}
-.tasks{margin:0 0 20px}.lockcard{background:var(--cream)}
+.tasks{margin:0 0 20px}
 </style>
 </head>
 <body>
@@ -300,17 +298,18 @@ body[data-step="2"] #shared,body[data-step="2"] main>.cond,body[data-step="1"] m
 <p class="vmsg" id="vmsg" role="status" hidden></p>
 <footer class="foot"></footer>
 <section id="sheet" aria-hidden="true"></section>
-<script src="../assets/zt.js?v=20261225g"></script>
+<script src="../assets/zt.js?v=20261226b"></script>
+<script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../assets/plus.js?v=20261226a"></script>
-<script src="../assets/backup.js?v=20261225a"></script>
+<script src="../assets/backup.js?v=20261226b"></script>
 <script src="vault.js?v=20261225d"></script>
 <script src="store.js?v=20261225b"></script>
 <script src="lifespan.js?v=20261225a"></script>
-<script src="eerst.js?v=20261225a"></script>
+<script src="eerst.js?v=20261226b"></script>
 <script src="../huischeck/checks.js?v=20261225a"></script>
 <script src="reader.js?v=20261225g"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
-<script src="app.js?v=20261225g"></script>
+<script src="app.js?v=20261226b"></script>
 </body>
 </html>

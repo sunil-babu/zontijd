@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/rekening/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261225g">
+<link rel="stylesheet" href="../assets/zt.css?v=20261226b">
 <style>
 .yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .yr>span:first-child{grid-column:1/-1;font-weight:700}.yr label{font-size:16px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
@@ -31,7 +31,7 @@
     <ul class="need">
       <li><i data-i="check"></i><span data-l="nl">Je maandbedrag</span><span data-l="en">Your monthly amount</span></li>
       <li><i data-i="check"></i><span data-l="nl">Je laatste jaarafrekening</span><span data-l="en">Your last yearly bill</span></li>
-      <li><i data-i="check"></i><span data-l="nl">Ongeveer 2 minuten, de eerste check is gratis</span><span data-l="en">About 2 minutes, the first check is free</span></li>
+      <li><i data-i="check"></i><span id="firstFree"><span data-l="nl">Ongeveer 2 minuten. Gratis: je eerste check. Met Plus: zo vaak je wilt, met herinnering.</span><span data-l="en">About 2 minutes. Free: your first check. With Plus: as often as you like, with a reminder.</span></span></li>
     </ul>
     <div class="go" id="up">
       <label class="btn primary"><i data-i="camera"></i><span data-l="nl">Foto of pdf kiezen</span><span data-l="en">Choose a photo or PDF</span><input type="file" id="billFile" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
@@ -176,6 +176,7 @@
       <li><i data-i="check"></i><span data-l="nl">Je jaarafrekening</span><span data-l="en">Your yearly bill</span></li>
       <li><i data-i="check"></i><span data-l="nl">Je contract, als je dat hebt</span><span data-l="en">Your contract, if you have it</span></li>
       <li><i data-i="check"></i><span data-l="nl">Ongeveer 5 minuten</span><span data-l="en">About 5 minutes</span></li>
+      <li><i data-i="check"></i><span data-l="nl">Gratis: of er iets niet klopt, en hoeveel. Met Plus: welke regels, met je klachtmail klaar.</span><span data-l="en">Free: whether something is wrong, and how much. With Plus: which lines, with your complaint email ready.</span></li>
     </ul>
     <div class="go">
       <label class="btn primary"><i data-i="camera"></i><span data-l="nl">Foto of pdf kiezen</span><span data-l="en">Choose a photo or PDF</span><input type="file" id="yBill" class="sr" accept=".pdf,application/pdf,image/*" multiple></label>
@@ -225,39 +226,19 @@
 <section class="step" id="y3" hidden><div id="yRes"></div></section>
 </div>
 
-<div hidden>
-  <div class="card lockcard" id="lock" hidden>
-    <div>
-      <h3><i data-i="shield" class="t-teal"></i><span data-l="nl">Laat ons een jaar meekijken</span><span data-l="en">Let us watch for a year</span></h3>
-      <p id="lockMine"></p>
-      <ul>
-        <li><i data-i="bell"></i><span data-l="nl"><b>Elke maand opnieuw</b>: een herinnering met je laatste stand, zodat je op tijd bijstuurt.</span><span data-l="en"><b>Again every month</b>: a reminder with your last outcome, so you can adjust in time.</span></li>
-        <li><i data-i="doc"></i><span data-l="nl"><b>Je jaarafrekening nagerekend</b>, met een kant-en-klare klachtmail als er iets niet klopt.</span><span data-l="en"><b>Your yearly bill checked</b>, with a ready-made complaint email if something is wrong.</span></li>
-        <li><i data-i="trend"></i><span data-l="nl"><b>Welk contract het best past</b>, en een seintje vóór je einddatum.</span><span data-l="en"><b>Which contract fits best</b>, and a heads-up before it ends.</span></li>
-      </ul>
-    </div>
-    <div class="pay">
-      <span class="pr"><span data-yp="price">€29</span> <small data-l="nl">voor 1 jaar Plus · eenmalig, geen abonnement</small><small data-l="en">for 1 year of Plus · one payment, no subscription</small></span>
-      <p class="hint" data-yp="offer" style="margin:0" hidden></p>
-      <p data-l="nl" class="hint" style="margin:0">Vinden we in 6 maanden niet minstens wat je betaalde aan besparing? Geld terug. <a href="../voorwaarden/#garantie">Zo werkt het</a></p><p data-l="en" class="hint" style="margin:0">If we don't find at least what you paid in savings within 6 months, you get your money back. <a href="../voorwaarden/#guarantee">How it works</a></p>
-      <a class="btn ghost" href="../plus/?van=rekening#plans"><span data-l="nl">Bekijk Plus</span><span data-l="en">See Plus</span><i data-i="arrow"></i></a>
-      <a class="textlink" href="../plus/mijn/"><span data-l="nl">Heb je al Plus? Open Mijn Plus</span><span data-l="en">Already have Plus? Open My Plus</span><i data-i="arrow"></i></a>
-    </div>
-  </div>
-</div>
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261225g"></script>
+<script src="../assets/zt.js?v=20261226b"></script>
 <script src="../check/calc.js?v=20261209p"></script>
 <script src="../rapport/report.js?v=20261218a"></script>
 <script src="../assets/plus.js?v=20261226a"></script>
-<script src="../assets/launch.js?v=20261226a"></script>
+<script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
 <script src="../assets/engage.js?v=20261222a"></script>
 <script src="../assets/guard.js?v=20261222b"></script>
 <script src="../assets/energy.js?v=20261225g"></script>
-<script src="rekening.js?v=20261225g"></script>
+<script src="rekening.js?v=20261226b"></script>
 </body>
 </html>

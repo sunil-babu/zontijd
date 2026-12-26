@@ -165,12 +165,10 @@
   }
   function render() {
     var r = RES; if (!r) return;
-    var folds = [], plusButton = '<a class="btn primary" href="../plus/?van=rekening">' + T("Bekijk wat Plus erbij geeft", "See what Plus adds") + "</a>";
+    var folds = [], lock = plus() ? "" : ZT.lock({ from: "rekening", line: ["Met Plus check je zo vaak je wilt, en herinneren we je.", "With Plus you check as often as you like, and we remind you."] });
     var cond = T("Dit is een schatting. Het weer en je gebruik bepalen de rest.", "This is an estimate. The weather and your use decide the rest.");
-    var lockFold = [T("Wat krijg je met Plus?", "What do you get with Plus?"), '<div id="lockSlot"></div>'];
     var put = function (o) {
       o.cond = cond; $("res").innerHTML = ZT.answer(o);
-      if ($("lockSlot")) { LOCK.hidden = false; $("lockSlot").appendChild(LOCK); lockText(); }
       document.querySelectorAll("#res [data-ex]").forEach(function (x) { x.hidden = !SAMPLE; });
       if ($("watch")) watch();
       ZT.paintIcons($("res"));
@@ -180,7 +178,7 @@
         steps: [[T("Kijk zelf in de app van je leverancier", "Look in your supplier’s app yourself"), T("Daar staat vaak hoeveel je tot nu toe gebruikte.", "It often shows how much you used so far.")],
           [T("Vergelijk dat met vorig jaar", "Compare that with last year"), T("Gebruik je meer? Verhoog dan je maandbedrag.", "Using more? Then raise your monthly amount.")],
           [T("Of laat Plus meekijken", "Or let Plus watch"), T("Met Plus check je zo vaak je wilt. Elke vier weken krijg je een herinnering.", "With Plus you check as often as you like. Every four weeks you get a reminder.")]],
-        button: plusButton, folds: [lockFold] });
+        button: lock });
       return;
     }
     var amt = eur(r10(Math.abs(r.balance))), end = day(G.addDays(r.to, -1));
@@ -200,7 +198,7 @@
       row("<b>" + (r.balance >= 0 ? T("Bijbetalen", "Extra to pay") : T("Terug", "Back")) + "</b>", Math.abs(r.balance)) + '</tbody></table></div><p class="hint">' +
       T("Schatting, inclusief btw. Tot en met 31 december 2026 is je teruglevering gesaldeerd; vanaf 1 januari 2027 niet meer.", "Estimate, incl. VAT. Up to 31 December 2026 what you send back is netted; from 1 January 2027 it isn't.") + "</p>";
     h = h.replace("Schatting, inclusief btw. Tot en met 31 december 2026 is je teruglevering gesaldeerd; vanaf 1 januari 2027 niet meer.", "Met btw. Tot en met 31 december 2026 mag je zonnestroom die je teruglevert wegstrepen tegen stroom die je koopt (salderen). Vanaf 1 januari 2027 niet meer.");
-    folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), h], plus() ? [T("Wij houden je rekening in de gaten", "We watch your bill"), '<div id="watch"></div>', "watchFold"] : lockFold];
+    folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), h], plus() ? [T("Wij houden je rekening in de gaten", "We watch your bill"), '<div id="watch"></div>', "watchFold"] : null];
     var open = [T("Open de app van je leverancier", "Open your supplier’s app"), T("Of bel de klantenservice. Vraag naar je termijnbedrag.", "Or call customer service. Ask about your monthly amount (termijnbedrag).")];
     var again = [T("Check het over een maand opnieuw", "Check again in a month"), plus() ? T("Plus stuurt je een herinnering.", "Plus sends you a reminder.") : T("Dat zit in Plus. De eerste check is gratis.", "That is in Plus. The first check is free.")];
     put({ title: ok ? T("Ja, je betaalt genoeg", "Yes, you pay enough") : short ? T("Je moet straks bijbetalen", "You will have to pay extra") : T("Je krijgt straks geld terug", "You will get money back"),
@@ -208,11 +206,7 @@
       text: ok ? T("Je maandbedrag past bij je verbruik.", "Your monthly amount fits your usage.") : r.bill.own ? "" : T("Je eigen prijs kennen we niet. Daarom rekenen we met een gewoon vast contract van nu.", "We don’t know your own price. So we use a normal fixed contract from today."),
       steps: ok ? [[T("Laat je maandbedrag op " + eur(r.pay) + " staan", "Keep your monthly amount at " + eur(r.pay)), T("Je hoeft nu niets te doen.", "You don’t need to do anything now.")], again, [T("Bewaar je jaarafrekening", "Keep your yearly bill"), T("Dan kun je hem straks ook controleren.", "Then you can check it later too.")]]
         : [open, [T("Zet je maandbedrag op " + eur(r.set), "Set your monthly amount to " + eur(r.set)), T("Je betaalt nu " + eur(r.pay) + ".", "You now pay " + eur(r.pay) + ".") + (late ? " " + T("Bij de afrekening betaal je dan nog ongeveer " + eur(r10(r.rest)) + ". Zet dat vast opzij.", "You will still pay about " + eur(r10(r.rest)) + " on the bill. Put that aside now.") : "")], again],
-      button: plus() ? '<button type="button" class="btn primary" data-open="watchFold">' + T("Bekijk mijn herinnering", "See my reminder") + "</button>" : plusButton, folds: folds });
-  }
-  var LOCK = $("lock");
-  function lockText() {
-    $("lockMine").innerHTML = GAIN >= 25 && !(RES && RES.locked) ? T("Jouw check vond al ongeveer <b>" + eur(r10(GAIN)) + " per jaar</b> aan contractbesparing.", "Your check already found about <b>" + eur(r10(GAIN)) + " a year</b> in contract savings.") : "";
+      button: plus() ? '<button type="button" class="btn primary" data-open="watchFold">' + T("Bekijk mijn herinnering", "See my reminder") + "</button>" : lock, folds: folds });
   }
   /* Plus: earlier checks and the switch for the monthly reminder. */
   function watch() {
@@ -337,8 +331,7 @@
         T("Vul je naam en klantnummer in en verstuur hem. ", "Written in Dutch, as your supplier will read it. Add your name and customer number and send it. ") +
         T('Geen antwoord binnen 4 weken, of kom je er niet uit? Dan kun je naar de <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> (€52,50 in 2026, terug als je wint).', 'No answer within 4 weeks, or no agreement? Then you can go to the <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> disputes board (€52.50 in 2026, refunded if you win).') +
         '</p><label class="f" style="margin-top:12px"><textarea class="in mail" id="mailText" lang="nl">' + esc(letter()) + '</textarea></label><div class="row2"><button type="button" class="btn ghost sm" id="copyMail"><i data-i="copy"></i><span>' + T("Kopieer", "Copy") + '</span></button><a class="btn ghost sm" id="openMail" href="#"><i data-i="chat"></i><span>' + T("Open in mijn mail", "Open in my email") + "</span></a></div></div>"; folds.push([T("Je e-mail aan je leverancier", "Your email to your supplier"), h, "yMail"]); }
-    } else if (y.diffs) { h = '<div class="card lockcard one"><div><h3><i data-i="lock" class="t-amber"></i>' + T("Welke regels, en je klachtmail? Dat zit in Plus.", "Which lines, and your complaint email? That's in Plus.") + "</h3><p>" +
-        T("Je ziet per regel wat er niet klopt en krijgt een mail aan je leverancier die je alleen nog hoeft te versturen.", "You see line by line what doesn't match and get an email to your supplier that only needs sending.") + '</p></div><div class="pay"><a class="btn ghost" href="../plus/?van=rekening#plans">' + T("Bekijk Plus", "See Plus") + "</a></div></div>"; folds.push([T("Wat krijg je met Plus?", "What do you get with Plus?"), h]); }
+    }
     var over = y.over >= 1;
     $("yRes").innerHTML = ZT.answer({
       title: !y.diffs ? T("Ja, je rekening klopt", "Yes, your bill is right") : over ? T("Je betaalde te veel", "You paid too much") : y.under >= 1 ? T("Er zit een verschil in, in jouw voordeel", "There’s a difference, in your favour") : T("Er zit een verschil in je rekening", "There’s a difference in your bill"),
@@ -348,7 +341,8 @@
         : [[T("Kijk of we de getallen goed lazen", "Check that we read the numbers right"), T("Veranderde je prijs tijdens het jaar? Dan mogen er twee prijzen op je rekening staan.", "Did your price change during the year? Then your bill may show two prices.")],
           [T("Vraag je leverancier om uitleg", "Ask your supplier to explain"), T("Stuur een e-mail met de regels die niet kloppen.", "Send an email with the lines that don’t match.")],
           [T("Geen antwoord binnen 4 weken?", "No answer within 4 weeks?"), T('Dan kun je naar de <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a>.', 'Then you can go to the <a href="https://www.degeschillencommissie.nl">Geschillencommissie Energie</a> (disputes board).')]],
-      button: !y.diffs ? '<a class="btn primary" href="../contract/">' + T("Betaal ik te veel voor energie?", "Am I paying too much for energy?") + "</a>" : p && bad ? '<button type="button" class="btn primary" data-open="yMail">' + T("Bekijk de e-mail", "See the email") + "</button>" : p ? "" : '<a class="btn primary" href="../plus/?van=rekening">' + T("Bekijk wat Plus erbij geeft", "See what Plus adds") + "</a>",
+      button: !y.diffs ? '<a class="btn primary" href="../contract/">' + T("Betaal ik te veel voor energie?", "Am I paying too much for energy?") + "</a>" : p && bad ? '<button type="button" class="btn primary" data-open="yMail">' + T("Bekijk de e-mail", "See the email") + "</button>" : p ? ""
+        : ZT.lock({ from: "rekening", line: bad ? ["Met Plus zie je welke regels niet kloppen, en ligt je klachtmail klaar.", "With Plus you see which lines are wrong, and your complaint email is ready."] : ["Met Plus zie je welke regels niet kloppen.", "With Plus you see which lines are wrong."] }),
       folds: folds, cond: T("Dit is een schatting, geen juridisch advies.", "This is an estimate, not legal advice.") });
     document.querySelectorAll("#yRes [data-ex]").forEach(function (x) { x.hidden = !YS; });
     ZT.paintIcons($("yRes"));
@@ -445,12 +439,19 @@
     sel.value = was; render(); renderYear(); yearForm(); if ($("photo").value) readList();
   });
 
+  // The free check is used (and its week to improve it is over): say so before anyone fills everything in.
+  function used() {
+    var h = history(); if (plus() || !h.length || G.firstCheck(h, today())) return;
+    var at = function (l) { return new Date(h[0].at + "T12:00:00Z").toLocaleDateString(l, { day: "numeric", month: "long", timeZone: "UTC" }); };
+    $("firstFree").innerHTML = '<span data-l="nl">Je gratis check deed je op ' + at("nl-NL") + '. Opnieuw checken zit in Plus.</span><span data-l="en">You did your free check on ' + at("en-GB") + ". Checking again is in Plus.</span>";
+  }
+
   function getData(then) {
     fetch("../check/data.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { D = d; then(); })
       .catch(function () { ZT.fail("server", { go: function () { getData(then); }, other: [["Hulp", "Help"], "../start/#rekening"], safe: !SAMPLE && kept("rekening")() }); });
   }
   (ZTPlus.token() ? ZTPlus.call("/api/me").then(function (r) { return r.ok ? r.body : null; }).catch(function () { return null; }) : Promise.resolve(null)).then(function (me) {
-    ME = me; load(); show();
+    ME = me; load(); show(); used();
     tool.start(); ytool.start(); which();
     if (/[?&](voorbeeld|example)\b/.test(location.search)) (location.hash === "#jaar" ? ytool : tool).sample();
   });

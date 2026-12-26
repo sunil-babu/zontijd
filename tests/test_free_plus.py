@@ -48,6 +48,38 @@ class PlusPage(unittest.TestCase):
             self.assertNotIn(word, nl)
 
 
+LOCKS = {   # file: the one line of its lock, Dutch and English
+    "contract/contract.js": ("Met Plus zie je welk contract, en ligt je mail klaar.", "With Plus you see which contract, and your email is ready."),
+    "rekening/rekening.js": ("Met Plus check je zo vaak je wilt, en herinneren we je.", "With Plus you check as often as you like, and we remind you.",
+                             "Met Plus zie je welke regels niet kloppen, en ligt je klachtmail klaar.", "With Plus you see which lines are wrong, and your complaint email is ready."),
+    "garantie/claim.js": ("Met Plus ligt je antwoord aan de winkel klaar.", "With Plus your reply to the shop is ready."),
+    "apparaten/app.js": ("Met Plus zie je de komende 5 jaar voor al je apparaten.", "With Plus you see the next 5 years for all your devices."),
+}
+
+
+class Locks(unittest.TestCase):
+    def test_all_locks_are_the_shared_one(self):
+        for f, lines in LOCKS.items():
+            js = read("web", *f.split("/"))
+            self.assertIn("ZT.lock({", js, f)
+            for line in lines:
+                self.assertIn(line, js, f)
+            page = read("web", f.split("/")[0], "index.html")
+            self.assertIn("assets/launch.js", page, f)      # the launch price in the lock
+        for folder, _, files in os.walk(WEB):               # nobody builds a lock of their own
+            for name in files:
+                if name.endswith((".js", ".html")) and name != "zt.js":
+                    src = read(os.path.relpath(os.path.join(folder, name), os.path.dirname(WEB)))
+                    self.assertNotIn("lockcard", src, name)
+                    self.assertNotIn("Dat zit in Plus.</span>", src, name)
+
+    def test_the_first_screen_says_what_is_free(self):
+        self.assertIn("Gratis: hoeveel je kunt besparen. Met Plus: welk contract, met je mail klaar.", read("web", "contract", "index.html"))
+        bill = read("web", "rekening", "index.html")
+        self.assertIn("Gratis: je eerste check. Met Plus: zo vaak je wilt, met herinnering.", bill)
+        self.assertIn("Gratis: of er iets niet klopt, en hoeveel. Met Plus: welke regels, met je klachtmail klaar.", bill)
+
+
 SALE = r"""
 const { chromium } = require("playwright");
 const base = process.argv[1], LINKS = {};
@@ -93,6 +125,20 @@ const base = process.argv[1], LINKS = {};
     }
     await c.close();
   };
+  // Who sees what on the monthly check: the free check was on 3 December, so its week is over.
+  for (const [who, me] of [["free", null], ["plus", { status: "active", plan: "plus" }], ["gift", { status: "active", plan: "plus", gift: true }], ["ended", { status: "expired" }]]) {
+    const c = await b.newContext({ viewport: { width: 360, height: 800 }, locale: "nl-NL" }), p = await c.newPage();
+    await p.clock.install({ time: new Date("2026-12-26T11:00:00Z") });
+    await c.addInitScript(me => { localStorage.setItem("zt-guard", JSON.stringify({ history: [{ at: "2026-12-03", pay: 120, set: 130, balance: 50, total: 1500 }] })); if (me) localStorage.setItem("zt-plus-link", "a".repeat(32)); }, me);
+    await c.route(u => u.origin !== base, r => r.request().url().startsWith("https://plus.test/") ? r.fulfill({ json: me || {}, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : r.abort());
+    await p.route(base + "/plus/config.json", r => r.fulfill({ json: { api: "https://plus.test" } }));
+    await p.goto(base + "/rekening/?lang=nl"); await p.waitForTimeout(400);
+    out["used " + who] = await p.evaluate(() => {
+      const d = document.createElement("div"); d.innerHTML = ZT.lock({ from: "x", line: ["Regel", "Line"] }); document.querySelector("main").append(d);
+      return new Promise(ok => setTimeout(() => ok({ first: document.querySelector("#firstFree").textContent, lock: d.innerText.replace(/\s+/g, " ").trim(), to: d.querySelector(".btn").getAttribute("href"), wide: document.documentElement.scrollWidth }), 0));
+    });
+    await c.close();
+  }
   const D = "2026-12-26";
   await Promise.all([run("open", "open", D), run("off", "off", D), run("down", "down", D), run("never", "never", D),
     run("lastday", "open", "2027-01-31"), run("after", "open", "2027-02-01"), run("before", "open", "2027-02-28"), run("live", "open", "2027-03-01"),
@@ -161,6 +207,17 @@ class Sale(unittest.TestCase):
         self.assertIn("Vanaf 1 februari 2027 €29.", self.out["lastday"]["then"]["price"])
         self.assertNotIn("Vanaf", self.out["after"]["then"]["price"])
         self.assertEqual((self.out["before"]["then"]["live"], self.out["live"]["then"]["live"]), ("soon", "open"))
+
+    def test_a_lock_shows_the_price_of_today(self):
+        o = self.out["used free"]
+        self.assertEqual(o["lock"], "Regel €20,30 voor een heel jaar. Stopt vanzelf. Vanaf 1 februari 2027 €29. Bekijk Plus Heb je al Plus? Open Mijn Plus")
+        self.assertEqual((o["to"], o["wide"]), ("../plus/?van=x#plans", 360))
+
+    def test_a_used_free_check_is_said_at_the_start(self):
+        for who in ("free", "ended"):
+            self.assertIn("Je gratis check deed je op 3 december. Opnieuw checken zit in Plus.", self.out["used " + who]["first"])
+        for who in ("plus", "gift"):
+            self.assertIn("Met Plus: zo vaak je wilt", self.out["used " + who]["first"])
 
     def test_old_addresses_open_their_fold(self):
         for a, fold in (("plans", []), ("alles", ["apparaten"]), ("apparaten", ["apparaten"]), ("berichten", ["berichten"]), ("reken", ["reken"]), ("live", ["live"])):
