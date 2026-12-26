@@ -47,6 +47,7 @@
   function next(iso) { return new Date(Date.parse(iso + "T12:00:00Z") + 864e5).toISOString().slice(0, 10); }
   function paint() {
     year().then(function (y) {
+      document.documentElement.classList.remove("yp-wait");   // /plus/ keeps the price's place free until now
       if (!y.offer) return;
       var both = function (f) { return '<span data-l="nl">' + f("nl") + '</span><span data-l="en">' + f("en") + "</span>"; };
       document.querySelectorAll("[data-yp]").forEach(function (el) {

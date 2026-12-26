@@ -71,8 +71,7 @@ class PlusPage(unittest.TestCase):
         self.assertIn("/api/checkout", html)           # buy buttons ask the Worker for a Creem checkout
         self.assertIn("consent: true", html)            # only after the "I agree" tick
         self.assertIn("€2,99", html)
-        self.assertIn("€29 per jaar", html)
-        self.assertIn("€29 a year", html)
+        self.assertIn('<b data-yp="price">€29</b> <span data-l="nl">voor een heel jaar. Stopt vanzelf.</span><span data-l="en">for a whole year. Stops by itself.</span>', html)
         self.assertIn("Plus Live", html)
         self.assertNotIn("€2–4", html)
 

@@ -82,13 +82,15 @@ async function shot(el, name) {
       }
     }, parts(lang));
     for (const id of ['contract', 'battery', 'gas', 'heat']) await shot(await p.$('#p-' + id), `${id}-${lang}`);
-    await p.goto(`${base}/plus/?lang=${lang}`, { waitUntil: 'networkidle' });
-    // Only the free daily plan, the message everyone gets.
+    // The free daily plan, the message everyone gets. It is in English for now, so it stands only on the English page.
+    await p.goto(`${base}/plus/?lang=en#berichten`, { waitUntil: 'networkidle' });
     await p.evaluate((lang) => {
       document.querySelectorAll('header.nav,.bar').forEach(e => { e.style.display = 'none'; });
-      document.querySelectorAll(`#berichten .phone[data-l="${lang}"] .ntf`).forEach((n, i) => { if (i) n.remove(); });
+      const ph = document.querySelector('#berichten .phone[data-l="en"]');
+      ph.querySelectorAll('.ntf').forEach((n, i) => { if (i) n.remove(); });
+      if (lang === 'nl') { ph.querySelector('small').textContent = 'Voorbeeld'; ph.querySelector('.tag').textContent = 'Gratis'; }
     }, lang);
-    await shot(await p.$(`#berichten .phone[data-l="${lang}"]`), `alert-${lang}`);
+    await shot(await p.$('#berichten .phone[data-l="en"]'), `alert-${lang}`);
     await p.close();
   }
   await b.close();

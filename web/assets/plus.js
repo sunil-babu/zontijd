@@ -13,20 +13,21 @@
     try { return localStorage.getItem("zt-plus-test") === "1"; } catch (e) { return false; }
   }
 
-  // {api, open, mode, links: {plus_month, plus_year, live_month, live_year}, mail, show}
+  // {api, open, mode, links: {plus_once, plus_month, plus_year, live_month, live_year, live_once}, mail, show, state}
   // show = buy buttons may appear: live mode, or test mode on a browser that opened a page with ?test.
+  // state = "open", "off" (the server says Plus is not on sale, or this site has no Plus server) or "down" (no answer).
   function config() {
     if (cfgP) return cfgP;
-    cfgP = fetch(base + "plus/config.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; })
-      .catch(function () { return {}; })
-      .then(function (c) {
-        if (!c.api) return { api: "", open: false, links: {}, show: false };
-        return fetch(c.api + "/config", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (w) {
-          w.api = c.api; w.links = w.links || {};
-          w.show = !!w.open && (w.mode === "live" || testing());
-          return w;
-        }).catch(function () { return { api: c.api, open: false, links: {}, show: false }; });
-      });
+    var none = function (api, state) { return { api: api, open: false, links: {}, show: false, state: state }; };
+    cfgP = fetch(base + "plus/config.json", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (c) {
+      if (!c.api) return none("", "off");
+      return fetch(c.api + "/config", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (w) {
+        w.api = c.api; w.links = w.links || {};
+        w.show = !!w.open && (w.mode === "live" || testing());
+        w.state = w.show ? "open" : "off";
+        return w;
+      }).catch(function () { return none(c.api, "down"); });
+    }).catch(function () { return none("", "down"); });
     return cfgP;
   }
 

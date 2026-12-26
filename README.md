@@ -834,7 +834,7 @@ per customer. All free to run: Cloudflare Workers + KV (free plan), GitHub Actio
 
 | Piece | What it does |
 |---|---|
-| `/plus/` | Buy buttons (Creem product links; Stripe Payment Links still work), shown only once Plus is set up. One year paid once (`plus_once`, also iDEAL, no renewal) is the main button; the monthly subscription is a text link. The yearly subscription is no longer offered. Guarantee on the one-off year (terms, `#garantie`): claims come by email within 180 days; refund in the Creem dashboard, then Plus ends. Test mode: only with `?test` in the address. |
+| `/plus/` | One price with a button that waits for the Worker: open = on sale, off = "nog niet te koop", no answer = "Kopen lukt nu even niet". Then the table Gratis of Plus and closed folds. Creem product links; Stripe Payment Links still work. One year paid once (`plus_once`, also iDEAL, no renewal) is the main button; the monthly subscription is in a fold. The yearly subscription is no longer offered. Guarantee on the one-off year (terms, `#garantie`): claims come by email within 180 days; refund in the Creem dashboard, then Plus ends. Test mode: only with `?test` in the address. |
 | `/plus/mijn/` | My Plus: personal link, ntfy topic + test message, stop, withdraw (14 days, full refund), payment portal, delete data. |
 | `/rapport/` | With a Plus link on the device: "Add Plus alerts" sends a year summary (average sunny/grey day per month, gas, contract). |
 | `/plus/live/` | Plus Live guide: old Android phone and Raspberry Pi, separate steps, troubleshooting. |
