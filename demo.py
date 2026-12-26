@@ -83,6 +83,17 @@ FONT = ("<style>@font-face{font-family:Manrope;font-weight:200 800;font-display:
         "src:url(../assets/manrope.woff2) format('woff2')}</style>")
 
 
+# What WhatsApp, LinkedIn and others show with a link to this page. The picture is made by tools/share_og.js.
+SHARE = "".join(f"<meta {kind}='{name}' content='{text}'>" for kind, name, text in (
+    ("property", "og:type", "website"), ("property", "og:site_name", "ZonTijd"), ("property", "og:locale", "en_GB"),
+    ("property", "og:url", "https://zontijd.nl/demo/"),
+    ("property", "og:title", "See what ZonTijd shows for a home"),
+    ("property", "og:description", "Power, solar, car and gas of one home, hour by hour. All numbers are made up."),
+    ("property", "og:image", "https://zontijd.nl/assets/share/demo.jpg"),
+    ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
+    ("name", "twitter:card", "summary_large_image")))
+
+
 def make_demo(now: datetime | None = None) -> str:
     now = now or datetime.now(z.TZ)
     home = fake_home(now.date())
@@ -94,7 +105,7 @@ def make_demo(now: datetime | None = None) -> str:
         page = dashboard.render(data, now, links=LINKS, banner=BANNER)
     page = page.replace("</main>", FOOT + "</main>", 1)
     return page.replace("<title>", "<meta name='robots' content='noindex'><link rel='icon' href='../assets/favicon.svg'>"
-                        + FONT + "<title>", 1)
+                        + SHARE + FONT + "<title>", 1)
 
 
 def main(argv: list[str]) -> int:

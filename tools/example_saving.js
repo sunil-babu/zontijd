@@ -10,24 +10,24 @@ const Bill = require(at("assets", "bill.js")), Example = require(at("assets", "e
 const Engage = require(at("assets", "engage.js")), Report = require(at("rapport", "report.js"));
 
 /* The same steps as fill(), run() and render() in web/contract/contract.js. */
-function saving(D) {
-  const f = Bill.parse(Example.bill).fields, y = Bill.yearly(f);
-  const type = f.type === "variable" || f.type === "dynamic" ? f.type : f.high != null && f.low != null ? "tou" : "fixed";
-  const own = Engage.contractOf({ type, taxIn: !!f.taxIncluded, kwh: f.kwh, high: f.high, low: f.low, markup: f.markup,
-    feeFee: f.feeFee, feed: f.feed, gasPrice: f.gasPrice, fees: f.fees }, D.switch.tax);
+function example(D) {
+  const f = Bill.parse(Example.bill).fields, y = Bill.yearly(f), own = Engage.billContract(f, D.switch.tax);
   const year = Report.billYear({ imp: y.imp, exp: y.exp || 0, solar: y.exp > 0, ev: false }, D);
-  const r = Report.report(year, D, { current: own && Report.validOwn(own) ? own : "unknown", gasM3: y.gas || 0, gasPrice: f.gasPrice || 0, heat: "gas" });
-  return r.switchGain + r.gasGain;
+  return Report.report(year, D, { current: own && Report.validOwn(own) ? own : "unknown", gasM3: y.gas || 0, gasPrice: f.gasPrice || 0, heat: "gas" });
 }
 
-const gain = saving(JSON.parse(fs.readFileSync(at("check", "data.json"), "utf8")));
+const r = example(JSON.parse(fs.readFileSync(at("check", "data.json"), "utf8"))), gain = r.switchGain + r.gasGain;
 if (!Number.isFinite(gain)) throw new Error("no saving for the example: " + gain);
 const page = at("index.html"), html = fs.readFileSync(page, "utf8"), slot = /<!--saving-->[\s\S]*?<!--\/saving-->/;
 if (!slot.test(html)) throw new Error("no place for the saving in " + page);
 if (gain >= 25) {
-  const n = Math.round(gain / 10) * 10, eur = (l) => "€" + n.toLocaleString(l);
+  const euro = (n, l) => "€" + n.toLocaleString(l), eur = (l) => euro(Math.round(gain / 10) * 10, l);
+  // The catch, next to the amount: this needs a price that changes every hour, and what a fixed price saves.
+  const dyn = r.best.offer.kind === "dynamic", fixed = Math.round(r.choice.fixed.gain);
+  const nl = dyn ? `Met uurprijs. Vaste prijs: ${euro(fixed, "nl-NL")} (voorbeeld)` : "Beter energiecontract (voorbeeld)";
+  const en = dyn ? `Hourly price. Fixed price: ${euro(fixed, "en-GB")} (example)` : "Better energy contract (example)";
   fs.writeFileSync(page, html.replace(slot, () => "<!--saving-->" +
-    `<span data-l="nl"><b><strong>${eur("nl-NL")}</strong> per jaar minder</b> <small>Beter energiecontract (voorbeeld)</small></span>` +
-    `<span data-l="en"><b><strong>${eur("en-GB")}</strong> a year less</b> <small>Better energy contract (example)</small></span><!--/saving-->`));
+    `<span data-l="nl"><b><strong>${eur("nl-NL")}</strong> per jaar minder</b> <small>${nl}</small></span>` +
+    `<span data-l="en"><b><strong>${eur("en-GB")}</strong> a year less</b> <small>${en}</small></span><!--/saving-->`));
 }
 console.log("Start page: the contract example saves " + gain.toFixed(2) + " a year" + (gain >= 25 ? "" : ", too little to mention"));

@@ -15,6 +15,10 @@
   // Free daily tips by email (self sign-up on /setup/): "on" once the site knows the ZonTijd Worker (pages.yml, MAIL_API).
   var FREE_TIPS = "__FREE_TIPS__" === "on";
   var CONTACT = "hallo@zontijd.nl";   // public contact address (questions, refunds)
+  // PLACEHOLDER, to be filled in by the owner: the trade name exactly as registered at KVK and the 8-digit KVK number.
+  // Fill in both, or nothing shows. They appear in the footer of every page and under "Wie verkoopt" on /voorwaarden/
+  // (tests/test_business.py). Never put a home address here: this repository is public.
+  var BUSINESS = { name: "", kvk: "" };
 
   var P = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -162,8 +166,12 @@
     }).join("") + "</div></details>";
   }
 
+  function business() {
+    return BUSINESS.name && BUSINESS.kvk ? BUSINESS.name + " · " + L("KVK-nummer", "KVK (Chamber of Commerce) number") + " " + BUSINESS.kvk : "";
+  }
+
   function footer() {
-    return '<div class="wrap"><p>' + L("Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk.", "All amounts are estimates, not financial advice. ZonTijd is independent.") + "</p>" +
+    return '<div class="wrap"><p>' + L("Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk.", "All amounts are estimates, not financial advice. ZonTijd is independent.") + "</p>" + (business() ? "<p>" + business() + "</p>" : "") +
       '<nav aria-label="' + T("Onderaan", "Footer") + '"><a class="ph" href="' + base + 'plus/">' + L("Gratis of Plus", "Free or Plus") + '</a>' +
       '<a href="' + base + 'over/">' + L("Over ZonTijd", "About ZonTijd") + "</a>" +
       '<button type="button" data-feedback>' + L("Feedback sturen", "Send feedback") + "</button>" +
@@ -593,6 +601,7 @@
     }
     var f = document.querySelector("footer.foot");
     if (f && !f.children.length) f.innerHTML = footer();
+    if (business()) document.querySelectorAll("[data-business]").forEach(function (p) { p.innerHTML = business(); p.hidden = false; });
     paintIcons();
     drafts();
     document.addEventListener("click", function (e) {

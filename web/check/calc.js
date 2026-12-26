@@ -1,7 +1,8 @@
 /* ZonTijd "Loont het?" sums for the website. Pure functions, no page code, so the same file runs
    in the browser and in the tests (node). The rules are ports of loonhet.py (heat pumps,
    insulation, extra solar) and the template's battery.py / contract.py (typical year fitted to the
-   yearly bill, battery replay, dynamic vs fixed). All money is EUR incl. VAT unless noted.
+   yearly bill, battery replay). Which contract and which battery fit a home is worked out in one place
+   only, rapport/report.js, so no two pages can disagree. All money is EUR incl. VAT unless noted.
    D is the data from data.json (written by web/check_data.py from the Python tables). */
 (function (root) {
   "use strict";
@@ -123,26 +124,6 @@
     return [useDay, solar];
   }
 
-  function shiftedShape(share) {
-    const s = USE_SHAPE.slice();
-    let moved = 0;
-    for (let h = 17; h < 22; h++) { moved += s[h] * share; s[h] *= 1 - share; }
-    for (let h = 11; h < 15; h++) s[h] += moved / 4;
-    return s;
-  }
-
-  function yearCost(useDay, solar, t, shape, factor) {
-    let total = 0;
-    for (let m = 1; m <= 12; m++) {
-      const u = typicalMonth(m, useDay, solar, shape);
-      const p = monthPrices(m, t, factor);
-      let c = 0;
-      u.forEach((v, i) => { c += v[0] * p.buy[i] - v[1] * p.sell[i]; });
-      total += (c * MONTH_DAYS[m - 1]) / 4;
-    }
-    return total;
-  }
-
   // ------------------------------------------------------------ battery
 
   function planGridCharging(dayBuy, b) {
@@ -222,6 +203,7 @@
   }
 
   function verdict(r) {
+    if (r && r.verdict) return r.verdict;   // a battery: judged by the report's own rule
     if (!r || !r.paysOff) return "no";
     return r.payback <= 10 ? "yes" : "maybe";
   }
@@ -280,52 +262,7 @@
     return result("solarNew", kwp * perKwp, 0, value(kwp, 0.3), D.life.solar, { kwp });
   }
 
-  function battery(inp, D, year) {
-    const imp = inp.importKwh, exp = inp.exportKwh;
-    if (!(imp > 0) || !(exp > 0)) return null;
-    const guess = inp.solarKwp > 0 ? inp.solarKwp * 875 : exp * 1.6;
-    const [useDay, sol] = fitYear(imp, exp, guess);
-    const t = tariff(inp.contract, D);
-    const res = D.batteries.map((b) => ({ b, saving: 0 }));
-    let loss = 0;
-    for (let m = 1; m <= 12; m++) {
-      const u = typicalMonth(m, useDay, sol);
-      const p = monthPrices(m, t);
-      const scale = MONTH_DAYS[m - 1] / 4;
-      u.forEach((v, i) => { loss += v[1] * (p.buy[i] - p.sell[i]) * scale; });
-      res.forEach((r) => { r.saving += simulate(u, p, r.b) * scale; });
-    }
-    const rows = res.map((r) => result("battery", r.b.price, 0, r.saving, r.b.life_years, { battery: r.b }));
-    const ok = rows.filter((r) => r.paysOff);
-    const best = ok.length ? ok.reduce((a, b) => (b.payback < a.payback ? b : a))
-      : rows.reduce((a, b) => (b.saving > a.saving ? b : a));
-    return { rows, best, netMeteringLoss: loss };
-  }
-
-  function contract(inp, D) {
-    if (!(inp.importKwh > 0)) return null;
-    const exp = inp.exportKwh || 0;
-    const guess = inp.solarKwp > 0 ? inp.solarKwp * 875 : exp * 1.6;
-    const [useDay, sol] = fitYear(inp.importKwh, exp, guess);
-    const dynC = { type: "dynamic", markup: inp.contract.markup, feedInFee: inp.contract.feedInFee };
-    const dyn = tariff(dynC, D);
-    const out = {
-      current: inp.contract.type,
-      dyn: yearCost(useDay, sol, dyn),
-      dynHigh: yearCost(useDay, sol, dyn, null, 1.5),
-      dynTips: yearCost(useDay, sol, dyn, shiftedShape(0.25)),
-    };
-    if (inp.contract.type === "dynamic") {
-      out.fixedPrice = 0.26;
-      out.reference = yearCost(useDay, sol, tariff({ type: "fixed", fixedPrice: 0.26, exportPrice: inp.contract.exportPrice }, D));
-    } else {
-      out.reference = yearCost(useDay, sol, tariff(inp.contract, D));
-    }
-    out.gain = out.reference - out.dynTips;
-    return out;
-  }
-
-  // ------------------------------------------------------------ switch supplier? (port of overstap.py)
+  // ------------------------------------------------------------ what an offer costs (port of overstap.py)
 
   function offerBuy(o, m, D) {
     return o.kind !== "dynamic" ? o.kwh : m * (1 + D.vat) + D.switch.tax + o.kwh;
@@ -352,31 +289,6 @@
     return { offer: o, elec, gas, fees, total: elec + gas + fees, firstYear: elec + gas + fees - o.bonus };
   }
 
-  /* A typical year fitted to the bill, priced with every supplier's offer and with your own
-     contract (its fixed fees guessed at fee_guess a month per product). */
-  function switchCheck(inp, D) {
-    if (!(inp.importKwh > 0) || !D.offers) return null;
-    const exp = inp.exportKwh || 0;
-    const guess = inp.solarKwp > 0 ? inp.solarKwp * 875 : exp * 1.6;
-    const [useDay, sol] = fitYear(inp.importKwh, exp, guess);
-    const hours = [];
-    for (let m = 1; m <= 12; m++) {
-      const u = typicalMonth(m, useDay, sol);
-      const raw = typicalMarket(m);
-      const k = D.switch.market_avg / (sum(raw) / raw.length);
-      u.forEach((v, i) => hours.push([v[0], v[1], raw[i] * k, MONTH_DAYS[m - 1] / 4]));
-    }
-    const gasM3 = inp.gasM3 || 0;
-    const rows = D.offers.map((o) => offerCost(o, hours, gasM3, D)).sort((a, b) => a.total - b.total);
-    const t = tariff(inp.contract, D);
-    let elec = 0;
-    hours.forEach((h, i) => { const hr = i % 24; elec += h[3] * (h[0] * t.buy(h[2], hr) - h[1] * t.sell(h[2], hr)); });
-    const fees = 12 * D.switch.fee_guess * (gasM3 > 0 ? 2 : 1);
-    const gas = gasM3 * (inp.gasPrice || 0);
-    const current = { elec, gas, fees, total: elec + gas + fees };
-    return { rows, current, gain: current.total - rows[0].total, hours };
-  }
-
   /* Rough yearly saving from charging the car at the cheapest (or sunniest) hours. */
   function ev(inp, D) {
     if (!(inp.evKm > 0)) return null;
@@ -389,18 +301,17 @@
     return { kwh, saving: kwh * spread };
   }
 
+  /* What to buy or not, except the contract and the battery: ZTReport.home adds those and picks the best.
+     Always the subsidy of 2027 or later, like the 2027 report; until the old rate ends, deadline says what it adds. */
   function check(inp, D, today) {
     const now = today || new Date();
     const buyBy = new Date(D.old_rate_buy_by + "T23:59:59");
-    const year = now > buyBy ? now.getFullYear() : 2026;
+    const year = Math.max(2027, now.getFullYear());
     const out = {
       year,
       heating: heating(inp, D, year),
       insulation: insulation(inp, D, year),
       solar: solar(inp, D),
-      battery: battery(inp, D, year),
-      contract: contract(inp, D),
-      switch: switchCheck(inp, D),
       ev: ev(inp, D),
     };
     if (now <= buyBy && out.heating.length) {
@@ -408,9 +319,6 @@
       const r26 = rates(D, 2026).hp_per_kw, r27 = rates(D, 2027).hp_per_kw;
       out.deadline = { kw, perOld: r26, perNew: r27, diff: (r26 - r27) * kw };
     }
-    const all = out.heating.concat(out.insulation, [out.solar], out.battery ? [out.battery.best] : [])
-      .filter((r) => r && r.paysOff);
-    out.best = all.length ? all.reduce((a, b) => (b.payback < a.payback ? b : a)) : null;
     return out;
   }
 
@@ -496,21 +404,10 @@
     return { months, fee: PLUS_FEE, free: year("free"), possible: year("possible") };
   }
 
-  /* What the Plus alerts could be worth to you in a year, set against PLUS_YEAR. Only the
-     contract alert has a number we can estimate from the bill: the cheapest offer for your usage.
-     Subsidy, battery and rule alerts depend on what changes, so they are not counted. */
-  function plusValue(inp, D) {
-    const sw = switchCheck(inp, D);
-    const gain = sw ? Math.max(0, sw.gain) : 0;
-    const best = sw ? sw.rows[0].offer : null;
-    return { fee: PLUS_YEAR, month: PLUS_FEE, switchGain: gain, best, worth: gain >= D.switch.small,
-      times: gain / PLUS_YEAR };
-  }
-
   const api = {
     check, tariff, typicalMarket, typicalMonth, fitYear, yearTotals, simulate, planGridCharging,
-    heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, battery, contract, ev, verdict,
-    rates, HOUSE_SHAPE, monthly, plusValue, PLUS_YEAR, offerBuy, offerSell, offerGas, offerCost, switchCheck, APPLIANCES, FOLLOW, PLUS_FEE,
+    heatPumpSubsidy, insulationSubsidy, heating, insulation, solar, ev, verdict, result,
+    rates, HOUSE_SHAPE, monthly, PLUS_YEAR, offerBuy, offerSell, offerGas, offerCost, APPLIANCES, FOLLOW, PLUS_FEE,
     MONTH_SHARE, USE_MONTH, MONTH_DAYS,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

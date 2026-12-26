@@ -1,8 +1,10 @@
 /* "Loont een batterij, warmtepomp of isolatie?": one question per screen, then one clear answer.
-   The sums are in calc.js; this file asks, answers and keeps the answers in this browser (zt-check). */
+   The sums are in calc.js and rapport/report.js; this file asks, answers and keeps the answers in this browser (zt-check).
+   Free: the headline answer to the question you picked (Sunil, 26 Dec 2026). Plus, and the example: "Alles voor jouw huis",
+   with every contract, battery, heat pump, insulation and the brands. */
 (function () {
   "use strict";
-  var LANG = ZT.lang(), D = null, B = null, EDIT = null, R = null;
+  var LANG = ZT.lang(), D = null, B = null, EDIT = null, R = null, ME = null;
   var $ = function(id){ return document.getElementById(id); };
   var T = function(nl, en){ return LANG === "en" ? en : nl; };
   var L = function(nl, en){ return '<span data-l="nl">' + nl + '</span><span data-l="en">' + en + "</span>"; };
@@ -16,7 +18,7 @@
 
   // The names in zt-check stay what they were: the Plus page reads them too.
   var FIELDS = ["houseM2","houseType","built","solarKwp","heatPump","boilerAge","evKm","ctype","fixedPrice","lowPrice","highPrice",
-    "lowFrom","lowTo","markup","importKwh","exportKwh","gasM3","gasPrice","exportPrice","c-hybrid","c-allelectric","c-solar_new_per_kwp"];
+    "lowFrom","lowTo","markup","importKwh","exportKwh","gasM3","gasPrice","exportPrice","c-hybrid","c-allelectric","c-solar_new_per_kwp","fees"];
   // Until 25 Dec 2026 the page saved its own example values on every visit. Those are nobody's answers.
   var OLD_EXAMPLE = { houseM2: "120", houseType: "terraced", built: "1985", solarKwp: "3.6", heatPump: "none", boilerAge: "11", evKm: "12000",
     ctype: "dayNight", importKwh: "3200", exportKwh: "2100", gasM3: "1100" };
@@ -30,7 +32,7 @@
     var s = {}; FIELDS.forEach(function(f){ s[f] = $(f).value; });
     if (!has("solar")) { s.solarKwp = "0"; s.exportKwh = "0"; }
     if (!has("ev")) s.evKm = "0";
-    if (s.ctype === "unknown") s.ctype = "fixed";
+    if (s.ctype === "unknown") s.ctype = "fixed";   // without a price that counts as unknown too
     s.ins = insulated();
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
   }
@@ -60,9 +62,10 @@
       houseM2: num("houseM2") || 100, houseType: $("houseType").value || "terraced", insulated: insulated(),
       solarKwp: has("solar") ? num("solarKwp") || 4 : 0, heatPump: $("heatPump").value || "none", boilerAge: num("boilerAge"), evKm: has("ev") ? num("evKm") || 0 : 0,
       importKwh: num("importKwh") || 0, exportKwh: has("solar") ? num("exportKwh") || 0 : 0, gasM3: num("gasM3") || 0,
-      gasPrice: sure("gasPrice", "gas") || 1.26, costs: costs,
-      contract: { type: type === "dynamic" || type === "dayNight" ? type : "fixed", fixedPrice: num("fixedPrice") || 0.27, lowPrice: num("lowPrice") || 0.21,
-        highPrice: num("highPrice") || 0.27, lowFrom: or("lowFrom", 23), lowTo: or("lowTo", 7), markup: or("markup", 0.016), exportPrice: sure("exportPrice", "net") == null ? 0.03 : num("exportPrice"), feedInFee: 0 }
+      costs: costs,
+      // Empty stays empty: ZTReport.home then uses the same typical contract as the other pages, never a price of our own.
+      contract: { type: type || "unknown", fixedPrice: num("fixedPrice"), lowPrice: num("lowPrice"), highPrice: num("highPrice"), lowFrom: or("lowFrom", 23), lowTo: or("lowTo", 7),
+        markup: num("markup"), exportPrice: sure("exportPrice", "net"), gas: sure("gasPrice", "gas"), fees: num("fees") }
     };
   }
 
@@ -77,6 +80,13 @@
   var ICON = { heating: ["flame", "t-coral"], insulation: ["home", "t-coral"], solar: ["sun", "t-amber"], battery: ["battery", "t-teal"],
     contract: ["doc", "t-teal"], ev: ["car", "t-teal"] };
   var name = function(r){ var n = NAMES[r.key]; return T(n[0], n[1]); };
+  // In the example, suppliers get letters, as on /contract/: made-up usage never stands next to a real name.
+  var LETTERS = {};
+  function sup(o){
+    if (!tool.isSample()) return esc(o.supplier);
+    if (!LETTERS[o.supplier]) LETTERS[o.supplier] = String.fromCharCode(65 + Object.keys(LETTERS).length);
+    return T("Leverancier ", "Supplier ") + LETTERS[o.supplier];
+  }
   var badge = function(v, txt, ico){ return '<span class="badge ' + v + '">' + (ico ? I(ico) : "") + txt + "</span>"; };
   function verdictBadge(r){
     var v = ZTCalc.verdict(r);
@@ -99,7 +109,7 @@
     var html = open(opts.id || "r-" + r.key, cat) + head(cat, opts.title || name(r), verdictBadge(r)) +
       '<div class="nums3"><div><span>' + T("Netto investering", "Net investment") + "</span><b>" + eur(r.net) + "</b></div>" +
       "<div><span>" + T("Besparing per jaar", "Annual saving") + "</span><b>" + eur(Math.max(0, r.saving)) + "</b></div>" +
-      "<div><span>" + T("Terugverdientijd", "Payback") + "</span><b>" + (r.payback == null ? T("nooit", "never") : yrs(r.payback)) + "</b></div></div>";
+      "<div><span>" + T("Terug in", "Payback") + "</span><b>" + (r.payback == null ? T("nooit", "never") : yrs(r.payback)) + "</b></div></div>";
     var line = (r.subsidy > 0 ? eur(r.cost) + " − " + eur(r.subsidy) + T(" subsidie", " subsidy") : (opts.costNote || "")) +
       (r.subsidy > 0 || opts.costNote ? " · " : "") + T("gaat naar schatting ", "estimated lifespan ") + yrs(r.life) + (opts.extra ? " · " + opts.extra : "") + ".";
     html += "<p>" + line + "</p>";
@@ -127,48 +137,21 @@
   function everything(r, inp){
     var kpis = [], out = [];
 
-    // contract
-    if (r.contract) {
-      var k = r.contract;
-      var v = Math.abs(k.gain) < 50 ? "info" : k.gain > 0 ? "yes" : "no";
-      var advice = Math.abs(k.gain) < 50 ? T("Weinig verschil (minder dan €50 per jaar). Vast geeft zekerheid, dynamisch beloont slim verbruik.", "Little difference (under €50 a year). Fixed gives certainty, dynamic rewards smart use.")
-        : k.gain > 0 ? (k.current === "dynamic" ? T("Dynamisch blijft voor jou het goedkoopst.", "Dynamic stays your cheapest option.") : T("Dynamisch loont waarschijnlijk, vooral als je de tips volgt.", "Dynamic probably pays, especially if you follow the tips."))
-        : T("Vast is voor jou waarschijnlijk goedkoper of even duur, en geeft zekerheid.", "Fixed is probably cheaper or about the same for you, and gives certainty.");
-      var lbl = k.gain > 50 ? T("Dynamisch −", "Dynamic −") + eur(k.gain) + yr : Math.abs(k.gain) < 50 ? T("Weinig verschil", "Little difference") : T("Blijf vast", "Stay fixed");
-      out.push(open("r-contract", "contract") + head("contract", T("Dynamisch of vast?", "Dynamic or fixed?"), badge(v, lbl)) +
-        '<table class="ctab"><tr class="me"><td>' + (k.current === "dynamic" ? T("Vast contract (€0,26/kWh)", "Fixed contract (€0.26/kWh)") : T("Je huidige contract", "Your current contract")) + "</td><td>" + eur(k.reference) + "</td></tr>" +
-        "<tr><td>" + T("Dynamisch contract", "Dynamic contract") + "</td><td>" + eur(k.dyn) + "</td></tr>" +
-        "<tr><td>" + T("Dynamisch + tijd-tips", "Dynamic + timing tips") + "</td><td>" + eur(k.dynTips) + "</td></tr>" +
-        "<tr><td>" + T("Dynamisch in een duur jaar", "Dynamic in an expensive year") + "</td><td>" + eur(k.dynHigh) + "</td></tr></table>" +
-        "<p>" + advice + " " + T("Stroomkosten per jaar onder de regels van 2027, zonder vaste kosten per maand.", "Electricity costs a year under the 2027 rules, without monthly fixed fees.") + "</p></div>");
-      kpis.push([T("Dynamisch + tips vs nu", "Dynamic + tips vs now"), (k.gain >= 0 ? "−" : "+") + eur(Math.abs(k.gain)), "contract"]);
-    }
-
-    // switch supplier?
-    if (r.switch) {
-      var sw = r.switch, KN = { fixed1: T("vast 1 jaar", "fixed 1 yr"), fixed3: T("vast 3 jaar", "fixed 3 yr"), variable: T("variabel", "variable"), dynamic: T("dynamisch", "dynamic") };
-      var oname = function(o){ return esc(o.supplier) + " " + KN[o.kind]; };
-      var sv = sw.gain >= D.switch.small ? "yes" : "info";
-      var slbl = sw.gain >= D.switch.small ? T("Tot −", "Up to −") + eur(sw.gain) + yr : sw.gain <= 0 ? T("Blijf", "Stay") : T("Weinig verschil", "Little difference");
-      var top = sw.rows.slice(0, 5).map(function(x){
-        return "<tr><td>" + oname(x.offer) + (x.offer.bonus ? " <small>(+" + eur(x.offer.bonus) + T(" welkomstkorting", " welcome bonus") + ")</small>" : "") + "</td><td>" + eur(x.total) + "</td></tr>";
-      }).join("");
-      var fx = sw.rows.filter(function(x){ return x.offer.kind.indexOf("fixed") === 0; })[0];
-      var all = sw.rows.map(function(x){ return "<li><b>" + oname(x.offer) + "</b><span>" + eur(x.total) + yr + "</span><small>" +
-        T("stroom ", "electricity ") + eur(x.elec) + " · " + T("gas ", "gas ") + eur(x.gas) + " · " + T("vaste kosten ", "fixed fees ") + eur(x.fees) + "</small></li>"; }).join("");
-      out.push(open("r-switch", "contract") + head("contract", T("Overstappen?", "Switch supplier?"), badge(sv, slbl)) +
-        '<table class="ctab"><tr class="me"><td>' + T("Je huidige contract", "Your current contract") + "</td><td>" + eur(sw.current.total) + "</td></tr>" + top +
-        (fx && sw.rows.indexOf(fx) >= 5 ? "<tr><td>" + T("Goedkoopste vaste prijs: ", "Cheapest fixed price: ") + oname(fx.offer) + "</td><td>" + eur(fx.total) + "</td></tr>" : "") + "</table>" +
-        "<p>" + (sw.gain >= D.switch.small ? oname(sw.rows[0].offer) + T(" scheelt je ongeveer ", " would save you about ") + eur(sw.gain) + T(" per jaar.", " a year.")
-          : sw.gain <= 0 ? T("Je huidige contract is goedkoper dan alles wat nu te koop is: houd het zolang het loopt.", "Your current contract is cheaper than anything on offer now: keep it while it runs.")
-          : T("Je zit dicht bij het goedkoopste aanbod; overstappen levert weinig op.", "You're close to the cheapest offer; switching gains little.")) + " " +
-        T("Per jaar onder de regels van 2027, incl. gas en vaste leveringskosten (die van jouw contract geschat op €", "A year under the 2027 rules, incl. gas and fixed supply fees (yours guessed at €") + D.switch.fee_guess +
-        T(" per maand per product). Netbeheer en belastingkorting zijn overal gelijk en tellen niet mee. Aanbod gecheckt ", " a month per product). Grid costs and the tax refund are the same everywhere and left out. Offers checked ") + esc(D.switch.checked) +
-        T("; check het aanbod voor je tekent.", "; check the offer before you sign.") + "</p>" +
-        '<p><a class="textlink" href="../contract/">' + T("Preciezer met je eigen tarieven: upload je jaarafrekening", "More precise with your own rates: upload your yearly bill") + ZT.icon("arrow") + "</a></p></div>");
-      out.push('<details class="more"><summary>' + T("Alle ", "All ") + sw.rows.length + T(" aanbiedingen", " offers") + "</summary><ul>" + all + "</ul></details>");
-      if (sw.gain >= D.switch.small) kpis.push([T("Overstappen scheelt", "Switching saves"), "−" + eur(sw.gain), "contract"]);
-    }
+    // contract: the sums of the contract check and the 2027 report
+    var rp = r.report, a = ZTEnergy.contract(rp), KN = { fixed1: T("vast 1 jaar", "fixed 1 yr"), fixed3: T("vast 3 jaar", "fixed 3 yr"), variable: T("variabel", "variable"), dynamic: T("dynamisch", "dynamic") };
+    var oname = function(o){ return sup(o) + " " + KN[o.kind]; };
+    var top = rp.rows.slice(0, 5), fx = rp.choice.fixed;
+    out.push(open("r-switch", "contract") + head("contract", T("Overstappen?", "Switch supplier?"), badge(a.yes ? "yes" : "info", a.yes ? T("Tot −", "Up to −") + a.amount + yr : T("Je zit goed", "You’re fine"))) +
+      '<table class="ctab"><tr class="me"><td>' + (a.known ? T("Je huidige contract", "Your current contract") : T("Een gewoon vast contract", "A normal fixed contract")) + "</td><td>" + eur(rp.current.total) + "</td></tr>" +
+      top.map(function(x){ return "<tr><td>" + oname(x.offer) + (x.offer.bonus ? " <small>(+" + eur(x.offer.bonus) + T(" welkomstkorting", " welcome bonus") + ")</small>" : "") + "</td><td>" + eur(x.total) + "</td></tr>"; }).join("") +
+      (fx && !top.some(function(x){ return x.offer === fx.offer; }) ? "<tr><td>" + T("Goedkoopste vaste prijs: ", "Cheapest fixed price: ") + oname(fx.offer) + "</td><td>" + eur(fx.total) + "</td></tr>" : "") + "</table>" +
+      "<p>" + a.text + (a.dyn ? " " + T("In een duur jaar kan dynamisch meer kosten.", "In an expensive year dynamic can cost more.") : "") + " " +
+      T("Per jaar onder de regels van 2027, incl. gas en vaste leveringskosten. Netbeheer en belastingkorting zijn overal gelijk en tellen niet mee. Aanbod gecheckt ", "A year under the 2027 rules, incl. gas and fixed supply fees. Grid costs and the tax refund are the same everywhere and left out. Offers checked ") + esc(D.switch.checked) +
+      T("; check het aanbod voor je tekent.", "; check the offer before you sign.") + "</p>" +
+      '<p><a class="textlink" href="../contract/">' + T("Naar de contractcheck, met je mail en de stappen", "To the contract check, with your email and the steps") + ZT.icon("arrow") + "</a></p></div>");
+    out.push('<details class="more"><summary>' + T("Alle ", "All ") + rp.rows.length + T(" aanbiedingen", " offers") + "</summary><ul>" + rp.rows.map(function(x){ return "<li><b>" + oname(x.offer) + "</b><span>" + eur(x.total) + yr + "</span><small>" +
+      T("stroom ", "electricity ") + eur(x.elec) + " · " + T("gas ", "gas ") + eur(x.gas) + " · " + T("vaste kosten ", "fixed fees ") + eur(x.fees) + "</small></li>"; }).join("") + "</ul></details>");
+    if (a.yes) kpis.push([a.known ? T("Een beter contract", "A better contract") : T("Een beter contract, misschien", "A better contract, maybe"), "−" + a.amount, "contract"]);
 
     // battery and net metering
     if (r.battery) {
@@ -240,6 +223,8 @@
   var link = function(href, nl, en, out){ return '<a class="btn primary" href="' + href + '"' + (out ? ' target="_blank" rel="noopener"' : "") + ">" + T(nl, en) + "</a>"; };
   var TIPS = function(){ return link("../setup/", "Mail mij de goedkope uren", "Email me the cheap hours"); };
 
+  var plus = function(){ return tool.isSample() || !!(ME && ME.status === "active"); };
+
   // About one measure: does it pay, what does it cost, what do you do now.
   function measure(x){
     var v = ZTCalc.verdict(x), n = x.battery ? T("Een batterij", "A battery") : CATS[x.key] === "heating" ? T("Een ", x.key === "allelectric" ? "An " : "A ") + name(x).toLowerCase() : name(x), p = many[x.key], o = {};
@@ -250,12 +235,12 @@
     if (v !== "no") { o.pre = T("ongeveer", "about"); o.amount = eur(Math.max(0, x.saving)); o.unit = T("minder per jaar", "less a year"); }
     o.text = T("Je betaalt ongeveer ", "You pay about ") + eur(x.net) + after + ". " + (v !== "no" ? T("Dat heb je terug in ", "You earn that back in ") + yrs(x.payback) + "."
       : T("Dat verdien je niet terug in de " + yrs(x.life) + " dat het meegaat.", "You don’t earn that back in the " + yrs(x.life) + " it lasts."));
-    if (x.battery) o.text = T("Bijvoorbeeld de ", "For example the ") + esc(x.battery.name) + ". " + o.text;
+    if (x.battery) o.text = (plus() ? T("Bijvoorbeeld de ", "For example the ") + esc(x.battery.name) + ". " : "") + o.text;
     if (v === "no") {
       o.steps = x.battery ? [[T("Koop nu geen batterij", "Don’t buy a battery now"), T("Prijzen dalen. Kijk over een jaar nog eens.", "Prices are falling. Look again in a year.")],
           [T("Gebruik je zonnestroom zelf", "Use your own solar power"), T("Was en laad overdag. Dat is gratis.", "Wash and charge in the daytime. That is free.")]]
         : [[T("Wacht er nog mee", "Wait with this"), T("Het kost je nu meer dan het oplevert.", "It costs you more than it brings now.")],
-          [T("Kijk wat wel loont", "See what does pay off"), T("Open hieronder “Alles voor jouw huis”.", "Open “Everything for your home” below.")]];
+          [T("Kijk wat wel loont", "See what does pay off"), plus() ? T("Open hieronder “Alles voor jouw huis”.", "Open “Everything for your home” below.") : T("Kies onder “Wat je invulde” een andere vraag.", "Pick another question under “What you filled in”.")]];
       o.steps.push([T("Gebruik stroom op de goedkope uren", "Use power at the cheap hours"), T("We mailen je elke dag wanneer dat is.", "We email you every day when that is.")]);
       o.button = TIPS();
       return o;
@@ -275,18 +260,15 @@
     var c = $("cat").value || "all", o;
     var tips = [T("Gebruik stroom op de goedkope uren", "Use power at the cheap hours"), T("We mailen je elke dag wanneer dat is.", "We email you every day when that is.")];
     if (c === "contract") {
-      var k = r.contract, dyn = k && k.gain >= 50, same = k && Math.abs(k.gain) < 50;
-      o = { title: !k ? T("Je hebt eerst je verbruik nodig", "You need your usage first") : same ? T("Vast of dynamisch: het scheelt weinig", "Fixed or dynamic: little difference") : dyn ? T("Een dynamisch contract is voor jou goedkoper", "A dynamic contract is cheaper for you") : T("Een vaste prijs past beter bij jou", "A fixed price suits you better"),
-        text: !k ? T("Vul in hoeveel stroom je per jaar gebruikt.", "Fill in how much power you use a year.") : same ? T("Vast geeft zekerheid. Dynamisch loont als je op de goedkope uren let.", "Fixed gives certainty. Dynamic pays off if you watch the cheap hours.") : dyn ? T("Dat is als je op de goedkope uren let. In een duur jaar kan het meer kosten.", "That is if you watch the cheap hours. In an expensive year it can cost more.") : T("Dynamisch is voor jou waarschijnlijk niet goedkoper.", "Dynamic is probably not cheaper for you."),
-        steps: [[T("Zoek wanneer je contract stopt", "Find when your contract ends"), T("Eerder stoppen kan geld kosten.", "Ending early can cost money.")], [T("Doe de contractcheck", "Do the contract check"), T("Die rekent met alle contracten en je eigen prijzen.", "It uses all contracts and your own prices.")], tips],
+      var a = ZTEnergy.contract(r.report);
+      return { title: a.title, pre: a.pre, amount: a.amount, unit: a.unit, text: a.text + (a.known ? "" : " " + T("Je eigen prijs kennen we niet. Daarom vergelijken we met een gewoon vast contract.", "We don’t know your own price. So we compare with a normal fixed contract.")),
+        steps: [[T("Zoek wanneer je contract stopt", "Find when your contract ends"), T("Eerder stoppen kan geld kosten.", "Ending early can cost money.")], [T("Doe de contractcheck", "Do the contract check"), T("Daar vul je ook je einddatum in.", "There you also fill in your end date.")], tips],
         button: link("../contract/", "Check mijn contract", "Check my contract") };
-      if (dyn) { o.pre = T("ongeveer", "about"); o.amount = eur(k.gain); o.unit = T("minder per jaar", "less a year"); }
-      return o;
     }
     if (c === "ev") return { title: r.ev ? T("Laden op de goedkope uren loont", "Charging at the cheap hours pays off") : T("Je hebt geen elektrische auto ingevuld", "You didn’t fill in an electric car"),
       pre: r.ev && T("ongeveer", "about"), amount: r.ev ? eur(r.ev.saving) : "", unit: T("minder per jaar", "less a year"), text: r.ev ? T("Met een dynamisch contract scheelt het het meest.", "It saves the most with a dynamic contract.") : T("Pas dat aan bij “Wat je invulde”.", "Change that under “What you filled in”."),
       steps: [[T("Laad ’s nachts of als de zon schijnt", "Charge at night or when the sun shines"), T("Dan is stroom meestal het goedkoopst.", "Power is usually cheapest then.")], [T("Stel de tijd in", "Set the time"), T("Dat kan in de app van je auto of laadpaal.", "You can do that in the app of your car or charger.")], tips], button: TIPS() };
-    var x = c === "all" ? r.best : c === "battery" ? r.battery && r.battery.best : c === "heating" ? best(r.heating) : c === "insulation" ? best(r.insulation) : r.solar;
+    var x = c === "all" ? r.best : c === "battery" ? r.battery && r.battery.best : c === "heating" ? r.heatBest || best(r.heating) : c === "insulation" ? best(r.insulation) : r.solar;
     if (x) return measure(x);
     o = c === "battery" ? { title: T("Een batterij loont zelden zonder zonnepanelen", "A battery rarely pays off without solar panels"), text: T("Je verdient dan alleen aan het verschil tussen dure en goedkope uren.", "You then only earn from the gap between expensive and cheap hours.") }
       : c === "heating" ? { title: T("Je hebt al een warmtepomp", "You already have a heat pump"), text: T("Of je gebruikt geen gas. Dan valt hier niets te winnen.", "Or you use no gas. Then there is nothing to gain here.") }
@@ -314,13 +296,14 @@
 
   function render(){
     if (!D) return;
-    var inp = inputs(), r = ZTCalc.check(inp, D, new Date()), o = result(r, inp), all = everything(r, inp), extra = $("extra");
+    var inp = inputs(), r = ZTReport.home(inp, D, new Date()), o = result(r, inp), all = plus() && everything(r, inp), extra = $("extra");
     R = r;
     document.body.appendChild(extra); extra.hidden = true;   // the price boxes stay the same boxes
+    if (!all) o.button += ZT.lock({ from: "check", ghost: true, line: ["Met Plus zie je alles voor jouw huis: elk contract, elke batterij, en je mail klaar.", "With Plus you see everything for your home: every contract, every battery, and your email ready."] });
     o.folds = [[T("Hoe rekenen we dit?", "How do we work this out?"), $("how").innerHTML + '<div class="facts">' + facts() + "</div>", "sum"],
-      [T("Alles voor jouw huis", "Everything for your home"), '<ul class="rows" id="sumlist">' + all.kpis.map(function(t){ return "<li><span>" + t[0] + "</span><b>" + t[1] + yr + "</b></li>"; }).join("") + "</ul>" + all.html, "results"],
+      all && [T("Alles voor jouw huis", "Everything for your home"), '<p><span class="badge yes">Plus</span></p><ul class="rows" id="sumlist">' + all.kpis.map(function(t){ return "<li><span>" + t[0] + "</span><b>" + t[1] + yr + "</b></li>"; }).join("") + "</ul>" + all.html, "results"],
       [T("Prijzen en offertes", "Prices and quotes"), '<div id="slot"></div>', "prices"], [T("Wat je invulde", "What you filled in"), list(), "filled"],
-      [T("Reken met je eigen meterdata", "Use your own meter data"), "<p>" + T("Het 2027-rapport rekent met jouw eigen uren: wel of geen batterij, welke maat, en het goedkoopste contract.", "The 2027 report uses your own hours: battery or not, which size, and the cheapest contract.") + '</p><p><a class="btn ghost" href="../rapport/">' + T("Bekijk het rapport", "See the report") + "</a></p>"]];
+      all && [T("Reken met je eigen meterdata", "Use your own meter data"), "<p>" + T("Het 2027-rapport rekent met jouw eigen uren: wel of geen batterij, welke maat, en het goedkoopste contract.", "The 2027 report uses your own hours: battery or not, which size, and the cheapest contract.") + '</p><p><a class="btn ghost" href="../rapport/">' + T("Bekijk het rapport", "See the report") + "</a></p>"]];
     o.cond = T("Dit is een schatting met de regels van 2027, geen financieel advies.", "This is an estimate with the 2027 rules, not financial advice.");
     $("res").innerHTML = ZT.answer(o);
     $("slot").appendChild(extra); extra.hidden = false;
@@ -337,7 +320,7 @@
   function check(q){
     var over = function(id, lo, hi){ var v = num(id); return $(id).validity.badInput || (v != null && (v < lo || v > hi)); };
     for (var i = 0; i < CHECKS.length; i++) if (CHECKS[i][0] === q) { var w = ZTEnergy.wrong(CHECKS[i][1]); if (w) return w; }
-    if (q === "imp" && (num("importKwh") == null || over("importKwh", 0, 1e5))) return T("Vul in hoeveel stroom je per jaar gebruikt, bijvoorbeeld 3300.", "Fill in how much power you use a year, for example 3300.");
+    if (q === "imp" && (num("importKwh") == null || over("importKwh", 300, 1e5))) return ZTEnergy.imp();
     if (q === "exp" && (num("exportKwh") == null || over("exportKwh", 0, 1e5))) return T("Vul in hoeveel stroom je teruglevert, bijvoorbeeld 1900.", "Fill in how much power you send back, for example 1900.");
     if (q === "gas" && (num("gasM3") == null || over("gasM3", 0, 2e4))) return T("Vul in hoeveel gas je per jaar gebruikt, bijvoorbeeld 1100. Geen gas? Vul 0 in.", "Fill in how much gas you use a year, for example 1100. No gas? Fill in 0.");
     if (q === "m2" && (num("houseM2") == null || over("houseM2", 20, 600))) return T("Vul het aantal vierkante meters in, bijvoorbeeld 120.", "Fill in the number of square metres, for example 120.");
@@ -370,15 +353,26 @@
     done: function(again){ if (ZTEnergy.stop(tool, CHECKS, function(q){ EDIT = { q: q, back: "done" }; })) return; getData(function(){ render(); if (!tool.isSample()) { save(); ZT.rep.count("check"); } tool.answer(again); }); },
     sample: function(){
       var u = ZTExample.use; clearForm();
-      var v = { cat: "all", houseType: u.home, houseM2: u.m2, built: u.built, heatPump: "none", boilerAge: 12, solarKwp: u.kwp, importKwh: u.imp, exportKwh: u.exp, gasM3: u.gas, ctype: "dayNight" };
+      var v = { cat: "all", houseType: u.home, houseM2: u.m2, built: u.built, heatPump: "none", boilerAge: 12, solarKwp: u.kwp };
       for (var k in v) $(k).value = v[k];
       if (q0) $("cat").value = q0;
       pick("solar", true); pick("ev", q0 === "ev"); if (q0 === "ev") $("evKm").value = 12000; pick("i-glass", true);
-      getData(function(){ render(); tool.answer(); });
+      getData(function(){ fill(ZBill.parse(ZTExample.bill).fields); render(); tool.answer(); });
     },
     clear: function(all){ clearForm(); R = null; if (all) { try { localStorage.removeItem(KEY); } catch (e) {} } else load(); showType(); }
   });
 
+  // What the bill says, in the boxes: the use and the prices, so the sums start from the contract on the bill.
+  function fill(f){
+    var y = ZBill.yearly(f), c = ZTEngage.billContract(f, D.switch.tax), put = function(id, x){ if (x != null) $(id).value = Math.round(x * 1e4) / 1e4; };
+    put("importKwh", y.imp); put("gasM3", y.gas);
+    if (y.exp > 0) { put("exportKwh", y.exp); pick("solar", true); }
+    if (!c) return;
+    $("ctype").value = c.type === "tou" ? "dayNight" : c.type;
+    put("fixedPrice", c.kwh); put("highPrice", c.high); put("lowPrice", c.low); put("gasPrice", c.gas); put("fees", c.fees);
+    if (c.markup != null) put("markup", c.markup / (1 + D.vat));   // this page asks it without VAT
+    if (c.type !== "dynamic") put("exportPrice", c.feed);
+  }
   $("file").addEventListener("change", function(){
     var files = Array.prototype.slice.call(this.files); this.value = "";
     tool.own();
@@ -386,12 +380,7 @@
       var f = res.fields, y = ZBill.yearly(f);
       if (!res.bill && !res.found.length) { bad("notbill"); return; }
       if (y.imp == null && y.gas == null) { bad("photo"); return; }
-      if (y.imp != null) $("importKwh").value = y.imp;
-      if (y.gas != null) $("gasM3").value = y.gas;
-      if (y.exp > 0) { $("exportKwh").value = y.exp; pick("solar", true); }
-      if (f.type === "dynamic") $("ctype").value = "dynamic"; else if (f.high != null && f.low != null) $("ctype").value = "dayNight"; else if (f.kwh != null) $("ctype").value = "fixed";
-      $("photo").value = "1"; readList(); showType();
-      tool.show(2, "check");
+      getData(function(){ fill(f); $("photo").value = "1"; readList(); showType(); tool.show(2, "check"); });
     });
   });
   document.addEventListener("click", function(e){
@@ -420,6 +409,7 @@
   if (!typing && load()) tool.keep();
   if (q0 && !$("cat").value) $("cat").value = q0;
   showType();
-  tool.start();
+  // Plus is asked only when this browser knows a Plus link.
+  (ZTPlus.token() ? ZTPlus.call("/api/me").then(function(r){ return r.ok ? r.body : null; }).catch(function(){ return null; }) : Promise.resolve(null)).then(function(me){ ME = me; tool.start(); });
   ZT.onLang(function(l){ if (l === LANG) return; LANG = l; yr = T("/jaar", "/year"); if (R) render(); if ($("photo").value) readList(); });
 })();

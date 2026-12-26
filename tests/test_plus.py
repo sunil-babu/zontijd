@@ -85,8 +85,11 @@ const base = {importKwh: 3200, exportKwh: 2100, solarKwp: 4, evKm: 12000, washer
 const out = {};
 out.dynamic = C.monthly(Object.assign({contract: {type: "dynamic", markup: 0.016, feedInFee: 0}}, base), D);
 out.fixedNoSolar = C.monthly({contract: {type: "fixed", fixedPrice: 0.27}, importKwh: 3000, washer: 4, dryer: 3, dish: 5}, D);
-out.pvExpensive = C.plusValue(Object.assign({contract: {type: "fixed", fixedPrice: 0.40, exportPrice: 0.0}}, base), D);
-out.pvCheap = C.plusValue(Object.assign({contract: {type: "fixed", fixedPrice: 0.20, exportPrice: 0.05}}, base), D);
+// "Goedkoper contract" on the page: the sums of the contract check
+const R = require(process.argv[4]), gain = (c) => R.home(Object.assign({houseM2: 100, insulated: [], contract: c}, base), D).report.switchGain;
+out.expensive = gain({type: "fixed", fixedPrice: 0.40, exportPrice: 0.0});
+out.cheap = gain({type: "fixed", fixedPrice: 0.20, exportPrice: 0.05});
+out.small = D.switch.small;
 out.fees = [C.PLUS_FEE, C.PLUS_YEAR];
 console.log(JSON.stringify(out));
 """
@@ -97,7 +100,7 @@ console.log(JSON.stringify(out));
             js = os.path.join(d, "t.js")
             with open(js, "w") as f:
                 f.write(script)
-            res = subprocess.run([NODE, js, os.path.join(ROOT, "web", "check", "calc.js"), data],
+            res = subprocess.run([NODE, js, os.path.join(ROOT, "web", "check", "calc.js"), data, os.path.join(ROOT, "web", "rapport", "report.js")],
                                  check=True, capture_output=True, text=True)
         out = json.loads(res.stdout)
         dyn = out["dynamic"]
@@ -111,9 +114,8 @@ console.log(JSON.stringify(out));
         self.assertAlmostEqual(out["fixedNoSolar"]["free"], 0.0)
         self.assertEqual(out["fees"], [2.99, 29])
         # An expensive contract: one switch alert pays for Plus; a cheap one: free is enough.
-        self.assertTrue(out["pvExpensive"]["worth"])
-        self.assertGreater(out["pvExpensive"]["times"], 1)
-        self.assertFalse(out["pvCheap"]["worth"])
+        self.assertGreater(out["expensive"], out["small"])
+        self.assertLess(out["cheap"], out["small"])
 
 if __name__ == "__main__":
     unittest.main()

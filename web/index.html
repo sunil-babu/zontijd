@@ -4,10 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ZonTijd · Wat wil je regelen in huis?</title>
-<meta name="description" content="Kies je vraag: energiecontract, maandbedrag, iets kapot, garantie en onderhoud, of een warmtepomp loont. Gratis en zonder account.">
+<meta name="description" content="Zie wat 2027 jou kost, of kies een andere vraag: energiecontract, maandbedrag, iets kapot, garantie en onderhoud. De eerste uitkomst is gratis.">
 <meta name="theme-color" content="#ffd257">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ZonTijd">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:url" content="https://zontijd.nl/">
+<meta property="og:title" content="Wat kost 2027 jou precies?">
+<meta property="og:description" content="Vanaf 2027 kun je niet meer salderen. Zie wat dat jou kost. De eerste uitkomst is gratis.">
+<meta property="og:image" content="https://zontijd.nl/assets/share/start.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <!-- The start page: six questions, each opens one tool (25 Dec 2026; before, this page sent everyone to /contract/).
      Old links to parts of the contract check (zontijd.nl/#up, ?voorbeeld) still go there, with everything after the address. -->
 <script>if (/^#(up|demo|how|faq|res)$/.test(location.hash) || /[?&](voorbeeld|example)\b/.test(location.search)) location.replace("contract/" + location.search + location.hash);</script>
@@ -88,7 +98,7 @@ main{--wrap:1100px}
 <div class="duo"><div class="wrap">
   <div class="hero"><div class="wrap">
     <h1 data-l="nl">Wat wil je regelen in huis?</h1><h1 data-l="en">What do you want to sort out at home?</h1>
-    <p data-l="nl">Kies je vraag. Gratis en zonder account.</p><p data-l="en">Pick your question. Free, no account.</p>
+    <p data-l="nl">Begin met 2027. Kijken is gratis.</p><p data-l="en">Start with 2027. Looking is free.</p>
   </div></div>
   <div class="houseband">
   <div class="stage" id="stage"><div class="drawing">
@@ -143,7 +153,7 @@ main{--wrap:1100px}
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="assets/zt.js?v=20261226d"></script>
+<script src="assets/zt.js?v=20261226f"></script>
 <script>
 /* The bubbles: one round of 2.5 seconds each once the house is in view, then back to the first and stop. Any touch, tap,
    hover on the bubble or keyboard focus ends the round where it is, so a bubble never changes under a finger. The rest
