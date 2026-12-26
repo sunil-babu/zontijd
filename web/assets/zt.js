@@ -96,6 +96,7 @@
     huischeck: ["house", "huischeck/", "Huischeck", "House check"],
     oppaskaart: ["house", "oppaskaart/", "Kaart voor de oppas", "Card for the house-sitter"],
     huispaspoort: ["house", "huispaspoort/", "Papieren voor de verkoop", "Papers for the sale"],
+    straatdeal: ["house", "straatdeal/"],   // no link text yet: Straatdeal is switched off, see setup_straatdeal.sh
     makelaars: ["house", "makelaars/"],   // no link text: for estate agents, so only in the list of all pages in the footer
     insights: ["energy", "demo/"], home: ["start", ""], start: ["start", "start/"], alles: ["start", "alles/"], over: ["start", "over/"], plus: ["start", "plus/"]
   };

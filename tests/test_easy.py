@@ -82,7 +82,8 @@ class Menu(unittest.TestCase):
         links |= {"plus/" + x for x in re.findall(r'href="(live|mijn|meter)/', read("web", "plus", "index.html"))}
         fixed = {"", "alles", "start", "plus", "over", "privacy", "voorwaarden"}   # the start page, Hulp, the menu and the footer
         # Only with a link of your own: the password page, the gift card, the page for estate agents and the pages for owners and friends.
-        own = {"live", "makelaars", "cadeau", "cadeau/kaart", "contact", "insights", "bouw"}
+        own = {"live", "makelaars", "cadeau", "cadeau/kaart", "contact", "insights", "bouw",
+               "straatdeal"}   # switched off until there is a contractor (setup_straatdeal.sh); the links come with the texts
         lost = [p for p in pages() if p not in lists | links | fixed | own]
         self.assertEqual(lost, [])
 
@@ -93,7 +94,7 @@ class Menu(unittest.TestCase):
 
 class AllPages(unittest.TestCase):
     """The folded list "Alle pagina's" / "All pages" in the footer."""
-    OWN = {"live", "cadeau/kaart"}   # the password page, and the page that prints gift cards
+    OWN = {"live", "cadeau/kaart", "straatdeal"}   # the password page, the page that prints gift cards, and one that is still switched off
 
     def listed(self):
         js = read("web", "assets", "zt.js")

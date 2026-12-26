@@ -924,6 +924,32 @@ git checkout main
 
 Then merge, wait for the "Demo page" workflow, and try one code before you print cards.
 
+## Straatdeal: neighbours who share one contractor
+
+`/straatdeal/`: neighbours who want the same job (solar panels, gutters, windows) join a group and pay the group price. ZonTijd only brings them and the contractor together. **Switched off** until `setup_straatdeal.sh`; without it the page says that it isn't there yet, and nothing links to it.
+
+| File | What |
+| --- | --- |
+| `plus_worker.js`, "Straatdeal" | Offers, groups and homes in the sign-ups database (D1, EU). `STREET` = `test`, `on` or off. |
+| `straatdeal.py` | Your side: `add`, `list`, `date`, `export`, `done`, `close`. Same address and token as `gift.py`. |
+| `setup_straatdeal.sh test` / `on` / `off` | Tables, the newest Worker and the switch. Asks for a token with D1 Edit. |
+| `plus.yml` | The daily run: closes the answering time, sends waiting mails, deletes old data. |
+
+A home counts only after its email address is confirmed, and one address counts once. A group belongs to a street, not to a postcode: two sides of one street often have different ones, so neighbours join with the link of the first.
+
+```
+sh setup_straatdeal.sh test                      # then open zontijd.nl/straatdeal/?test
+python straatdeal.py add                         # only what the contractor agreed to in writing
+python straatdeal.py list
+python straatdeal.py date <street> 2027-03-12 --time "09:00-13:00"
+python straatdeal.py export <street>             # after the answering time; only homes that said yes
+python straatdeal.py done <street> --homes 5
+```
+
+People get 5 days to say yes. Afterwards the daily run looks at who said yes. Same price or lower: it goes ahead, and everyone gets a mail. Fewer homes and a higher price: everyone is asked again, and no yes counts for the new price. Too few: the date is off and the group waits. A group without enough homes stops after 60 days. Names and addresses go 60 days after the job or after stopping, unconfirmed sign-ups after 7 days.
+
+Before `on`: Straatdeal must be in the terms (`#straatdeal`) and the privacy statement (`#straatdeal`). To stop, first run `close` for each offer, so people get a mail; then `off`.
+
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 
 Instead of a HomeWizard P1 meter you can use any open P1 reader. Put one line in `~/.zontijd-env`:

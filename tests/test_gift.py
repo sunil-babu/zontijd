@@ -144,8 +144,8 @@ class GiftSetupTest(unittest.TestCase):
         js, py = read("plus_worker.js"), read("plus_cloud.py")
         self.assertEqual(len(plus_cloud.gift_schema()), 4)
         self.assertTrue(all(q in js for q in plus_cloud.gift_schema()))
-        # setup_plus, setup_mail and setup_free all keep secrets (GIFT and GIFT_KEY) in place.
-        self.assertEqual(py.count('"keep_bindings"'), 4)
+        # setup_plus, setup_mail, setup_free and setup_straatdeal all keep secrets (GIFT and GIFT_KEY) in place.
+        self.assertEqual(py.count('"keep_bindings"'), 5)
         for part in py.split('"keep_bindings"')[1:]:
             self.assertIn("secret_text", part[:60])
 
