@@ -39,7 +39,7 @@ QUESTIONS = [
 # Addresses with a # that are in emails, on printed cards and in links from other sites.
 ANCHORS = {
     "contract": ("faq",), "rekening": ("jaar", "maand"), "rapport": ("make", "shots", "prijs", "berichten", "faq", "plus"),
-    "apparaten": ("eerst", "score", "cloud"), "plus": ("berichten", "reken", "live", "apparaten"), "voorwaarden": ("garantie",), "jaar": ("card",),
+    "apparaten": ("eerst", "score", "cloud"), "plus": ("plans", "alles", "berichten", "reken", "live", "apparaten"), "voorwaarden": ("garantie",), "jaar": ("card",),
 }
 
 

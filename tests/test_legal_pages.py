@@ -34,7 +34,7 @@ class LegalPages(unittest.TestCase):
             self.assertIn(want, terms)
         for want in ("nadenken over vervangen", "thinking about replacing", "Leeftijd en kosten van je apparaat komen niet in deze lijst.", "Your device's age and cost are never in this list."):
             self.assertIn(want, privacy)
-        self.assertEqual(plus.count("5-year plan for all your devices"), 1)
+        self.assertEqual(plus.count("5-year plan for all of them"), 1)
         self.assertEqual(plus.count('data-l="nl"'), plus.count('data-l="en"'))
 
     def test_house_check(self):
@@ -45,8 +45,8 @@ class LegalPages(unittest.TestCase):
         for want in ("de jaarlijkse huischeck)", "the yearly house check)", "Je antwoorden van de huischeck komen niet in deze lijst.",
                      "Your house check answers are never in this list.", "We bewaren maximaal 10 jaar.", "We keep at most 10 years."):
             self.assertIn(want, privacy)
-        self.assertIn('<span data-l="en">House check with certificate</span></td><td>✓</td><td>✓</td><td>✓</td>', plus)
-        self.assertIn('<span data-l="en">Yearly email for the house check</span></td><td>–</td><td>✓</td><td>✓</td>', plus)
+        self.assertRegex(plus, r'<b>Always free:</b>[^<]*home check')          # the check is free, the yearly email is Plus
+        self.assertRegex(plus, r'Every year\.</b> .*and an email for your home check\.')
         for html in (terms, privacy, plus):
             self.assertEqual(html.count('data-l="nl"'), html.count('data-l="en"'))
 

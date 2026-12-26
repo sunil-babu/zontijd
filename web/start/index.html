@@ -66,6 +66,10 @@ details.fold{scroll-margin-top:16px}
   <details class="fold"><summary><span data-l="nl">Hoe zet ik dit op mijn telefoon?</span><span data-l="en">How do I put this on my phone?</span></summary><p data-l="nl">iPhone: tik in Safari op Deel en dan op Zet op beginscherm. Zie je Deel niet? Tik dan eerst op de drie puntjes. Android: tik op de drie puntjes en dan op Toevoegen aan startscherm. Doe dit vóór je iets invult: op een iPhone kan je lijst anders leeg lijken.</p><p data-l="en">iPhone: in Safari tap Share, then Add to Home Screen. Don’t see Share? Tap the three dots first. Android: tap the three dots, then Add to Home screen. Do this before you fill anything in: on an iPhone your list may otherwise look empty.</p></details>
   <details class="fold"><summary><span data-l="nl">Wat krijg ik extra met Plus?</span><span data-l="en">What extra do I get with Plus?</span></summary><p data-l="nl">Een mail als er iets te doen is. Gratis kijk je zelf. <a href="../plus/">Bekijk Plus</a></p><p data-l="en">An email when there is something to do. With free you look yourself. <a href="../plus/">See Plus</a></p></details>
   <details class="fold"><summary><span data-l="nl">Hoe stop ik?</span><span data-l="en">How do I stop?</span></summary><p data-l="nl">Gratis: sluit de pagina, je hoeft niets op te zeggen. Mails: klik op de link onder elke mail. Een jaar Plus stopt vanzelf. Betaal je per maand? Stop dan op <a href="../plus/mijn/">Mijn Plus</a>.</p><p data-l="en">Free: close the page, there is nothing to cancel. Emails: click the link below any email. A year of Plus stops by itself. Paying monthly? Stop on <a href="../plus/mijn/">My Plus</a>.</p></details>
+  <details class="fold" id="reviews"><summary><span data-l="nl">Mag ik een review schrijven?</span><span data-l="en">Can I write a review?</span></summary><div>
+    <p data-l="nl">Graag. ZonTijd is nieuw en wordt door één persoon gemaakt. We zoeken 10 huishoudens die de gratis check proberen en eerlijk opschrijven wat ze ervan vonden, ook als het tegenviel. Er staat niets tegenover, en we plaatsen alleen echte reviews, met jouw toestemming.</p><p data-l="en">Please do. ZonTijd is new and made by one person. We’re looking for 10 households to try the free check and honestly write down what they thought, also if it disappointed. There’s no reward, and we only publish real reviews, with your permission.</p>
+    <p><a class="linkbtn" href="../rekening/"><span data-l="nl">1. Doe de gratis check</span><span data-l="en">1. Do the free check</span></a></p>
+    <p><a class="linkbtn" data-review data-l="nl" href="#">2. Mail je eerlijke review</a><a class="linkbtn" data-review data-l="en" href="#">2. Email your honest review</a></p></div></details>
 </section>
 
 <section class="part2">
@@ -77,5 +81,13 @@ details.fold{scroll-margin-top:16px}
 </main>
 <footer class="foot"></footer>
 <script src="../assets/zt.js?v=20261225g"></script>
+<script>
+document.querySelectorAll("[data-review]").forEach(function(a){
+  var en = a.dataset.l === "en";
+  a.href = "mailto:" + ZT.contact + "?subject=" + encodeURIComponent(en ? "My ZonTijd review" : "Mijn ZonTijd-review") + "&body=" + encodeURIComponent(en
+    ? "What I tried (Bill Guard, contract check, ...):\n\nWhat was good:\n\nWhat was disappointing or unclear:\n\nStars (1 to 5):\n\nYou may put this review on zontijd.nl with my first name and town: yes / no\nFirst name and town:\n"
+    : "Wat ik probeerde (Rekeningwacht, contract-check, ...):\n\nWat goed was:\n\nWat tegenviel of onduidelijk was:\n\nSterren (1 tot 5):\n\nJullie mogen deze review op zontijd.nl zetten met mijn voornaam en woonplaats: ja / nee\nVoornaam en woonplaats:\n");
+});
+</script>
 </body>
 </html>
