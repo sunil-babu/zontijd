@@ -133,8 +133,9 @@
     var h = st.house, devs = st.devices.slice().sort(function (a, b) { return kind(a) < kind(b) ? -1 : kind(a) > kind(b) ? 1 : 0; });
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var prices = document.getElementById("prices").checked;
-    var ep = num(h.elec_price) || 0.27, gp = num(h.gas_price) || 1.30;
-    var imp = num(h["import"]), exp = num(h["export"]), gas = num(h.gas), solar = num(h.solar);
+    var sure = function (k, x) { return ZTEnergy.judge(k, x) == null ? x : null; };   // a number that can't be right is not used
+    var ep = sure("kwh", num(h.elec_price)) || 0.27, gp = sure("gas", num(h.gas_price)) || 1.30;
+    var imp = sure("use", num(h["import"])), exp = num(h["export"]), gas = sure("use", num(h.gas)), solar = num(h.solar);
     var where = [h.address, h.postcode].filter(Boolean).join(", ");
     var facts = [];
     if (h.energy_label) facts.push(T("Energielabel", "Energy label") + " <b>" + esc(h.energy_label) + "</b>");
@@ -241,11 +242,13 @@
     v[0].brand = "Voorbeeld"; v[0].last_service = v[0].history[0].date; v[1].installed = v[1].bought;
     st = { house: { energy_label: "B", built: String(u.built), "import": String(u.imp), "export": String(u.exp), gas: String(u.gas), solar: "3400", panels: "9" }, devices: v };
   }
+  var USE = [["use", [['[data-h="import"]', "use"], ['[data-h="gas"]', "use"], ['[data-h="elec_price"]', "kwh"], ['[data-h="gas_price"]', "gas"]]]];
   var tool = ZT.tool({
     name: "huispaspoort",
     base: function () { return !EX && any() ? 3 : 1; },   // papers that exist open straight away
     after: function () { var b = back; back = false; return b ? "done" : ""; },
-    done: function (again) { render(); result(); tool.answer(again); },
+    check: function (q) { return q === "use" ? ZTEnergy.wrong(USE[0][1]) : ""; },
+    done: function (again) { if (!EX && ZTEnergy.stop(tool, USE, function () { back = true; })) return; render(); result(); tool.answer(again); },
     sample: function () { family(); render(); result(); tool.answer(); },
     clear: function () { if (EX) { EX = false; st = mine; } fillHouse(); drawDevices(); render(); if (any()) result(); else { park(); $("res").innerHTML = ""; } }
   });
@@ -294,6 +297,7 @@
   });
   fillHouse(); drawDevices(); render(); park(); if (any()) result();
   tool.start();
+  if (tool.at().s === 3 && !EX) ZTEnergy.stop(tool, USE, function () { back = true; });   // saved before we checked this
   ZT.onLang(function () { if (EX) family(); drawDevices(); render(); if ($("res").innerHTML) result(); });
   findCheck();
   addEventListener("pageshow", function (e) { if (e.persisted) findCheck(); });

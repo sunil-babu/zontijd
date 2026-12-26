@@ -49,16 +49,20 @@
     EDIT = null;
   }
 
+  // Prices and use that can't be right (assets/energy.js). The last two are under the answer, not a question.
+  var CHECKS = [["imp", [["importKwh", "use"]]], ["gas", [["gasM3", "use"]]], ["price", [["fixedPrice", "kwh"], ["highPrice", "kwh"], ["lowPrice", "kwh"], ["markup", "markup"]]]];
+  var EXTRA = [["gasPrice", "gas"], ["exportPrice", "net"]];
   function inputs(){
+    var sure = function(id, kind){ var v = num(id); return ZTEnergy.judge(kind, v) == null ? v : null; };
     var costs = {}, type = $("ctype").value, or = function(id, d){ var v = num(id); return v == null ? d : v; };
     ["hybrid","allelectric","solar_new_per_kwp"].forEach(function(k){ var v = num("c-" + k); if (v) costs[k] = v; });
     return {
       houseM2: num("houseM2") || 100, houseType: $("houseType").value || "terraced", insulated: insulated(),
       solarKwp: has("solar") ? num("solarKwp") || 4 : 0, heatPump: $("heatPump").value || "none", boilerAge: num("boilerAge"), evKm: has("ev") ? num("evKm") || 0 : 0,
       importKwh: num("importKwh") || 0, exportKwh: has("solar") ? num("exportKwh") || 0 : 0, gasM3: num("gasM3") || 0,
-      gasPrice: num("gasPrice") || 1.26, costs: costs,
+      gasPrice: sure("gasPrice", "gas") || 1.26, costs: costs,
       contract: { type: type === "dynamic" || type === "dayNight" ? type : "fixed", fixedPrice: num("fixedPrice") || 0.27, lowPrice: num("lowPrice") || 0.21,
-        highPrice: num("highPrice") || 0.27, lowFrom: or("lowFrom", 23), lowTo: or("lowTo", 7), markup: or("markup", 0.016), exportPrice: or("exportPrice", 0.03), feedInFee: 0 }
+        highPrice: num("highPrice") || 0.27, lowFrom: or("lowFrom", 23), lowTo: or("lowTo", 7), markup: or("markup", 0.016), exportPrice: sure("exportPrice", "net") == null ? 0.03 : num("exportPrice"), feedInFee: 0 }
     };
   }
 
@@ -332,6 +336,7 @@
   var BILL = { imp: "importKwh", exp: "exportKwh", gas: "gasM3" };
   function check(q){
     var over = function(id, lo, hi){ var v = num(id); return $(id).validity.badInput || (v != null && (v < lo || v > hi)); };
+    for (var i = 0; i < CHECKS.length; i++) if (CHECKS[i][0] === q) { var w = ZTEnergy.wrong(CHECKS[i][1]); if (w) return w; }
     if (q === "imp" && (num("importKwh") == null || over("importKwh", 0, 1e5))) return T("Vul in hoeveel stroom je per jaar gebruikt, bijvoorbeeld 3300.", "Fill in how much power you use a year, for example 3300.");
     if (q === "exp" && (num("exportKwh") == null || over("exportKwh", 0, 1e5))) return T("Vul in hoeveel stroom je teruglevert, bijvoorbeeld 1900.", "Fill in how much power you send back, for example 1900.");
     if (q === "gas" && (num("gasM3") == null || over("gasM3", 0, 2e4))) return T("Vul in hoeveel gas je per jaar gebruikt, bijvoorbeeld 1100. Geen gas? Vul 0 in.", "Fill in how much gas you use a year, for example 1100. No gas? Fill in 0.");
@@ -362,7 +367,7 @@
       if (q === "built" && !INS.some(function(i){ return $("i-" + i).dataset.picked; })) ["roof","wall","floor"].forEach(function(i){ $("i-" + i).checked = num("built") >= 1992; });
     },
     unknown: function(q){ if (q === "m2") $("houseM2").value = "100"; if (q === "kwp") $("solarKwp").value = "4"; },
-    done: function(again){ getData(function(){ render(); if (!tool.isSample()) { save(); ZT.rep.count("check"); } tool.answer(again); }); },
+    done: function(again){ if (ZTEnergy.stop(tool, CHECKS, function(q){ EDIT = { q: q, back: "done" }; })) return; getData(function(){ render(); if (!tool.isSample()) { save(); ZT.rep.count("check"); } tool.answer(again); }); },
     sample: function(){
       var u = ZTExample.use; clearForm();
       var v = { cat: "all", houseType: u.home, houseM2: u.m2, built: u.built, heatPump: "none", boilerAge: 12, solarKwp: u.kwp, importKwh: u.imp, exportKwh: u.exp, gasM3: u.gas, ctype: "dayNight" };
@@ -396,7 +401,7 @@
   });
   // A quote filled in below the answer: the answer changes with it, and the box stays open.
   document.querySelectorAll("#extra input").forEach(function(x){
-    x.addEventListener("change", function(){ render(); $("prices").open = true; if (!tool.isSample()) save(); });
+    x.addEventListener("change", function(){ if (!ZTEnergy.near(EXTRA)) return; render(); $("prices").open = true; if (!tool.isSample()) save(); });
   });
 
   // Old links to one subject: /check/#battery.

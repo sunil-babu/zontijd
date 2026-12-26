@@ -178,7 +178,7 @@
     base: function () { return have ? 3 : 1; },   // the numbers are already known: open on the answer
     check: function (q) { return q === "ev" && !$("ev").dataset.picked ? T("Kies ja of nee.", "Pick yes or no.") : ZTEnergy.check(q); },
     changed: show,
-    done: function (again) { data.then(function () { make(); tool.answer(again); }); },
+    done: function (again) { if (ZTEnergy.stop(tool, ZTEnergy.USE.slice(0, 2))) return; data.then(function () { make(); tool.answer(again); }); },
     sample: function () {
       var u = ZTExample.use;
       $("home").value = u.home; $("imp").value = u.imp; $("exp").value = u.exp; $("gas").value = u.gas; pick("solar", true); pick("ev", false);

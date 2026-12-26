@@ -3,9 +3,9 @@
    monthly badges (/vandaag/). Pure functions, no page code and nothing is sent anywhere, so node can
    run them in the tests (tests/test_engage.py). Every euro figure is an estimate and is shown as one. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("../check/calc.js"));
-  else root.ZTEngage = factory(root.ZTCalc);
-})(this, function (C) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("../check/calc.js"), require("./energy.js"));
+  else root.ZTEngage = factory(root.ZTCalc, root.ZTEnergy);
+})(this, function (C, P) {
   "use strict";
   var sum = function (a) { return a.reduce(function (s, x) { return s + x; }, 0); };
   var DAY = 864e5;
@@ -56,6 +56,7 @@
   // ------------------------------------------------------------ your contract, from the /contract/ form
   /* f: the fields as /contract/ keeps them (strings or numbers). tax = energy tax per kWh incl. VAT. */
   function contractOf(f, tax) {
+    f = P.clean(f);   // a saved price that cannot be right (33 for 33 cents) counts as not filled in
     var v = function (k) { return f[k] === "" || f[k] == null ? null : +f[k]; };
     var t = f.type, add = f.taxIn ? 0 : tax, c = { type: "fixed" }, fee = v("feeFee"), pay = v("feed");
     if (t === "dynamic") { c.type = "dynamic"; if (v("markup") != null) c.markup = v("markup"); c.feed = -(fee || 0); }
