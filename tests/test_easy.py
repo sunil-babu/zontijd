@@ -1,4 +1,4 @@
-"""Easy for everyone from 25 to 65: one menu, five questions, the same three steps on every tool.
+"""Easy for everyone from 25 to 65: one menu, six questions, the same three steps on every tool.
 
 The first classes only read the files. `Browser` opens every tool in Chromium (needs node with Playwright,
 otherwise it is skipped) and checks what a visitor sees: the parts in the same order, and an example that
@@ -28,6 +28,7 @@ NODE = shutil.which("node")
 TOOLS = ("contract", "rekening", "garantie", "apparaten", "check", "jaar", "setup", "huischeck", "oppaskaart", "huispaspoort", "rapport")
 
 QUESTIONS = [
+    ("rapport/", "Wat kost 2027 mij precies?", "What will 2027 cost me exactly?"),
     ("contract/", "Betaal ik te veel voor energie?", "Am I paying too much for energy?"),
     ("rekening/", "Klopt mijn maandbedrag of jaarafrekening?", "Is my monthly amount or yearly bill right?"),
     ("garantie/", "Er is iets kapot. Wat nu?", "Something is broken. What now?"),
@@ -119,9 +120,9 @@ class Colours(unittest.TestCase):
 
 
 class Start(unittest.TestCase):
-    def test_five_questions(self):
+    def test_six_questions(self):
         html = read("web", "index.html")
-        got = re.findall(r'<li><a href="([^"]+)">.*?<span data-l="nl">([^<]+)</span><span data-l="en">([^<]+)</span></a></li>', html)
+        got = re.findall(r'<li(?: class="y2027")?><a href="([^"]+)">.*?<span data-l="nl">([^<]+)</span><span data-l="en">([^<]+)</span>.*?</a></li>', html)
         self.assertEqual(got, QUESTIONS)
 
     def test_both_languages_everywhere(self):
