@@ -336,6 +336,12 @@ body[data-step="2"] .more,body[data-step="2"] .foot,body.scr .more,body.scr .foo
 .tab tr.cur td{color:var(--ink2);font-style:italic}
 .tab tr.bad td{font-weight:700;background:var(--peach)}
 textarea.in.mail{min-height:300px;font-size:16px;line-height:1.5;font-family:inherit}
+/* tick box and buy button (/plus/, /plus/meter/) */
+.buy{display:flex;flex-direction:column;gap:14px}
+.consent{display:grid;grid-template-columns:28px 1fr;gap:12px;min-height:48px;align-items:start;font-size:16px;line-height:1.5;color:var(--ink);cursor:pointer}
+.consent input{width:26px;height:26px;margin:1px 0 0;accent-color:var(--teal)}
+.consent.need{outline:2px solid var(--coral);outline-offset:4px;border-radius:8px}
+.btn[aria-disabled=true]{opacity:.55}
 .lockcard{border:0;border-radius:18px;background:var(--cream);padding:20px;margin:8px 0 22px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
 .lockcard p,.fold .lockcard p{margin:0;color:var(--ink)}
 .lockcard .ll{display:flex;gap:12px;font-size:19px;line-height:1.35}.lockcard .ll .ico{width:24px;height:24px;flex:none;margin-top:1px}

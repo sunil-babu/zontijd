@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl" class="nl" data-base="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plus Live · ZonTijd</title>
+<meta name="description" content="Plus Live: live meekijken met je eigen slimme meter. Alles van Plus, plus live inzicht uit je eigen meter. Start op 1 maart 2027.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/zt.css?v=20261226c">
+<style>
+main.wrap{width:100%}
+.plan{margin-bottom:28px}
+header.nav{min-height:64px}   /* the menu comes from zt.js; its place is kept, so the page doesn't jump */
+.plan{padding:0;border:0;background:none;display:block}
+.plan .ptop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.plan h3{font-size:24px}
+.plan .price{font-size:clamp(34px,4vw,44px);font-weight:800;letter-spacing:-.03em;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.plan .price small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:4px}
+.plan .for{color:var(--ink2);font-size:16px;margin-bottom:20px}
+.plan ul{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-direction:column;gap:14px;flex:1}
+.plan li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:16px;line-height:1.5}
+.plan li .ico{width:20px;height:20px;margin-top:2px;color:var(--teal);stroke-width:2.2}
+.plan li b{font-weight:700}
+.plan li span{color:var(--ink2)}
+.plan .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media (max-width:520px){.plan .cta .btn{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<span hidden data-title-nl="Plus Live · ZonTijd" data-title-en="Plus Live · ZonTijd"></span>
+<header class="nav" data-page="plus"></header>
+<main class="wrap tool">
+
+<div class="head">
+  <h1 data-l="nl">Plus Live: met je eigen meter</h1><h1 data-l="en">Plus Live: with your own meter</h1>
+  <p class="lead" data-l="nl">Heb je een slimme meter? Dan kun je live meekijken met je stroom en gas.</p><p class="lead" data-l="en">Have a smart meter? Then you can watch your power and gas live.</p>
+</div>
+
+<div class="body">
+  <article class="card plan" data-live data-state="soon">
+    <div class="ptop"><h3>Plus Live</h3><span class="badge maybe" data-when="off" hidden><span data-l="nl">Gepland</span><span data-l="en">Planned</span></span><span class="badge maybe" data-when="soon"><span data-l="nl">Start 1 maart 2027</span><span data-l="en">Starts 1 March 2027</span></span><span class="badge yes" data-when="open" hidden><i data-i="check"></i><span data-l="nl">Nu te koop</span><span data-l="en">On sale now</span></span></div>
+    <p class="price"><span data-l="nl">€4,99</span><span data-l="en">€4.99</span><small data-l="nl">per maand</small><small data-l="en">a month</small></p>
+    <p class="for" data-l="nl">Of €49 per jaar. Alles van Plus, plus live inzicht uit je eigen meter.</p><p class="for" data-l="en">Or €49 a year. Everything in Plus, plus live insight from your own meter.</p>
+    <ul>
+      <li><i data-i="check"></i><div><b data-l="nl">Alles van Plus.</b><b data-l="en">Everything in Plus.</b> <span data-l="nl">Subsidie-, contract-, batterij- en regelseintjes en de maandbon.</span><span data-l="en">Subsidy, contract, battery and rule alerts and the monthly receipt.</span></div></li>
+      <li><i data-i="trend"></i><div><b data-l="nl">Live dashboard.</b><b data-l="en">Live dashboard.</b> <span data-l="nl">Verbruik per uur, wat je teruglevert, je gas, en wat elke week kostte.</span><span data-l="en">Use per hour, what you send back, your gas, and what each week cost.</span></div></li>
+      <li><i data-i="sun"></i><div><b data-l="nl">Zon-over-melding.</b><b data-l="en">Spare-sun alerts.</b> <span data-l="nl">Een bericht zodra je panelen meer maken dan je huis gebruikt.</span><span data-l="en">A message as soon as your panels make more than your home uses.</span></div></li>
+      <li><i data-i="battery"></i><div><b data-l="nl">Batterijcheck met je echte cijfers.</b><b data-l="en">Battery check on your real numbers.</b> <span data-l="nl">Elke maand, op basis van je eigen uren.</span><span data-l="en">Every month, from your own hours.</span></div></li>
+      <li><i data-i="plug"></i><div><b data-l="nl">Je eigen open P1-lezer.</b><b data-l="en">Your own open P1 reader.</b> <span data-l="nl">Je koopt zelf een CE-gekeurde lezer zoals de SlimmeLezer+ (ongeveer €40, ESPHome of Tasmota). ZonTijd verkoopt geen hardware.</span><span data-l="en">You buy a CE-marked reader yourself, such as the SlimmeLezer+ (about €40, ESPHome or Tasmota). ZonTijd sells no hardware.</span></div></li>
+      <li><i data-i="wrench"></i><div><b data-l="nl">Apparaten vullen zichzelf in.</b><b data-l="en">Devices fill themselves in.</b> <span data-l="nl">Zonnepanelen, laadpaal en ketel komen vanzelf in je kluis, met een melding als er iets stuk lijkt.</span><span data-l="en">Solar panels, charger and boiler appear in your vault by themselves, with an alert when something looks broken.</span></div></li>
+    </ul>
+    <p class="hint" style="margin:-8px 0 20px" data-l="nl">De zonverwachting komt van Open-Meteo. Automatisch laden van de auto zit er niet in.</p><p class="hint" style="margin:-8px 0 20px" data-l="en">The solar forecast comes from Open-Meteo. Automatic car charging is not included.</p>
+    <div class="cta" data-when="off" hidden>
+      <a class="btn ghost sm" data-l="nl" data-interest-mail="live" href="mailto:hallo@zontijd.nl?subject=Mail%20me%20als%20Plus%20Live%20start&body=Laat%20me%20weten%20wanneer%20Plus%20Live%20te%20koop%20is.%0A%0A(Alleen%20dit%20mailtje%20versturen%20is%20genoeg.)"><span>Mail me als het start</span><i data-i="arrow"></i></a><a class="btn ghost sm" data-l="en" data-interest-mail="live" href="mailto:hallo@zontijd.nl?subject=Email%20me%20when%20Plus%20Live%20opens&body=Let%20me%20know%20when%20Plus%20Live%20is%20for%20sale.%0A%0A(Just%20sending%20this%20email%20is%20enough.)"><span>Email me when it opens</span><i data-i="arrow"></i></a>
+    </div>
+    <div class="cta" data-when="soon">
+      <button type="button" class="btn ghost sm" disabled aria-disabled="true"><span data-l="nl">Te koop vanaf 1 maart 2027</span><span data-l="en">For sale from 1 March 2027</span></button>
+      <span class="hint" data-l="nl">Plus Live start op 1 maart 2027. <a href="../">Plus</a> kun je nu al nemen.</span><span class="hint" data-l="en">Plus Live starts on 1 March 2027. You can take <a href="../">Plus</a> already.</span>
+    </div>
+    <div class="buy" data-buy="live" data-when="loading open down" hidden>
+      <label class="consent"><input type="checkbox" data-consent><span><span data-l="nl">Ik ga akkoord met de <a href="../../voorwaarden/#plus">voorwaarden</a>. Plus Live start direct; binnen 14 dagen herroepen geeft je alles terug.</span><span data-l="en">I agree to the <a href="../../voorwaarden/#plus">terms</a>. Plus Live starts straight away; withdrawing within 14 days gets you everything back.</span></span></label>
+      <div class="cta">
+        <a class="btn ghost sm" data-link="live_year" role="button" aria-disabled="true"><span data-l="nl">€49 per jaar</span><span data-l="en">€49 a year</span><i data-i="arrow"></i></a>
+        <a class="btn ghost sm" data-link="live_month" role="button" aria-disabled="true"><span data-l="nl">€4,99 per maand</span><span data-l="en">€4.99 a month</span></a>
+      </div>
+      <p class="fielderr" role="alert" hidden><span data-l="nl">Zet eerst een vinkje bij de voorwaarden.</span><span data-l="en">First tick the box for the terms.</span></p>
+      <p data-when="down" hidden><span data-l="nl">Kopen lukt nu even niet. Probeer het later opnieuw.</span><span data-l="en">Buying doesn't work right now. Please try again later.</span></p>
+      <p class="hint once" data-once hidden><span data-l="nl">Geen creditcard? <a data-link="live_once" href="#">Betaal één jaar vooruit met iDEAL (€49)</a>. Eenmalig, loopt na een jaar vanzelf af.</span><span data-l="en">No credit card? <a data-link="live_once" href="#">Pay one year up front with iDEAL (€49)</a>. One payment, ends by itself after a year.</span></p>
+      <p class="hint"><span data-l="nl">Je hebt een P1-lezer en een oude telefoon of Raspberry Pi nodig. <a href="../live/">Bekijk de gids</a>.</span><span data-l="en">You need a P1 reader and an old phone or Raspberry Pi. <a href="../live/">See the guide</a>.</span> <span data-payvia><span data-l="nl">Abonnement met kaart, Apple Pay of Google Pay, via onze wederverkoper Creem. Stoppen kan altijd op <a href="../mijn/">Mijn Plus</a>.</span><span data-l="en">Subscription by card, Apple Pay or Google Pay, through our reseller Creem. Stop any time on <a href="../mijn/">My Plus</a>.</span></span></p>
+    </div>
+  </article>
+  <a class="rowbtn" href="../live/"><span data-l="nl">Zo stel je het in</span><span data-l="en">How to set it up</span><i data-i="chevr"></i></a>
+  <a class="rowbtn" href="../"><span data-l="nl">Gratis of Plus?</span><span data-l="en">Free or Plus?</span><i data-i="chevr"></i></a>
+</div>
+</main>
+<footer class="foot"></footer>
+<script src="../../assets/zt.js?v=20261226b"></script>
+<script src="../../assets/plus.js?v=X"></script>
+<script src="../../assets/launch.js?v=20261226b"></script>
+<script>ZTPlus.buy();</script>
+</body>
+</html>
