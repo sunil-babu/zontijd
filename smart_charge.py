@@ -107,12 +107,12 @@ def plan(prices: dict, now: datetime, s: Settings, tariff) -> tuple[datetime, fl
     for i in range(len(hours) - s.hours + 1):
         win = hours[i:i + s.hours]
         if win[-1] - win[0] == timedelta(hours=s.hours - 1) and win[-1] + timedelta(hours=1) <= end:
-            hp = [tariff.import_price(prices[h]) for h in win]
+            hp = [tariff.import_price(prices[h], h) for h in win]
             blocks.append((sum(hp) / s.hours, win[0], max(hp)))
     if not blocks:
         return None
     first = hours[:s.hours]
-    now_avg = sum(tariff.import_price(prices[h]) for h in first) / len(first)
+    now_avg = sum(tariff.import_price(prices[h], h) for h in first) / len(first)
     # Earliest block whose every hour is within min_gap of the cheapest block's average
     # (no point waiting all day to save 2 cents).
     cheapest = min(b[0] for b in blocks)
@@ -262,7 +262,7 @@ class SmartCharger:
             self._save()
             return
         saving = (now_avg - best_avg) * s.kwh
-        price_now = tariff.import_price(prices[now_hour])
+        price_now = tariff.import_price(prices[now_hour], now_hour)
         if saving < s.min_saving or price_now - best_avg < s.min_gap:
             return
         if self._command(zaptec.CMD_PAUSE, dry):

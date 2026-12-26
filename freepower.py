@@ -56,15 +56,15 @@ def windows(prices: dict[datetime, float], t, day: date | None = None) -> list[d
         return []
     hours = {h: p for h, p in prices.items() if day is None or h.date() == day}
     limit = free_below()
-    free = [h for h, p in hours.items() if t.import_price(p) <= limit]
+    free = [h for h, p in hours.items() if t.import_price(p, h) <= limit]
     neg = [h for h, p in hours.items() if p < 0 and h not in free]
     out = []
     for kind, hs in (("free", free), ("negative", neg)):
         for a, b in runs(hs):
-            inside = [hours[h] for h in hours if a <= h < b]
+            inside = [(p, h) for h, p in hours.items() if a <= h < b]
             out.append({"start": a, "end": b, "kind": kind,
-                        "low": min(t.import_price(p) for p in inside),
-                        "export_costs": not t.net_metering and min(t.solar_value(p) for p in inside) < 0})
+                        "low": min(t.import_price(p, h) for p, h in inside),
+                        "export_costs": not t.at(a).net_metering and min(t.solar_value(p, h) for p, h in inside) < 0})
     return sorted(out, key=lambda w: w["start"])
 
 
@@ -89,7 +89,7 @@ def preview_line(market: dict[datetime, float], t_dynamic, day: date, switch: da
     if not neg:
         return None
     a, b = runs(neg)[0]
-    low = min(t_dynamic.import_price(market[h]) for h in neg)
+    low = min(t_dynamic.import_price(market[h], h) for h in neg)
     word = "free" if low <= free_below() else f"€{low:.2f}/kWh"
     return (f"💡 Market price below zero {span(a, b)}. Your fixed rates don't change, but from "
             f"{switch:%d %b} power would cost {word} then and I'll tell you to use it.")

@@ -177,7 +177,7 @@ def fixed_prices(start: datetime, end: datetime) -> dict[datetime, float]:
     h = start.astimezone(TZ).replace(minute=0, second=0, microsecond=0)
     while h <= end:
         all_in = table.get(h.hour, default)
-        out[h] = all_in / (1 + t.vat) - t.markup - t.energy_tax
+        out[h] = all_in / (1 + t.vat) - t.markup - t.at(h).energy_tax   # the tax import_price adds back for that hour
         h = (h + timedelta(hours=1)).astimezone(TZ)
     return out
 
@@ -220,6 +220,18 @@ def solar_from_period(result: dict[str, float]) -> dict[datetime, float]:
 
 # ---------------------------------------------------------------- pricing model
 
+# Energiebelasting per kWh excl. VAT (first band), by year. Add a row each December.
+# 2026: belastingdienst.nl, tabel energiebelasting (0.09161). 2027: Ministry of Finance, corrected
+# sleuteltabel Belastingplan 2027 (8.80 ct) and Vattenfall's 2027 rates (0.08802). Checked 26 Dec 2026.
+ENERGY_TAX = {2026: 0.0916, 2027: 0.0880}
+SALDERING_END = date(2027, 1, 1)
+
+
+def energy_tax_for(day: date) -> float:
+    """The rate of that year; a year outside the table gets the nearest one."""
+    return ENERGY_TAX[min(max(day.year, min(ENERGY_TAX)), max(ENERGY_TAX))]
+
+
 @dataclass
 class Tariff:
     markup: float          # supplier markup per kWh, excl. VAT
@@ -230,11 +242,23 @@ class Tariff:
     feed_in: float | None = None   # FEED_IN: fixed feed-in payment per kWh, if your supplier states one
     feed_in_cost: float = 0.0      # FEED_IN_COST: terugleverkosten per exported kWh (incl. VAT)
     feed_in_fee: float = 0.0       # FEED_IN_FEE: dynamic contract's fee off the hourly sell price, excl. VAT
+    tax_by_date: bool = False      # energy tax follows the year of each hour (no ENERGY_TAX setting)
+    nm_by_date: bool = False       # net metering follows the date of each hour (NET_METERING=auto)
 
-    def import_price(self, market: float) -> float:
-        return (market + self.markup + self.energy_tax) * (1 + self.vat)
+    def at(self, when: datetime | None) -> Tariff:
+        """This tariff with the energy tax and net metering of that hour (Dutch time), for prices
+        that cross New Year's Eve. Leave `when` out to price something under one fixed set of rules."""
+        if when is None or not (self.tax_by_date or self.nm_by_date):
+            return self
+        day = when.astimezone(TZ).date()
+        tax = energy_tax_for(day) if self.tax_by_date else self.energy_tax
+        nm = day < SALDERING_END if self.nm_by_date else self.net_metering
+        return self if (tax, nm) == (self.energy_tax, self.net_metering) else replace(self, energy_tax=tax, net_metering=nm)
 
-    def solar_value(self, market: float) -> float:
+    def import_price(self, market: float, when: datetime | None = None) -> float:
+        return (market + self.markup + self.at(when).energy_tax) * (1 + self.vat)
+
+    def solar_value(self, market: float, when: datetime | None = None) -> float:
         """What a kWh of your own solar earns if you export it instead of using it.
 
         Until 31 Dec 2026 it is netted 1:1 against what you use (saldering). From 1 Jan 2027:
@@ -244,8 +268,8 @@ class Tariff:
           for 2027-2029, unless FEED_IN gives your supplier's actual rate,
         minus any terugleverkosten (FEED_IN_COST).
         """
-        if self.net_metering:
-            return self.import_price(market)
+        if self.at(when).net_metering:
+            return self.import_price(market, when)
         if self.feed_in is not None:
             base = self.feed_in
         elif self.dynamic:
@@ -254,31 +278,33 @@ class Tariff:
             base = 0.5 * (market + self.markup)
         return base - self.feed_in_cost
 
-    def self_use_value(self, market: float) -> float:
+    def self_use_value(self, market: float, when: datetime | None = None) -> float:
         """What each kWh of solar used at home (instead of exported) saves."""
-        return self.import_price(market) - self.solar_value(market)
+        return self.import_price(market, when) - self.solar_value(market, when)
 
 
 def tariff_from_env(today: date) -> Tariff:
     nm_raw = env_str("NET_METERING", "auto").lower()
-    net_metering = today < date(2027, 1, 1) if nm_raw == "auto" else nm_raw in ("1", "true", "yes")
+    net_metering = today < SALDERING_END if nm_raw == "auto" else nm_raw in ("1", "true", "yes")
     feed_in = env_str("FEED_IN")
     return Tariff(
         markup=env_float("SUPPLIER_MARKUP", 0.0124),   # Vandebron dynamic inkoopvergoeding, excl. VAT
-        energy_tax=env_float("ENERGY_TAX", 0.0916),
+        energy_tax=env_float("ENERGY_TAX", energy_tax_for(today)),
         vat=env_float("VAT", 0.21),
         net_metering=net_metering,
         dynamic=today >= dynamic_from(),
         feed_in=float(feed_in) if feed_in else None,
         feed_in_cost=env_float("FEED_IN_COST", 0.0),
         feed_in_fee=env_float("FEED_IN_FEE", 0.01763),   # Vandebron dynamic verkoopvergoeding, excl. VAT
+        tax_by_date=not env_str("ENERGY_TAX"),
+        nm_by_date=nm_raw == "auto",
     )
 
 
-def hour_cost(kw: float, market: float, solar_kw: float, t: Tariff) -> float:
+def hour_cost(kw: float, market: float, solar_kw: float, t: Tariff, when: datetime | None = None) -> float:
     from_solar = min(kw, solar_kw)
     from_grid = kw - from_solar
-    return from_grid * t.import_price(market) + from_solar * t.solar_value(market)
+    return from_grid * t.import_price(market, when) + from_solar * t.solar_value(market, when)
 
 
 @dataclass
@@ -305,7 +331,7 @@ def all_slots(app: Appliance, prices: dict[datetime, float], solar: dict[datetim
             continue
         if not_before and start < not_before:
             continue
-        cost = sum(hour_cost(app.kw, prices[h], solar.get(h, 0.0), t) for h in window)
+        cost = sum(hour_cost(app.kw, prices[h], solar.get(h, 0.0), t, h) for h in window)
         sol = sum(min(app.kw, solar.get(h, 0.0)) for h in window)
         options.append(Slot(start, app.hours, cost, sol / app.kwh if app.kwh else 0, 0))
     worst = max((o.cost for o in options), default=0)
@@ -441,8 +467,8 @@ def build_message(day: date, apps: list[Appliance], prices: dict[datetime, float
         lines.append("🚫 Avoid: " + ", ".join(f"{h:%H}:00" for h in peaks))
 
     cheapest = min(prices, key=prices.get)
-    lines.append(f"Cheapest hour {cheapest:%H}:00 at €{t.import_price(prices[cheapest]):.2f}/kWh, "
-                 f"priciest €{t.import_price(prices[peaks[0]]) if peaks else 0:.2f}/kWh "
+    lines.append(f"Cheapest hour {cheapest:%H}:00 at €{t.import_price(prices[cheapest], cheapest):.2f}/kWh, "
+                 f"priciest €{t.import_price(prices[peaks[0]], peaks[0]) if peaks else 0:.2f}/kWh "
                  f"(all-in estimate)")
     import freepower
     lines += freepower.plan_lines(prices, t, day)
@@ -477,7 +503,7 @@ def solar_window_line(day: date, prices: dict[datetime, float], solar: dict[date
     hours = [h for h in solar_window(day, solar, env_float("SELF_USE_KW", 1.0)) if h in prices]
     if len(hours) < 2:
         return None
-    value = sum(t.self_use_value(prices[h]) for h in hours) / len(hours)
+    value = sum(t.self_use_value(prices[h], h) for h in hours) / len(hours)
     return (f"☀️ Own solar {hours[0]:%H}:00–{hours[-1] + timedelta(hours=1):%H}:00: every kWh you use then "
             f"instead of sending it back saves ~€{value:.2f} (dishwasher, laundry, car, heating water)")
 

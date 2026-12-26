@@ -21,6 +21,8 @@
   var eurc = function (x, d) { return (x < 0 ? "−" : "") + "€" + num(Math.abs(x), d == null ? 2 : d); };
   var r10 = function (x) { return Math.round(x / 10) * 10; };
   var day = function (s) { return new Date(s + "T12:00:00Z").toLocaleDateString(loc(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); };
+  // The energy tax of the year this day (YYYY-MM-DD) falls in; no day = 2026, later years = the newest we know.
+  var law = function (d) { return G.LAW[d >= "2027-01-01" ? 2027 : 2026]; };
   var today = function () { var d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); };
   var v = function (id) { var x = $(id).value; return x === "" ? null : +x; };
   var plus = function () { return SAMPLE || !!(ME && ME.status === "active"); };
@@ -83,7 +85,7 @@
     $("type").value = f.type === "variable" || f.type === "dynamic" ? f.type : f.high != null && f.low != null ? "tou" : f.type === "fixed" || f.kwh != null ? "fixed" : "unknown";
     ["kwh", "high", "low", "markup", "feeFee", "feed", "gasPrice", "fees"].forEach(function (k) { if (f[k] != null) $(k).value = f[k]; });
     // A bill that lists the gas price without its energy tax: add this year's.
-    if (f.gasPrice == null && f.gasBase > 0) $("gasPrice").value = Math.round((f.gasBase + G.LAW[2026].gasTax) * 1e4) / 1e4;
+    if (f.gasPrice == null && f.gasBase > 0) $("gasPrice").value = Math.round((f.gasBase + law(today()).gasTax) * 1e4) / 1e4;
     if (f.kwh != null || f.high != null) $("taxIn").checked = !!f.taxIncluded;
     if (f.to) { var s = G.addDays(f.to, 1), n = 0; while (G.days(s, today()) > 366 && n++ < 10) s = G.addYear(s); $("from").value = s; }
     (f.meter || []).forEach(function (m) { if (m.key === "gas") $("sGas").value = m.end; });
@@ -242,9 +244,10 @@
   var METERS = [["imp", "Stroom van het net", "Power from the grid"], ["high", "Stroom normaal", "Power, normal"], ["low", "Stroom dal", "Power, off-peak"], ["exp", "Teruggeleverd", "Sent back"], ["gas", "Gas", "Gas"]];
   var BILLF = null, DEALF = null, YS = false;
   var unit = function (r) { return typeof r[3] === "string" ? r[3] : " " + T(r[3].nl, r[3].en); };
-  /* Prices without energy tax, whatever the paper gave. */
+  /* Prices without energy tax, whatever the paper gave. A contract holds the tax of the year it was drawn up:
+     its own date, else the start of the bill it is compared with. */
   function plain(f, side) {
-    var o = {}, tax = f.taxIncluded ? (f.tax || G.LAW[side === "deal" || !(f.to > "2027-06-30") ? 2026 : 2027].tax) : 0;
+    var o = {}, tax = f.taxIncluded ? (f.tax || law(side === "deal" ? f.billDate || (BILLF && BILLF.from) : f.to > "2027-06-30" ? f.to : "").tax) : 0;
     ["kwh", "high", "low"].forEach(function (k) { if (f[k] != null) o[k] = Math.round((f[k] - tax) * 1e4) / 1e4; });
     ["feeFee", "feed", "gasBase", "fees"].forEach(function (k) { if (f[k] != null) o[k] = f[k]; });
     return o;

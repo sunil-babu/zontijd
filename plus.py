@@ -35,10 +35,11 @@ PLUS_MONTH = 2.99      # the planned ZonTijd Plus price, a month
 PLUS_YEAR = 29.0       # or a year
 
 # Energy tax per kWh and per m³ incl. VAT, by year (first band). Update each Prinsjesdag.
-# 2027: Belastingplan 2027 (energievergelijk.nl, 9 Dec 2026): power down, gas up.
+# 2026: belastingdienst.nl (gas 0.60066 excl. VAT). 2027: Ministry of Finance, corrected sleuteltabel
+# Belastingplan 2027 (gas 0.6163 excl. VAT): power down, gas up. Checked 26 Dec 2026.
 RULES = {
-    2026: {"elec_tax": 0.1108, "gas_tax": 0.7270},
-    2027: {"elec_tax": 0.1065, "gas_tax": 0.7450},
+    2026: {"elec_tax": 0.1108, "gas_tax": 0.7268},
+    2027: {"elec_tax": 0.1065, "gas_tax": 0.7457},
 }
 # Rule news that changes no number in ZonTijd but matters for your choices. Sent once each.
 RULE_NEWS = [
