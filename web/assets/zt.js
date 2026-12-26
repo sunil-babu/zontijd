@@ -284,6 +284,18 @@
       '<p class="cond">' + o.cond + "</p></div>";
   }
 
+  /* The one look for everything that is Plus: a lock, one line, the price and one button. The free answer always
+     stands above it, in full; nothing is blurred. o: {line: [nl, en], from: "contract" (which page, for ?van=),
+     to: "#apparaten" (optional address on the Plus page), note: [nl, en] (optional), ghost: true when the screen has its own dark button} */
+  function lock(o) {
+    if (window.ZTLaunch) Promise.resolve().then(ZTLaunch.paint);   // the launch price, once the lock is on the page
+    return '<div class="lockcard"><p class="ll">' + icon("lock") + "<b>" + LL(o.line) + "</b></p>" +
+      '<p class="lp"><b data-yp="price">€29</b> ' + L("voor een heel jaar. Stopt vanzelf.", "for a whole year. Stops by itself.") + '<small data-yp="next" hidden></small></p>' +
+      (o.note ? '<p class="ln">' + LL(o.note) + "</p>" : "") +
+      '<a class="btn ' + (o.ghost ? "ghost" : "primary") + '" href="' + base + "plus/" + (o.from ? "?van=" + o.from : "") + (o.to || "#plans") + '">' + L("Bekijk Plus", "See Plus") + "</a>" +
+      '<a class="textlink" href="' + base + 'plus/mijn/">' + L("Heb je al Plus? Open Mijn Plus", "Already have Plus? Open My Plus") + "</a></div>";
+  }
+
   /* o.base() (optional): the step a visit starts on, 1 or 3. Mijn huis opens on its list when there is one.
      o: {name, prefix, skip(q), check(q) -> error text or "", unknown(q), after(q), changed(), done(again), sample(), clear(all)}
      The page holds <section class="step" id="…1|2|3">; step 2 holds one <div class="q" data-q="…"> per question. */
@@ -575,7 +587,7 @@
   }
 
   window.ZT = {
-    icon: icon, paintIcons: paintIcons, rep: rep, tool: tool, answer: answer, fail: fail, wait: wait, big: bigChoices, openHash: openHash, progressBar: progressBar, base: base, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
+    icon: icon, paintIcons: paintIcons, rep: rep, tool: tool, answer: answer, lock: lock, fail: fail, wait: wait, big: bigChoices, openHash: openHash, progressBar: progressBar, base: base, contact: CONTACT, T: function (nl, en) { return T(nl, en); },
     lang: function () { return LANG; }, setLang: setLang,
     onLang: function (fn) { hooks.push(fn); if (ready) fn(LANG); }
   };

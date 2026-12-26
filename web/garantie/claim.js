@@ -8,7 +8,7 @@
   var touchedYears = false, edited = false, made = "", replyKey = "", replyEdited = false;
   var autoNew = true, priceNote = "", ownPrice = null, vaultId = "";
   var tool = null, allCats = false;   // tool: the three steps (zt.js)
-  var plus = "", onSale = true;   // plus: "" (no Plus), "yes" or "error" (couldn't check)
+  var plus = "";   // plus: "" (no Plus), "yes" or "error" (couldn't check)
 
   function lang() { return window.ZT && ZT.lang ? ZT.lang() : "nl"; }
   function T(nl, en) { return lang() === "nl" ? nl : en; }
@@ -141,19 +141,18 @@
     $("full").hidden = !full; $("preview").hidden = full; $("lock").hidden = full;
     $("previewText").textContent = "“" + d.preview + " …”";
     $("lockErr").hidden = plus !== "error";
-    $("lockGo").textContent = onSale ? T("Bekijk Plus", "See Plus") : T("Plus komt eraan · mail me als het start", "Plus is coming · email me when it opens");
+    if (!full && !$("lock").innerHTML) $("lock").innerHTML = ZT.lock({ from: "garantie", ghost: true, line: ["Met Plus ligt je antwoord aan de winkel klaar.", "With Plus your reply to the shop is ready."] });
     if (!full) { $("rsubj").value = $("rbody").value = ""; return; }   // the full reply isn't in the page without Plus
     if (!replyEdited) { $("rsubj").value = d.subject; $("rbody").value = d.body; }
     link("rgo", "rsubj", "rbody");
   }
-  // Only with a Plus link in this browser: is it active? Without one, only our own plus/config.json is read (is Plus for sale?).
+  // Only with a Plus link in this browser: is it active? Without one, nothing is asked.
   function checkPlus() {
     if (window.ZTPlus && ZTPlus.token()) {
       return ZTPlus.call("/api/me").then(function (r) {
         plus = r.ok ? (r.body && r.body.status === "active" ? "yes" : "") : r.status === 401 || r.status === 404 ? "" : "error"; draw();
       });
     }
-    return fetch("../plus/config.json").then(function (r) { return r.json(); }).then(function (c) { onSale = !!c.api; draw(); }).catch(function () {});
   }
   // "Remind me": a calendar file for everyone, and by email for a device in the vault (switched on there, Plus).
   function drawNudges() {

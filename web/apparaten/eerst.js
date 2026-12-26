@@ -74,12 +74,6 @@
   }
 
   // ------------------------------------------------------------ Plus: the 5-year plan
-  function lock(k) {
-    var T = k.T;
-    return '<div class="card lockcard one"><div><h3>' + k.icon("lock", "t-amber") + T("Wat komt er de komende 5 jaar op je af? Dat zit in Plus.", "What's coming in the next 5 years? That's in Plus.") + "</h3><p>" +
-      T("Al je apparaten op volgorde, wat het per jaar ongeveer kost en wat je per maand opzij kunt zetten.", "All your devices in order, roughly what each year costs and what to set aside a month.") +
-      '</p></div><div class="pay"><a class="btn primary" href="../plus/?van=eerst#plans"><span>' + T("Bekijk Plus", "See Plus") + "</span>" + k.icon("arrow") + "</a></div></div>";
-  }
   function yearTable(k, rows) {
     var T = k.T;
     return '<div class="etable"><table><thead><tr><th>' + T("Jaar", "Year") + "</th><th>" + T("Gemiddeld aan de beurt", "Due on average") + '</th><th class="n">' + T("Kosten", "Cost") + "</th></tr></thead><tbody>" + rows.map(function (y) {
@@ -130,7 +124,7 @@
       "<footer>" + T("Gemiddelden, geen voorspelling: een apparaat kan eerder stoppen of veel langer meegaan. Hulp bij het plannen, geen financieel advies. Gemaakt met ZonTijd, zontijd.nl.", "Averages, not a prediction: a device can stop sooner or last much longer. Planning help, not financial advice. Made with ZonTijd, zontijd.nl.") + "</footer>";
   }
 
-  // The whole section. o: {lang, plus, icon, wait, mail}. wait = still asking whether Plus runs: show neither the plan nor the lock.
+  // The whole section. o: {lang, plus, icon, wait, mail, lock}. lock() = the shared lock (ZT.lock). wait = still asking whether Plus runs: show neither the plan nor the lock.
   function html(devices, day, o) {
     var k = kit(o), T = k.T, r = L.rank(devices, day), first = r.ranked[0], more = r.ranked.slice(1).filter(function (x) { return x.soon; }).length, h = "";
     if (first && !first.soon) h += '<p class="note teal">' + T("Goed nieuws: de komende 5 jaar verwachten we niets groots.", "Good news: we don't expect anything big in the next 5 years.") + "</p>";
@@ -139,7 +133,7 @@
       : T("Voor deze apparaten is geen betrouwbaar gemiddelde bekend. Voeg bijvoorbeeld je ketel, wasmachine of zonnepanelen toe.", "No reliable average is known for these devices. Add your boiler, washing machine or solar panels, for example.")) + "</p></div>";
     if (more) h += '<p class="emore">' + (more === 1 ? T("Nog <b>1 ander apparaat</b> is binnen 5 jaar gemiddeld aan vervanging toe.", "<b>1 other device</b> is due for replacing within 5 years on average.") : T("Nog <b>" + more + " andere apparaten</b> zijn binnen 5 jaar gemiddeld aan vervanging toe.", "<b>" + more + " other devices</b> are due for replacing within 5 years on average.")) + "</p>";
     h += rest(k, r, o.plus);
-    if (first) h += o.plus ? plan(k, r, day, o) : o.wait ? "" : lock(k);
+    if (first) h += o.plus ? plan(k, r, day, o) : o.wait ? "" : o.lock ? o.lock() : "";
     return h + how(k) + '<p class="hint">' + T("Dit is hulp bij het plannen, geen financieel advies.", "This is planning help, not financial advice.") + "</p>";
   }
 

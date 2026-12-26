@@ -66,5 +66,5 @@
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paint); else paint();
-  window.ZTLaunch = { year: year, get: get, price: price, eur: eur, day: day, withCode: withCode };
+  window.ZTLaunch = { paint: paint, year: year, get: get, price: price, eur: eur, day: day, withCode: withCode };
 })();

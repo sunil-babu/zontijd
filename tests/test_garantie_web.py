@@ -57,9 +57,9 @@ let bar='';const hits=[],nudge=mk('nudge');
 global.document={getElementById:(i)=>{if(!els[i])throw new Error('no element '+i);return els[i]},createElement:()=>mk('a'),addEventListener(){},querySelectorAll:()=>[nudge],body:{appendChild(){}}};
 global.location={search:SEARCH,hash:HASH,pathname:'/garantie/'};
 global.history={replaceState:(a,b,u)=>{bar=u}};
-global.localStorage={getItem:()=>null};global.fetch=(u)=>{hits.push(String(u));return Promise.resolve({json:()=>({api:SALE?'https://plus.example':''})})};
+global.localStorage={getItem:()=>null};global.fetch=(u)=>{hits.push(String(u));return Promise.resolve({json:()=>({api:'https://plus.example'})})};
 global.matchMedia=()=>({matches:false});
-global.window={ZTAdvice:require(ROOT+'/web/garantie/advice.js'),addEventListener(){},history:global.history,ZT:{lang:()=>LANG,onLang(){}}};
+global.window={ZTAdvice:require(ROOT+'/web/garantie/advice.js'),addEventListener(){},history:global.history,ZT:{lang:()=>LANG,onLang(){},lock:(o)=>'LOCK '+o.from+': '+o.line.join(' / ')}};
 global.ZT=window.ZT;
 global.ZTPlus=window.ZTPlus={token:()=>ME?'tok':'',call:(p)=>{hits.push('PLUS '+p);return Promise.resolve(ME)}};
 require(ROOT+'/web/garantie/claim.js');
@@ -69,10 +69,10 @@ console.log(JSON.stringify({els:v,bar,hits}));},5);
 """
 
 
-def page(search="", hash_="", lang="nl", me=None, no="", sale=True):
+def page(search="", hash_="", lang="nl", me=None, no=""):
     """me = what /api/me answers ({ok, status, body}); None = no Plus link in this browser. no = the shop answer picked."""
     head = "".join(f"const {k}={json.dumps(v)};" for k, v in (("ROOT", ROOT), ("SEARCH", search), ("HASH", hash_), ("LANG", lang),
-                                                             ("ME", me), ("NO", no), ("SALE", sale)))
+                                                             ("ME", me), ("NO", no)))
     return node(head + STUB)
 
 
@@ -303,7 +303,7 @@ class Page(unittest.TestCase):
         self.assertEqual(p["bar"], "/garantie/?lang=en")
         p = page()
         self.assertTrue(p["els"]["mail"]["hidden"])
-        self.assertEqual(p["hits"], ["../plus/config.json"])      # our own file, nothing about the visitor
+        self.assertEqual(p["hits"], [])      # nothing is asked, nothing about the visitor
 
     def test_input_is_text_not_html(self):
         evil = "%3Cscript%3Ealert(1)%3C%2Fscript%3E"
@@ -346,8 +346,7 @@ class Page(unittest.TestCase):
         self.assertEqual([h for h in p["hits"] if "PLUS" in h], ["PLUS /api/me"])
         self.assertFalse(p["els"]["lockErr"]["hidden"])                        # says it couldn't check
         self.assertIn("Bosch", p["els"]["body"]["value"])                      # and the free email still works
-        self.assertIn("Plus komt eraan", page(no="fault", sale=False)["els"]["lockGo"]["text"])
-        self.assertEqual(page(no="fault")["els"]["lockGo"]["text"], "Bekijk Plus")
+        self.assertEqual(page(no="fault")["els"]["lock"]["html"], "LOCK garantie: Met Plus ligt je antwoord aan de winkel klaar. / With Plus your reply to the shop is ready.")
 
     def test_reminder_free_for_all_and_by_mail_from_the_vault(self):
         self.assertIn("data-ics", page()["els"]["nudge"]["html"])
