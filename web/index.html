@@ -33,6 +33,22 @@ main{--wrap:1100px}
 }
 @media (max-width:899px){.duo>.wrap{padding:0}.duo .housepic{position:relative}.houseband{background:var(--topic)}.pick{padding-left:var(--gutter);padding-right:var(--gutter)}}
 @media (min-width:900px){.houseband{grid-column:2;grid-row:1/3}}
+/* A little life in the house: every part rests most of its cycle, and the uneven lengths keep them from moving together.
+   Each cycle starts and ends on the still picture, which is also what people with "reduce motion" see. */
+@media (prefers-reduced-motion:no-preference){
+  .housepic [class^=mv]{transform-box:fill-box;transform-origin:50% 100%}
+  .housepic .mv-sun{transform-origin:50% 50%;animation:mv-sun 9s ease-in-out infinite}
+  .housepic .mv-lamp{transform-origin:50% 0;animation:mv-lamp 13s ease-in-out 3s infinite}
+  .housepic .mv-flame{animation:mv-flame 7s ease-in-out 1s infinite}
+  .housepic .mv-wash{animation:mv-wash 17s linear 6s infinite}
+  .housepic .mv-tree{animation:mv-tree 11s ease-in-out 2s infinite}
+  .housepic .mv-tree.b{animation-duration:14s;animation-delay:5s}
+}
+@keyframes mv-sun{0%,100%{transform:none}50%{transform:scale(1.06)}}
+@keyframes mv-lamp{0%,30%,100%{transform:none}6%{transform:rotate(4deg)}13%{transform:rotate(-3deg)}20%{transform:rotate(1.8deg)}26%{transform:rotate(-.8deg)}}
+@keyframes mv-flame{0%,36%,100%{transform:none}8%{transform:scale(.92,1.12)}16%{transform:scale(1.05,.92)}26%{transform:scale(.96,1.07)}}
+@keyframes mv-wash{0%,12%,100%{transform:none}1.5%,4.5%,7.5%,10.5%{transform:translateX(-1.5px)}3%,6%,9%{transform:translateX(1.5px)}}
+@keyframes mv-tree{0%,50%,100%{transform:none}14%{transform:rotate(2.5deg)}30%{transform:rotate(-1.5deg)}}
 </style>
 </head>
 <body>
@@ -46,22 +62,22 @@ main{--wrap:1100px}
   </div></div>
   <div class="houseband">
   <svg class="housepic" viewBox="20 28 604 518" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="518" cy="120" r="87" fill="#fff" opacity=".4"/><circle cx="518" cy="120" r="53" fill="#fff"/>
+    <circle class="mv-sun" cx="518" cy="120" r="87" fill="#fff" opacity=".4"/><circle cx="518" cy="120" r="53" fill="#fff"/>
     <g stroke="#13213a" stroke-width="5">
       <path d="M447 126h42v72h-42z" fill="#e0573a"/>
       <path d="M119 247h202v141H119z" fill="#ffd3c7"/><path d="M321 247h202v141H321z" fill="#cfe4f7"/>
       <path d="M119 388h202v154H119z" fill="#c5ebe2"/><path d="M321 388h202v154H321z" fill="#fff0bf"/>
       <path d="M87 248 321 71l234 177z" fill="#13213a"/>
-      <rect x="154" y="288" width="76" height="100" rx="7" fill="#fff"/><path d="M167 303h20M208 303h9"/><circle cx="192" cy="344" r="24" fill="#e0573a"/>
+      <g class="mv-wash"><rect x="154" y="288" width="76" height="100" rx="7" fill="#fff"/><path d="M167 303h20M208 303h9"/><circle cx="192" cy="344" r="24" fill="#e0573a"/></g>
       <path d="M262 349a15 12 0 0 1 30 0z" fill="#e0573a"/><path d="M254 349h44v39h-44z" fill="#fff"/>
-      <path d="M397 347v41M416 347v41M434 347v41"/><rect x="381" y="266" width="69" height="81" rx="8" fill="#fff"/><path d="M415 283c7 10 10 14 10 21a10 10 0 0 1-20 0c0-7 3-11 10-21z" fill="#e0573a"/>
+      <path d="M397 347v41M416 347v41M434 347v41"/><rect x="381" y="266" width="69" height="81" rx="8" fill="#fff"/><path class="mv-flame" d="M415 283c7 10 10 14 10 21a10 10 0 0 1-20 0c0-7 3-11 10-21z" fill="#e0573a"/>
       <path d="M473 266h29v60h-29z" fill="#ffd257"/>
       <path d="M154 434h67v108h-67z" fill="#fff"/><rect x="168" y="451" width="39" height="27" rx="5" fill="#0b7068"/><path d="M169 496h36M169 512h24"/>
       <path d="M243 542v-85a27.5 27.5 0 0 1 55 0v85z" fill="#0b7068"/><circle cx="286" cy="496" r="3" fill="#fff"/>
-      <path d="M374 388v16"/><path d="M353 425a21 21 0 0 1 42 0z" fill="#ffd257"/>
+      <g class="mv-lamp"><path d="M374 388v16"/><path d="M353 425a21 21 0 0 1 42 0z" fill="#ffd257"/></g>
       <path d="M369 462h26v18h-26z" fill="#4d8fc7"/><path d="M346 480h81v62h-81z" fill="#fff"/><path d="M346 505h81M387 480v62"/>
       <path d="M449 427h54v115h-54z" fill="#fff"/><path d="M449 468h54M459 443v12M459 481v20"/>
-      <path d="M60 508v34M580 520v22"/><circle cx="60" cy="475" r="32" fill="#0b7068"/><circle cx="580" cy="494" r="26" fill="#0b7068"/>
+      <g class="mv-tree"><path d="M60 508v34"/><circle cx="60" cy="475" r="32" fill="#0b7068"/></g><g class="mv-tree b"><path d="M580 520v22"/><circle cx="580" cy="494" r="26" fill="#0b7068"/></g>
       <path d="M23 542h596"/>
     </g>
     <path d="M271 128h19l-99 74h-20zM323 128h19l-99 74h-19z" fill="#4d8fc7"/><circle cx="385" cy="182" r="25" fill="#ffd257"/>
