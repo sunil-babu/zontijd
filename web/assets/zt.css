@@ -46,18 +46,22 @@ select.in.sr{width:1px;min-height:0;height:1px;padding:0;border:0}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:8px}
 [tabindex="-1"]:focus{outline:0}
 
-/* ---------- top: Terug left, Hulp right, on every screen; on computers the four menu names too */
+/* ---------- top: Terug left, Hulp and NL|EN right, on every screen; on computers the four menu names too */
 .nav{background:var(--topic);color:var(--ink);position:relative;z-index:20}
-.nav .wrap{display:flex;align-items:center;gap:8px 20px;min-height:64px}
+.nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:64px}
 .nav a,.nav button{color:var(--ink)}
 .nav .back,.nav .help,.links a,.links button{display:inline-flex;align-items:center;gap:6px;min-height:48px;font:600 17px/1.2 var(--font);background:none;border:0;padding:0;cursor:pointer;text-decoration:none;white-space:nowrap}
 .nav .back .ico{width:20px;height:20px;margin-left:-5px;stroke-width:2.2}
 .nav .help{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;margin-left:auto}
 .brand{display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);min-width:0;min-height:48px}
 .brand b{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.logo{width:42px;height:42px;border-radius:50%;background:var(--cream);display:grid;place-items:center;flex:none;color:var(--ink)}
-.logo .ico{width:24px;height:24px}
-.links{display:none;align-items:center;gap:0 24px;flex:1}
+.logo{width:36px;height:36px;flex:none;display:block}
+.lang{display:inline-flex;flex:none}
+.nav .lang button{display:flex;align-items:center;min-height:48px;padding:0;border:0;background:none;cursor:pointer;font:700 15px/1 var(--font)}
+.lang span{display:grid;place-items:center;width:39px;height:34px;border:2px solid var(--ink);border-left-width:0;border-radius:0 12px 12px 0}
+.lang button:first-child span{border-width:2px 0 2px 2px;border-radius:12px 0 0 12px}
+.lang button[aria-pressed=true] span{background:var(--navy);color:var(--navy-ink)}
+.links{display:none;align-items:center;gap:0 24px;flex:1;margin-left:10px}
 .links .end{margin-left:auto}
 .links a:hover,.links button:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .links a[aria-current=page]{text-decoration:underline;text-underline-offset:8px;text-decoration-thickness:3px;font-weight:800}

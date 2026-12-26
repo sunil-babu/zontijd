@@ -110,14 +110,23 @@
       return '<a href="' + (base + m[1] || "./") + '"' + (exact ? ' aria-current="page"' : "") + (here ? ' class="here"' : "") + ">" + (icons ? icon(m[4]) : "") + L(m[2], m[3]) + "</a>";
     }).join("");
   }
-  var langLink = function () { return '<button type="button" data-setlang="en" data-l="nl" lang="en">English</button><button type="button" data-setlang="nl" data-l="en" lang="nl">Nederlands</button>'; };
+  // NL | EN, at the top of every page. The look is 34px high, the part you can tap 48px.
+  function langSwitch() {
+    return '<span class="lang" role="group" aria-label="Taal / Language">' + [["nl", "Nederlands"], ["en", "English"]].map(function (l) {
+      return '<button type="button" data-setlang="' + l[0] + '" lang="' + l[0] + '" aria-pressed="' + (LANG === l[0]) + '" aria-label="' + l[0].toUpperCase() + ", " + l[1] + '"><span>' + l[0].toUpperCase() + "</span></button>";
+    }).join("") + "</span>";
+  }
+  // The sun that is a clock. Same drawing as favicon.svg.
+  var LOGO = '<svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#13213a"/><circle cx="18" cy="18" r="7.6" fill="#ffd257"/>' +
+    '<path d="M18 4.9v2.9M18 28.2v2.9M4.9 18h2.9M28.2 18h2.9M8.7 8.7l2 2M25.3 25.3l2 2M8.7 27.3l2-2M25.3 10.7l2-2" fill="none" stroke="#ffd257" stroke-width="2.3" stroke-linecap="round"/>' +
+    '<path d="M18 13.4V18l3 2.6" fill="none" stroke="#13213a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function nav(page) {
     var home = page === "home", help = base + "start/" + (HELP.indexOf(page) >= 0 ? "#" + page : "");
     return '<div class="wrap">' + (home ? "" : '<button type="button" class="back" data-back>' + icon("chevl") + L("Terug", "Back") + "</button>") +
-      '<a class="brand' + (home ? "" : " sub") + '" href="' + (base || "./") + '" aria-label="ZonTijd, start"><b>ZonTijd</b></a>' +
-      '<nav class="links" aria-label="Menu">' + menuLinks(page) + '<a class="end" href="' + help + '">' + L("Hulp", "Help") + '</a><a href="' + base + 'plus/"' + (page === "plus" ? ' aria-current="page"' : "") + ">Plus</a>" + langLink() + "</nav>" +
-      '<a class="help" href="' + help + '">' + L("Hulp", "Help") + "</a></div>";
+      '<a class="brand' + (home ? "" : " sub") + '" href="' + (base || "./") + '" aria-label="ZonTijd, start">' + LOGO + '<b>ZonTijd</b></a>' +
+      '<nav class="links" aria-label="Menu">' + menuLinks(page) + '<a class="end" href="' + help + '">' + L("Hulp", "Help") + '</a><a href="' + base + 'plus/"' + (page === "plus" ? ' aria-current="page"' : "") + ">Plus</a></nav>" +
+      '<a class="help" href="' + help + '">' + L("Hulp", "Help") + "</a>" + langSwitch() + "</div>";
   }
 
   // The other tools of the same subject, as a list with lines at the end of the page.
@@ -131,7 +140,7 @@
 
   function footer() {
     return '<div class="wrap"><p>' + L("Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk.", "All amounts are estimates, not financial advice. ZonTijd is independent.") + "</p>" +
-      '<nav aria-label="' + T("Onderaan", "Footer") + '"><a class="ph" href="' + base + 'plus/">' + L("Gratis of Plus", "Free or Plus") + '</a><span class="ph">' + langLink() + "</span>" +
+      '<nav aria-label="' + T("Onderaan", "Footer") + '"><a class="ph" href="' + base + 'plus/">' + L("Gratis of Plus", "Free or Plus") + '</a>' +
       '<button type="button" data-feedback>' + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">Contact</a>' +
       '<a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a>" +
@@ -493,7 +502,7 @@
 
   function setLang(l) {
     LANG = l; h.classList.remove("nl", "en"); h.classList.add(l); h.lang = l;
-    document.querySelectorAll("[data-setlang]").forEach(function (b) { if (b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", String(b.dataset.setlang === l)); });
+    document.querySelectorAll("[data-setlang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setlang === l)); });
     document.querySelectorAll("option[data-nl]").forEach(function (o) { o.textContent = o.dataset[l]; });
     document.querySelectorAll("[data-ph-nl]").forEach(function (o) { o.placeholder = o.dataset["ph" + (l === "en" ? "En" : "Nl")]; });
     document.querySelectorAll("[data-title-nl]").forEach(function (o) { document.title = o.dataset["title" + (l === "en" ? "En" : "Nl")]; });
