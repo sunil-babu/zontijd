@@ -179,6 +179,25 @@ class Page(unittest.TestCase):
         self.assertEqual(sorted(set(re.findall(names, js))), sorted(set(re.findall(names, worker))))
         self.assertEqual({n for n, _, _ in re.findall(names, js)}, set(straatdeal.SERVICES))
 
+    def test_terms_and_privacy_tell_about_it(self):
+        terms, privacy = read("web", "voorwaarden", "index.html"), read("web", "privacy", "index.html")
+        for html in (terms, privacy):
+            nl, en = html.split('<div data-l="en">')
+            self.assertIn('<h2 id="straatdeal">', nl)
+            self.assertIn('<h2 id="straatdeal-en">', en)
+        for want in ("ZonTijd is daar geen partij bij en voert het werk niet uit", "ZonTijd is not a party to it and doesn’t do the work", "Dan staat dat bij de deal.", "Then the deal says so."):
+            self.assertIn(want, terms)
+        js = read("web", "straatdeal", "straatdeal.js")
+        for page in ("voorwaarden", "privacy"):
+            for anchor in ("straatdeal", "straatdeal-en"):
+                self.assertIn(f'../{page}/#{anchor}"', js)
+        # The periods in the texts are the ones the Worker uses.
+        worker = read("plus_worker.js")
+        for name, days, text in (("PENDING", 7, "na 7 dagen"), ("KEEP", 60, "60 dagen na het werk"), ("WAIT", 60, "")):
+            self.assertIn(f"const STREET_{name}_DAYS = {days};", worker)
+            self.assertIn(text, privacy)
+        self.assertIn("stopt na 60 dagen", terms)
+
     def test_no_made_up_offers_or_counts(self):
         for f in ("index.html", "straatdeal.js"):
             self.assertNotRegex(read("web", "straatdeal", f), r"€ ?\d|\d+ (van|of) \d+ (buren|neighbours)")

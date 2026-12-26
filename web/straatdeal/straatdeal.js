@@ -8,7 +8,7 @@
   var esc = function (x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var NAMES = { panel: ["Zonnepanelen schoonmaken", "Solar panel cleaning"], goot: ["Dakgoten schoonmaken", "Gutter cleaning"],
     raam: ["Ramen wassen", "Window cleaning"], combi: ["Zonnepanelen en dakgoten schoonmaken", "Solar panel and gutter cleaning"] };
-  var DEALS = [], CODE = (location.search.match(/[?&]d=([0-9a-zA-Z]{6})(?:&|$)/) || [])[1] || "", SHARED = null, FOUND = null, SENT = "", ME = null, KEY = STREET_KEY, FORM = null, tool = null;
+  var DEALS = [], CODE = (location.search.match(/[?&]d=([0-9a-zA-Z]{6})(?:&|$)/) || [])[1] || "", SHARED = null, FOUND = null, SENT = "", ME = null, KEY = STREET_KEY, SAY = null, FORM = null, tool = null;
 
   function call(path, method, body, key) { return ZTPlus.call("/api/street/" + path, method, body, key || "-"); }
   function name(d) { return T.apply(null, NAMES[d.service] || [d.service, d.service]); }
@@ -137,7 +137,7 @@
       f("jphone", T("Je telefoonnummer (mag leeg)", "Your phone number (optional)"), 'type="tel" autocomplete="tel" maxlength="30"', T("Alleen voor een afspraak.", "Only for an appointment.")) +
       f("jmsg", T("Bericht voor de vakman (mag leeg)", "Message for the contractor (optional)"), 'autocomplete="off" maxlength="300"', T("Bijvoorbeeld: 12 panelen, rijtjeshuis.", "For example: 12 panels, terraced house.")) +
       '<label class="agree"><input type="checkbox" id="jok"><span>' + T('Ik ga akkoord met de <a href="../voorwaarden/#straatdeal" target="_blank" rel="noopener">voorwaarden</a> en las de <a href="../privacy/#straatdeal" target="_blank" rel="noopener">privacyverklaring</a>. De vakman krijgt mijn gegevens pas als ik ja zeg tegen de datum.',
-        'I agree to the <a href="../voorwaarden/#straatdeal" target="_blank" rel="noopener">terms</a> and read the <a href="../privacy/#straatdeal" target="_blank" rel="noopener">privacy statement</a>. The contractor only gets my details when I say yes to the date.') + "</span></label>" +
+        'I agree to the <a href="../voorwaarden/#straatdeal-en" target="_blank" rel="noopener">terms</a> and read the <a href="../privacy/#straatdeal-en" target="_blank" rel="noopener">privacy statement</a>. The contractor only gets my details when I say yes to the date.') + "</span></label>" +
       '<p class="fielderr" id="jerr" role="alert" hidden></p><button class="btn primary">' + T("Doe mee, je zit nergens aan vast", "Join, no obligation") + "</button></form>";
   }
   function keepForm() { FORM = {}; ["jname", "jemail", "jphone", "jmsg", "jok"].forEach(function (k) { var x = $(k); if (x) FORM[k] = x.type === "checkbox" ? x.checked : x.value; }); }
@@ -158,17 +158,65 @@
     });
   });
 
-  // ------------------------------------------------------------ with the personal link
+  // ------------------------------------------------------------ asking the neighbours
   function shareLink() { return location.origin + location.pathname + "?d=" + ME.group.id; }
+  function low(x) { return x.charAt(0).toLowerCase() + x.slice(1); }
+  function message(d) {
+    var a = low(name(d)), less = d.p6 < d.p1;
+    return T("Hoi buren! Ik doe mee met " + a + " via ZonTijd." + (less ? " Met 6 huizen betalen we " + euro(d.p6) + " per huis in plaats van " + euro(d.p1) + "." : "") + " Doe je mee? Je zit nergens aan vast.",
+      "Hi neighbours! I’m joining " + a + " through ZonTijd." + (less ? " With 6 homes we each pay " + euro(d.p6) + " instead of " + euro(d.p1) + "." : "") + " Are you in? There is no obligation.").replace(/\u00a0/g, " ") + "\n" + shareLink();
+  }
+  // Both open the visitor's own app with the text filled in; the visitor decides there whether it is sent.
+  function toApp(kind, text) { return kind === "wa" ? ZV.whatsapp(text) : "https://nextdoor.com/sharekit/?source=zontijd&body=" + encodeURIComponent(text); }
+  function share(d) {
+    var text = SAY == null ? message(d) : SAY, out = function (k, cls, label) { return '<a class="btn ' + cls + '" data-app="' + k + '" target="_blank" rel="noopener" href="' + esc(toApp(k, text)) + '">' + label + "</a>"; };
+    return "<h3>" + T("Vraag je buren", "Ask your neighbours") + "</h3><p>" + T("Hoe meer huizen, hoe lager de prijs. Je kunt de tekst aanpassen.", "The more homes, the lower the price. You can change the text.") + '</p><label class="f" style="margin:12px 0"><span class="sr">' + T("Bericht", "Message") + '</span><textarea class="in" id="say" rows="6" maxlength="600">' + esc(text) + '</textarea></label><div class="go">' +
+      out("wa", "primary", T("Deel via WhatsApp", "Share on WhatsApp")) + out("nd", "ghost", T("Deel op Nextdoor", "Share on Nextdoor")) + '<button type="button" class="btn ghost" data-copy>' + T("Kopieer de tekst", "Copy the text") + "</button></div>" +
+      '<details class="fold" id="note"><summary>' + T("Briefje voor in de bus", "Note for the letterbox") + "</summary><div><p>" + T("Twee briefjes op één A4. Knip ze op de stippellijn door. Je naam staat er niet op.", "Two notes on one A4, in Dutch. Cut them along the dotted line. Your name is not on it.") + '</p><div id="prev" aria-hidden="true">' + sheet(d) + '</div><div class="go"><button type="button" class="btn ghost" data-print>' + T("Print het briefje", "Print the note") + "</button></div></div></details>";
+  }
+  function qr(text) {
+    var q = qrcode(0, "M"), d = "", r, c; q.addData(text); q.make();
+    var n = q.getModuleCount();
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + 4) + " " + (r + 4) + "h1v1h-1z";
+    return '<svg viewBox="0 0 ' + (n + 8) + " " + (n + 8) + '" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h' + (n + 8) + "v" + (n + 8) + 'H0z"/><path fill="#000" d="' + d + '"/></svg>';
+  }
+  // Always in Dutch: it goes to the neighbours, whatever language the sender reads. No count on it, because that changes.
+  function sheet(d) {
+    var e = function (c) { return "€ " + (c % 100 ? (c / 100).toFixed(2).replace(".", ",") : c / 100); }, until = new Date(d.valid_until + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    var one = "<section><h2>Doet u mee met de straat?</h2><p class=\"job\">" + NAMES[d.service][0] + "</p><p>" + esc(d.what_nl) + ". Hoe meer huizen meedoen, hoe minder iedereen betaalt.</p><ul><li><b>" + e(d.p1) + "</b>1 of 2 huizen</li><li><b>" + e(d.p3) + "</b>vanaf 3</li><li><b>" + e(d.p6) + "</b>vanaf 6</li></ul>" +
+      '<p class="small">Prijs per huis, met btw. Niet inbegrepen: ' + esc(low(d.not_nl)) + '.</p><div class="scan">' + qr(shareLink()) + "<p>Scan de code en kijk hoeveel buren al meedoen.<br><b>" + esc(shareLink().replace(/^https?:\/\//, "")) + "</b></p></div>" +
+      '<p class="small">Het werk wordt gedaan door ' + esc(d.contractor) + ". ZonTijd brengt buren en vakman bij elkaar. U zit nergens aan vast tot u ja zegt tegen de datum. Prijzen gelden tot en met " + until + ".</p></section>";
+    return '<div class="sheet">' + one + one + "</div>";
+  }
+  // Afterwards: remember it next year (free in the calendar, or by email with Plus), and keep the bill with the house.
+  function next(d) {
+    return "<h3>" + T("Volgend jaar weer?", "Again next year?") + "</h3><p>" + T("Zet een herinnering in je agenda, gratis. Of zet het bij Mijn apparaten met elk jaar een beurt. Dan stuurt Plus je op tijd een mail.", "Put a reminder in your calendar, for free. Or add it to My devices with a yearly service. Then Plus emails you in time.") +
+      '</p><div class="go" style="margin-top:14px"><button type="button" class="btn ghost" data-ics="year">' + T("Herinner me elk jaar", "Remind me every year") + '</button><a class="btn ghost" href="../apparaten/#addtitle">' + T("Zet het bij Mijn apparaten", "Add it to My devices") + "</a></div>";
+  }
+  function calendar(kind) {
+    var d = ME.deal, g = ME.group, m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(g.day), y = kind === "year", link = "https://zontijd.nl/straatdeal/";
+    var ics = ZV.reminder("straatdeal-" + g.id + (y ? "-jaar" : ""), { y: +m[1] + (y ? 1 : 0), m: +m[2], d: +m[3] === 29 && y ? 28 : +m[3] }, name(d) + (g.slot && !y ? " (" + g.slot + ")" : ""),
+      y ? T("Weer samen met de straat? ", "Together with the street again? ") + link : d.contractor + ", " + d.contact + ". " + euro(g.price) + T(" per huis, met btw.", " per home, incl. VAT."), null, y);
+    var u = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+    a.href = u; a.download = y ? "straatdeal-elk-jaar.ics" : "straatdeal.ics"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+  }
+  document.addEventListener("input", function (e) {
+    if (e.target.id !== "say") return;
+    SAY = e.target.value;
+    document.querySelectorAll("[data-app]").forEach(function (a) { a.href = toApp(a.dataset.app, SAY); });
+  });
+
+  // ------------------------------------------------------------ with the personal link
   function mine(focus) {
     var d = ME.deal, g = ME.group || { homes: 0 }, s = ME.status, title, lead, main = "", n = g.homes;
     var when = g.day ? day(g.day) + (g.slot ? ", " + esc(g.slot) : "") : "";
     var plan = g.day ? '<dl class="facts"><div><dt>' + T("Wanneer", "When") + "</dt><dd>" + when + "</dd></div><div><dt>" + T("Prijs", "Price") + "</dt><dd>" + euro(g.price) + T(" per huis, met btw", " per home, incl. VAT") + "</dd></div></dl>" : "";
     var today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }), open = g.status === "dated" && g.answer_by >= today;
     if (s === "closed" || g.status === "closed") { title = T("Deze Straatdeal is gestopt", "This street deal has stopped"); lead = T("Je betaalt niets. We wissen je gegevens binnen 60 dagen.", "You pay nothing. We delete your details within 60 days."); }
-    else if (g.status === "done") { title = T("Het werk is klaar", "The work is done"); lead = T("Heb je een vraag over het werk? Neem contact op met de vakman.", "A question about the work? Contact the contractor."); main = facts(d); }
+    else if (g.status === "done") { title = T("Het werk is klaar", "The work is done"); lead = T("Heb je een vraag over het werk? Neem contact op met de vakman.", "A question about the work? Contact the contractor."); main = next(d) + facts(d); }
     else if (s === "late") { title = T("Je doet deze keer niet mee", "You are not taking part this time"); lead = T("We kregen op tijd geen ja van je. Je betaalt niets.", "We didn’t get a yes from you in time. You pay nothing."); }
-    else if (g.status === "set" && s === "yes") { title = T("Het gaat door", "It is going ahead"); lead = T("Je afspraak is met de vakman. Je betaalt hem, niet ZonTijd.", "Your agreement is with the contractor. You pay him, not ZonTijd."); main = plan + facts(d) + "<p>" + T("Kun je toch niet? Neem dan contact op met de vakman.", "Can’t make it after all? Contact the contractor.") + "</p>"; }
+    else if (g.status === "set" && s === "yes") { title = T("Het gaat door", "It is going ahead"); lead = T("Je afspraak is met de vakman. Je betaalt hem, niet ZonTijd.", "Your agreement is with the contractor. You pay him, not ZonTijd."); main = plan + '<div class="go"><button type="button" class="btn primary" data-ics="day">' + T("Zet de afspraak in je agenda", "Put the appointment in your calendar") + "</button></div>" + facts(d) + "<p>" + T("Kun je toch niet? Neem dan contact op met de vakman.", "Can’t make it after all? Contact the contractor.") + "</p>" + next(d); }
     else if (open && (s === "asked" || s === "yes" || s === "no")) {
       title = s === "asked" ? T("Er is een datum. Doe je mee?", "There is a date. Are you in?") : s === "yes" ? T("Je zei ja", "You said yes") : T("Je zei nee", "You said no");
       lead = s === "asked" ? T("Zeg ja of nee, uiterlijk ", "Say yes or no, by ") + day(g.answer_by) + "." : T("Je kunt dit nog veranderen, uiterlijk ", "You can still change this, until ") + day(g.answer_by) + ".";
@@ -179,7 +227,7 @@
     else if (s === "no" || g.status === "set") { title = T("Je doet niet mee", "You are not taking part"); lead = T("Je betaalt niets.", "You pay nothing."); }
     else {
       title = T("Je doet mee", "You’re in"); lead = join(n) + ". " + (n >= d.min_homes ? T("Dat is genoeg. Je krijgt een mail met een datum.", "That is enough. You get an email with a date.") : T("De vakman komt vanaf " + homes(d.min_homes) + ".", "The contractor comes from " + homes(d.min_homes) + "."));
-      main = "<h3>" + T("Vraag je buren", "Ask your neighbours") + "</h3><p>" + T("Hoe meer huizen, hoe lager de prijs. Deel deze link:", "The more homes, the lower the price. Share this link:") + '</p><label class="f"><span class="sr">Link</span><input class="in" id="share" readonly value="' + esc(shareLink()) + '"></label><div class="go" style="margin-top:12px"><button type="button" class="btn primary" data-copy>' + T("Kopieer de link", "Copy the link") + "</button></div><h3>" + name(d) + "</h3>" + tiers(d, n) + facts(d) + role(d);
+      main = share(d) + "<h3>" + name(d) + "</h3>" + tiers(d, n) + facts(d) + role(d);
     }
     $("mine").innerHTML = '<div class="top"><h1 tabindex="-1">' + title + '</h1><p class="lead">' + lead + "</p>" + (g.status === "open" && s === "joined" ? street(n) : "") + '</div><div class="body">' + main +
       '<details class="fold"><summary>' + T("Je gegevens", "Your details") + '</summary><div><dl class="facts">' + [[T("Naam", "Name"), ME.name], [T("Adres", "Address"), ME.postcode + " " + ME.nr], [T("E-mail", "Email"), ME.email], [T("Telefoon", "Phone"), ME.phone || "–"], [T("Bericht", "Message"), ME.message || "–"]].map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl><p>" +
@@ -196,9 +244,11 @@
     $("closed").hidden = $("tool").hidden = true; $("mine").hidden = false; $("mine").querySelector("h1").focus({ preventScroll: true });
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-answer],[data-stop],[data-copy]"); if (!b || !ME) return;
+    var b = e.target.closest("[data-answer],[data-stop],[data-copy],[data-print],[data-ics]"); if (!b || !ME) return;
+    if (b.hasAttribute("data-ics")) return calendar(b.dataset.ics);
+    if (b.hasAttribute("data-print")) { $("paper").innerHTML = sheet(ME.deal); print(); return; }
     if (b.hasAttribute("data-copy")) {
-      var el = $("share"), was = b.textContent; el.select();
+      var el = $("say"), was = b.textContent; el.select();
       (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy"))).then(function () { b.textContent = T("Gekopieerd", "Copied"); setTimeout(function () { b.textContent = was; }, 1500); }).catch(function () {});
       return;
     }

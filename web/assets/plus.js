@@ -133,5 +133,8 @@
     });
   }
 
+  // Links to /straatdeal/ appear only when the server says it is on for everybody.
+  if (document.querySelector("[data-street-on]")) config().then(function (c) { if (c.street === "on") document.documentElement.classList.add("street-on"); });
+
   window.ZTPlus = { buy: buy, config: config, token: token, setToken: setToken, link: link, call: call, testing: testing };
 })();

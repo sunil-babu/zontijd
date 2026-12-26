@@ -354,7 +354,8 @@
       '<p class="hint">' + T("Vul geen namen of adressen van buren in. Dit wordt niet bewaard.", "Don't fill in names or addresses of neighbours. This isn't kept.") + "</p>" +
       '<div class="vbacts"><button type="button" class="btn ghost sm" data-stmail="' + id + '"' + (+s.homes >= 2 ? "" : " disabled") + ">" + ZT.icon("doc") + T("Maak de groepsaanvraag", "Write the group request") + "</button></div>" +
       '<div class="vrem" data-rem="street" data-id="' + id + '"></div>' +
-      '<p class="hint">' + T("ZonTijd krijgt hier niets voor.", "ZonTijd earns nothing from this.") + "</p></div>";
+      '<p class="hint">' + T("ZonTijd krijgt hier niets voor.", "ZonTijd earns nothing from this.") + "</p>" +
+      '<p class="hint" data-street-on><a href="../straatdeal/">' + T("Zonnepanelen, dakgoten of ramen? Bekijk de Straatdeal", "Solar panels, gutters or windows? See the street deal") + "</a></p></div>";
   }
   function streetOpen(id) {
     if (!find(id)) return;

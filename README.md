@@ -948,7 +948,9 @@ python straatdeal.py done <street> --homes 5
 
 People get 5 days to say yes. Afterwards the daily run looks at who said yes. Same price or lower: it goes ahead, and everyone gets a mail. Fewer homes and a higher price: everyone is asked again, and no yes counts for the new price. Too few: the date is off and the group waits. A group without enough homes stops after 60 days. Names and addresses go 60 days after the job or after stopping, unconfirmed sign-ups after 7 days.
 
-Before `on`: Straatdeal must be in the terms (`#straatdeal`) and the privacy statement (`#straatdeal`). To stop, first run `close` for each offer, so people get a mail; then `off`.
+Neighbours are asked through WhatsApp, Nextdoor or a printed note (two A5 on one A4, with a QR code). The links to `/straatdeal/` on `/alles/` and `/apparaten/` have `data-street-on` and only show when the switch is `on`.
+
+The terms and the privacy statement tell about it (`#straatdeal`, English `#straatdeal-en`). Changing a period in `plus_worker.js` means changing it there too. To stop, first run `close` for each offer, so people get a mail; then `off`.
 
 ## Open P1 readers (SlimmeLezer+, ESPHome, Tasmota)
 
