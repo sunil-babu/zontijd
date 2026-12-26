@@ -102,7 +102,7 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
   <div class="q" data-q="check" data-nodunno hidden>
     <div class="top"><h2 data-l="nl">Klopt dit?</h2><h2 data-l="en">Is this right?</h2><p class="lead" data-l="nl">Dit lazen we op je rekening. Lezen gaat soms mis, dus kijk het even na.</p><p class="lead" data-l="en">This is what we read on your bill. Reading can go wrong, so please check it.</p></div>
     <div class="body">
-      <ul class="read" id="readList"></ul><input type="hidden" id="photo">
+      <ul class="read" id="readList"></ul><input type="hidden" id="photo"><input type="hidden" id="fees">
     </div>
   </div>
   <div class="q" data-q="cat" data-nodunno hidden>
@@ -230,8 +230,8 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
       <p class="hint" style="margin-bottom:18px" data-l="nl">Weet je het beter, bijvoorbeeld uit een offerte? Vul het in; leeg = onze schatting.</p>
       <p class="hint" style="margin-bottom:18px" data-l="en">Know better, for example from a quote? Fill it in; empty = our estimate.</p>
       <div>
-        <label class="f ask"><span data-l="nl">Gasprijs per m³ (incl. btw)</span><span data-l="en">Gas price per m³ (incl. VAT)</span><input class="in" id="gasPrice" type="number" step="0.01" placeholder="1.26"></label>
-        <label class="f ask"><span data-l="nl">Terugleververgoeding vanaf 2027 (€/kWh)</span><span data-l="en">Feed-in payment from 2027 (€/kWh)</span><input class="in" id="exportPrice" type="number" step="0.001" placeholder="0.03"><small data-l="nl">Vast of dal/piek contract; netto na terugleverkosten</small><small data-l="en">Fixed or day/night contract; net of feed-in costs</small></label>
+        <label class="f ask"><span data-l="nl">Wat je nu voor gas betaalt per m³ (incl. btw)</span><span data-l="en">What you pay for gas now per m³ (incl. VAT)</span><input class="in" id="gasPrice" type="number" step="0.01" placeholder="1.26"></label>
+        <label class="f ask"><span data-l="nl">Terugleververgoeding vanaf 2027 (€/kWh)</span><span data-l="en">Feed-in payment from 2027 (€/kWh)</span><input class="in" id="exportPrice" type="number" step="0.001" placeholder="0.01"><small data-l="nl">Vast of dal/piek contract; netto na terugleverkosten</small><small data-l="en">Fixed or day/night contract; net of feed-in costs</small></label>
         <label class="f ask"><span data-l="nl">Offerte hybride warmtepomp (€)</span><span data-l="en">Quote hybrid heat pump (€)</span><input class="in" id="c-hybrid" type="number" min="0"></label>
         <label class="f ask"><span data-l="nl">Offerte volledig elektrisch (€)</span><span data-l="en">Quote all-electric (€)</span><input class="in" id="c-allelectric" type="number" min="0"></label>
         <label class="f ask"><span data-l="nl">Zonnepanelen per kWp (€)</span><span data-l="en">Solar panels per kWp (€)</span><input class="in" id="c-solar_new_per_kwp" type="number" min="0"></label>
@@ -241,10 +241,12 @@ details.brands ul{margin:10px 0 0;padding-left:20px;color:var(--ink2);display:fl
 <footer class="foot"></footer>
 
 <script src="../assets/zt.js?v=20261226d"></script>
-<script src="calc.js?v=20261209p"></script>
+<script src="calc.js?v=20261226e"></script>
+<script src="../rapport/report.js?v=20261226e"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261226a"></script>
-<script src="check.js?v=20261226a"></script>
+<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/engage.js?v=20261226e"></script>
+<script src="check.js?v=20261226e"></script>
 </body>
 </html>

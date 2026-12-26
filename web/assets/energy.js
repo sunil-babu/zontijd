@@ -68,6 +68,20 @@
 
   root.ZTEnergy = {
     judge: judge, clean: clean,
+    /* The contract answer, in the same words and with the same amount on /contract/, /check/ and /rapport/.
+       r: the outcome of ZTReport.report. The text always says what you must accept for the saving. */
+    contract: function (r) {
+      var g = r.switchGain + r.gasGain, yes = g >= 25, known = !!r.currentOffer.own, dyn = r.best.offer.kind === "dynamic", fix = r.choice.fixed, f = fix ? Math.round(fix.gain) : 0;
+      var eur = function (x) { return "€" + num(Math.round(x)); };
+      var text = !yes ? T("Overstappen scheelt minder dan €25 per jaar. Je kunt gerust blijven.", "Switching saves less than €25 a year. You can safely stay.")
+        : dyn ? T("Dat is met een dynamisch contract: een prijs die elk uur anders is. ", "That is with a dynamic contract: a price that is different every hour. ") +
+            (f >= 1 ? T("Het beste vaste contract scheelt " + eur(f) + " per jaar.", "The best fixed contract saves " + eur(f) + " a year.") : T("Met een vaste prijs ben je niet goedkoper uit.", "With a fixed price you don’t pay less."))
+        : r.best.offer.kind === "variable" ? T("Dat is met een variabel contract: de prijs kan een paar keer per jaar veranderen.", "That is with a variable contract: the price can change a few times a year.")
+        : T("Dat is met een vaste prijs.", "That is with a fixed price.");
+      return { gain: g, yes: yes, known: known, dyn: dyn, text: text, amount: yes ? eur(Math.round(g / 10) * 10) : "", unit: T("per jaar minder", "a year less"),
+        title: !yes ? T("Nee, je contract past goed", "No, your contract fits well") : known ? T("Ja, het kan goedkoper", "Yes, it can be cheaper") : T("Misschien kan het goedkoper", "Maybe it can be cheaper"),
+        pre: !yes ? "" : known ? T("Ongeveer", "About") : T("Misschien", "Maybe") };
+    },
     /* list: [id or selector, "kwh" | "gas" | "markup" | "net" | "use"]. "" = all fine; else the text for the
        error line of the question on the screen. The buttons follow as soon as the page shows that text. */
     wrong: function (list) {

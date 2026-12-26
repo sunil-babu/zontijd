@@ -69,6 +69,14 @@
     return c;
   }
 
+  /* What the bill reader found (ZBill.parse(...).fields and ZBill.yearly) -> the contract on that bill, for
+     ZTReport.report. The De Vries example goes through here on every page, so they all start from the same family. */
+  function billContract(f, tax) {
+    var type = f.type === "variable" || f.type === "dynamic" ? f.type : f.high != null && f.low != null ? "tou" : "fixed";
+    return contractOf({ type: type, taxIn: !!f.taxIncluded, kwh: f.kwh, high: f.high, low: f.low, markup: f.markup,
+      feeFee: f.feeFee, feed: f.feed, gasPrice: f.gasPrice, fees: f.fees }, tax);
+  }
+
   // ------------------------------------------------------------ money leaking
   /* What not being on the best-fitting contract has cost since 1 January. gain = EUR a year (2027 rules,
      so the count never starts before 1 January 2027), spread evenly over the year.
@@ -228,6 +236,6 @@
     ];
   }
 
-  return { BENCH: BENCH, compare: compare, persona: persona, carKm: carKm, cardYear: cardYear, contractOf: contractOf, leak: leak, score: score,
+  return { BENCH: BENCH, compare: compare, persona: persona, carKm: carKm, cardYear: cardYear, contractOf: contractOf, billContract: billContract, leak: leak, score: score,
     LOADS: LOADS, allIn: allIn, cheapest: cheapest, tip: tip, streak: streak, iso: iso, monthShares: monthShares, months: months, badges: badges, WIN: WIN };
 });

@@ -170,10 +170,10 @@ class Browser(unittest.TestCase):
         self.assertEqual(self.out["err"], [])
 
     def test_the_amount_is_the_one_on_the_contract_page(self):
-        for lang, text, unit, small in (("nl", self.first[1], "per jaar minder", "Beter energiecontract (voorbeeld)"), ("en", self.first[2], "a year less", "Better energy contract (example)")):
+        for lang, text, unit, small in (("nl", self.first[1], "per jaar minder", r"Met uurprijs\. Vaste prijs: €\d+ \(voorbeeld\)"), ("en", self.first[2], "a year less", r"Hourly price\. Fixed price: €\d+ \(example\)")):
             amount = re.search(r"(€[\d.,]+) " + unit, self.out["contract " + lang])
             self.assertTrue(amount, self.out["contract " + lang][:200])
-            self.assertEqual(text, f"{amount[1]} {unit} {small}")
+            self.assertRegex(text, f"^{re.escape(amount[1])} {unit} {small}$")
 
     def test_layout_on_every_screen(self):
         for name, views in self.out["sizes"].items():

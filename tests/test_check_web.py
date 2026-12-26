@@ -78,10 +78,11 @@ class SameAsPython(unittest.TestCase):
                 json.dump(check_data.data(), f)
             js = (f"const C=require({json.dumps(os.path.join(ROOT, 'web', 'check', 'calc.js'))});"
                   f"const D=require({json.dumps(data)});const h={json.dumps(hours)};"
-                  "const s=C.switchCheck({importKwh:3000,exportKwh:2500,solarKwp:4.3,gasM3:700,gasPrice:1.7,"
-                  "contract:{type:'fixed',fixedPrice:0.3,exportPrice:0.02}},D);"
+                  f"const R=require({json.dumps(os.path.join(ROOT, 'web', 'rapport', 'report.js'))});"
+                  "const s=R.home({importKwh:3000,exportKwh:2500,solarKwp:4.3,gasM3:700,houseM2:100,insulated:[],"
+                  "contract:{type:'fixed',fixedPrice:0.3,exportPrice:0.02,gas:1.7}},D).report;"
                   "console.log(JSON.stringify({o:D.offers.map(o=>C.offerCost(o,h,700,D).total),"
-                  "n:s.rows.length,g:s.gain,cur:s.current.total}))")
+                  "n:s.rows.length,cur:s.current.total}))")
             out = json.loads(subprocess.run([NODE, "-e", js], check=True, capture_output=True, text=True).stdout)
         for offer, total in zip(overstap.OFFERS, out["o"]):
             self.assertAlmostEqual(overstap.year_cost(offer, [tuple(x) for x in hours], 700)["total"], total,

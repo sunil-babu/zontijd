@@ -337,13 +337,14 @@ Yours is number 7 of 25.
 <footer class="foot"></footer>
 
 <script src="../assets/zt.js?v=20261226d"></script>
-<script src="../check/calc.js?v=20261209p"></script>
-<script src="report.js?v=20261218a"></script>
+<script src="../check/calc.js?v=20261226e"></script>
+<script src="report.js?v=20261226e"></script>
 <script src="../assets/plus.js?v=20261226c"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261226a"></script>
+<script src="../assets/energy.js?v=20261226e"></script>
 <script src="../assets/example.js?v=20261225g"></script>
+<script src="../assets/engage.js?v=20261226e"></script>
 <script>
 (function(){
   "use strict";
@@ -352,7 +353,7 @@ Yours is number 7 of 25.
   var esc = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var MAIL = '<a href="mailto:' + ZT.contact + '">' + ZT.contact + "</a>";
   var rep = ZT.rep, D = null, PRICES = null, PAY = { links: {}, keys: [] };
-  var hours = null, isSample = false, R = null, Y = null, PLUS = null, unlocked = false, price = rep.price();
+  var hours = null, isSample = false, early = null, R = null, Y = null, PLUS = null, unlocked = false, price = rep.price();
   var bill = null, EDIT = null, payOpen = false;
   var mode = function(m){ if (m) $("mode").value = m; return $("mode").value || "bill"; };   // "bill": numbers from the yearly bill; "file": a year of meter data
   var DATA_KEY = "zt-rep-data", OPT_KEY = "zt-rep-opts", OPEN_KEY = "zt-rep-open", PAID_KEY = "zt-rep-paid", CONSENT_KEY = "zt-rep-consent", ORDER_KEY = "zt-rep-order";
@@ -571,9 +572,9 @@ Yours is number 7 of 25.
     var useBill = isSample || mode() === "bill";
     R = null;
     if (!D || (useBill ? !(isSample || bill) : !hours)) return;
-    var u = ZTExample.use;
+    var u = ZTExample.use, f = isSample && ZBill.parse(ZTExample.bill).fields;
     Y = useBill ? ZTReport.billYear(isSample ? { imp: u.imp, exp: u.exp, solar: true, ev: false } : bill, D) : ZTReport.buildYear(hours, D, PRICES);
-    R = ZTReport.report(Y, D, isSample ? { current: "unknown", gasM3: u.gas, gasPrice: 0, heat: "gas" } : opts());
+    R = ZTReport.report(Y, D, isSample ? { current: ZTEngage.billContract(f, D.switch.tax), gasM3: u.gas, gasPrice: f.gasPrice, heat: "gas" } : opts());
   }
 
   // ------------------------------------------------------------ the answers
@@ -670,22 +671,24 @@ Yours is number 7 of 25.
   }
 
   function result(){
-    var r = R, open = unlocked || isSample, paidNow = paid && !open;
+    var r = R, open = unlocked || isSample, paidNow = paid && !open, a = ZTEnergy.contract(r), better = betterGain(r), habit = r10(r.habitsGain);
     ["paidCard", "lock", "full", "plus", "repDone"].forEach(function(id){ $("park").appendChild($(id)); });   // these stay the same while the answer around them is written again
     var gasFound = r.gas && (r.gas.gain >= 10 || r.gasGain >= 10) ? 1 : 0;
     var nFound = (r.switchGain >= 10 ? 1 : 0) + gasFound + (r.battery.verdict !== "no" ? 1 : 0) + (r.heatBest ? 1 : 0) + r.habits.length;
     var sun = r.lost >= 1, year = T("Je stroom en gas kosten in 2027 samen ongeveer " + eur(r.current.total) + ".", "Your power and gas together cost about " + eur(r.current.total) + " in 2027.");
     var steps = open ? [
-        r.switchGain >= 10 ? [T("Kies een goedkoper contract", "Pick a cheaper contract"), T(oname(r.best.offer) + " scheelt je " + eur(r.switchGain) + " per jaar.", oname(r.best.offer) + " saves you " + eur(r.switchGain) + " a year.")] : [T("Houd je contract", "Keep your contract"), T("Het is al ongeveer het goedkoopste voor jou.", "It is already about the cheapest for you.")],
+        a.yes ? [a.known ? T("Kies een goedkoper contract", "Pick a cheaper contract") : T("Vul je eigen prijs in, en kies dan een contract", "Fill in your own price, then pick a contract"), T(oname(r.best.offer) + " scheelt je " + (a.known ? "" : "misschien ") + "ongeveer " + a.amount + " per jaar. ", oname(r.best.offer) + " " + (a.known ? "" : "may ") + "save" + (a.known ? "s" : "") + " you about " + a.amount + " a year. ") + a.text] : [T("Houd je contract", "Keep your contract"), T("Het is al ongeveer het goedkoopste voor jou.", "It is already about the cheapest for you.")],
         r.battery.verdict === "no" ? [T("Koop nu geen batterij", "Don’t buy a battery now"), T("Die verdient zich bij jou niet terug.", "It doesn’t pay for itself in your home.")] : [T("Bekijk een thuisbatterij", "Look at a home battery"), T("De beste is in ongeveer " + num(r.battery.best.payback, 1) + " jaar terugverdiend.", "The best one pays for itself in about " + num(r.battery.best.payback, 1) + " years.")],
-        r.habits.length ? [T("Begin met één gewoonte", "Start with one habit"), T("Samen leveren ze ongeveer " + eur(r.habitsGain) + " per jaar op.", "Together they bring about " + eur(r.habitsGain) + " a year.")] : [T("Verander niets aan je gewoontes", "Keep your habits"), T("Je gebruikt je stroom al slim.", "You already use your power well.")]]
+        r.habits.length ? [T("Begin met één gewoonte", "Start with one habit"), T("Dat levert ongeveer " + eur(habit) + " per jaar op.", "That brings about " + eur(habit) + " a year.")] : [T("Verander niets aan je gewoontes", "Keep your habits"), T("Je gebruikt je stroom al slim.", "You already use your power well.")]]
       : [paidNow ? [T("Open je rapport", "Open your report"), T("Je hebt betaald. Het staat voor je klaar.", "You have paid. It is ready for you.")] : [T("Kijk wat je kunt besparen", "See what you can save"), r.refund ? T("Wij vinden minder dan €50 per jaar. Dan krijg je je geld terug.", "We find less than €50 a year. Then you get your money back.") : T("We vinden besparingen in " + nFound + " onderwerpen.", "We find savings in " + nFound + " areas.")],
         [T("Kies het contract dat bij je past", "Pick the contract that suits you"), T("Het hele rapport noemt het goedkoopste contract bij naam.", "The full report names the cheapest contract.")],
         [T("Beslis over een batterij of warmtepomp", "Decide on a battery or heat pump"), T("Je ziet of die zich bij jou terugverdient.", "You see if it pays for itself in your home.")]];
     var price = $("lockPrice").textContent;
-    $("res").innerHTML = ZT.answer({ title: open ? T("Dit kun je per jaar besparen", "This is what you can save a year") : sun ? T("Het einde van salderen kost je", "The end of net metering costs you") : T("Dit kosten je stroom en gas in 2027", "This is what your power and gas cost in 2027"),
-      pre: T("ongeveer", "about"), amount: eur(open ? r.total : sun ? r.lost : r.current.total), unit: T("per jaar", "a year"),
-      text: open ? (sun ? T("Het einde van salderen (wegstrepen) kost je " + eur(r.lost) + " per jaar. ", "The end of net metering costs you " + eur(r.lost) + " a year. ") : "") + year : sun ? year : T("Je levert geen stroom terug. Het einde van salderen kost je dus niets.", "You send no power back, so the end of net metering costs you nothing."),
+    // Free money and money you only get after buying something are never added up in the headline.
+    var parts = [better >= 10 && T(eur(better) + " met een beter contract", eur(better) + " with a better contract"), r.habits.length && T(eur(habit) + " met " + habits(r), eur(habit) + " with " + habits(r))].filter(Boolean);
+    $("res").innerHTML = ZT.answer({ title: open ? T("Dit kun je besparen zonder iets te kopen", "This is what you can save without buying anything") : sun ? T("Het einde van salderen kost je", "The end of net metering costs you") : T("Dit kosten je stroom en gas in 2027", "This is what your power and gas cost in 2027"),
+      pre: T("ongeveer", "about"), amount: eur(open ? better + habit : sun ? r.lost : r.current.total), unit: T("per jaar", "a year"),
+      text: open ? (parts.length ? T("Dat is ", "That is ") + parts.join(T(" en ", " and ")) + ". " : "") + (sun ? T("Het einde van salderen (wegstrepen) kost je " + eur(r.lost) + " per jaar. ", "The end of net metering costs you " + eur(r.lost) + " a year. ") : "") + year : sun ? year : T("Je levert geen stroom terug. Het einde van salderen kost je dus niets.", "You send no power back, so the end of net metering costs you nothing."),
       steps: steps,
       button: (open ? '<button type="button" class="btn primary" id="print">' + T("Bewaar als pdf", "Save as PDF") + "</button>"
         : paidNow || payOpen ? "" : '<button type="button" class="btn primary" id="openPay">' + (link() ? T("Open het hele rapport, " + price, "Open the full report, " + price) : T("Bekijk het hele rapport", "See the full report")) + "</button>") + '<div id="slot"></div>',
@@ -703,15 +706,23 @@ Yours is number 7 of 25.
     ZT.paintIcons($("res"));
   }
 
+  // Rounded to tens before they are added, so the parts on the screen are the total on the screen.
+  function r10(x){ return Math.round(x / 10) * 10; }
+  function betterGain(r){ return r10(r.switchGain + r.gasGain); }
+  function habits(r){ var n = r.habits.length; return n === 1 ? T("1 gewoonte", "1 habit") : T(n + " gewoontes", n + " habits"); }
+
+  // The same two numbers as on /check/: what it brings a year, and when it has paid for itself.
+  function bought(gain, back){ return T(eur(gain) + " per jaar, terug in " + Math.round(back) + " jaar", eur(gain) + " a year, back in " + Math.round(back) + " years"); }
+
   function full(r){
     var h = "", b = r.battery, best = r.best;
     // Summary
     h += '<h3>' + T("Zo is dat opgebouwd", "How that adds up") + '</h3><ul class="read">' +
-      line(T("Beter contract", "Better contract"), eur(r.switchGain)) +
-      (r.gas ? line(T("Gas apart", "Gas separately"), eur(r.gasGain)) : "") +
-      line(T("Batterij (na afschrijving)", "Battery (after its cost)"), eur(r.batteryGain)) +
-      (r.heat.length ? line(T("Warmtepomp (na afschrijving)", "Heat pump (after its cost)"), eur(r.heatGain)) : "") +
-      line(T("3 gewoontes", "3 habits"), eur(r.habitsGain)) + "</ul>" +
+      line(T("Beter contract (stroom en gas)", "Better contract (power and gas)"), eur(betterGain(r))) +
+      line(habits(r), eur(r10(r.habitsGain))) + "</ul>" +
+      (r.battery.verdict !== "no" || r.heatBest ? '<h3 style="margin-top:26px">' + T("Alleen als je iets koopt", "Only if you buy something") + '</h3><ul class="read">' +
+        (r.battery.verdict !== "no" ? line(T("Batterij", "Battery"), bought(r.battery.best.gain, r.battery.best.payback)) : "") +
+        (r.heatBest ? line(T("Warmtepomp", "Heat pump"), bought(r.heatBest.saving, r.heatBest.payback)) : "") + "</ul>" : "") +
       (r.refund ? '<p class="note amber">' + T("Dit is minder dan €50 per jaar. Dan krijg je je geld terug: mail binnen 30 dagen naar " + MAIL + ", vanaf het adres waarmee je betaalde.", "That is less than €50 a year, so you get your money back: email " + MAIL + " within 30 days, from the address you paid with.") + "</p>" : "") +
       "";
     // Contract
@@ -1017,7 +1028,8 @@ Yours is number 7 of 25.
       if (!again) rep.count("upload");
       result(); tool.answer(again);
     },
-    sample: function(){ isSample = true; run(); result(); tool.answer(); },
+    // Tapped before the prices are in: wait for them, then show the example.
+    sample: function(){ isSample = true; if (!D) { early = ZT.wait(["Het voorbeeld komt eraan", "The example is on its way"]); return; } run(); result(); tool.answer(); },
     clear: function(all){
       isSample = false; EDIT = null; payOpen = false;
       if (all) {
@@ -1050,7 +1062,8 @@ Yours is number 7 of 25.
     try { run(); } catch (e) { R = null; }
     if (odd) R = null;
     setMode();
-    tool.start();
+    var w = early; early = null;
+    if (w && w.end()) tool.sample(); else { if (w) tool.own(); tool.start(); }
     if (odd && tool.at().s !== 2) notRight();
     if (location.hash === "#meterdata" && tool.at().s === 1) { mode("file"); tool.show(2, "file"); }   // from /jaar/: how to get the file
     else if (tool.at().s === 1) ZT.openHash();

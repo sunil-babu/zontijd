@@ -115,7 +115,7 @@
     if (!isSample) {
       keep(); rep.count("contract"); rep.count("result");
       // The Plus page shows this saving next to its price (only in this browser).
-      try { localStorage.setItem("zt-found", JSON.stringify({ at: new Date().toISOString().slice(0, 10), contract: Math.round(gain()), own: !!R.currentOffer.own })); } catch (e) {}
+      try { localStorage.setItem("zt-found", JSON.stringify({ at: new Date().toISOString().slice(0, 10), contract: Math.round(gain()), own: !!R.currentOffer.own, dyn: R.best.offer.kind === "dynamic" })); } catch (e) {}
     }
     tool.answer(again);
   }
@@ -164,11 +164,12 @@
   }
   function render() {
     if (!R) return;
-    var r = R, g = gain(), g10 = Math.round(g / 10) * 10, inf = r.info, unknown = !r.currentOffer.own, yes = g >= 25;
+    var r = R, g = gain(), a = ZTEnergy.contract(r), inf = r.info, unknown = !a.known, yes = a.yes;
     var plus = isSample || (ME && ME.status === "active"), table = plus || reportOpen, e = endInfo(), date = $("end").value;
     var use = num(inf.imp) + T(" kWh van het net", " kWh from the grid") + (inf.solar ? ", " + num(inf.exp) + T(" kWh terug", " kWh back") : "") + (r.gasM3 ? ", " + num(r.gasM3) + " m³ gas" : "");
     var how = "<p>" + T("We rekenen voor 2027 met jouw verbruik (" + use + "). We vergelijken " + D.offers.length + " contracten met prijzen van " + esc(D.switch.checked) + ". Btw, energiebelasting en terugleverkosten (wat je betaalt voor zonnestroom die je teruglevert) zitten erin. De kosten voor de kabels en leidingen zijn overal gelijk en tellen niet mee.",
-        "We calculate for 2027 with your usage (" + use + "). We compare " + D.offers.length + " contracts with prices from " + esc(D.switch.checked) + ". VAT, energy tax and feed-in fees (what you pay for solar power you send back) are included. The costs for cables and pipes are the same everywhere and left out.") + "</p>" +
+        "We calculate for 2027 with your usage (" + use + "). We compare " + D.offers.length + " contracts with prices from " + esc(D.switch.checked) + ". VAT, energy tax and feed-in fees (what you pay for solar power you send back) are included. The costs for cables and pipes are the same everywhere and left out.") +
+        (r.gasGain ? " " + T("In het bedrag zit " + eur(r.gasGain) + " omdat je gas bij een andere leverancier nog goedkoper kan.", "The amount includes " + eur(r.gasGain) + " because your gas can be cheaper still with another supplier.") : "") + "</p>" +
       '<div class="kp">' + kpi("doc", "t-teal", T("Past het best bij jou", "Fits you best"), KIND(r.best.offer.kind),
         r.best.offer.kind === "dynamic" ? T("Een prijs die elk uur of kwartier anders is. Goedkoop als je veel stroom gebruikt op zonnige uren of ’s nachts.", "A price that is different every hour or quarter of an hour. Cheap if you use a lot at sunny hours or at night.") : T("Eén prijs, wat er ook gebeurt op de markt.", "One price, whatever the market does.")) +
       kpi("bell", "t-coral", T("Je contract stopt", "Your contract ends"), e.text, e.note) +
@@ -177,14 +178,12 @@
       "</div>" + leakPart(g, unknown) +
       "<p>" + T("We verdelen je jaarverbruik over gewone uren. Wil je het precies weten? Gebruik dan een jaar meterdata in het ", "We spread your yearly usage over typical hours. Want it exact? Use a year of meter data in the ") +
       '<a href="../rapport/">' + T("2027-rapport", "2027 report") + "</a>.</p>";
-    var text = !yes ? T("Overstappen scheelt minder dan €25 per jaar. Je kunt gerust blijven.", "Switching saves less than €25 a year. You can safely stay.")
-      : table ? T("Nu betaal je " + eur(r.current.total) + ". Het beste contract kost " + eur(r.current.total - g) + ".", "You now pay " + eur(r.current.total) + ". The best contract costs " + eur(r.current.total - g) + ".") : "";
-    if (unknown) text += (text ? " " : "") + T("Je eigen prijs kennen we niet. Daarom vergelijken we met een gewoon vast contract.", "We don’t know your own price. So we compare with a normal fixed contract.");
+    var text = a.text + (!yes || !table ? "" : " " + T("Nu betaal je " + eur(r.current.total) + ". Het beste contract kost " + eur(r.current.total - g) + ".", "You now pay " + eur(r.current.total) + ". The best contract costs " + eur(r.current.total - g) + "."));
+    if (unknown) text += " " + T("Je eigen prijs kennen we niet. Daarom vergelijken we met een gewoon vast contract.", "We don’t know your own price. So we compare with a normal fixed contract.");
     var stop = [T("Kijk wanneer je contract stopt", "Check when your contract ends"), (date ? T("Volgens jou op " + day(date) + ". ", "On " + day(date) + ", you told us. ") : "") + T("Eerder weggaan kan geld kosten.", "Leaving earlier can cost money.")];
     $("res").innerHTML = ZT.answer({
-      title: yes ? T("Ja, het kan goedkoper", "Yes, it can be cheaper") : T("Nee, je contract past goed", "No, your contract fits well"),
-      pre: yes ? T("Ongeveer", "About") : "", amount: yes ? eur(g10) : "", unit: T("per jaar minder", "a year less"), text: text,
-      steps: yes ? [stop, [T("Vraag de prijs op bij de aanbieder", "Ask the supplier for a price"), T("Prijzen kunnen elke dag anders zijn.", "Prices can change every day.")],
+      title: a.title, pre: a.pre, amount: a.amount, unit: a.unit, text: text,
+      steps: yes ? [unknown ? [T("Vul je eigen prijs in", "Fill in your own price"), T("Die staat op je rekening. Pas dan weten we het zeker. ", "It is on your bill. Only then do we know for sure. ") + '<button type="button" class="linkbtn" data-edit="type">' + T("Prijs invullen", "Fill in the price") + "</button>"] : stop, [T("Vraag de prijs op bij de aanbieder", "Ask the supplier for a price"), T("Prijzen kunnen elke dag anders zijn.", "Prices can change every day.")],
           [T("Stap over", "Switch"), T("Je nieuwe leverancier regelt het opzeggen.", "Your new supplier cancels the old contract for you.")]]
         : [[T("Blijf bij je contract", "Stay with your contract"), T("Je hoeft nu niets te doen.", "You don’t need to do anything now.")], stop, [T("Kijk dan opnieuw", "Look again then"), T("Doe deze check nog een keer als je contract stopt.", "Do this check again when your contract ends.")]],
       button: table ? '<button type="button" class="btn primary" data-open="contracts">' + T("Bekijk de contracten", "See the contracts") + "</button>"

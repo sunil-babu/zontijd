@@ -490,6 +490,11 @@
         yearly: r.saving - r.net / r.life }));
   }
 
+  // The heat pump that leaves the most a year after its own cost, or null when none pays off.
+  const bestHeat = (list) => list.filter((x) => C.verdict(x) !== "no" && x.saving > x.net / x.life)
+    .reduce((a, b) => (!a || b.saving - b.net / b.life > a.saving - a.net / a.life ? b : a), null);
+  const batteryVerdict = (x) => (!x.paysOff ? "no" : x.payback <= 0.7 * x.battery.life_years ? "yes" : "maybe");
+
   /* opts: {current: offer key | "unknown" | own rates (see ownOffer), gasM3, gasPrice (your gas price now,
      optional), heat ("gas" | "hybrid" | "allelectric")}. Money in EUR incl. VAT a year. */
   function report(year, D, opts) {
@@ -535,7 +540,7 @@
       best: good.length ? good.reduce((a, b) => (b.payback < a.payback ? b : a)) : options.reduce((a, b) => (b.gain > a.gain ? b : a)),
     };
     // Pays back well within its life = yes; only just (last 30% of its life) = maybe.
-    bat.verdict = !good.length ? "no" : bat.best.payback <= 0.7 * bat.best.battery.life_years ? "yes" : "maybe";
+    bat.verdict = batteryVerdict(bat.best);
     const hab = habits(year, D, best.offer);
     const switchGain = Math.max(0, current.total - best.total);
     const batteryGain = bat.verdict !== "no" ? Math.max(0, bat.best.yearly) : 0;
@@ -543,16 +548,59 @@
     const gas = gasCheck(gasM3, gasNow, best, D);
     const gasGain = gas && gas.extra >= 10 ? gas.extra : 0;
     const heat = heatPumps(year, D, gasM3, best, opts.heat);
-    const goodHeat = heat.filter((x) => x.verdict !== "no" && x.yearly > 0);
-    const heatBest = goodHeat.length ? goodHeat.reduce((a, b) => (b.yearly > a.yearly ? b : a)) : null;
+    const heatBest = bestHeat(heat);
     const heatGain = heatBest ? heatBest.yearly : 0;     // one heat pump, never both
     const total = switchGain + gasGain + batteryGain + habitsGain + heatGain;
+    // What one contract saves on its own (gas not taken elsewhere), by what you have to accept for it:
+    // a price that changes every hour, or a fixed one.
+    const saves = (x) => (x ? { offer: x.offer, total: x.total, gain: Math.max(0, current.total - x.total) } : null);
+    const choice = { dynamic: saves(bestDyn), fixed: saves(rows.find((r) => /^fixed/.test(r.offer.kind))) };
     return {
-      info: year.info, rows, current, currentOffer: cur, best, bestFixed, bestDyn, lost,
+      info: year.info, rows, choice, current, currentOffer: cur, best, bestFixed, bestDyn, lost,
       battery: bat, habits: hab, switchGain, batteryGain, habitsGain, total,
       gas, gasGain, heat, heatBest, heatGain, heatNow: opts.heat || "gas",
       refund: total < 50, gasM3,
     };
+  }
+
+  // ------------------------------------------------------------ the whole home (/check/, /plus/)
+
+  /* The answers of /check/ and /plus/ -> the contract you have now, as report() wants it ("unknown" without a price).
+     c: {type: "fixed" | "dayNight" | "dynamic" | "unknown", fixedPrice, lowPrice, highPrice, lowFrom, lowTo,
+     markup (excl. VAT), exportPrice, gas, fees}; null = not filled in. */
+  function ownContract(c, D) {
+    const o = { type: { fixed: "fixed", dayNight: "tou", dynamic: "dynamic" }[c.type], gas: c.gas, fees: c.fees };
+    if (c.type === "dynamic") { if (c.markup != null) o.markup = c.markup * (1 + D.vat); }
+    else if (c.exportPrice != null) o.feed = c.exportPrice;
+    if (c.type === "fixed") o.kwh = c.fixedPrice;
+    if (c.type === "dayNight") { o.low = c.lowPrice; o.high = c.highPrice; o.lowFrom = c.lowFrom; o.lowTo = c.lowTo; }
+    return o.type && validOwn(o) ? o : "unknown";
+  }
+
+  /* Everything /check/ answers: contract, battery and heat pumps exactly as in the 2027 report, plus insulation,
+     panels and the car. inp is the calc.js input; contract as in ownContract. */
+  function home(inp, D, today) {
+    const exp = inp.exportKwh > 0 ? inp.exportKwh : 0, c = inp.contract;
+    const year = billYear({ imp: inp.importKwh, exp, solar: exp > 0, ev: inp.evKm > 0 }, D);
+    const r = report(year, D, { current: ownContract(c, D), gasM3: inp.gasM3 || 0, gasPrice: c.gas || 0,
+      heat: !inp.heatPump || inp.heatPump === "none" ? "gas" : inp.heatPump });
+    // Panels and the car are valued on your own contract; without its price, on the same typical one as the report.
+    const cur = r.currentOffer;
+    const own = cur.own ? Object.assign({}, c, { exportPrice: c.exportPrice != null ? c.exportPrice : 0.01, markup: c.markup != null ? c.markup : 0.02 / (1 + D.vat) })
+      : { type: "fixed", fixedPrice: cur.kwh, exportPrice: cur.feed };
+    const out = C.check(Object.assign({}, inp, { contract: own, gasPrice: C.offerGas(r.best.offer, D),
+      elecPrice: r.heat.length ? r.heat[0].elecPrice : winterPrice(year, D, r.best.offer) }), D, today);
+    out.report = r;
+    out.heatBest = bestHeat(out.heating);
+    out.battery = null;
+    if (exp > 0) {
+      const row = (x) => C.result("battery", x.battery.price, 0, x.gain, x.battery.life_years, { battery: x.battery, offer: x.offer, verdict: batteryVerdict(x) });
+      const rows = D.batteries.map((b) => row(r.battery.options.filter((x) => x.battery.key === b.key).reduce((a, x) => (x.gain > a.gain ? x : a))));
+      out.battery = { rows, best: row(r.battery.best), netMeteringLoss: r.lost };
+    }
+    const all = out.heating.concat(out.insulation, [out.solar], out.battery ? [out.battery.best] : []).filter((x) => C.verdict(x) !== "no");
+    out.best = all.length ? all.reduce((a, b) => (b.payback < a.payback ? b : a)) : null;
+    return out;
   }
 
   // ------------------------------------------------------------ a sample year (for "try an example")
@@ -652,7 +700,7 @@
     return out;
   }
 
-  const api = { gasYear, summary, billYear, parse, parseTime, buildYear, report, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
+  const api = { gasYear, summary, billYear, parse, parseTime, buildYear, report, home, validOwn, sampleCsv, priceLookup, localToUtc, utcToLocal, ReportError };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZTReport = api;
 })(this);
