@@ -92,7 +92,7 @@
     huischeck: ["house", "huischeck/", "Huischeck", "House check"],
     oppaskaart: ["house", "oppaskaart/", "Kaart voor de oppas", "Card for the house-sitter"],
     huispaspoort: ["house", "huispaspoort/", "Papieren voor de verkoop", "Papers for the sale"],
-    makelaars: ["house", "makelaars/"],   // no link text: this page is for estate agents, who get its link
+    makelaars: ["house", "makelaars/"],   // no link text: for estate agents, so only in the list of all pages in the footer
     insights: ["energy", "demo/"], home: ["start", ""], start: ["start", "start/"], alles: ["start", "alles/"], over: ["start", "over/"], plus: ["start", "plus/"]
   };
   var TITLES = { energy: ["Meer over energie", "More about energy"], broken: ["Meer hulp bij kapot", "More help with broken things"], house: ["Meer over je huis", "More about your house"] };
@@ -139,6 +139,29 @@
     }).map(function (k) { return '<li><a href="' + base + PAGES[k][1] + '">' + L(PAGES[k][2], PAGES[k][3]) + icon("chevr") + "</a></li>"; }).join("") + "</ul></section>";
   }
 
+  // Every public page with a short name, folded away in the footer: [NL title, EN title, [[path, NL, EN], ...]].
+  // A new page goes in here too (tests/test_easy.py). Not in it: /live/ (password) and /cadeau/kaart/ (printing codes).
+  var ALL = [
+    ["Energie", "Energy", [["contract/", "Contractcheck", "Contract check"], ["rekening/", "Rekeningwacht", "Bill Guard"],
+      ["check/", "Loont het?", "Is it worth it?"], ["rapport/", "2027-rapport", "2027 report"], ["jaar/", "Jouw energiejaar", "Your energy year"],
+      ["vandaag/", "Tip van vandaag", "Today’s tip"], ["setup/", "Dagelijkse mail", "Daily email"], ["tips/", "Mail wijzigen of stoppen", "Change or stop the email"],
+      ["demo/", "Voorbeeld-dashboard", "Example dashboard"]]],
+    ["Kapot?", "Broken?", [["garantie/", "Hulp als iets kapot is", "Help with repairs"], ["installateur-weg/", "Installateur gestopt", "Installer stopped"]]],
+    ["Mijn huis", "My house", [["apparaten/", "Mijn apparaten", "My devices"], ["huischeck/", "Huischeck", "House check"], ["oppaskaart/", "Oppaskaart", "House-sitter card"],
+      ["huispaspoort/", "Huispaspoort", "House passport"], ["makelaars/", "Voor makelaars", "For estate agents"]]],
+    ["Plus", "Plus", [["plus/", "Gratis of Plus", "Free or Plus"], ["plus/mijn/", "Mijn Plus", "My Plus"], ["plus/meter/", "Plus Live", "Plus Live"],
+      ["plus/live/", "Plus Live instellen", "Set up Plus Live"], ["cadeau/", "Cadeaucode invullen", "Use a gift code"]]],
+    ["ZonTijd", "ZonTijd", [["", "Start", "Start"], ["alles/", "Alles wat ZonTijd kan", "Everything ZonTijd can do"], ["start/", "Hulp", "Help"], ["over/", "Over ZonTijd", "About ZonTijd"],
+      ["privacy/", "Privacyverklaring", "Privacy statement"], ["voorwaarden/", "Voorwaarden", "Terms"]]]
+  ];
+  function allPages() {
+    return '<details class="all-pages"><summary>' + L("Alle pagina’s", "All pages") + icon("chev") + "</summary><div>" + ALL.map(function (g) {
+      return "<section><h2>" + L(g[0], g[1]) + "</h2><ul>" + g[2].map(function (p) {
+        return '<li><a href="' + (base + p[0] || "./") + '">' + L(p[1], p[2]) + "</a></li>";
+      }).join("") + "</ul></section>";
+    }).join("") + "</div></details>";
+  }
+
   function footer() {
     return '<div class="wrap"><p>' + L("Alle bedragen zijn schattingen, geen financieel advies. ZonTijd is onafhankelijk.", "All amounts are estimates, not financial advice. ZonTijd is independent.") + "</p>" +
       '<nav aria-label="' + T("Onderaan", "Footer") + '"><a class="ph" href="' + base + 'plus/">' + L("Gratis of Plus", "Free or Plus") + '</a>' +
@@ -146,7 +169,7 @@
       '<button type="button" data-feedback>' + L("Feedback sturen", "Send feedback") + "</button>" +
       '<a href="mailto:' + CONTACT + '">Contact</a>' +
       '<a href="' + base + 'privacy/">' + L("Privacyverklaring", "Privacy statement") + "</a>" +
-      '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a></nav></div>";
+      '<a href="' + base + 'voorwaarden/">' + L("Voorwaarden en disclaimer", "Terms and disclaimer") + "</a></nav>" + allPages() + "</div>";
   }
 
   // ------------------------------------------------------------ one screen over the page: failure and waiting

@@ -170,6 +170,16 @@ details.more[open]>summary::before{transform:rotate(90deg)}
 .foot nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}
 .foot a,.foot button{display:inline-flex;align-items:center;min-height:48px;font:inherit;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 @media (min-width:900px){.foot .ph{display:none!important}}
+.all-pages summary{display:inline-flex;align-items:center;gap:8px;min-height:48px;color:var(--ink);font-weight:600;cursor:pointer;list-style:none}
+.all-pages summary::-webkit-details-marker{display:none}
+.all-pages[open] summary .ico{transform:rotate(180deg)}
+.all-pages>div{columns:2;column-gap:20px;padding-top:8px}
+.all-pages section{break-inside:avoid;margin-bottom:18px}
+.all-pages h2{font-size:15px;font-weight:800;color:var(--ink);margin:0}
+.all-pages ul{list-style:none;margin:0;padding:0}
+.all-pages li a{display:flex;min-height:44px;font-size:15px;line-height:1.3;text-decoration:none}
+.all-pages li a:hover{text-decoration:underline}
+@media (min-width:900px){.all-pages>div{columns:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.all-pages section{margin:0}.all-pages li a{min-height:34px}}
 dialog.fb{border-radius:var(--r);padding:0;width:min(480px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 dialog.fb::backdrop{background:rgba(19,33,58,.55)}
 dialog.fb form{padding:26px;display:flex;flex-direction:column;gap:16px}

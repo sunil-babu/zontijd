@@ -53,6 +53,17 @@ def pages():
     return sorted("" if folder == WEB else os.path.relpath(folder, WEB).replace(os.sep, "/") for folder, _, files in os.walk(WEB) if "index.html" in files)
 
 
+def published():
+    """What pages.yml puts on the site: the files and folders it copies from web/, and the files a script in it writes."""
+    copied, made = [], []
+    for line in read(".github", "workflows", "pages.yml").splitlines():
+        line = line.split(" #")[0].strip()
+        if line.startswith("cp "):
+            copied += [w[4:].rstrip("/") for w in line.split() if w.startswith("web/")]
+        made += re.findall(r"\bsite/([\w./-]+)", line)   # written by a script in the workflow
+    return copied, made
+
+
 class Menu(unittest.TestCase):
     def test_four_items_with_these_names(self):
         js = read("web", "assets", "zt.js")
@@ -80,6 +91,34 @@ class Menu(unittest.TestCase):
             self.assertNotRegex(read("web", *filter(None, p.split("/")), "index.html"), r"(?i)\b(ouderen|senioren|65-?plus|seniors|elderly)\b", p)
 
 
+class AllPages(unittest.TestCase):
+    """The folded list "Alle pagina's" / "All pages" in the footer."""
+    OWN = {"live", "cadeau/kaart"}   # the password page, and the page that prints gift cards
+
+    def listed(self):
+        js = read("web", "assets", "zt.js")
+        table = js[js.index("var ALL = ["):js.index("function allPages(")]
+        return re.findall(r'\["([\w/-]*)", "([^"]+)", "([^"]+)"\]', table)
+
+    def test_every_listed_page_is_published(self):
+        copied, _ = published()
+        paths = [p.strip("/") for p, _, _ in self.listed()]
+        self.assertGreater(len(paths), 20)
+        self.assertEqual(len(paths), len(set(paths)))
+        for p in paths:
+            if p == "demo":   # made by demo.py, not a folder in web/
+                self.assertIn("python demo.py", read(".github", "workflows", "pages.yml"))
+                continue
+            self.assertIn(p, pages())
+            f = (p + "/index.html").lstrip("/")
+            self.assertTrue(any(f == c or f.startswith(c + "/") for c in copied), f"/{p}/ is in the footer, but pages.yml does not publish it")
+
+    def test_every_public_page_is_listed(self):
+        paths = {p.strip("/") for p, _, _ in self.listed()}
+        self.assertEqual([p for p in pages() if p not in paths | self.OWN], [])
+        self.assertFalse(paths & self.OWN)
+
+
 class About(unittest.TestCase):
     def test_linked_in_the_footer_and_not_in_the_menu(self):
         js = read("web", "assets", "zt.js")
@@ -105,12 +144,7 @@ class Language(unittest.TestCase):
 class Published(unittest.TestCase):
     def test_every_file_a_page_loads_is_published(self):
         """pages.yml copies whole folders for most pages, but names the files one by one for some (/check/)."""
-        copied, made = [], []
-        for line in read(".github", "workflows", "pages.yml").splitlines():
-            line = line.split(" #")[0].strip()
-            if line.startswith("cp "):
-                copied += [w[4:].rstrip("/") for w in line.split() if w.startswith("web/")]
-            made += re.findall(r"\bsite/([\w./-]+)", line)   # written by a script in the workflow
+        copied, made = published()
         for p in pages():
             for link in set(re.findall(r'(?:src|href)="([^"#?:]+\.(?:js|css|svg|jpg|png|webp|mp4|json))(?:\?[^"]*)?"', read("web", *filter(None, p.split("/")), "index.html"))):
                 f = os.path.normpath(os.path.join(p, link)).replace(os.sep, "/")

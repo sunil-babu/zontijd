@@ -205,11 +205,13 @@ class GiftReceiptTest(unittest.TestCase):
 class GiftPagesTest(unittest.TestCase):
     PAGE, CARD, MINE = ("web", "cadeau", "index.html"), ("web", "cadeau", "kaart", "index.html"), ("web", "plus", "mijn", "index.html")
 
-    def test_published_but_not_linked_or_indexed(self):
+    def test_published_but_not_indexed_and_the_card_page_not_linked(self):
         self.assertIn(" web/cadeau ", read(".github", "workflows", "pages.yml"))
         for page in (self.PAGE, self.CARD):
             self.assertIn('name="robots" content="noindex', read(*page))
-        self.assertNotIn("cadeau", read("web", "assets", "zt.js"))
+        js = read("web", "assets", "zt.js")   # the gift page is only in the footer's list of all pages, the card page nowhere
+        self.assertEqual(js.count('"cadeau/"'), 1)
+        self.assertNotIn('"cadeau/kaart/"', js)
         for page in (self.PAGE, self.MINE):
             self.assertNotIn("kaart/", read(*page))
 
