@@ -1,0 +1,14 @@
+/* A film with its own play button (film.js). The box keeps its shape before the film loads. */
+.demo-in{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.demo-in>.muted{margin:0;line-height:1.55}
+.vid{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#ffd257}
+.vid video{display:block;width:100%;height:100%;object-fit:contain}
+.vid .play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:end center;padding:0 0 clamp(24px,7%,72px)}
+.vid .play span{display:inline-flex;align-items:center;gap:12px;background:#fff;color:#13213a;border:2.5px solid #13213a;font:800 17px/1 var(--font);padding:18px 26px;border-radius:99px}
+.vid .play:hover span{background:#fff0bf}
+.vid .play:focus-visible{outline:4px solid #13213a;outline-offset:-8px}
+.vid .play svg{width:18px;height:18px;fill:currentColor}
+.demo-in details{color:var(--ink2);font-size:16px}
+.demo-in summary{cursor:pointer;font-weight:600}
+.demo-in details ol{margin:10px 0 0;padding-left:22px;line-height:1.65}
+@media (max-width:640px){.vid{aspect-ratio:4/5}}

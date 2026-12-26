@@ -761,13 +761,15 @@ The unlock is an honesty lock: the report runs in the buyer's browser, so someon
 round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by email to
 hallo@zontijd.nl; refund in the Creem dashboard.
 
-### Demo video on the home page
+### Films on the site
 
 **Bubbles in the house** (start page): four dots, one bubble at a time. The amount in the first one is worked out at every
 publish by `tools/example_saving.js`, from the example on `/contract/`; never type it. `tests/test_bubbles.py` compares both pages.
 
-`web/assets/video/` (30 seconds, NL/EN, wide and tall) is filmed from the real pages with made-up data by
-`node tools/demo_video.js <local site>`. Film it again when a page in it changes a lot, and when Plus Live opens.
+`web/assets/video/` holds two films with sound, each wide and tall: `demo` (70 seconds, NL/EN, on `/contract/`) and
+`makelaars` (41 seconds, Dutch, on [/makelaars/](https://zontijd.nl/makelaars/), the page to send to estate agents; it is
+not in the menu). They are filmed from the real pages with made-up data, see `tools/film/README.md`. Film them again when
+a page or price in them changes, and when Plus Live opens. `web/assets/film.js` plays them.
 
 ### Energy year card, house score and today's tip (free, in the browser)
 

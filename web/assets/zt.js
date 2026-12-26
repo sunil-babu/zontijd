@@ -92,6 +92,7 @@
     huischeck: ["house", "huischeck/", "Huischeck", "House check"],
     oppaskaart: ["house", "oppaskaart/", "Kaart voor de oppas", "Card for the house-sitter"],
     huispaspoort: ["house", "huispaspoort/", "Papieren voor de verkoop", "Papers for the sale"],
+    makelaars: ["house", "makelaars/"],   // no link text: this page is for estate agents, who get its link
     insights: ["energy", "demo/"], home: ["start", ""], start: ["start", "start/"], alles: ["start", "alles/"], plus: ["start", "plus/"]
   };
   var TITLES = { energy: ["Meer over energie", "More about energy"], broken: ["Meer hulp bij kapot", "More help with broken things"], house: ["Meer over je huis", "More about your house"] };

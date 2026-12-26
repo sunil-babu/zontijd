@@ -1,0 +1,25 @@
+{
+ "features": [
+  {"id":"home","color":"#ffd257","nl":["Vragen over je huis?\nZonTijd helpt je op weg.",[["Gratis","zonder account"]]],"en":["Questions about your home?\nZonTijd helps you on your way.",[["Free","no account needed"]]]},
+  {"id":"contract","color":"#c5ebe2","nl":["Loopt je energiecontract af?\nBetaal je te veel?",[["Gratis","hoeveel het kan schelen"],["Plus","welk contract, en een seintje voor het afloopt"]]],"en":["Is your energy contract ending?\nAre you paying too much?",[["Free","how much it could save"],["Plus","which contract, and an alert before yours ends"]]]},
+  {"id":"maand","color":"#c5ebe2","nl":["Betaal je genoeg per maand?",[["Gratis","de eerste check"],["Plus","zo vaak je wilt, met herinnering"]]],"en":["Are you paying enough each month?",[["Free","the first check"],["Plus","as often as you like, with a reminder"]]]},
+  {"id":"jaar","color":"#c5ebe2","nl":["Klopt je jaarafrekening?",[["Gratis","of er iets niet klopt, en hoeveel"],["Plus","welke regels, met je klachtmail klaar"]]],"en":["Is your yearly bill right?",[["Free","whether something is wrong, and how much"],["Plus","which lines, with your email ready"]]]},
+  {"id":"rapport","color":"#c5ebe2","nl":["Wat kost 2027 jou, zonder salderen?",[["Gratis","de eerste uitkomst"],["€9,99","het hele rapport, één keer betalen"]]],"en":["What will 2027 cost you, without net metering?",[["Free","the first result"],["€9.99","the full report, pay once"]]]},
+  {"id":"check","color":"#c5ebe2","nl":["Loont een batterij of een warmtepomp?",[["Gratis","reken het uit voor jouw huis"]]],"en":["Is a battery or a heat pump worth it?",[["Free","work it out for your home"]]]},
+  {"id":"garantie","color":"#ffd3c7","nl":["Iets kapot?\nHeb je nog garantie?",[["Gratis","garantiecheck en e-mail aan de winkel"],["Plus","je antwoord als de winkel nee zegt"]]],"en":["Something broken?\nIs it still under warranty?",[["Free","warranty check and email to the shop"],["Plus","your reply when the shop says no"]]]},
+  {"id":"apparaten","color":"#cfe4f7","nl":["Wanneer moet de ketel een beurt?",[["Gratis","je hele lijst, met herinneringen in je agenda"],["Plus","herinneringen per e-mail"]]],"en":["When is the boiler due for a service?",[["Free","your full list, with calendar reminders"],["Plus","reminders by email"]]]},
+  {"id":"oppas","id2":"papieren","color":"#cfe4f7","nl":["Ga je op vakantie?\nOf verkoop je je huis?",[["Gratis","oppaskaart en huispaspoort"]]],"en":["Going on holiday?\nOr selling your home?",[["Free","house-sitter card and house passport"]]]},
+  {"id":"tip","color":"#c5ebe2","nl":["En elke dag één kleine tip.",[["Gratis","elke dag een nieuwe"]]],"en":["And one small tip every day.",[["Free","a new one each day"]]]},
+  {"id":"plus","small":1,"color":"#ffd257","nl":["Gratis zie je wat er aan de hand is.\nMet Plus weet je precies wat je moet doen, en onthouden wij het voor je.",[["Plus","€29 voor een heel jaar, stopt vanzelf"]]],"en":["Free shows you what is going on.\nWith Plus you know exactly what to do, and we remember it for you.",[["Plus","€29 for a whole year, stops by itself"]]]},
+  {"id":"end","color":"#ffd257","nl":["Kies je vraag op zontijd.nl",[["Begin gratis","geen account nodig"]]],"en":["Pick your question on zontijd.nl",[["Start free","no account needed"]]]}
+ ],
+ "agents": [
+  {"id":"house","color":"#ffd257","nl":["Hoe oud is de ketel?\nWat kost de energie?\nKopers vragen het.",[]]},
+  {"id":"pas1","color":"#cfe4f7","nl":["Met het huispaspoort ligt het antwoord klaar.",[["Voor","verkopers, kopers en makelaars"]]]},
+  {"id":"pas2","color":"#cfe4f7","nl":["De verkoper vult het zelf in.\nDat duurt ongeveer tien minuten.",[["Gratis","geen account nodig"]]]},
+  {"id":"pas3","color":"#cfe4f7","nl":["Apparaten, garantie, onderhoud en energie, in één pdf.",[["Gratis","ook het printen en bewaren"]]]},
+  {"id":"huischeck","color":"#cfe4f7","nl":["Met een huischeck erbij, als extra bladzijde.",[["Let op","zelf gecheckt door de bewoner, geen officiële keuring"]]]},
+  {"id":"papieren","color":"#cfe4f7","nl":["Voeg de pdf toe aan je verkoopdossier.",[["Gratis","de verkoper stuurt hem naar jou"]]]},
+  {"id":"end","color":"#ffd257","nl":["Stuur je verkoper naar zontijd.nl/huispaspoort",[["Gratis","geen account nodig"]]]}
+ ]
+}
