@@ -473,6 +473,8 @@ other phone or laptop anywhere, and nobody else can reach it. No code, no domain
 heating, all invented. GitHub builds it on every change and each Monday and publishes it at
 **https://zontijd.nl/demo/**. Nothing from your meter is in it, so it's safe
 to share. `python demo.py` writes it to `site/demo/index.html` to look at locally.
+The pictures shown with a shared link to the demo and the start page are `web/assets/share/*.jpg`
+(`node tools/share_og.js <local site>`).
 
 ### Own domain (zontijd.nl)
 
@@ -762,6 +764,13 @@ round it. For €9.99 that is fine. Refunds (less than €50 a year found) go by
 hallo@zontijd.nl; refund in the Creem dashboard.
 
 ### Films on the site
+
+**One answer everywhere:** the contract, battery and heat pump sums of `/contract/`, `/rapport/` and `/check/` all come from
+`web/rapport/report.js` (`home()`); `tests/test_same_answer.py` opens the pages with the same bill and compares them.
+On `/check/` the headline answer is free; the full list for the home is part of Plus.
+
+**Business details:** `BUSINESS` in `web/assets/zt.js` holds the registered trade name and the 8-digit KVK number, for the footer
+and `/voorwaarden/`. Both empty = nothing shows. No home address: this repository is public.
 
 **Bubbles in the house** (start page): four dots, one bubble at a time. The amount in the first one is worked out at every
 publish by `tools/example_saving.js`, from the example on `/contract/`; never type it. `tests/test_bubbles.py` compares both pages
