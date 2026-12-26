@@ -764,7 +764,8 @@ hallo@zontijd.nl; refund in the Creem dashboard.
 ### Films on the site
 
 **Bubbles in the house** (start page): four dots, one bubble at a time. The amount in the first one is worked out at every
-publish by `tools/example_saving.js`, from the example on `/contract/`; never type it. `tests/test_bubbles.py` compares both pages.
+publish by `tools/example_saving.js`, from the example on `/contract/`; never type it. `tests/test_bubbles.py` compares both pages
+and checks that a bubble never covers the house.
 
 `web/assets/video/` holds two films with sound, each wide and tall: `demo` (70 seconds, NL/EN, on `/contract/`) and
 `makelaars` (41 seconds, Dutch, on [/makelaars/](https://zontijd.nl/makelaars/), the page to send to estate agents; it is

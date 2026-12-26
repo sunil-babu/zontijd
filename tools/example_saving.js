@@ -27,7 +27,7 @@ if (!slot.test(html)) throw new Error("no place for the saving in " + page);
 if (gain >= 25) {
   const n = Math.round(gain / 10) * 10, eur = (l) => "€" + n.toLocaleString(l);
   fs.writeFileSync(page, html.replace(slot, () => "<!--saving-->" +
-    `<span data-l="nl"><b>${eur("nl-NL")} per jaar minder</b> Beter energiecontract (voorbeeld)</span>` +
-    `<span data-l="en"><b>${eur("en-GB")} a year less</b> Better energy contract (example)</span><!--/saving-->`));
+    `<span data-l="nl"><b><strong>${eur("nl-NL")}</strong> per jaar minder</b> <small>Beter energiecontract (voorbeeld)</small></span>` +
+    `<span data-l="en"><b><strong>${eur("en-GB")}</strong> a year less</b> <small>Better energy contract (example)</small></span><!--/saving-->`));
 }
 console.log("Start page: the contract example saves " + gain.toFixed(2) + " a year" + (gain >= 25 ? "" : ", too little to mention"));
