@@ -55,7 +55,7 @@
     var row = document.createElement("span"), add = function (nl, en, f) {
       var b = document.createElement("button"); b.type = "button"; b.className = "btn ghost sm"; b.textContent = T(nl, en); b.addEventListener("click", f); row.appendChild(b); return b;
     };
-    p.style.flexWrap = "wrap"; row.className = "askprice"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;flex-basis:100%";
+    p.style.flexWrap = "wrap"; row.className = "askprice"; row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%";
     add("Ja", "Yes", function () {
       w.el.value = w.el.type === "number" || ZT.lang() === "en" ? String(w.fix) : String(w.fix).replace(".", ",");
       ["input", "change"].forEach(function (n) { w.el.dispatchEvent(new Event(n, { bubbles: true })); });

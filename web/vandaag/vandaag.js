@@ -117,7 +117,7 @@
     $("mlist").innerHTML = rows.length ? '<table class="tab"><thead><tr><th>' + T("Maand", "Month") + "</th><th>" + T("Stroom", "Power") + '</th><th>Gas</th><th><span class="sr">' + T("Wissen", "Delete") + "</span></th></tr></thead><tbody>" + rows.slice().reverse().map(function (r) {
       return "<tr><td>" + mname(r.key) + "</td>" + cell(r, "power", "kWh") + cell(r, "gas", "m³") + '<td><button type="button" data-del="' + r.key + '" aria-label="' + T("Wis ", "Delete ") + mname(r.key, true) + '">' + ZT.icon("x") + "</button></td></tr>";
     }).join("") + '</tbody></table><p class="hint" style="margin-top:12px">' + T("Vergeleken met de maand ervoor, na correctie voor een gewoon seizoen. Een extra koude of zachte maand halen we er niet uit.", "Compared with the month before, corrected for a normal season. An unusually cold or mild month is not taken out.") + "</p>"
-      : '<h3 style="margin-bottom:6px">' + T("Nog geen maanden", "No months yet") + '</h3><p class="muted">' + T("Vul er twee achter elkaar in, dan zie je meteen of je beter deed.", "Fill in two in a row and you see right away whether you did better.") + "</p>";
+      : '<h3 style="margin-bottom:8px">' + T("Nog geen maanden", "No months yet") + '</h3><p class="muted">' + T("Vul er twee achter elkaar in, dan zie je meteen of je beter deed.", "Fill in two in a row and you see right away whether you did better.") + "</p>";
     $("badges").innerHTML = E.badges(rows, E.streak(S.done, new Date())).map(function (b) {
       var x = BADGE[b.key]; return '<li class="' + (b.got ? "got" : "") + '">' + ZT.icon(x[0]) + "<b>" + T(x[1], x[2]) + "</b>" + (b.got ? T("Gehaald", "Earned") : T(x[3], x[4])) + "</li>";
     }).join("");

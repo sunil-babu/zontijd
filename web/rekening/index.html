@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/rekening/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <style>
-.yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.yr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:16px 0;border-bottom:1px solid var(--line)}
 .yr>span:first-child{grid-column:1/-1;font-weight:700}.yr label{font-size:16px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
-.yr.y4{grid-template-columns:repeat(3,minmax(0,1fr))}.yr .in{padding:10px}
+.yr.y4{grid-template-columns:repeat(3,minmax(0,1fr))}.yr .in{padding:12px}
 .faq{grid-template-columns:minmax(0,1fr)}
 .btn.ghost:has(input[type=file]){width:100%}
 </style>
@@ -92,7 +92,7 @@
     <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
     <div class="body">
       <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
-      <div data-sun style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div data-sun style="margin-top:24px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
       <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
     </div>
   </div>
@@ -110,16 +110,16 @@
         <option value="app" data-nl="Ik weet mijn verbruik tot nu toe" data-en="I know my usage so far" data-snl="Dit staat in de app van je leverancier." data-sen="It is in your supplier’s app.">Ik weet mijn verbruik tot nu toe</option>
         <option value="meter" data-nl="Ik heb mijn meterstanden" data-en="I have my meter readings" data-snl="Je kunt ook een foto van je meter maken." data-sen="You can also take a photo of your meter.">Ik heb mijn meterstanden</option>
       </select>
-      <div data-how="app" style="margin-top:20px" hidden>
+      <div data-how="app" style="margin-top:24px" hidden>
 <p class="why" data-l="nl">Sinds het begin van je rekeningjaar.</p><p class="why" data-l="en">Since your bill year started.</p>
       <label class="f ask"><span data-l="nl">Stroom van het net (kWh)</span><span data-l="en">Power from the grid (kWh)</span><input class="in" id="uImp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
       <label class="f ask" data-sun><span data-l="nl">Teruggeleverd (kWh)</span><span data-l="en">Sent back (kWh)</span><input class="in" id="uExp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
       <label class="f ask"><span data-l="nl">Gas (m³)</span><span data-l="en">Gas (m³)</span><input class="in" id="uGas" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder=""></label>
       </div>
-      <div data-how="meter" style="margin-top:20px" hidden>
+      <div data-how="meter" style="margin-top:24px" hidden>
 <p class="why" data-l="nl">Je meter toont vier getallen. Tel 1.8.1 en 1.8.2 op: dat is stroom van het net. Tel 2.8.1 en 2.8.2 op: dat is teruggeleverd. De beginstanden staan als eindstanden op je laatste jaarafrekening.</p><p class="why" data-l="en">Your meter shows four numbers. Add up 1.8.1 and 1.8.2: that is power from the grid. Add up 2.8.1 and 2.8.2: that is sent back. The start readings are the end readings on your last yearly bill.</p>
-      <label class="btn ghost" style="margin-bottom:18px"><i data-i="camera"></i><span data-l="nl">Foto van mijn meter kiezen</span><span data-l="en">Choose a photo of my meter</span><input type="file" id="meterFile" class="sr" accept="image/*" multiple></label>
-      <p class="note teal" id="meterNote" style="margin-bottom:18px" hidden></p>
+      <label class="btn ghost" style="margin-bottom:16px"><i data-i="camera"></i><span data-l="nl">Foto van mijn meter kiezen</span><span data-l="en">Choose a photo of my meter</span><input type="file" id="meterFile" class="sr" accept="image/*" multiple></label>
+      <p class="note teal" id="meterNote" style="margin-bottom:16px" hidden></p>
       <label class="f ask"><span data-l="nl">Van het net: stand aan het begin</span><span data-l="en">From the grid: reading at the start</span><input class="in" id="sImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
       <label class="f ask"><span data-l="nl">Van het net: stand nu</span><span data-l="en">From the grid: reading now</span><input class="in" id="nImp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
       <label class="f ask" data-sun><span data-l="nl">Teruggeleverd: stand aan het begin</span><span data-l="en">Sent back: reading at the start</span><input class="in" id="sExp" type="number" inputmode="numeric" min="0" max="9999999" step="1" placeholder=""></label>
@@ -150,7 +150,7 @@
       <label class="f ask" data-t="tou"><span data-l="nl">Nachtprijs per kWh, dal (€)</span><span data-l="en">Night price per kWh, off-peak (€)</span><input class="in" id="low" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.11"></label>
       <label class="f ask" data-t="dynamic"><span data-l="nl">Opslag per kWh, met btw (€)</span><span data-l="en">Purchase fee per kWh, with VAT (€)</span><input class="in" id="markup" type="number" inputmode="decimal" min="0" max="0.2" step="0.0001" placeholder="0.02"><small data-l="nl">Wat je leverancier boven op de uurprijs rekent.</small><small data-l="en">What your supplier adds to the hourly price.</small></label>
       <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">In deze prijs zit energiebelasting</span><span data-l="en">Energy tax is included in this price</span></label></div>
-      <p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
+      <p class="hint" data-t="fixed tou variable" style="margin-bottom:16px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:16px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
       <details class="fold"><summary><span data-l="nl">Meer prijzen (mag leeg blijven)</span><span data-l="en">More prices (may stay empty)</span></summary><div>
       <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (€)</span><span data-l="en">Feed-in fee per kWh (€)</span><input class="in" id="feeFee" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0"><small data-l="nl">Wat je betaalt voor elke kWh zonnestroom die je teruglevert.</small><small data-l="en">What you pay for each kWh of solar power you send back.</small></label>
       <label class="f ask" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (€)</span><span data-l="en">Feed-in payment per kWh (€)</span><input class="in" id="feed" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0.05"><small data-l="nl">Wat je krijgt voor elke kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get for each kWh you send back beyond what you use.</small></label>
@@ -229,14 +229,14 @@
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261226f"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
 <script src="../check/calc.js?v=20261226e"></script>
 <script src="../rapport/report.js?v=20261226e"></script>
-<script src="../assets/plus.js?v=20261226d"></script>
+<script src="../assets/plus.js?v=20270101a"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script src="../assets/engage.js?v=20261226e"></script>
 <script src="../assets/guard.js?v=20261222b"></script>
 <script src="rekening.js?v=20261226d"></script>

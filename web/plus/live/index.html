@@ -7,33 +7,33 @@
 <meta name="description" content="Stap voor stap: ZonTijd Plus Live op een oude Android-telefoon of een Raspberry Pi, met je eigen P1-lezer. Met oplossingen als iets niet werkt.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../../assets/zt.css?v=20270101a">
 <style>
-.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
-.kit .card{padding:18px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.kit .card{padding:16px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
 .kit .ico{color:var(--teal);width:28px;height:28px;stroke-width:1.6;margin-bottom:12px}
-.kit h3{font-size:17px;margin-bottom:6px}
+.kit h3{font-size:18px;margin-bottom:8px}
 .kit p{color:var(--ink2);font-size:16px;line-height:1.6}
-.pick{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 26px}
-.pick button{font:inherit;font-weight:600;min-height:52px;padding:12px 20px;border-radius:14px;border:2px solid var(--edge);background:var(--page);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 24px}
+.pick button{font:inherit;font-weight:600;min-height:52px;padding:12px 24px;border-radius:14px;border:2px solid var(--edge);background:var(--page);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center}
 .pick button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
-.howto{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:18px}
+.howto{list-style:none;margin:0;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:16px}
 .howto>li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;align-items:start}
 .howto>li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal-ink);font-weight:800;display:grid;place-items:center;font-size:16px}
-.howto h3{font-size:18px;margin:5px 0 6px}
+.howto h3{font-size:18px;margin:4px 0 8px}
 .howto p,.howto li li{color:var(--ink2);font-size:16px;line-height:1.65}
-.howto ul{margin:6px 0 0;padding-left:20px}
+.howto ul{margin:8px 0 0;padding-left:24px}
 .cmds{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;max-width:640px}
-.cmd{display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:12px;padding:6px 6px 6px 14px}
+.cmd{display:flex;align-items:center;gap:8px;background:var(--sunken);border-radius:12px;padding:8px 8px 8px 16px}
 .cmd code{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;overflow-wrap:anywhere;color:var(--ink)}
-.cmd button{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--edge);background:var(--page);color:var(--ink);border-radius:12px;min-height:48px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.cmd button{font:inherit;font-size:16px;font-weight:600;border:1px solid var(--edge);background:var(--page);color:var(--ink);border-radius:12px;min-height:48px;padding:8px 16px;cursor:pointer;white-space:nowrap}
 .cmd button.done{background:var(--teal-soft);border-color:transparent}
 .tip{font-size:16px;color:var(--ink2);margin-top:8px}
-.trouble h3{font-size:19px;margin:26px 0 10px}
+.trouble h3{font-size:18px;margin:24px 0 8px}
 .trouble details{border-bottom:1px solid var(--line);padding:12px 0}
 .trouble summary{cursor:pointer;min-height:48px;align-content:center;font-weight:600;font-size:16px}
 .trouble details p,.trouble details li{color:var(--ink2);font-size:16px;line-height:1.65}
-.trouble details ol,.trouble details ul{padding-left:20px;margin:8px 0}
+.trouble details ol,.trouble details ul{padding-left:24px;margin:8px 0}
 .trouble details p{margin-top:8px}
 @media (max-width:980px){.kit{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.kit{grid-template-columns:minmax(0,1fr)}.howto>li{grid-template-columns:32px minmax(0,1fr);gap:12px}.howto>li::before{width:30px;height:30px;font-size:16px}}
@@ -173,10 +173,10 @@
 <section class="band">
   <h2 class="sec" data-l="nl">Laadpaal koppelen (optioneel)</h2><h2 class="sec" data-l="en">Connect your charger (optional)</h2>
   <div class="grid2">
-    <div><h3 style="font-size:18px;margin-bottom:6px">Zaptec</h3>
+    <div><h3 style="font-size:18px;margin-bottom:8px">Zaptec</h3>
       <p class="muted" data-l="nl">Met je Zaptec-login (die blijft op je apparaat):</p><p class="muted" data-l="en">With your Zaptec login (it stays on your device):</p>
       <div class="cmds"><div class="cmd"><code>sh zontijd/setup_zaptec.sh</code></div></div></div>
-    <div><h3 style="font-size:18px;margin-bottom:6px" data-l="nl">Alfen, Wallbox, Peblar, ABB en andere OCPP-laders</h3><h3 style="font-size:18px;margin-bottom:6px" data-l="en">Alfen, Wallbox, Peblar, ABB and other OCPP chargers</h3>
+    <div><h3 style="font-size:18px;margin-bottom:8px" data-l="nl">Alfen, Wallbox, Peblar, ABB en andere OCPP-laders</h3><h3 style="font-size:18px;margin-bottom:8px" data-l="en">Alfen, Wallbox, Peblar, ABB and other OCPP chargers</h3>
       <p class="muted" data-l="nl">Het script toont een adres (ws://…:9000/) dat je in de app of het webscherm van je lader invult als "OCPP-server" of "backoffice". Daarna wacht het tot de lader verbindt.</p>
       <p class="muted" data-l="en">The script shows an address (ws://…:9000/) to enter in your charger's app or web page as "OCPP server" or "back office". It then waits for the charger to connect.</p>
       <div class="cmds"><div class="cmd"><code>sh zontijd/setup_ocpp.sh</code></div></div></div>
@@ -284,7 +284,7 @@
 </section>
 </main>
 <footer class="foot"></footer>
-<script src="../../assets/zt.js?v=20261226f"></script>
+<script src="../../assets/zt.js?v=20270101a"></script>
 <script>
 (function(){
   "use strict";

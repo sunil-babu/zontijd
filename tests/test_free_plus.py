@@ -125,7 +125,7 @@ const base = process.argv[1], LINKS = {};
       const on = e => e.checkVisibility({ visibilityProperty: true });
       const buy = document.querySelector("[data-link=plus_once]");
       return { text: [...document.querySelectorAll(".body > .buy *")].filter(e => !e.children.length && on(e)).map(e => e.textContent.trim()).join(" "),
-        price: document.querySelector(".yp").innerText.replace(/\s+/g, " ").trim(), button: on(buy), ready: buy.getAttribute("aria-disabled") === "false",
+        price: document.querySelector(".yp").innerText.replace(/\s+/g, " ").trim(), button: on(buy), ready: buy.hasAttribute("href") && buy.getAttribute("aria-disabled") !== "true", faded: getComputedStyle(buy).opacity < 1,
         height: document.querySelector("main").getBoundingClientRect().height, wide: document.documentElement.scrollWidth,
         live: document.querySelector("[data-live]").dataset.state, open: [...document.querySelectorAll(".folds details[open]")].map(d => d.id) };
     });
@@ -216,6 +216,7 @@ class Sale(unittest.TestCase):
         for name in ("open", "off", "never", "after", "live"):
             o = self.out[name]
             self.assertTrue(o["first"]["button"] and not o["first"]["ready"], name)
+            self.assertFalse(o["first"]["faded"], name)   # dark from the start, also without the tick
             self.assertNotIn(OFF, o["first"]["text"], name)
             self.assertEqual(o["first"]["height"], o["then"]["height"], name)
             self.assertLessEqual(o["then"]["wide"], 360, name)
@@ -228,11 +229,13 @@ class Sale(unittest.TestCase):
         for name in ("down", "never"):
             self.assertIn(DOWN, self.out[name]["then"]["text"], name)
             self.assertFalse(self.out[name]["then"]["ready"], name)
+            self.assertTrue(self.out[name]["then"]["faded"], name)
         self.assertNotIn(DOWN, self.out["open"]["then"]["text"])
 
     def test_the_tick_box_comes_before_the_shop(self):
         o = self.out["open"]
         self.assertIn("/plus/", o["unticked"][0])
+        self.assertFalse(o["then"]["faded"])
         self.assertTrue(o["unticked"][1] and o["ticked"]["ready"])
         self.assertEqual(o["shop"], "https://shop.test/made-for-plus_once")
         self.assertEqual((o["sent"][0]["plan"], o["sent"][0]["consent"], o["sent"][0]["lang"]), ("plus_once", True, "nl"))

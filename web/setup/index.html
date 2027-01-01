@@ -7,33 +7,33 @@
 <meta name="description" content="Vul je contract, apparaten en zonnepanelen in en krijg je ZonTijd-code. Alles blijft in je browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <style>
-.codebox{background:var(--sunken);border-radius:16px;padding:20px 22px;margin:0;font:13.5px/1.9 var(--mono);white-space:pre-wrap;word-break:break-all;color:var(--ink)}
-.send{padding:28px}
-.send h3{font-size:20px;margin-bottom:18px}
+.codebox{background:var(--sunken);border-radius:16px;padding:24px 24px;margin:0;font:14px/1.9 var(--mono);white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+.send{padding:32px}
+.send h3{font-size:22px;margin-bottom:16px}
 .topic{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--teal-soft);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);
-  border-radius:18px;padding:18px 22px;font:14.5px var(--mono);word-break:break-all}
-.iconbtn{background:none;border:0;color:var(--ink);cursor:pointer;padding:8px;border-radius:10px;flex:none;display:flex;align-items:center;gap:6px;font:600 13px var(--font)}
+  border-radius:18px;padding:16px 24px;font:14px var(--mono);word-break:break-all}
+.iconbtn{background:none;border:0;color:var(--ink);cursor:pointer;padding:8px;border-radius:10px;flex:none;display:flex;align-items:center;gap:8px;font:600 14px var(--font)}
 .iconbtn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .iconbtn .ico{width:20px;height:20px}
-.howto{margin:0;padding-left:22px;color:var(--ink2);font-size:16px;line-height:1.6}
-.howto li+li{margin-top:6px}
+.howto{margin:0;padding-left:24px;color:var(--ink2);font-size:16px;line-height:1.6}
+.howto li+li{margin-top:8px}
 .vars{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .vars td{border-top:1px solid var(--line);padding:12px 8px;vertical-align:middle}
 .vars tr:first-child td{border-top:0}
-.vars td:first-child{font:600 13px var(--mono);white-space:nowrap}
-.vars td:nth-child(2){font:13px var(--mono);word-break:break-all;color:var(--ink2)}
-.vars .kind{font:600 11px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--coral-ink)}
-.ghlinks{display:flex;flex-wrap:wrap;gap:10px}
-.ghlinks a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 14px;text-decoration:none;font-size:16px;font-weight:600}
+.vars td:first-child{font:600 14px var(--mono);white-space:nowrap}
+.vars td:nth-child(2){font:14px var(--mono);word-break:break-all;color:var(--ink2)}
+.vars .kind{font:600 14px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--coral-ink)}
+.ghlinks{display:flex;flex-wrap:wrap;gap:8px}
+.ghlinks a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 16px;text-decoration:none;font-size:16px;font-weight:600}
 .ghlinks .ico{width:15px;height:15px}
 .kwp{color:var(--teal-ink);font-weight:600;font-size:16px}
-.sub-h{font-size:19px;margin:22px 0 10px}
-#signbox{display:flex;flex-direction:column;gap:18px}
-.consent{display:grid;grid-template-columns:26px minmax(0,1fr);gap:14px}.consent input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--teal)}
-#ways>*+*{margin-top:18px}.opts{grid-template-columns:minmax(0,1fr)}
-.routes h3{font-size:19px;margin:0 0 8px}.routes ol{color:var(--ink2);padding-left:22px}.routes .meta{display:block;margin-bottom:8px;font-weight:600}.routes>div+div{margin-top:24px}
+.sub-h{font-size:18px;margin:24px 0 8px}
+#signbox{display:flex;flex-direction:column;gap:16px}
+.consent{display:grid;grid-template-columns:26px minmax(0,1fr);gap:16px}.consent input{width:26px;height:26px;margin:4px 0 0;accent-color:var(--teal)}
+#ways>*+*{margin-top:16px}.opts{grid-template-columns:minmax(0,1fr)}
+.routes h3{font-size:18px;margin:0 0 8px}.routes ol{color:var(--ink2);padding-left:24px}.routes .meta{display:block;margin-bottom:8px;font-weight:600}.routes>div+div{margin-top:24px}
 </style>
 </head>
 <body>
@@ -165,7 +165,7 @@
     <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
     <div class="body">
       <input type="checkbox" id="hasSun" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="hasSun"></div>
-      <div id="sunBox" style="margin-top:20px" hidden>
+      <div id="sunBox" style="margin-top:24px" hidden>
       <div class="grid2">
         <label class="f"><span data-l="nl">Aantal panelen</span><span data-l="en">Number of panels</span><input class="in" id="panels" type="number" min="0" placeholder="0"></label>
         <label class="f"><span data-l="nl">Wattpiek per paneel</span><span data-l="en">Watt-peak per panel</span><input class="in" id="wp" type="number" min="0" placeholder="400"></label>
@@ -235,18 +235,18 @@
       <div data-mode="easy">
         <label class="f"><span data-l="nl">Je voornaam</span><span data-l="en">Your first name</span><input class="in" id="who" placeholder="Jan" data-ph-nl="Jan" data-ph-en="Anna" autocomplete="given-name">
           <small data-l="nl">Zodat degene die het regelt weet van wie de code is.</small><small data-l="en">So the person setting it up knows whose code it is.</small></label>
-        <div class="card send" style="margin-top:26px">
+        <div class="card send" style="margin-top:24px">
           <h3 data-l="nl">Stuur je code</h3><h3 data-l="en">Send your code</h3>
           <pre class="codebox" id="code"></pre>
-          <button class="btn primary sm" type="button" id="copyCode" style="margin-top:20px"><i data-i="copy"></i><span data-copylabel><span data-l="nl">Kopieer code</span><span data-l="en">Copy code</span></span></button>
+          <button class="btn primary sm" type="button" id="copyCode" style="margin-top:24px"><i data-i="copy"></i><span data-copylabel><span data-l="nl">Kopieer code</span><span data-l="en">Copy code</span></span></button>
         </div>
-        <ol class="howto" style="margin-top:26px">
+        <ol class="howto" style="margin-top:24px">
           <li data-l="nl">Stuur de code (bijvoorbeeld via WhatsApp) naar degene die ZonTijd voor je regelt.</li><li data-l="en">Send the code (for example via WhatsApp) to whoever runs ZonTijd for you.</li>
           <li data-l="nl" data-ch="mail">Kijk de volgende middag in je mail (ook bij spam) en markeer ZonTijd als veilige afzender.</li><li data-l="en" data-ch="mail">Check your email the next afternoon (spam too) and mark ZonTijd as a safe sender.</li>
           <li data-l="nl" data-ch="ntfy">Installeer de gratis app <b>ntfy</b> (Play Store of App Store).</li><li data-l="en" data-ch="ntfy">Install the free <b>ntfy</b> app (Play Store or App Store).</li>
           <li data-l="nl" data-ch="ntfy">Tik in ntfy op <b>+</b> en vul dit onderwerp in:</li><li data-l="en" data-ch="ntfy">In ntfy, tap <b>+</b> and enter this topic:</li>
         </ol>
-        <div class="topic" data-ch="ntfy" style="margin-top:14px"><span id="topicShow"></span><button type="button" class="iconbtn" id="copyTopic" aria-label="Copy"><i data-i="copy"></i><span data-copylabel></span></button></div>
+        <div class="topic" data-ch="ntfy" style="margin-top:16px"><span id="topicShow"></span><button type="button" class="iconbtn" id="copyTopic" aria-label="Copy"><i data-i="copy"></i><span data-copylabel></span></button></div>
         <p class="hint" style="margin-top:12px" data-l="nl">Vanaf de volgende middag (rond 14:30) krijg je elke dag je bericht.<span data-ch="ntfy"> Houd het ntfy-onderwerp voor jezelf: wie het kent, kan je berichten lezen.</span></p>
         <p class="hint" style="margin-top:12px" data-l="en">From the next afternoon (around 14:30) your message arrives every day.<span data-ch="ntfy"> Keep the ntfy topic private: anyone who knows it can read your messages.</span></p>
       </div>
@@ -254,20 +254,20 @@
         <label class="f"><span data-l="nl">Je GitHub-kopie (optioneel, voor directe links)</span><span data-l="en">Your GitHub copy (optional, for direct links)</span>
           <input class="in" id="repo" placeholder="jouwnaam/zontijd" data-ph-nl="jouwnaam/zontijd" data-ph-en="yourname/zontijd"></label>
         <div class="ghlinks" id="links" style="margin-top:16px"></div>
-        <p class="hint" style="margin:18px 0 10px" data-l="nl">Per regel: <b>New repository variable</b> (of <b>secret</b>), naam en waarde plakken, opslaan.</p>
-        <p class="hint" style="margin:18px 0 10px" data-l="en">Per line: <b>New repository variable</b> (or <b>secret</b>), paste name and value, save.</p>
-        <div class="card" style="padding:8px 18px;overflow-x:auto"><table class="vars"><tbody id="out"></tbody></table></div>
+        <p class="hint" style="margin:16px 0 8px" data-l="nl">Per regel: <b>New repository variable</b> (of <b>secret</b>), naam en waarde plakken, opslaan.</p>
+        <p class="hint" style="margin:16px 0 8px" data-l="en">Per line: <b>New repository variable</b> (or <b>secret</b>), paste name and value, save.</p>
+        <div class="card" style="padding:8px 16px;overflow-x:auto"><table class="vars"><tbody id="out"></tbody></table></div>
         <p class="hint" data-ch="mail" data-l="nl">E-mail in je eigen kopie: zet ook de secrets <b>RESEND_KEY</b> (gratis account op resend.com) en <b>MAIL_FROM</b> (bijv. <code>ZonTijd &lt;zontijd@jouwdomein.nl&gt;</code>). Liever niet? Kies de ntfy-app.</p>
         <p class="hint" data-ch="mail" data-l="en">Email from your own copy: also set the secrets <b>RESEND_KEY</b> (free account at resend.com) and <b>MAIL_FROM</b> (e.g. <code>ZonTijd &lt;zontijd@yourdomain.com&gt;</code>). Rather not? Pick the ntfy app.</p>
-        <div class="note teal" style="margin-top:20px" data-l="nl">Na het invullen: ga naar <b>Actions → ZonTijd daily → Run workflow</b>. Binnen een minuut krijg je een testbericht (per e-mail en/of in de ntfy-app, op het onderwerp van NTFY_TOPIC).</div>
-        <div class="note teal" style="margin-top:20px" data-l="en">When done: go to <b>Actions → ZonTijd daily → Run workflow</b>. A test message arrives within a minute (by email and/or in the ntfy app, on the NTFY_TOPIC topic).</div>
+        <div class="note teal" style="margin-top:24px" data-l="nl">Na het invullen: ga naar <b>Actions → ZonTijd daily → Run workflow</b>. Binnen een minuut krijg je een testbericht (per e-mail en/of in de ntfy-app, op het onderwerp van NTFY_TOPIC).</div>
+        <div class="note teal" style="margin-top:24px" data-l="en">When done: go to <b>Actions → ZonTijd daily → Run workflow</b>. A test message arrives within a minute (by email and/or in the ntfy app, on the NTFY_TOPIC topic).</div>
       </div>
   </div>
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261226f"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script>
 (function(){
   "use strict";

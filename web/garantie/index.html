@@ -8,38 +8,38 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/garantie/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <style>
 .gf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .gf .wide{grid-column:1/-1}
 .gf .f{min-width:0}.gf .in{width:100%;min-width:0}
 .gf textarea.in{min-height:84px;resize:vertical;font:inherit}
-.mail label{display:block;font-size:16px;color:var(--ink2);margin:12px 0 6px}
+.mail label{display:block;font-size:16px;color:var(--ink2);margin:12px 0 8px}
 #replyBox textarea.in{min-height:380px}#full label:first-of-type{margin-top:0}
 .mail .in{width:100%}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .acts .btn{flex:0 1 auto}
-.tips{background:var(--sunken);border-radius:12px;padding:12px 16px;font-size:16px;line-height:1.5;margin-bottom:6px}
+.tips{background:var(--sunken);border-radius:12px;padding:12px 16px;font-size:16px;line-height:1.5;margin-bottom:8px}
 .tips p{margin:4px 0}
 .rule{margin:0 0 16px;border:0;padding:0;line-height:1.6}.rule b{display:block}
 .quote{border-left:3px solid var(--teal);padding:4px 0 4px 16px;margin:8px 0 0;line-height:1.6}
-.nudge{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}.nudge p{margin:0}.nudge .acts{margin-top:12px}.nudge .hint{margin-top:10px}.nudge .hint:empty{display:none}
-.next{margin-top:24px}.next h3{margin:0 0 8px;font-size:17px}.next ul{margin:0;padding-left:18px;line-height:1.6;font-size:16px}.next li{margin:6px 0}
+.nudge{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}.nudge p{margin:0}.nudge .acts{margin-top:12px}.nudge .hint{margin-top:8px}.nudge .hint:empty{display:none}
+.next{margin-top:24px}.next h3{margin:0 0 8px;font-size:18px}.next ul{margin:0;padding-left:24px;line-height:1.6;font-size:16px}.next li{margin:8px 0}
 .pw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px}
-#calcOut h3{font-size:clamp(20px,2.4vw,25px);line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}
-#calcOut .hint{margin:14px 0 0}
+#calcOut h3{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 16px}
+#calcOut .hint{margin:16px 0 0}
 .vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .vs div{background:var(--sunken);border-radius:var(--r-sm);padding:16px;border:2px solid transparent;min-width:0}
 .vs .win{background:var(--teal-soft);border-color:var(--teal)}
-.vs span{display:block;font-size:16px;color:var(--ink2)}.vs b{font-size:clamp(21px,2.6vw,28px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.vs small{color:var(--ink2);font-size:16px}
+.vs span{display:block;font-size:16px;color:var(--ink2)}.vs b{font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.vs small{color:var(--ink2);font-size:16px}
 @media (max-width:480px){.gf{grid-template-columns:minmax(0,1fr)}}
 
-.gf{gap:18px}.mail textarea.in{min-height:420px;width:100%;font:inherit;font-size:16px;line-height:1.55;resize:vertical}
-.noes{display:flex;flex-direction:column;gap:10px;margin:14px 0}
-.no{font:700 17px/1.4 var(--font);text-align:left;color:var(--ink);background:var(--page);border:2px solid var(--edge);border-radius:18px;padding:14px 18px;min-height:60px;cursor:pointer}
+.gf{gap:16px}.mail textarea.in{min-height:420px;width:100%;font:inherit;font-size:16px;line-height:1.55;resize:vertical}
+.noes{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.no{font:700 18px/1.4 var(--font);text-align:left;color:var(--ink);background:var(--page);border:2px solid var(--edge);border-radius:18px;padding:16px 16px;min-height:60px;cursor:pointer}
 .no:hover{background:var(--sunken)}.no[aria-pressed=true]{background:var(--topic);border-color:var(--ink)}
-.out{padding-top:22px}.fold .fold:last-child{border-bottom:1px solid var(--line)}
-.fold ul.links2{padding-left:20px}.gf+.mail,.mail,.gf{margin-top:18px}
+.out{padding-top:24px}.fold .fold:last-child{border-bottom:1px solid var(--line)}
+.fold ul.links2{padding-left:24px}.gf+.mail,.mail,.gf{margin-top:16px}
 #moreCats{margin-top:12px}
 </style>
 </head>
@@ -63,7 +63,7 @@
       <button type="button" class="linkbtn" data-sample><span data-l="nl">Bekijk eerst een voorbeeld</span><span data-l="en">See an example first</span></button>
       <button type="button" class="linkbtn" data-resume hidden><span data-l="nl">Ga verder waar je was</span><span data-l="en">Continue where you were</span></button>
     </div>
-    <div class="worry"><h2 data-l="nl">Bon kwijt?</h2><h2 data-l="en">Lost the receipt?</h2><p data-l="nl">Geen probleem. Kijk in je mail of bij je bank wanneer je het kocht.</p><p data-l="en">No problem. Look in your email or at your bank for the date.</p><p style="margin-top:10px" data-l="nl">Wat je invult, blijft op dit toestel. Er wordt niets verstuurd.</p><p style="margin-top:10px" data-l="en">What you fill in stays on this device. Nothing is sent.</p></div>
+    <div class="worry"><h2 data-l="nl">Bon kwijt?</h2><h2 data-l="en">Lost the receipt?</h2><p data-l="nl">Geen probleem. Kijk in je mail of bij je bank wanneer je het kocht.</p><p data-l="en">No problem. Look in your email or at your bank for the date.</p><p style="margin-top:8px" data-l="nl">Wat je invult, blijft op dit toestel. Er wordt niets verstuurd.</p><p style="margin-top:8px" data-l="en">What you fill in stays on this device. Nothing is sent.</p></div>
     <div id="slot">
 <div id="extra">
 <details class="fold" id="hoe"><summary><span data-l="nl">Hoe rekenen we dit?</span><span data-l="en">How do we work this out?</span></summary><div>
@@ -174,7 +174,7 @@
   </form>
   <div class="out">
     <div id="calcOut" aria-live="polite"></div>
-    <p style="margin:20px 0 0"><a class="textlink" href="../contract/"><span data-l="nl">Betaal je te veel voor stroom?</span><span data-l="en">Paying too much for power?</span><i data-i="arrow"></i></a></p>
+    <p style="margin:24px 0 0"><a class="textlink" href="../contract/"><span data-l="nl">Betaal je te veel voor stroom?</span><span data-l="en">Paying too much for power?</span><i data-i="arrow"></i></a></p>
   </div>
   </div>
 </div></details>
@@ -237,7 +237,7 @@
     <div class="top"><h2 data-l="nl">In welk jaar kocht je het?</h2><h2 data-l="en">In which year did you buy it?</h2><p class="lead" data-l="nl">Kijk in je mail of bij je bank. Ongeveer is ook goed.</p><p class="lead" data-l="en">Look in your email or at your bank. Roughly is fine too.</p></div>
     <div class="body">
       <select class="in" id="year" data-big data-std=""></select>
-      <label class="f ask" id="oldBox" style="margin-top:18px" hidden><span data-l="nl">Welk jaar ongeveer?</span><span data-l="en">Which year, roughly?</span><input class="in" id="oldyear" type="number" inputmode="numeric" min="1970" step="1" placeholder="2010"></label>
+      <label class="f ask" id="oldBox" style="margin-top:16px" hidden><span data-l="nl">Welk jaar ongeveer?</span><span data-l="en">Which year, roughly?</span><input class="in" id="oldyear" type="number" inputmode="numeric" min="1970" step="1" placeholder="2010"></label>
     </div>
   </div>
   <div class="q" data-q="month" data-nodunno hidden>
@@ -251,13 +251,13 @@
 <section class="step" id="s3" hidden><div id="res"></div></section>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261226f"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../check/calc.js?v=20261226e"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script src="../assets/engage.js?v=20261226e"></script>
-<script src="../assets/plus.js?v=20261226d"></script>
+<script src="../assets/plus.js?v=20270101a"></script>
 <script src="../apparaten/vault.js?v=20261226b"></script>
 <script src="../apparaten/reader.js?v=20261225g"></script>
 <script src="advice.js?v=20261225g"></script>
