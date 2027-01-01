@@ -19,16 +19,16 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <style>
 #cardbox canvas{display:block;width:100%;max-width:460px;height:auto;border-radius:18px;margin:0 auto 16px}
-.acts{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-#own p{margin-bottom:12px}#own label.btn{margin:4px 0 22px}
+.acts{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+#own p{margin-bottom:12px}#own label.btn{margin:4px 0 24px}
 input.sr:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
 .src{margin-bottom:16px}.src .btn{margin-top:12px}
 .like h3{margin:16px 0 4px}
 .bars{display:flex;flex-direction:column;gap:12px;margin-top:12px}
-.bar .top2{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
+.bar .top2{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px}
 .bar i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:3px;background:var(--ink3)}
 .bar.me i{background:var(--ink)}
 </style>
@@ -95,7 +95,7 @@ input.sr:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
     <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
     <div class="body">
       <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
-      <div id="expBox" hidden style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div id="expBox" hidden style="margin-top:24px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
       <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
     </div>
   </div>
@@ -116,9 +116,9 @@ input.sr:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
       <button type="button" class="btn ghost" id="save2"><span data-l="nl">Bewaar als afbeelding</span><span data-l="en">Save as image</span></button>
       <a class="btn ghost" id="wa" href="#" target="_blank" rel="noopener"><span data-l="nl">Stuur via WhatsApp</span><span data-l="en">Send on WhatsApp</span></a>
     </div>
-    <div class="checks" style="margin-top:14px"><label><input type="checkbox" id="exact"> <span data-l="nl">Zet ook mijn kWh en m³ op de kaart</span><span data-l="en">Also put my kWh and m³ on the card</span></label></div>
-    <p class="hint" style="margin-top:10px" data-l="nl">Op de kaart staan geen naam en geen adres. "Stuur via WhatsApp" stuurt tekst met een link; wil je het plaatje meesturen, kies dan delen of bewaren.</p>
-      <p class="hint" style="margin-top:10px" data-l="en">The card has no name and no address. "Send on WhatsApp" sends text with a link; to send the picture, use share or save.</p>
+    <div class="checks" style="margin-top:16px"><label><input type="checkbox" id="exact"> <span data-l="nl">Zet ook mijn kWh en m³ op de kaart</span><span data-l="en">Also put my kWh and m³ on the card</span></label></div>
+    <p class="hint" style="margin-top:8px" data-l="nl">Op de kaart staan geen naam en geen adres. "Stuur via WhatsApp" stuurt tekst met een link; wil je het plaatje meesturen, kies dan delen of bewaren.</p>
+      <p class="hint" style="margin-top:8px" data-l="en">The card has no name and no address. "Send on WhatsApp" sends text with a link; to send the picture, use share or save.</p>
   </div>
   <div id="basis">
     <div class="src" id="src" role="status" hidden><p id="srcText"></p><button type="button" class="btn ghost" id="useBill" hidden><span data-l="nl">Gebruik de getallen van mijn rekening</span><span data-l="en">Use the numbers from my bill</span></button></div>
@@ -128,11 +128,11 @@ input.sr:focus-visible+.btn{outline:3px solid var(--teal);outline-offset:2px}
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261226f"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
 <script src="../check/calc.js?v=20261226e"></script>
 <script src="../rapport/report.js?v=20261226e"></script>
 <script src="../assets/example.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script src="../assets/engage.js?v=20261226e"></script>
 <script src="card.js?v=20261225a"></script>
 <script src="jaar.js?v=20261226a"></script>

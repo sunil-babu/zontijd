@@ -7,35 +7,35 @@
 <meta name="description" content="Gratis: zie wat er aan de hand is. Plus: weet precies wat je moet doen, en wij onthouden het voor je. €29 voor een heel jaar. Stopt vanzelf.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <script>/* The price waits for the launch price (launch.json, a moment), so nobody sees two prices. */
 document.documentElement.classList.add("yp-wait");setTimeout(function(){document.documentElement.classList.remove("yp-wait")},2500);</script>
 <style>
 main.wrap{width:100%}   /* else the longest word sets the width on phones */
 :root{--s-free:#e6a51f;--s-plus:#0f9a90}
-#plans{scroll-margin-top:20px;margin-top:34px}
-.yp{font-size:17.5px}.yp b{font-size:34px;font-weight:800;letter-spacing:-.02em}.yp small{display:block;min-height:24px;font-size:16px;line-height:24px;color:var(--ink2)}
+#plans{scroll-margin-top:20px;margin-top:32px}
+.yp{font-size:18px}.yp b{font-size:40px;font-weight:800;letter-spacing:-.02em}.yp small{display:block;min-height:24px;font-size:16px;line-height:24px;color:var(--ink2)}
 .yp-wait .yp>*,.yp-wait #mine>*{visibility:hidden}
-.folds{margin-top:34px}
+.folds{margin-top:32px}
 header.nav{min-height:64px}   /* the menu comes from zt.js; its place is kept, so the page doesn't jump */
 .fold .ntf p{margin:0;color:#dfe4e8}
-.est{margin-top:20px;display:flex;flex-direction:column;gap:32px}
-.est form{display:flex;flex-direction:column;gap:18px}
-.est .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.est{margin-top:24px;display:flex;flex-direction:column;gap:32px}
+.est form{display:flex;flex-direction:column;gap:16px}
+.est .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .est .from{font-size:16px}
-.hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.hero-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .hero-n .k{color:var(--ink2);font-size:16px}
-.hero-n .v{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}
-.hero-n .v small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:3px}
-.hero-n .s{color:var(--ink2);font-size:16px;margin-top:2px}
-.verdict{border-radius:var(--r-sm);padding:16px 20px;font-size:16px;line-height:1.55;margin-bottom:22px}
+.hero-n .v{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px}
+.hero-n .v small{font-size:16px;font-weight:500;color:var(--ink2);letter-spacing:0;margin-left:4px}
+.hero-n .s{color:var(--ink2);font-size:16px;margin-top:4px}
+.verdict{border-radius:var(--r-sm);padding:16px 24px;font-size:16px;line-height:1.55;margin-bottom:24px}
 .verdict.yes{background:var(--teal-soft)}.verdict.no{background:var(--amber-soft)}
 .verdict b{font-weight:700}
-.chart{padding:22px 22px 16px}
-.chart .t{font-weight:700;font-size:17px}
-.chart .sub{color:var(--ink2);font-size:16px;margin:2px 0 12px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--ink2);font-size:16px;margin-bottom:10px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{padding:24px 24px 16px}
+.chart .t{font-weight:700;font-size:18px}
+.chart .sub{color:var(--ink2);font-size:16px;margin:4px 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--ink2);font-size:16px;margin-bottom:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
 .legend i.fee{height:0;width:16px;border-top:2px dashed var(--ink2);border-radius:0;vertical-align:3px}
 .plot{position:relative}
 .plot svg{width:100%;display:block;overflow:visible}
@@ -49,49 +49,49 @@ header.nav{min-height:64px}   /* the menu comes from zt.js; its place is kept, s
 #tip{position:fixed;pointer-events:none;background:var(--navy);color:var(--navy-ink);padding:8px 12px;border-radius:10px;font-size:16px;line-height:1.45;display:none;z-index:30;max-width:240px;}
 details.tbl{margin-top:12px;font-size:16px}
 details.tbl summary{cursor:pointer;font-weight:600}
-details.tbl table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
-details.tbl th,details.tbl td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+details.tbl table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+details.tbl th,details.tbl td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line)}
 details.tbl th:first-child,details.tbl td:first-child{text-align:left}
 details.tbl th{color:var(--ink2);font-weight:500}
-.receipt{max-width:420px;padding:26px 28px;font-variant-numeric:tabular-nums}
-.receipt .rh{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.receipt .rh h3{display:flex;gap:10px;align-items:center;font-size:18px}
+.receipt{max-width:420px;padding:24px 32px;font-variant-numeric:tabular-nums}
+.receipt .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.receipt .rh h3{display:flex;gap:8px;align-items:center;font-size:18px}
 .receipt .rh h3 .ico{color:var(--amber);width:22px;height:22px}
 .receipt ul{list-style:none;margin:16px 0 0;padding:0}
-.receipt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.receipt li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px dashed var(--line);font-size:16px}
 .receipt li span{color:var(--ink2)}
-.receipt li.tot{border-bottom:0;font-weight:700;font-size:17px;padding-top:14px}
+.receipt li.tot{border-bottom:0;font-weight:700;font-size:18px;padding-top:16px}
 .receipt li.tot span{color:var(--ink)}
 .receipt li.fee span,.receipt li.fee b{color:var(--ink2);font-weight:500}
-.receipt li.net{border-top:2px solid var(--line);border-bottom:0;font-weight:800;font-size:19px}
+.receipt li.net{border-top:2px solid var(--line);border-bottom:0;font-weight:800;font-size:18px}
 .receipt li.net span{color:var(--ink)}
-.rgrid{display:flex;flex-direction:column;gap:24px;margin-top:26px}
+.rgrid{display:flex;flex-direction:column;gap:24px;margin-top:24px}
 .rgrid p{color:var(--ink2);font-size:16px;line-height:1.7;max-width:52ch}
-.rgrid p+p{margin-top:14px}
+.rgrid p+p{margin-top:16px}
 .stack{display:grid}.stack>*{grid-area:1/1;min-width:0}.stack>.off{visibility:hidden}
 .buy .btn{width:100%}.mailme .btn[data-l]{width:100%}
-.fp{width:100%;border-collapse:collapse;font-size:17px;line-height:1.45}
-.fp th,.fp td{text-align:left;vertical-align:top;padding:14px 14px 14px 0;border-bottom:1px solid var(--line)}
-.fp thead th{font-size:19px;font-weight:800}.fp tbody th{font-weight:700;width:26%}.fp td{width:37%}.fp td i{display:none}
-.fp th:last-child,.fp td:last-child{background:var(--teal-soft);padding-left:14px}
-.always{margin-top:18px}
-.live{margin-top:28px;line-height:1.6;min-height:4.8em;scroll-margin-top:90px}
-.inplus{scroll-margin-top:90px;list-style:none;margin:0 0 20px;padding:0}
-.inplus li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:9px 0;line-height:1.5}
-.inplus .ico{width:22px;height:22px;margin-top:2px;color:var(--teal)}
+.fp{width:100%;border-collapse:collapse;font-size:18px;line-height:1.45}
+.fp th,.fp td{text-align:left;vertical-align:top;padding:16px 16px 16px 0;border-bottom:1px solid var(--line)}
+.fp thead th{font-size:18px;font-weight:800}.fp tbody th{font-weight:700;width:26%}.fp td{width:37%}.fp td i{display:none}
+.fp th:last-child,.fp td:last-child{background:var(--teal-soft);padding-left:16px}
+.always{margin-top:16px}
+.live{margin-top:32px;line-height:1.6;min-height:4.8em;scroll-margin-top:90px}
+.inplus{scroll-margin-top:90px;list-style:none;margin:0 0 24px;padding:0}
+.inplus li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:8px 0;line-height:1.5}
+.inplus .ico{width:22px;height:22px;margin-top:4px;color:var(--teal)}
 .inplus li>div>span{color:var(--ink2)}
 @media (max-width:640px){
   .fp,.fp tbody,.fp tr,.fp th,.fp td{display:block;width:auto}.fp thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .fp tr{padding:12px 0;border-bottom:1px solid var(--line)}.fp tbody th,.fp td{border:0;padding:0;width:auto}.fp tbody th{margin-bottom:4px}
-  .fp td{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:3px 0}.fp td i{display:block;font-style:normal;font-weight:700;color:var(--ink2)}
-  .fp td:last-child{padding:3px 0;background:none}.fp td:last-child i{color:var(--teal-ink,var(--teal))}
+  .fp td{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:4px 0}.fp td i{display:block;font-style:normal;font-weight:700;color:var(--ink2)}
+  .fp td:last-child{padding:4px 0;background:none}.fp td:last-child i{color:var(--teal-ink,var(--teal))}
 }
-#mine{border-top:1px solid var(--line);padding-top:22px;margin-top:30px;display:flex;flex-direction:column;gap:14px}
+#mine{border-top:1px solid var(--line);padding-top:24px;margin-top:32px;display:flex;flex-direction:column;gap:16px}
 #mine[hidden]{display:none}
-#mine b.n{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.25}
+#mine b.n{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
 #mine p{color:var(--ink2);font-size:16px;margin-top:4px}
-#mine .cta{display:flex;flex-wrap:wrap;gap:10px}
-@media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:18px 12px 14px}.receipt{padding:22px 18px}}
+#mine .cta{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:520px){.hero-n{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-n>div:last-child{grid-column:1/-1}.chart{padding:16px 12px 16px}.receipt{padding:24px 16px}}
 </style>
 </head>
 <body>
@@ -113,7 +113,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
     <p data-when="off" class="off"><span data-l="nl">Plus is nog niet te koop.</span><span data-l="en">Plus is not for sale yet.</span></p>
   </div>
   <div class="stack">
-    <a class="btn primary" data-when="loading open down" data-link="plus_once" role="button" aria-disabled="true"><span data-l="nl">Neem een jaar Plus</span><span data-l="en">Get a year of Plus</span></a>
+    <a class="btn primary" data-when="loading open down" data-link="plus_once" role="button"><span data-l="nl">Neem een jaar Plus</span><span data-l="en">Get a year of Plus</span></a>
     <div data-when="off" class="off mailme"><a class="btn primary" data-l="nl" data-interest-mail="plus" href="mailto:hallo@zontijd.nl?subject=Mail%20me%20als%20Plus%20start&body=Laat%20me%20weten%20wanneer%20Plus%20te%20koop%20is.%0A%0A(Alleen%20dit%20mailtje%20versturen%20is%20genoeg.)"><span>Mail me als het start</span><i data-i="arrow"></i></a><a class="btn primary" data-l="en" data-interest-mail="plus" href="mailto:hallo@zontijd.nl?subject=Email%20me%20when%20Plus%20opens&body=Let%20me%20know%20when%20Plus%20is%20for%20sale.%0A%0A(Just%20sending%20this%20email%20is%20enough.)"><span>Email me when it opens</span><i data-i="arrow"></i></a></div>
   </div>
   <p class="fielderr" id="tickfirst" role="alert" hidden><span data-l="nl">Zet eerst een vinkje bij de voorwaarden.</span><span data-l="en">First tick the box for the terms.</span></p>
@@ -181,7 +181,7 @@ details.tbl th{color:var(--ink2);font-weight:500}
   <p><span data-l="nl">Abonnement van €2,99 per maand<span data-suboffer hidden></span>, met kaart, Apple Pay of Google Pay. Stoppen kan altijd. De geld-terug-garantie geldt voor het losse jaar.</span><span data-l="en">Subscription at €2.99 a month<span data-suboffer hidden></span>, by card, Apple Pay or Google Pay. Stop any time. The money-back guarantee is for the one-off year.</span></p>
   <div data-when="loading open down" class="buy">
   <label class="consent"><input type="checkbox" data-consent><span><span data-l="nl">Ik ga akkoord met de <a href="../voorwaarden/#plus">voorwaarden</a>. Plus start direct; binnen 14 dagen herroepen geeft je alles terug.</span><span data-l="en">I agree to the <a href="../voorwaarden/#plus">terms</a>. Plus starts straight away; withdrawing within 14 days gets you everything back.</span></span></label>
-  <a class="btn ghost" data-link="plus_month" role="button" aria-disabled="true"><span data-l="nl">Neem Plus per maand</span><span data-l="en">Get Plus by the month</span></a>
+  <a class="btn ghost" data-link="plus_month" role="button"><span data-l="nl">Neem Plus per maand</span><span data-l="en">Get Plus by the month</span></a>
   <p class="fielderr" role="alert" hidden><span data-l="nl">Zet eerst een vinkje bij de voorwaarden.</span><span data-l="en">First tick the box for the terms.</span></p>
   </div>
   <p data-when="down" hidden><span data-l="nl">Kopen lukt nu even niet. Probeer het later opnieuw.</span><span data-l="en">Buying doesn't work right now. Please try again later.</span></p>
@@ -239,12 +239,12 @@ details.tbl th{color:var(--ink2);font-weight:500}
       </figure>
     </div>
   </div>
-<p data-l="nl" style="margin-top:22px"><b>Waarom betalen als er zoveel gratis is?</b> Gratis zie je hoe het nu zit. Subsidies, aanbiedingen, batterijprijzen en regels veranderen een paar keer per jaar, en Plus houdt dat voor je bij.</p><p data-l="en" style="margin-top:22px"><b>Why pay when so much is free?</b> Free shows how things stand today. Subsidies, offers, battery prices and rules change a few times a year, and Plus keeps track of them for you.</p>
+<p data-l="nl" style="margin-top:24px"><b>Waarom betalen als er zoveel gratis is?</b> Gratis zie je hoe het nu zit. Subsidies, aanbiedingen, batterijprijzen en regels veranderen een paar keer per jaar, en Plus houdt dat voor je bij.</p><p data-l="en" style="margin-top:24px"><b>Why pay when so much is free?</b> Free shows how things stand today. Subsidies, offers, battery prices and rules change a few times a year, and Plus keeps track of them for you.</p>
 <p data-l="nl"><b>Hoe kloppen deze bedragen?</b> Het zijn schattingen met een gemiddeld jaar en typische uurprijzen. Bij de gratis tips rekenen we dat je 4 van de 10 keer op het goede uur draait. Het contractbedrag vergelijkt je jaarverbruik met de aanbiedingen die wij bijhouden.</p><p data-l="en"><b>How accurate are these amounts?</b> They are estimates using an average year and typical hourly prices. For the free tips we assume you run at the right hour 4 times out of 10. The contract amount compares your yearly usage with the offers we keep track of.</p>
 </div></details>
 <details class="fold" id="berichten"><summary><span data-l="nl">Zo zien je seintjes eruit</span><span data-l="en">What your messages look like</span></summary>
 <div>
-<p data-l="nl" style="margin-bottom:18px">Voorbeelden van echte berichten. Namen en bedragen zijn verzonnen.</p><p data-l="en" style="margin-bottom:18px">Examples of real messages. Names and amounts are made up.</p>
+<p data-l="nl" style="margin-bottom:16px">Voorbeelden van echte berichten. Namen en bedragen zijn verzonnen.</p><p data-l="en" style="margin-bottom:16px">Examples of real messages. Names and amounts are made up.</p>
   <div class="phones" data-l="nl">
     <div class="phone" data-l="nl"><div class="phone-bar"><span class="dot">☀️</span>ZonTijd<small>Voorbeeld</small></div><article class="ntf"><div class="meta"><i></i><span>10:49</span><span class="tag plus">Plus</span></div><b>Je energiecontract loopt over 60 dagen af</b><p>Je contract (of je vaste prijs) loopt af op 1-3-2027. Doe je niets, dan loopt het meestal door tegen het variabele tarief van je leverancier, vaak duurder dan wat nieuwe klanten betalen. Je vergelijking en je mail staan klaar: zontijd.nl/contract/</p></article><article class="ntf"><div class="meta"><i></i><span>10:49</span><span class="tag plus">Plus</span></div><b>Rekeningwacht: tijd voor je maandcheck</b><p>Vorige keer koerste je af op ongeveer €162 bijbetalen (je betaalt €145 per maand, ons advies was €168). Vul je meter in of het verbruik uit de app van je leverancier; het kost een minuut: zontijd.nl/rekening/</p></article></div>
     <div class="phone" data-l="nl"><div class="phone-bar"><span class="dot">☀️</span>ZonTijd<small>Voorbeeld</small></div><article class="ntf"><div class="meta"><i></i><span>10:49</span><span class="tag plus">Plus</span></div><b>ZonTijd Plus: goedkoper contract</b><p>🔁 Leverancier A dynamisch scheelt je nu zo'n €105 per jaar op je echte verbruik (je betaalt ~€1.820). Vorige keer was dat €40. Details: zontijd.nl/rapport/. Check het aanbod voordat je tekent.</p></article><article class="ntf"><div class="meta"><i></i><span>10:49</span><span class="tag plus">Plus</span></div><b>ZonTijd Plus</b><p>🧾 ZonTijd Plus in november: 30 dagelijkse checks van je huis, 1 seintje.
@@ -276,7 +276,7 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
       <p data-l="en">Found nothing worth acting on? Then it says so too.</p>
     </div>
   </div>
-<p data-l="nl" style="margin-top:22px"><b>Per e-mail of in een app?</b> Jij kiest op Mijn Plus: per e-mail, in de gratis ntfy-app (een melding op je telefoon) of allebei. Elke mail heeft een afmeldlink.</p><p data-l="en" style="margin-top:22px"><b>By email or in an app?</b> You choose on My Plus: by email, in the free ntfy app (a notification on your phone) or both. Every email has an unsubscribe link.</p>
+<p data-l="nl" style="margin-top:24px"><b>Per e-mail of in een app?</b> Jij kiest op Mijn Plus: per e-mail, in de gratis ntfy-app (een melding op je telefoon) of allebei. Elke mail heeft een afmeldlink.</p><p data-l="en" style="margin-top:24px"><b>By email or in an app?</b> You choose on My Plus: by email, in the free ntfy app (a notification on your phone) or both. Every email has an unsubscribe link.</p>
 </div></details>
 </div>
 <p id="live" class="live" data-live data-state="soon"><span data-l="nl">Heb je een slimme meter en wil je live meekijken?</span><span data-l="en">Have a smart meter and want to watch live?</span>
@@ -286,11 +286,11 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
 <footer class="foot"></footer>
 <div id="tip"></div>
 
-<script src="../assets/zt.js?v=20261226f"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script src="../check/calc.js?v=20261226e"></script>
 <script src="../rapport/report.js?v=20261226e"></script>
-<script src="../assets/plus.js?v=20261226d"></script>
+<script src="../assets/plus.js?v=20270101a"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script>ZTPlus.buy();</script>
 <script>
@@ -406,7 +406,7 @@ Your year is paid; it ends by itself. Everything about it: zontijd.nl/plus/mijn/
     var d = new Date(), last = new Date(d.getFullYear(), d.getMonth(), 0), open = pv.gain >= D.switch.small ? T("overstappen, ~" + pv.amount + " per jaar", "switching, ~" + pv.amount + " a year") : T("nu niets", "nothing now");
     $("receipt").innerHTML = '<div class="rh"><h3>' + ZT.icon("sun") + T("Je Plus-maandbon", "Your Plus receipt") + "</h3>" +
       '<span class="badge info">' + T("Voorbeeld", "Example") + "</span></div>" +
-      '<p class="hint" style="margin-top:6px">' + MONTHS_LONG[LANG][last.getMonth()] + "</p><ul>" +
+      '<p class="hint" style="margin-top:8px">' + MONTHS_LONG[LANG][last.getMonth()] + "</p><ul>" +
       [[T("Dagelijkse checks van je huis", "Daily checks of your house"), last.getDate()], [T("Seintjes", "Alerts"), 1], [T("Open voor jou", "Open to you"), open], [T("Je jaar", "Your year"), T("betaald, loopt vanzelf af", "paid, ends by itself")]]
         .map(function(l){ return "<li><span>" + l[0] + "</span><b>" + l[1] + "</b></li>"; }).join("") + "</ul>";
   }

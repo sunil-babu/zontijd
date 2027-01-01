@@ -8,16 +8,16 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://zontijd.nl/contract/">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
-<link rel="stylesheet" href="../assets/film.css?v=20261226a">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
+<link rel="stylesheet" href="../assets/film.css?v=20270101a">
 <style>
-.leak{background:var(--peach);border-radius:18px;padding:18px 20px;margin:18px 0}
-.leak .k{font-weight:700}.leak b{display:block;font-size:34px;font-weight:800;line-height:1.15;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.leak{background:var(--peach);border-radius:18px;padding:16px 24px;margin:16px 0}
+.leak .k{font-weight:700}.leak b{display:block;font-size:40px;font-weight:800;line-height:1.15;margin:4px 0 8px;font-variant-numeric:tabular-nums}
 .leak p,details.fold .leak p{color:var(--ink)}
-.why{display:flex;flex-direction:column;gap:20px}.why .card{border:0}.why h3{font-size:19px;margin:0 0 4px}.why .ico{display:none}
-.honest{margin-top:20px}.honest .ico{display:none}
-.flow{list-style:none;padding:0;margin:0}.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:10px 0}
-.flow li>b{width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}.flow h3{font-size:18px;margin:0 0 2px}
+.why{display:flex;flex-direction:column;gap:24px}.why .card{border:0}.why h3{font-size:18px;margin:0 0 4px}.why .ico{display:none}
+.honest{margin-top:24px}.honest .ico{display:none}
+.flow{list-style:none;padding:0;margin:0}.flow li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:12px 0}
+.flow li>b{width:40px;height:40px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}.flow h3{font-size:18px;margin:0 0 4px}
 .faq{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
@@ -124,7 +124,7 @@
     <div class="top"><h2 data-l="nl">Heb je zonnepanelen?</h2><h2 data-l="en">Do you have solar panels?</h2></div>
     <div class="body">
       <input type="checkbox" id="solar" class="sr" tabindex="-1" aria-hidden="true"><div data-yesno="solar"></div>
-      <div id="expBox" hidden style="margin-top:20px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
+      <div id="expBox" hidden style="margin-top:24px"><label class="f ask"><span data-l="nl">Hoeveel stroom lever je per jaar terug, in kWh?</span><span data-l="en">How much power do you send back a year, in kWh?</span><input class="in" id="exp" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="1900"></label></div>
       <div class="where" hidden><b data-l="nl">Hier vind je het</b><b data-l="en">Where to find it</b><p data-l="nl">Kijk op je jaarafrekening bij “teruglevering”. Staan er twee getallen (normaal en dal)? Tel ze bij elkaar op.</p><p data-l="en">Look on your yearly bill at “teruglevering” (sent back). Two numbers (normaal and dal)? Add them up.</p></div>
     </div>
   </div>
@@ -154,7 +154,7 @@
       <label class="f ask" data-t="tou"><span data-l="nl">Nachtprijs per kWh, dal (€)</span><span data-l="en">Night price per kWh, off-peak (€)</span><input class="in" id="low" type="number" inputmode="decimal" min="0.01" max="1" step="0.0001" placeholder="0.11"></label>
       <label class="f ask" data-t="dynamic"><span data-l="nl">Opslag per kWh, met btw (€)</span><span data-l="en">Purchase fee per kWh, with VAT (€)</span><input class="in" id="markup" type="number" inputmode="decimal" min="0" max="0.2" step="0.0001" placeholder="0.02"><small data-l="nl">Wat je leverancier boven op de uurprijs rekent.</small><small data-l="en">What your supplier adds to the hourly price.</small></label>
       <div class="checks" data-t="fixed tou variable"><label><input type="checkbox" id="taxIn"> <span data-l="nl">In deze prijs zit energiebelasting</span><span data-l="en">Energy tax is included in this price</span></label></div>
-      <p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:18px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
+      <p class="hint" data-t="fixed tou variable" style="margin-bottom:16px" data-l="nl">Staat er op je rekening een aparte regel “energiebelasting”? Laat het vakje dan leeg.</p><p class="hint" data-t="fixed tou variable" style="margin-bottom:16px" data-l="en">Does your bill have a separate “energiebelasting” (energy tax) line? Then leave the box empty.</p>
       <details class="fold"><summary><span data-l="nl">Meer prijzen (mag leeg blijven)</span><span data-l="en">More prices (may stay empty)</span></summary><div>
       <label class="f ask" data-t="fixed tou variable dynamic"><span data-l="nl">Terugleverkosten per kWh (€)</span><span data-l="en">Feed-in fee per kWh (€)</span><input class="in" id="feeFee" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0"><small data-l="nl">Wat je betaalt voor elke kWh zonnestroom die je teruglevert.</small><small data-l="en">What you pay for each kWh of solar power you send back.</small></label>
       <label class="f ask" data-t="fixed tou variable"><span data-l="nl">Terugleververgoeding per kWh (€)</span><span data-l="en">Feed-in payment per kWh (€)</span><input class="in" id="feed" type="number" inputmode="decimal" min="0" max="0.5" step="0.0001" placeholder="0.05"><small data-l="nl">Wat je krijgt voor elke kWh die je meer teruglevert dan je gebruikt.</small><small data-l="en">What you get for each kWh you send back beyond what you use.</small></label>
@@ -176,16 +176,16 @@
 </main>
 <footer class="foot"></footer>
 
-<script src="../assets/zt.js?v=20261226f"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
 <script src="../check/calc.js?v=20261226e"></script>
 <script src="../rapport/report.js?v=20261226e"></script>
-<script src="../assets/plus.js?v=20261226d"></script>
+<script src="../assets/plus.js?v=20270101a"></script>
 <script src="../assets/launch.js?v=20261226b"></script>
 <script src="../assets/example.js?v=20261225g"></script>
 <script src="../assets/bill.js?v=20261225g"></script>
-<script src="../assets/energy.js?v=20261226e"></script>
+<script src="../assets/energy.js?v=20270101a"></script>
 <script src="../assets/engage.js?v=20261226e"></script>
-<script src="contract.js?v=20261226e"></script>
+<script src="contract.js?v=20270101a"></script>
 <script src="../assets/film.js?v=20261226a"></script>
 </body>
 </html>

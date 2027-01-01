@@ -217,7 +217,7 @@
     var c = r.current;
     h += '<tr class="cur"><td>' + T("Nu: ", "Now: ") + oname(r.currentOffer) + '</td><td class="n">' + eur(c.elec) + "</td>" + (r.gasM3 ? '<td class="n">' + eur(c.gas) + "</td>" : "") +
       '<td class="n sm-hide">' + eur(c.fees) + '</td><td class="n">' + eur(c.total) + "</td></tr></tbody></table></div>";
-    h += '<p class="hint" style="margin-top:10px">' + T("Top 8 van " + D.offers.length + " contracten. Welkomstkortingen tellen niet mee (die gelden één jaar). Prijzen veranderen vaak: check het aanbod bij de leverancier voor je tekent.",
+    h += '<p class="hint" style="margin-top:8px">' + T("Top 8 van " + D.offers.length + " contracten. Welkomstkortingen tellen niet mee (die gelden één jaar). Prijzen veranderen vaak: check het aanbod bij de leverancier voor je tekent.",
       "Top 8 of " + D.offers.length + " contracts. Welcome discounts are left out (they last one year). Prices change often: check the offer with the supplier before you sign.") + "</p></div>";
     return h;
   }
@@ -257,7 +257,7 @@
       "<li>" + T("<b>Bedenktijd:</b> je kunt binnen 14 dagen kosteloos terug.", "<b>Cooling-off:</b> you can back out free of charge within 14 days.") + "</li>" +
       "<li>" + T("<b>Meterstanden:</b> met een slimme meter gaan die vanzelf door.", "<b>Meter readings:</b> with a smart meter they're passed on automatically.") + "</li>" +
       "<li>" + T("<b>Eindafrekening:</b> je oude leverancier stuurt die binnen 6 weken na de overstap.", "<b>Final bill:</b> your old supplier sends it within 6 weeks of the switch.") + "</li>" +
-      '</ol><p class="hint" style="margin-top:10px">' + T("Regels voor opzegvergoedingen: ", "Rules on exit fees: ") +
+      '</ol><p class="hint" style="margin-top:8px">' + T("Regels voor opzegvergoedingen: ", "Rules on exit fees: ") +
       '<a href="https://www.acm.nl/nl/publicaties/acm-publiceert-nieuwe-regels-voor-opzeggen-vaste-energiecontracten">ACM</a>. ' +
       T("ZonTijd verkoopt geen contracten en krijgt geen geld van leveranciers.", "ZonTijd sells no contracts and gets no money from suppliers.") + "</p></div>";
   }

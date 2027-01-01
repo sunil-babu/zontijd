@@ -244,7 +244,7 @@
   // Waiting: say what is happening; after 10 seconds offer another way. The caller checks .live before it uses the result.
   function wait(title, other) {
     var s = screen('<div class="top"><h2>' + LL(title) + '</h2></div><div class="body" aria-live="polite"><div class="progress"><i></i></div><p class="muted" data-w></p>' +
-      '<div data-slow hidden><p style="margin:18px 0">' + L("Dit duurt langer dan normaal. Je kunt ook zelf invullen.", "This takes longer than usual. You can also fill it in yourself.") + '</p><div class="go"><button type="button" class="btn ghost" data-other>' + L("Zelf invullen", "Fill it in myself") + "</button></div></div></div>", function () { w.live = false; });
+      '<div data-slow hidden><p style="margin:16px 0">' + L("Dit duurt langer dan normaal. Je kunt ook zelf invullen.", "This takes longer than usual. You can also fill it in yourself.") + '</p><div class="go"><button type="button" class="btn ghost" data-other>' + L("Zelf invullen", "Fill it in myself") + "</button></div></div></div>", function () { w.live = false; });
     var w = { live: true,
       set: function (part, text) { if (!w.live) return; s.el.querySelector("i").style.width = Math.max(6, Math.min(100, part * 100)) + "%"; if (text) s.el.querySelector("[data-w]").textContent = text; },
       end: function () { var was = w.live; w.live = false; if (was) closeScreen(true); return was; } };

@@ -8,25 +8,25 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../../assets/zt.css?v=20270101a">
 <style>
 .mp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
-.mp .card{padding:22px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
-.mp{padding-top:6px}
-.mp h3{font-size:19px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mp .card{padding:24px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+.mp{padding-top:8px}
+.mp h3{font-size:18px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .mp h3 .ico{width:22px;height:22px;color:var(--teal)}
 .mp p{color:var(--ink2);font-size:16px;line-height:1.65}
 .mp p+p{margin-top:8px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
 .copyrow{display:flex;gap:8px;margin-top:12px}
 .copyrow .in{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px}
 .facts{list-style:none;padding:0;margin:4px 0 0}
-.facts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:16px}
 .facts li span{color:var(--ink2)}
 .facts li b{text-align:right}
 .danger{color:var(--coral-ink)}
 .mp .wide{grid-column:1/-1}
-#msg{margin-bottom:18px}
+#msg{margin-bottom:16px}
 @media (max-width:860px){.mp{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -88,13 +88,13 @@
       <label class="opt"><input type="radio" name="alerts" value="ntfy"><span><b data-l="nl">ntfy-app</b><b data-l="en">ntfy app</b><br><small data-l="nl">Direct een melding op je telefoon</small><small data-l="en">An instant notification on your phone</small></span></label>
       <label class="opt"><input type="radio" name="alerts" value="both"><span><b data-l="nl">Allebei</b><b data-l="en">Both</b></span></label>
     </div>
-    <div id="emailBox" hidden style="margin-top:14px">
+    <div id="emailBox" hidden style="margin-top:16px">
       <label class="f"><span data-l="nl">Je e-mailadres</span><span data-l="en">Your email address</span><input class="in" id="alertEmail" type="email" autocomplete="email" placeholder="naam@voorbeeld.nl"></label>
       <p class="hint" data-l="nl">Alleen voor je seintjes en de maandbon. Elke mail heeft een afmeldlink. Kies je later ntfy, dan wissen we je adres.</p>
       <p class="hint" data-l="en">Only for your alerts and the monthly receipt. Every email has an unsubscribe link. Switch to ntfy later and we delete your address.</p>
     </div>
     <p class="hint" id="liveNote" hidden><span data-l="nl">Plus Live: rapporten, herinneringen en Plus-seintjes kunnen per mail. Seintjes die meteen tellen (zon over nú, auto) komen altijd in de ntfy-app; een mail is daarvoor te laat.</span><span data-l="en">Plus Live: reports, reminders and Plus alerts can come by email. Alerts that count right now (spare sun now, the car) always go to the ntfy app; an email is too late for those.</span></p>
-    <div id="ntfyBox" hidden style="margin-top:14px">
+    <div id="ntfyBox" hidden style="margin-top:16px">
       <p data-l="nl">Installeer de gratis ntfy-app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tik + en abonneer je op dit onderwerp:</p>
       <p data-l="en">Install the free ntfy app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Android</a>, <a href="https://apps.apple.com/app/ntfy/id1625396347">iPhone</a>), tap + and subscribe to this topic:</p>
       <div class="copyrow"><input class="in" id="topic" readonly><button type="button" class="btn ghost sm" id="copyTopic"><span data-l="nl">Kopieer</span><span data-l="en">Copy</span></button></div>
@@ -147,8 +147,8 @@
 </div>
 </main>
 <footer class="foot"></footer>
-<script src="../../assets/zt.js?v=20261226f"></script>
-<script src="../../assets/plus.js?v=20261226d"></script>
+<script src="../../assets/zt.js?v=20270101a"></script>
+<script src="../../assets/plus.js?v=20270101a"></script>
 <script>
 (function(){
   "use strict";

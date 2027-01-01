@@ -7,33 +7,33 @@
 <meta name="description" content="Alle pagina’s van ZonTijd op een rij: energie, kapot, je huis, en je apparaten koppelen.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/zt.css?v=20261226g">
+<link rel="stylesheet" href="../assets/zt.css?v=20270101a">
 <style>
-.grp{margin-top:30px;max-width:760px}.grp .sec{margin-bottom:4px}
-.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px}
+.grp{margin-top:32px;max-width:760px}.grp .sec{margin-bottom:4px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px}
 .why .ico{color:var(--teal);width:30px;height:30px;stroke-width:1.6;margin-bottom:16px}
-.why h3{font-size:19px;margin-bottom:8px}
+.why h3{font-size:18px;margin-bottom:8px}
 .why p{color:var(--ink2);font-size:16px;line-height:1.65}
-.keys{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:22px}
-.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.dev{padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.keys{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:24px}
+.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.dev{padding:24px 24px;display:flex;flex-direction:column;gap:8px}
 .dev .dtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.dev h3{font-size:19px;display:flex;align-items:center;gap:10px}
+.dev h3{font-size:18px;display:flex;align-items:center;gap:8px}
 .dev h3 .ico{width:24px;height:24px;color:var(--amber)}
 .dev.car h3 .ico{color:var(--teal)}.dev.heat h3 .ico{color:var(--coral)}
 .dev .brands{color:var(--ink2);font-size:16px}
 .dev p{font-size:16px;line-height:1.6}
-.dev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;background:var(--sunken);border-radius:8px;padding:6px 10px;display:inline-block;overflow-wrap:anywhere}
-.dev .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:16px}
+.dev code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;background:var(--sunken);border-radius:8px;padding:8px 12px;display:inline-block;overflow-wrap:anywhere}
+.dev .go{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:16px}
 .dev .go a{color:var(--teal-ink);font-weight:600}
 .flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
-.flow ol{margin:0;padding-left:22px;color:var(--ink2);font-size:16px;line-height:1.7}
+.flow ol{margin:0;padding-left:24px;color:var(--ink2);font-size:16px;line-height:1.7}
 .flow ol li+li{margin-top:8px}
 .flow ol b{color:var(--ink)}
 .flow p{color:var(--ink2);font-size:16px;line-height:1.7}
 .flow p+p{margin-top:12px}
 @media (max-width:900px){.why{grid-template-columns:minmax(0,1fr)}.devs,.flow{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:520px){.dev{padding:18px 16px}.badge{white-space:normal}}
+@media (max-width:520px){.dev{padding:16px 16px}.badge{white-space:normal}}
 </style>
 </head>
 <body>
@@ -91,8 +91,8 @@
 
 <section class="band" id="koppelen">
   <h2 class="sec" data-l="nl">Je apparaten koppelen</h2><h2 class="sec" data-l="en">Connect your devices</h2>
-  <p class="lead" style="margin-bottom:26px" data-l="nl">ZonTijd kan je meter, zonnepanelen, laadpaal en ketel ook zelf uitlezen. Dat draait op een oude telefoon of een Raspberry Pi (een klein computertje) bij jou thuis.</p>
-  <p class="lead" style="margin-bottom:26px" data-l="en">ZonTijd can also read your meter, solar panels, car charger and boiler itself. That runs on an old phone or a Raspberry Pi (a small computer) in your home.</p>
+  <p class="lead" style="margin-bottom:24px" data-l="nl">ZonTijd kan je meter, zonnepanelen, laadpaal en ketel ook zelf uitlezen. Dat draait op een oude telefoon of een Raspberry Pi (een klein computertje) bij jou thuis.</p>
+  <p class="lead" style="margin-bottom:24px" data-l="en">ZonTijd can also read your meter, solar panels, car charger and boiler itself. That runs on an old phone or a Raspberry Pi (a small computer) in your home.</p>
 <div class="why">
   <div><i data-i="home"></i><h3 data-l="nl">Eén overzicht</h3><h3 data-l="en">One overview</h3>
     <p data-l="nl">Stroom, zon, gas, auto en apparaten op één pagina en in één soort bericht. Het combineert wat losse apps niet kunnen: "de zon schijnt én de auto staat klaar".</p>
@@ -184,13 +184,13 @@
       <p data-l="nl">Deze laadpalen werken alleen via hun eigen cloud. Heb je er een? Laat het weten via Feedback sturen, dan kijken we of het de moeite waard is.</p><p data-l="en">These chargers only work through their own cloud. Have one? Let us know through Send feedback, and we'll see if it's worth adding.</p>
     </article>
   </div>
-  <p class="hint" style="margin-top:18px" data-l="nl">Merknamen zijn voorbeelden van waarmee ZonTijd werkt. ZonTijd is onafhankelijk en niet verbonden aan deze merken. Slim laden (pauzeren en hervatten) is een test onder vrienden en wordt niet verkocht.</p>
-  <p class="hint" style="margin-top:18px" data-l="en">Brand names are examples of what ZonTijd works with. ZonTijd is independent and not affiliated with these brands. Smart charging (pause and resume) is a test among friends and is not sold.</p>
+  <p class="hint" style="margin-top:16px" data-l="nl">Merknamen zijn voorbeelden van waarmee ZonTijd werkt. ZonTijd is onafhankelijk en niet verbonden aan deze merken. Slim laden (pauzeren en hervatten) is een test onder vrienden en wordt niet verkocht.</p>
+  <p class="hint" style="margin-top:16px" data-l="en">Brand names are examples of what ZonTijd works with. ZonTijd is independent and not affiliated with these brands. Smart charging (pause and resume) is a test among friends and is not sold.</p>
 </section>
 
 <section class="band">
-  <div class="card" style="padding:22px 24px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between">
-    <div style="max-width:62ch"><h3 style="font-size:19px;margin-bottom:6px" data-l="nl">Zelf instellen op een oude telefoon of Raspberry Pi</h3><h3 style="font-size:19px;margin-bottom:6px" data-l="en">Set it up yourself on an old phone or Raspberry Pi</h3>
+  <div class="card" style="padding:24px 24px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between">
+    <div style="max-width:62ch"><h3 style="font-size:18px;margin-bottom:8px" data-l="nl">Zelf instellen op een oude telefoon of Raspberry Pi</h3><h3 style="font-size:18px;margin-bottom:8px" data-l="en">Set it up yourself on an old phone or Raspberry Pi</h3>
       <p class="muted" data-l="nl">Aparte stappen voor Android en Pi, één installatiecommando, een controle die zegt wat er mis is, en oplossingen. Hoort bij <a href="../plus/meter/">Plus Live</a>.</p>
       <p class="muted" data-l="en">Separate steps for Android and Pi, one setup command, a check that says what's wrong, and fixes. Part of <a href="../plus/meter/">Plus Live</a>.</p></div>
     <a class="btn primary sm" href="../plus/live/"><span data-l="nl">Naar de gids</span><span data-l="en">To the guide</span><i data-i="arrow"></i></a>
@@ -249,7 +249,7 @@
 </section>
 </main>
 <footer class="foot"></footer>
-<script src="../assets/zt.js?v=20261226f"></script>
-<script src="../assets/plus.js?v=20261226d"></script>
+<script src="../assets/zt.js?v=20270101a"></script>
+<script src="../assets/plus.js?v=20270101a"></script>
 </body>
 </html>

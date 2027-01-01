@@ -30,7 +30,7 @@
   }
   function tiers(d, n) {
     return '<ul class="tiers">' + [["p1", T("1 of 2 huizen", "1 or 2 homes")], ["p3", T("vanaf 3", "from 3")], ["p6", T("vanaf 6", "from 6")]].map(function (t) {
-      return "<li" + (t[0] === tier(n) ? ' class="on" aria-current="true"' : "") + "><b>" + euro(d[t[0]]) + "</b>" + t[1] + "</li>"; }).join("") + '</ul><p class="hint" style="margin-bottom:20px">' + T("Prijs per huis, met btw.", "Price per home, incl. VAT.") + "</p>";
+      return "<li" + (t[0] === tier(n) ? ' class="on" aria-current="true"' : "") + "><b>" + euro(d[t[0]]) + "</b>" + t[1] + "</li>"; }).join("") + '</ul><p class="hint" style="margin-bottom:24px">' + T("Prijs per huis, met btw.", "Price per home, incl. VAT.") + "</p>";
   }
   function facts(d) {
     var row = function (a, b) { return "<div><dt>" + a + "</dt><dd>" + b + "</dd></div>"; };
@@ -114,7 +114,7 @@
     if (FOUND.none) {
       h += "<h2>" + T("In jouw straat kan het nog niet", "Not in your street yet") + '</h2><p class="lead">' + T("Deze vakman komt niet bij jouw postcode.", "This contractor doesn’t come to your postcode.") + '</p></div><div class="body"><p>' +
         T("Je kunt het wel zelf regelen. Bij Mijn apparaten staat een berichtje voor je buren klaar.", "You can arrange it yourself. There is a message for your neighbours ready under My devices.") +
-        '</p><div class="go" style="margin-top:20px"><a class="btn primary" href="../apparaten/">' + T("Naar Mijn apparaten", "To My devices") + "</a></div>" + again() + "</div>";
+        '</p><div class="go" style="margin-top:24px"><a class="btn primary" href="../apparaten/">' + T("Naar Mijn apparaten", "To My devices") + "</a></div>" + again() + "</div>";
     } else {
       var why = { far: T("De link die je kreeg, is voor een andere buurt. Je kunt wel met je eigen straat beginnen. ", "The link you got is for another part of town. You can start with your own street. "),
         dated: T("De groep van die link heeft al een datum. Je kunt wel een nieuwe groep beginnen. ", "The group of that link has a date already. You can start a new group. "), set: 1, done: 1, closed: 1 }[FOUND.state];
@@ -191,7 +191,7 @@
   // Afterwards: remember it next year (free in the calendar, or by email with Plus), and keep the bill with the house.
   function next(d) {
     return "<h3>" + T("Volgend jaar weer?", "Again next year?") + "</h3><p>" + T("Zet een herinnering in je agenda, gratis. Of zet het bij Mijn apparaten met elk jaar een beurt. Dan stuurt Plus je op tijd een mail.", "Put a reminder in your calendar, for free. Or add it to My devices with a yearly service. Then Plus emails you in time.") +
-      '</p><div class="go" style="margin-top:14px"><button type="button" class="btn ghost" data-ics="year">' + T("Herinner me elk jaar", "Remind me every year") + '</button><a class="btn ghost" href="../apparaten/#addtitle">' + T("Zet het bij Mijn apparaten", "Add it to My devices") + "</a></div>";
+      '</p><div class="go" style="margin-top:16px"><button type="button" class="btn ghost" data-ics="year">' + T("Herinner me elk jaar", "Remind me every year") + '</button><a class="btn ghost" href="../apparaten/#addtitle">' + T("Zet het bij Mijn apparaten", "Add it to My devices") + "</a></div>";
   }
   function calendar(kind) {
     var d = ME.deal, g = ME.group, m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(g.day), y = kind === "year", link = "https://zontijd.nl/straatdeal/";
@@ -233,7 +233,7 @@
       '<details class="fold"><summary>' + T("Je gegevens", "Your details") + '</summary><div><dl class="facts">' + [[T("Naam", "Name"), ME.name], [T("Adres", "Address"), ME.postcode + " " + ME.nr], [T("E-mail", "Email"), ME.email], [T("Telefoon", "Phone"), ME.phone || "–"], [T("Bericht", "Message"), ME.message || "–"]].map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("") + "</dl><p>" +
       T("Klopt er iets niet? Stop dan en meld je opnieuw aan.", "Is something wrong? Then stop and sign up again.") + '</p></div></details><details class="fold"><summary>' + T("Stoppen", "Stop") + "</summary><div><p>" +
       (g.status === "set" && s === "yes" ? T("We wissen je gegevens. De vakman heeft ze al, dus bel hem ook zelf af.", "We delete your details. The contractor already has them, so call him to cancel too.") : T("Je doet dan niet meer mee. We wissen je gegevens meteen.", "You no longer take part. We delete your details at once.")) +
-      '</p><div class="go" style="margin-top:14px"><button type="button" class="btn ghost" data-stop>' + T("Stop en wis mijn gegevens", "Stop and delete my details") + '</button></div><p class="fielderr" id="serr" role="alert" hidden></p></div></details></div>';
+      '</p><div class="go" style="margin-top:16px"><button type="button" class="btn ghost" data-stop>' + T("Stop en wis mijn gegevens", "Stop and delete my details") + '</button></div><p class="fielderr" id="serr" role="alert" hidden></p></div></details></div>';
     $("closed").hidden = $("tool").hidden = true; $("mine").hidden = false;
     if (focus) { scrollTo(0, 0); $("mine").querySelector("h1").focus({ preventScroll: true }); }
   }

@@ -67,6 +67,7 @@
     function all(state){
       document.querySelectorAll("[data-buy=plus]").forEach(function(b){ show(b, state); });
       if (live) show(live, liveSoon ? "soon" : state);
+      document.querySelectorAll("[data-buy]").forEach(ready);
     }
     all("loading");
     document.querySelectorAll("[data-buy]").forEach(function(box){
@@ -79,9 +80,11 @@
       });
       tick.addEventListener("change", function(){ tick.closest("label").classList.remove("need"); err.hidden = true; ready(box); });
     });
+    // The button stays dark without the tick: a tap then points to the box. It fades only when buying can't be done: no
+    // answer from the server yet (after the tick), or the server is down.
     function ready(box){
-      var on = box.querySelector("[data-consent]").checked;
-      box.querySelectorAll("[data-link]").forEach(function(a){ a.setAttribute("aria-disabled", String(!(on && a.href))); });
+      var on = box.querySelector("[data-consent]").checked || box.dataset.state === "down";
+      box.querySelectorAll("[data-link]").forEach(function(a){ a.setAttribute("aria-disabled", String(on && !a.href)); });
     }
     // No answer after 10 seconds: say so. A late answer still opens the button.
     var late = setTimeout(function(){ all("down"); }, 10000);
